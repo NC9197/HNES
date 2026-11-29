@@ -587,6 +587,18 @@ body {
   user-select: text !important;
   -webkit-user-select: text !important;
   cursor: text !important;
+  -moz-appearance: textfield !important;
+  appearance: textfield !important;
+}
+
+.seat-direct-input::-webkit-outer-spin-button,
+.seat-direct-input::-webkit-inner-spin-button,
+.seat-desk-card input::-webkit-outer-spin-button,
+.seat-desk-card input::-webkit-inner-spin-button,
+.seat-desk-empty input::-webkit-outer-spin-button,
+.seat-desk-empty input::-webkit-inner-spin-button {
+  -webkit-appearance: none !important;
+  margin: 0 !important;
 }
 
 .seat-student-name {
@@ -1185,14 +1197,15 @@ header .nav-btn-wordbreak > span {
   text-orientation: mixed;
   font-weight: 900;
   font-size: 1.45rem;
-  line-height: 1.45;
-  letter-spacing: 0.12em;
+  line-height: 1.15;
+  letter-spacing: 0.03em;
   color: #0f172a;
   flex: 1;
   padding: 0.25rem 0;
   display: inline-block;
   margin: 0 auto;
-  word-break: break-all;
+  white-space: nowrap !important;
+  word-break: keep-all !important;
   text-align: start;
 }
 
@@ -1203,12 +1216,12 @@ header .nav-btn-wordbreak > span {
   writing-mode: horizontal-tb;
   text-orientation: initial;
   letter-spacing: 0;
-  line-height: 1.1;
+  line-height: 1.05;
   text-align: center;
   vertical-align: middle;
   font-family: inherit;
   font-weight: 900;
-  margin: 0.12em 0;
+  margin: 0.04em 0;
   white-space: nowrap;
   max-width: 100%;
 }
@@ -1222,15 +1235,15 @@ header .nav-btn-wordbreak > span {
   font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
   font-weight: 900;
   line-height: 1;
-  margin: 0.08em auto;
+  margin: 0.02em auto;
   text-align: center;
   vertical-align: middle;
-  font-size: 1.15em;
+  font-size: 1.05em;
 }
 
 @media (min-width: 640px) {
   .contact-vertical-text {
-    font-size: 1.65rem;
+    font-size: 1.55rem;
   }
   .contact-vertical-col {
     min-height: 460px;
@@ -1239,22 +1252,22 @@ header .nav-btn-wordbreak > span {
 
 @media (min-width: 1024px) {
   .contact-vertical-text {
-    font-size: 1.85rem;
+    font-size: 1.65rem;
   }
   .contact-vertical-col {
     min-height: 500px;
   }
 }
 
-/* 聯絡簿看板每一直行底端精準對齊左側 26-28 號打卡，大字體超清晰方便後排學生抄寫，早自修提醒完全上移不需縮放頁面 */
+/* 聯絡簿看板每一直行底端精準對齊左側 26-28 號打卡，欄位增長至 280px 大字體超清晰，數習含頁數長作業單行直排不拆行 */
 #contactBoardContainer .contact-vertical-board {
   padding: 0.25rem 0.35rem;
 }
 
 #contactBoardContainer .contact-vertical-col {
-  height: 255px;
-  min-height: 255px;
-  max-height: 255px;
+  height: 280px;
+  min-height: 280px;
+  max-height: 280px;
   padding: 0.35rem 0.25rem 0.45rem 0.25rem;
   border-radius: 0.85rem;
   overflow-y: hidden;
@@ -1272,31 +1285,66 @@ header .nav-btn-wordbreak > span {
 }
 
 #contactBoardContainer .contact-vertical-text {
-  font-size: 1.65rem;
-  line-height: 1.45;
-  letter-spacing: 0.08em;
+  font-size: 1.55rem;
+  line-height: 1.15;
+  letter-spacing: 0.03em;
   font-weight: 900;
+  white-space: nowrap !important;
+  word-break: keep-all !important;
 }
+
+/* 數習等長作業 (5~7字元，如數習 P.20~22) 自動微縮字體，確保絕不拆成兩行 */
+#contactBoardContainer .contact-vertical-text.font-fit-semi,
+.contact-3days-board .contact-vertical-text.font-fit-semi,
+.contact-vertical-text.font-fit-semi {
+  font-size: 1.35rem !important;
+  line-height: 1.12 !important;
+  letter-spacing: 0.02em !important;
+}
+
+/* 中長作業 (8~11字元，如數學習作 65-66頁) */
+#contactBoardContainer .contact-vertical-text.font-fit-medium,
+.contact-3days-board .contact-vertical-text.font-fit-medium,
+.contact-vertical-text.font-fit-medium {
+  font-size: 1.18rem !important;
+  line-height: 1.08 !important;
+  letter-spacing: 0.01em !important;
+}
+
+/* 超長作業 (12字元以上) */
+#contactBoardContainer .contact-vertical-text.font-fit-compact,
+.contact-3days-board .contact-vertical-text.font-fit-compact,
+.contact-vertical-text.font-fit-compact {
+  font-size: 1.02rem !important;
+  line-height: 1.04 !important;
+  letter-spacing: 0 !important;
+}
+
+/* 大屏全螢幕投影模式字體比例微調 */
+.contact-vertical-text.proj-fit-normal { font-size: 2.25rem !important; }
+.contact-vertical-text.proj-fit-semi { font-size: 1.95rem !important; }
+.contact-vertical-text.proj-fit-medium { font-size: 1.68rem !important; }
+.contact-vertical-text.proj-fit-compact { font-size: 1.42rem !important; }
 
 @media (min-width: 640px) {
   #contactBoardContainer .contact-vertical-col {
-    height: 255px;
-    min-height: 255px;
-    max-height: 255px;
+    height: 280px;
+    min-height: 280px;
+    max-height: 280px;
   }
-  #contactBoardContainer .contact-vertical-text {
-    font-size: 1.75rem;
+  #contactBoardContainer .contact-vertical-text:not([class*="font-fit-"]) {
+    font-size: 1.65rem;
   }
 }
 
 @media (min-width: 1024px) {
   #contactBoardContainer .contact-vertical-col {
-    height: 255px;
-    min-height: 255px;
-    max-height: 255px;
+    height: 280px;
+    min-height: 280px;
+    max-height: 280px;
   }
-  #contactBoardContainer .contact-vertical-text {
-    font-size: 1.85rem;
+  #contactBoardContainer .contact-vertical-text:not([class*="font-fit-"]) {
+    font-size: 1.75rem;
   }
 }
 
@@ -1313,12 +1361,12 @@ header .nav-btn-wordbreak > span {
   justify-content: center;
 }
 
-/* 聯絡簿三天並排上下兩欄模式直式行高與緊湊排版 (免滾輪、一眼全覽) */
+/* 聯絡簿三天並排上下兩欄模式直式行高與緊湊排版 (免滾輪、一眼全覽，增長至 280px 滿足含頁數單行直排) */
 .contact-3days-board .contact-vertical-col,
 #contactProjMainContainer .contact-vertical-col {
-  height: 255px;
-  min-height: 255px;
-  max-height: 255px;
+  height: 280px;
+  min-height: 280px;
+  max-height: 280px;
   padding: 0.35rem 0.25rem 0.45rem 0.25rem;
   border-radius: 0.85rem;
   overflow-y: hidden;
@@ -1339,20 +1387,22 @@ header .nav-btn-wordbreak > span {
 .contact-3days-board .contact-vertical-text,
 #contactProjMainContainer .contact-vertical-text {
   font-size: 1.55rem;
-  line-height: 1.4;
-  letter-spacing: 0.06em;
+  line-height: 1.15;
+  letter-spacing: 0.03em;
   font-weight: 900;
+  white-space: nowrap !important;
+  word-break: keep-all !important;
 }
 
 @media (min-width: 640px) {
   .contact-3days-board .contact-vertical-col,
   #contactProjMainContainer .contact-vertical-col {
-    height: 255px;
-    min-height: 255px;
-    max-height: 255px;
+    height: 280px;
+    min-height: 280px;
+    max-height: 280px;
   }
-  .contact-3days-board .contact-vertical-text,
-  #contactProjMainContainer .contact-vertical-text {
+  .contact-3days-board .contact-vertical-text:not([class*="font-fit-"]),
+  #contactProjMainContainer .contact-vertical-text:not([class*="font-fit-"]) {
     font-size: 1.65rem;
   }
 }
@@ -1360,12 +1410,12 @@ header .nav-btn-wordbreak > span {
 @media (min-width: 1024px) {
   .contact-3days-board .contact-vertical-col,
   #contactProjMainContainer .contact-vertical-col {
-    height: 255px;
-    min-height: 255px;
-    max-height: 255px;
+    height: 280px;
+    min-height: 280px;
+    max-height: 280px;
   }
-  .contact-3days-board .contact-vertical-text,
-  #contactProjMainContainer .contact-vertical-text {
+  .contact-3days-board .contact-vertical-text:not([class*="font-fit-"]),
+  #contactProjMainContainer .contact-vertical-text:not([class*="font-fit-"]) {
     font-size: 1.75rem;
   }
 }

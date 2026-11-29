@@ -220,13 +220,17 @@ function promptChangeQueenPassword() {
 // ===================================================================
 document.addEventListener("DOMContentLoaded", () => {
   const todayStr = window.KingdomApp.getTodayDateString();
+  const defaultSchoolDay = (typeof getDefaultSchoolDate === 'function') ? getDefaultSchoolDate(todayStr) : todayStr;
+  const isHolidayOrWk = (typeof isHolidayOrWeekend === 'function') ? isHolidayOrWeekend(todayStr) : false;
+  const hName = (typeof getHolidayName === 'function') ? getHolidayName(todayStr) : '';
   const dateInput = document.getElementById("attendanceDatePicker");
   if (dateInput) {
-    dateInput.value = todayStr;
+    dateInput.value = defaultSchoolDay;
   }
   const navDate = document.getElementById("navTodayDate");
   if (navDate) {
-    navDate.textContent = `📅 朝會日：${todayStr}`;
+    const holidayTag = hName ? ` (${hName}放假，顯示放假前)` : (isHolidayOrWk ? ` (週末放假，顯示放假前)` : '');
+    navDate.textContent = `📅 朝會日：${defaultSchoolDay}${holidayTag}`;
   }
 
   // 設定遲到門檻
@@ -540,7 +544,30 @@ function startMorningClock() {
   clockInterval = setInterval(updateClock, 1000);
 }
 
-// --- 聯絡簿平日上課日（自動跳過週六週日）專用輔助函式 ---
+// --- 台灣國定假日日曆與平日上課日推算模組 (自動跳過週末與國定假日，以放假前一日內容為主) ---
+const TAIWAN_HOLIDAYS = {
+  // 2024
+  '2024-01-01': '元旦', '2024-02-08': '小年夜', '2024-02-09': '除夕', '2024-02-10': '春節初一', '2024-02-11': '初二', '2024-02-12': '初三', '2024-02-13': '初四', '2024-02-14': '初五',
+  '2024-02-28': '228和平紀念日', '2024-04-04': '兒童節', '2024-04-05': '清明節', '2024-05-01': '勞動節', '2024-06-10': '端午節', '2024-09-17': '中秋節', '2024-10-10': '國慶日',
+  // 2025
+  '2025-01-01': '元旦', '2025-01-27': '小年夜補假', '2025-01-28': '除夕', '2025-01-29': '春節初一', '2025-01-30': '初二', '2025-01-31': '初三',
+  '2025-02-28': '228和平紀念日', '2025-04-03': '兒童節補假', '2025-04-04': '清明節', '2025-05-01': '勞動節', '2025-05-30': '端午節補假', '2025-05-31': '端午節', '2025-10-06': '中秋節', '2025-10-10': '國慶日',
+  // 2026
+  '2026-01-01': '元旦', '2026-02-15': '小年夜', '2026-02-16': '除夕', '2026-02-17': '春節初一', '2026-02-18': '初二', '2026-02-19': '初三', '2026-02-20': '春節補假',
+  '2026-02-27': '228補假', '2026-02-28': '228和平紀念日', '2026-04-03': '兒童節補假', '2026-04-04': '兒童節', '2026-04-05': '清明節', '2026-04-06': '清明補假',
+  '2026-05-01': '勞動節', '2026-06-19': '端午節', '2026-09-25': '中秋節', '2026-10-09': '國慶日補假', '2026-10-10': '國慶日',
+  // 2027
+  '2027-01-01': '元旦', '2027-02-05': '小年夜', '2027-02-06': '除夕', '2027-02-07': '春節初一', '2027-02-08': '初二', '2027-02-09': '初三', '2027-02-10': '初四',
+  '2027-02-26': '228補假', '2027-02-28': '228和平紀念日', '2027-04-02': '清明兒童補假', '2027-04-05': '清明節', '2027-05-01': '勞動節', '2027-06-09': '端午節', '2027-09-15': '中秋節', '2027-10-08': '國慶補假', '2027-10-10': '國慶日',
+  // 2028
+  '2028-01-01': '元旦', '2028-01-25': '除夕', '2028-01-26': '春節初一', '2028-02-28': '228和平紀念日', '2028-04-04': '兒童節', '2028-04-05': '清明節', '2028-05-01': '勞動節', '2028-06-02': '端午節', '2028-10-03': '中秋節', '2028-10-10': '國慶日'
+};
+
+const TAIWAN_MAKEUP_SCHOOL_DAYS = {
+  '2024-02-17': '補行上班上課',
+  '2025-02-08': '補行上班上課'
+};
+
 function isWeekend(dateInput) {
   let d;
   if (dateInput instanceof Date) {
@@ -555,27 +582,120 @@ function isWeekend(dateInput) {
   return day === 0 || day === 6; // 0: 週日, 6: 週六
 }
 
-function ensureSchoolDay(dateStr, preferNext) {
-  if (preferNext === undefined) preferNext = true;
-  if (!dateStr || typeof dateStr !== 'string') return dateStr;
-  const parts = dateStr.split('-');
-  if (parts.length !== 3) return dateStr;
-  const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
-  const day = d.getDay();
-  if (day === 6) { // 週六
-    d.setDate(d.getDate() + (preferNext ? 2 : -1));
-  } else if (day === 0) { // 週日
-    d.setDate(d.getDate() + (preferNext ? 1 : -2));
+function getHolidayName(dateInput) {
+  let dateStr = '';
+  if (typeof dateInput === 'string' && dateInput.includes('-')) {
+    dateStr = dateInput;
+  } else if (dateInput instanceof Date) {
+    const y = dateInput.getFullYear();
+    const m = String(dateInput.getMonth() + 1).padStart(2, '0');
+    const d = String(dateInput.getDate()).padStart(2, '0');
+    dateStr = `${y}-${m}-${d}`;
   }
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const dd = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${dd}`;
+  if (!dateStr) return '';
+  if (TAIWAN_HOLIDAYS[dateStr]) return TAIWAN_HOLIDAYS[dateStr];
+  const customHolidays = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.data && window.KingdomApp.store.data.customHolidays) || [];
+  if (Array.isArray(customHolidays) && customHolidays.includes(dateStr)) return '自訂放假日';
+  return '';
+}
+
+function isHoliday(dateInput) {
+  return !!getHolidayName(dateInput);
+}
+
+function isMakeupSchoolDay(dateInput) {
+  let dateStr = '';
+  if (typeof dateInput === 'string' && dateInput.includes('-')) {
+    dateStr = dateInput;
+  } else if (dateInput instanceof Date) {
+    const y = dateInput.getFullYear();
+    const m = String(dateInput.getMonth() + 1).padStart(2, '0');
+    const d = String(dateInput.getDate()).padStart(2, '0');
+    dateStr = `${y}-${m}-${d}`;
+  }
+  if (TAIWAN_MAKEUP_SCHOOL_DAYS[dateStr]) return true;
+  const customDays = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.data && window.KingdomApp.store.data.customSchoolDays) || [];
+  return Array.isArray(customDays) && customDays.includes(dateStr);
+}
+
+function isSchoolDay(dateInput) {
+  if (isMakeupSchoolDay(dateInput)) return true;
+  if (isWeekend(dateInput) || isHoliday(dateInput)) return false;
+  return true;
+}
+
+function isHolidayOrWeekend(dateInput) {
+  return !isSchoolDay(dateInput);
+}
+
+// 取得前一個平日上課日（精確跳過週末與國定假日，週一對應上週五，遇假日對應放假前最近上課日）
+function getPreviousSchoolDay(baseDateStr) {
+  let d;
+  if (baseDateStr && typeof baseDateStr === 'string' && baseDateStr.includes('-')) {
+    const parts = baseDateStr.split('-');
+    d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+  } else {
+    d = new Date();
+  }
+  let count = 0;
+  while (count < 35) {
+    d.setDate(d.getDate() - 1);
+    count++;
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    const curStr = `${y}-${m}-${dd}`;
+    if (isSchoolDay(curStr)) {
+      return curStr;
+    }
+  }
+  return baseDateStr;
+}
+
+// 取得下一個平日上課日（精確跳過週末與國定假日）
+function getNextSchoolDay(baseDateStr) {
+  let d;
+  if (baseDateStr && typeof baseDateStr === 'string' && baseDateStr.includes('-')) {
+    const parts = baseDateStr.split('-');
+    d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+  } else {
+    d = new Date();
+  }
+  let count = 0;
+  while (count < 35) {
+    d.setDate(d.getDate() + 1);
+    count++;
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    const curStr = `${y}-${m}-${dd}`;
+    if (isSchoolDay(curStr)) {
+      return curStr;
+    }
+  }
+  return baseDateStr;
+}
+
+// 預設日期計算：「以顯示放假前一天的內容為主」
+// 若今天是上課日，顯示今日；若今天是週末或國定假日，自動推算顯示放假前最近一日（如週六/日顯示週五，連假顯示放假前上課日）
+function getDefaultSchoolDate(baseDateStr) {
+  const target = baseDateStr || ((window.KingdomApp && window.KingdomApp.getTodayDateString) ? window.KingdomApp.getTodayDateString() : new Date().toISOString().slice(0, 10));
+  if (isSchoolDay(target)) {
+    return target;
+  }
+  return getPreviousSchoolDay(target);
+}
+
+function ensureSchoolDay(dateStr, preferNext) {
+  if (preferNext === undefined) preferNext = false; // 預設以放假前一日為主
+  if (!dateStr || typeof dateStr !== 'string') return dateStr;
+  if (isSchoolDay(dateStr)) return dateStr;
+  return preferNext ? getNextSchoolDay(dateStr) : getPreviousSchoolDay(dateStr);
 }
 
 function getSchoolDeltaDateString(baseDateStr, deltaSchoolDays) {
   if (!deltaSchoolDays || deltaSchoolDays === 0) {
-    return ensureSchoolDay(baseDateStr, true);
+    return isSchoolDay(baseDateStr) ? baseDateStr : getDefaultSchoolDate(baseDateStr);
   }
   let d;
   if (baseDateStr && typeof baseDateStr === 'string' && baseDateStr.includes('-')) {
@@ -586,10 +706,15 @@ function getSchoolDeltaDateString(baseDateStr, deltaSchoolDays) {
   }
   const step = deltaSchoolDays > 0 ? 1 : -1;
   let remaining = Math.abs(deltaSchoolDays);
-  while (remaining > 0) {
+  let guard = 0;
+  while (remaining > 0 && guard < 60) {
     d.setDate(d.getDate() + step);
-    const day = d.getDay();
-    if (day !== 0 && day !== 6) {
+    guard++;
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    const curStr = `${y}-${m}-${dd}`;
+    if (isSchoolDay(curStr)) {
       remaining--;
     }
   }
@@ -599,9 +724,11 @@ function getSchoolDeltaDateString(baseDateStr, deltaSchoolDays) {
   return `${y}-${m}-${dd}`;
 }
 
-let currentContactDate = (window.KingdomApp && window.KingdomApp.getTodayDateString)
-  ? ensureSchoolDay(window.KingdomApp.getTodayDateString(), true)
-  : ensureSchoolDay(new Date().toISOString().slice(0, 10), true);
+let currentContactDate = (typeof getDefaultSchoolDate === 'function')
+  ? getDefaultSchoolDate()
+  : ((window.KingdomApp && window.KingdomApp.getTodayDateString)
+    ? ensureSchoolDay(window.KingdomApp.getTodayDateString(), false)
+    : ensureSchoolDay(new Date().toISOString().slice(0, 10), false));
 let morningContactDaysMode = '2days'; // '2days' (雙天並排模式) | '3days' (三天並排上下兩欄模式) | '1day' (單天六行模式)
 let morningContactDateCol1 = null; // 第 1 欄日期 (預設今日)
 let morningContactDateCol2 = null; // 第 2 欄日期 (預設明日)
@@ -662,28 +789,36 @@ function formatVerticalContactText(rawText) {
 
   // 1. 頁碼區間 (含前綴 P. 或後綴 頁，或兩者皆有)
   // 範例：數學習作６５－６６頁、數學習作 P.65-66、國甲 32~35頁、P.65~P.66
-  // 依國小直式聯絡簿規範：Ｐ．(橫向正立)、６５(橫向正立)、－(直式連接號︱)、６６(橫向正立) 依序垂直跳下一行/格
+  // 依國小直式聯絡簿規範：Ｐ．與起始頁橫向正立 (P.65)、直式連接號 (︱)、結束頁 (66) 依序垂直排列，完全避免被拆成兩行
   str = str.replace(/(?:P\.?|p\.?|Ｐ[\.．]?|ｐ[\.．]?)\s*([0-9０-９]+)\s*[-－~～—–―─到至]\s*(?:P\.?|p\.?|Ｐ[\.．]?|ｐ[\.．]?)?\s*([0-9０-９]+)\s*頁?/gi, (_, s, e) => {
     const start = convertFullwidthToHalfwidth(s);
     const end = convertFullwidthToHalfwidth(e);
-    return `\x01P.\x02\x01${start}\x02\x03\x01${end}\x02`;
+    return `\x01P.${start}\x02\x03\x01${end}\x02`;
   });
 
-  str = str.replace(/([0-9０-９]+)\s*[-－~～—–―─到至]\s*([0-9０-９]+)\s*頁/g, (_, s, e) => {
+  // 第X~Y頁 或 X~Y頁
+  str = str.replace(/第?\s*([0-9０-９]+)\s*[-－~～—–―─到至]\s*([0-9０-９]+)\s*頁/g, (match, s, e) => {
+    const hasDi = match.startsWith('第');
     const start = convertFullwidthToHalfwidth(s);
     const end = convertFullwidthToHalfwidth(e);
-    return `\x01P.\x02\x01${start}\x02\x03\x01${end}\x02`;
+    if (hasDi) {
+      return `第\x01${start}\x02\x03\x01${end}\x02頁`;
+    }
+    return `\x01P.${start}\x02\x03\x01${end}\x02`;
   });
 
   // 2. 單一頁碼 (例如：P.65 或 65頁)
   str = str.replace(/(?:P\.?|p\.?|Ｐ[\.．]?|ｐ[\.．]?)\s*([0-9０-９]+)\s*頁?/gi, (_, p) => {
     const page = convertFullwidthToHalfwidth(p);
-    return `\x01P.\x02\x01${page}\x02`;
+    return `\x01P.${page}\x02`;
   });
 
-  str = str.replace(/([0-9０-９]+)\s*頁/g, (_, p) => {
+  str = str.replace(/第?\s*([0-9０-９]+)\s*頁/g, (match, p) => {
     const page = convertFullwidthToHalfwidth(p);
-    return `\x01P.\x02\x01${page}\x02`;
+    if (match.startsWith('第')) {
+      return `第\x01${page}\x02頁`;
+    }
+    return `\x01P.${page}\x02`;
   });
 
   // 3. 一般數字範圍 (例如：聽寫 1~10, 1-10)
@@ -719,7 +854,7 @@ function formatVerticalContactText(rawText) {
 function renderVerticalContactGrid(items, format = 'vertical-rtl', isProjection = false) {
   const isRtl = format === 'vertical-rtl';
   const gridClass = isRtl ? 'contact-vertical-grid-rtl' : 'contact-vertical-grid-ltr';
-  const colMinHeight = isProjection ? 'min-h-[460px] sm:min-h-[520px]' : 'h-[255px] min-h-[255px] max-h-[255px]';
+  const colMinHeight = isProjection ? 'min-h-[460px] sm:min-h-[520px]' : 'h-[280px] min-h-[280px] max-h-[280px]';
   const numSize = isProjection ? 'w-10 h-10 sm:w-12 sm:h-12 text-xl sm:text-2xl' : 'w-7 h-7 sm:w-8 sm:h-8 text-sm sm:text-base';
   const textSize = isProjection ? 'text-xl sm:text-2xl lg:text-3xl' : 'text-lg sm:text-xl lg:text-2xl';
 
@@ -727,12 +862,25 @@ function renderVerticalContactGrid(items, format = 'vertical-rtl', isProjection 
     const text = items[slotIdx - 1] || '';
     const isFilled = Boolean(text && String(text).trim());
     if (isFilled) {
+      const cleanLen = String(text).trim().replace(/\s+/g, '').length;
+      let fitClass = 'font-fit-normal';
+      if (isProjection) {
+        if (cleanLen >= 12) fitClass = 'proj-fit-compact';
+        else if (cleanLen >= 8) fitClass = 'proj-fit-medium';
+        else if (cleanLen >= 5) fitClass = 'proj-fit-semi';
+        else fitClass = 'proj-fit-normal';
+      } else {
+        if (cleanLen >= 12) fitClass = 'font-fit-compact';
+        else if (cleanLen >= 8) fitClass = 'font-fit-medium';
+        else if (cleanLen >= 5) fitClass = 'font-fit-semi';
+        else fitClass = 'font-fit-normal';
+      }
       return `
         <div class="contact-vertical-col ${colMinHeight}">
           <div class="contact-vertical-num ${numSize}">
             ${slotIdx}
           </div>
-          <div class="contact-vertical-text ${textSize}">
+          <div class="contact-vertical-text ${textSize} ${fitClass}">
             ${formatVerticalContactText(text)}
           </div>
         </div>
@@ -762,7 +910,7 @@ function renderVerticalContactGrid(items, format = 'vertical-rtl', isProjection 
 
 function initMorningContactDates() {
   const rawToday = (window.KingdomApp && window.KingdomApp.getTodayDateString) ? window.KingdomApp.getTodayDateString() : new Date().toISOString().slice(0, 10);
-  const today = ensureSchoolDay(rawToday, true);
+  const today = (typeof getDefaultSchoolDate === 'function') ? getDefaultSchoolDate(rawToday) : ensureSchoolDay(rawToday, true);
   if (!morningContactDateCol1) {
     morningContactDateCol1 = currentContactDate ? ensureSchoolDay(currentContactDate, true) : today;
   }
@@ -782,7 +930,7 @@ function setMorningContactDaysMode(mode) {
 
 function setMorningContactPreset(preset) {
   const rawToday = (window.KingdomApp && window.KingdomApp.getTodayDateString) ? window.KingdomApp.getTodayDateString() : new Date().toISOString().slice(0, 10);
-  const today = ensureSchoolDay(rawToday, true);
+  const today = (typeof getDefaultSchoolDate === 'function') ? getDefaultSchoolDate(rawToday) : ensureSchoolDay(rawToday, true);
   if (preset === 'three_days') {
     morningContactDaysMode = '3days';
     morningContactDateCol1 = today;
@@ -856,7 +1004,7 @@ function changeContactDateDelta(delta) {
 
 function changeContactDateToToday() {
   const rawToday = window.KingdomApp.getTodayDateString();
-  const today = ensureSchoolDay(rawToday, true);
+  const today = (typeof getDefaultSchoolDate === 'function') ? getDefaultSchoolDate(rawToday) : ensureSchoolDay(rawToday, true);
   currentContactDate = today;
   morningContactDateCol1 = today;
   morningContactDateCol2 = getSchoolDeltaDateString(today, 1);
@@ -888,12 +1036,14 @@ function renderMorningContactDayColumn(colIndex, dateStr) {
   const renderCardItem = (slotIdx, text) => {
     const isFilled = Boolean(text && String(text).trim());
     if (isFilled) {
+      const cleanLen = String(text).trim().replace(/\s+/g, '').length;
+      const textFit = cleanLen >= 10 ? 'text-sm sm:text-base' : 'text-base sm:text-lg lg:text-xl';
       return `
         <div class="flex items-center space-x-2 py-1.5 px-2.5 rounded-xl bg-white/95 border-2 border-amber-300 shadow-2xs transition hover:border-amber-500 min-h-[2.5rem]">
           <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-gradient-to-br from-amber-400 to-amber-500 text-amber-950 flex items-center justify-center text-base sm:text-lg font-black shrink-0 shadow-2xs border border-amber-500/40">
             ${slotIdx}
           </span>
-          <span class="text-base sm:text-lg lg:text-xl font-black text-slate-900 tracking-wide leading-tight break-words flex-1">
+          <span class="${textFit} font-black text-slate-900 tracking-wide leading-tight whitespace-nowrap overflow-hidden text-ellipsis flex-1">
             ${escapeContactHtml(text)}
           </span>
         </div>
@@ -1208,12 +1358,14 @@ function renderMorningBoard() {
         const renderCardItem = (slotIdx, text) => {
           const isFilled = Boolean(text && text.trim());
           if (isFilled) {
+            const cleanLen = String(text).trim().replace(/\s+/g, '').length;
+            const textFit = cleanLen >= 10 ? 'text-sm sm:text-base' : 'text-base sm:text-lg lg:text-xl';
             return `
               <div class="flex items-center space-x-2 py-1.5 px-2.5 rounded-xl bg-white/95 border-2 border-amber-300 shadow-2xs transition hover:border-amber-500 min-h-[2.5rem]">
                 <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-gradient-to-br from-amber-400 to-amber-500 text-amber-950 flex items-center justify-center text-base sm:text-lg font-black shrink-0 shadow-2xs border border-amber-500/40">
                   ${slotIdx}
                 </span>
-                <span class="text-base sm:text-lg lg:text-xl font-black text-slate-900 tracking-wide leading-tight break-words flex-1">
+                <span class="${textFit} font-black text-slate-900 tracking-wide leading-tight whitespace-nowrap overflow-hidden text-ellipsis flex-1">
                   ${escapeContactHtml(text)}
                 </span>
               </div>
@@ -1542,6 +1694,9 @@ function openEditContactModal() {
 
   const modal = document.getElementById("editContactModal");
   if (modal) modal.classList.remove("hidden");
+  if (typeof renderContactPresetButtonsBar === 'function') {
+    renderContactPresetButtonsBar();
+  }
   initLucideIcons();
 
   setTimeout(() => {
@@ -1850,7 +2005,21 @@ function confirmResetReminderPresetsToDefault() {
 
 function getSelectedAttendanceDate() {
   const dateInput = document.getElementById("attendanceDatePicker");
-  return (dateInput && dateInput.value) ? dateInput.value : window.KingdomApp.getTodayDateString();
+  if (dateInput && dateInput.value) return dateInput.value;
+  return (typeof getDefaultSchoolDate === 'function')
+    ? getDefaultSchoolDate()
+    : ((window.KingdomApp && window.KingdomApp.getTodayDateString) ? window.KingdomApp.getTodayDateString() : new Date().toISOString().slice(0, 10));
+}
+
+function adjustAttendanceDate(delta) {
+  const cur = getSelectedAttendanceDate();
+  const next = (typeof getSchoolDeltaDateString === 'function') ? getSchoolDeltaDateString(cur, delta) : cur;
+  switchAttendanceDate(next);
+}
+
+function switchAttendanceDateToToday() {
+  const target = (typeof getDefaultSchoolDate === 'function') ? getDefaultSchoolDate() : window.KingdomApp.getTodayDateString();
+  switchAttendanceDate(target);
 }
 
 function updateLateThreshold(val) {
@@ -2774,6 +2943,10 @@ function renderHomeworkSummaryBoard() {
             <option value="NONE">📁 全部上收折疊</option>
           </select>
         ` : ''}
+        <button type="button" onclick="autoSyncHomeworkFromPreviousContactBook()" class="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-300 hover:to-yellow-300 text-amber-950 text-xs font-black border border-amber-500 shadow-2xs flex items-center space-x-1 transition active:scale-95 shrink-0" title="依前一上課日（週一依週五、遇國定假日依放假前最近一日）聯絡簿自動發布作業點收">
+          <span>🔄</span>
+          <span>自動點收</span>
+        </button>
         <button onclick="openNewHomeworkModal('${currentHwFilterDate}')" class="px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-black border border-amber-500 shadow-2xs flex items-center space-x-1 transition active:scale-95 shrink-0">
           <span>➕</span>
           <span>新增作業</span>
@@ -3665,6 +3838,239 @@ function deleteHomework(hwId) {
   renderHomeworkSettlementTable();
 }
 
+// --- 作業快捷科目標準排版順序與分組工具 ---
+const SUBJECT_ORDER = {
+  '國語': 1,
+  '數學': 2,
+  '英語': 3,
+  '英文': 3,
+  '社會': 4,
+  '自然': 5,
+  '藝文': 6,
+  '美勞': 6,
+  '音樂': 6,
+  '綜合': 7,
+  '體育': 7,
+  '生活': 8,
+  '其他': 9
+};
+
+function sortHomeworkPresetsBySubject(presetList) {
+  if (!Array.isArray(presetList)) return presetList;
+  const copy = [...presetList];
+  return copy.sort((a, b) => {
+    const oA = SUBJECT_ORDER[a.subject] || 99;
+    const oB = SUBJECT_ORDER[b.subject] || 99;
+    if (oA !== oB) return oA - oB;
+    return (a.name || '').localeCompare(b.name || '', 'zh-Hant');
+  });
+}
+
+function sortAndSaveHomeworkPresetsBySubject() {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || !store.data) return;
+  const presets = (typeof store.getHomeworkPresets === 'function')
+    ? store.getHomeworkPresets()
+    : ((store.data && store.data.homeworkPresets) || window.KingdomApp.DEFAULT_HOMEWORK_PRESETS || []);
+  const sorted = sortHomeworkPresetsBySubject(presets);
+  store.data.homeworkPresets = sorted;
+  if (typeof store._persistHomeworkPresetsVault === 'function') {
+    store._persistHomeworkPresetsVault();
+  }
+  store.save('作業快捷依科目自動排版分組');
+  if (typeof renderHomeworkPresetButtons === 'function') {
+    renderHomeworkPresetButtons();
+  }
+  if (typeof renderContactPresetButtonsBar === 'function') {
+    renderContactPresetButtonsBar();
+  }
+  showToast("🗂️ 作業快捷鍵已成功將同科目作業自動排版在一起！", "🗂️");
+}
+
+function renderContactPresetButtonsBar() {
+  const container = document.getElementById("contactPresetButtonsBar");
+  if (!container) return;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  let presets = (store && typeof store.getHomeworkPresets === 'function')
+    ? store.getHomeworkPresets()
+    : null;
+  if (!presets || presets.length === 0) {
+    if (typeof getActiveHomeworkPresets === 'function') {
+      presets = getActiveHomeworkPresets();
+    } else {
+      presets = (store && store.data && store.data.homeworkPresets) || window.KingdomApp.DEFAULT_HOMEWORK_PRESETS || [];
+    }
+  }
+  if (!presets || presets.length === 0) {
+    container.innerHTML = '<span class="text-xs text-slate-400">尚無快捷範本</span>';
+    return;
+  }
+  const sorted = sortHomeworkPresetsBySubject(presets);
+  container.innerHTML = sorted.map(p => `
+    <button type="button" onclick="appendHomeworkPresetToContact('${p.id}')"
+      class="px-2 py-0.5 rounded-lg bg-amber-200/90 hover:bg-amber-300 text-amber-950 font-bold text-xs border border-amber-400 shadow-2xs flex items-center space-x-1 transition active:scale-95"
+      title="點擊加入聯絡簿作業：${p.fullName} (${p.subject})">
+      <span class="text-[10px] bg-amber-300/80 px-1 rounded font-black">${p.subject}</span>
+      <span>${p.name}</span>
+    </button>
+  `).join('');
+}
+
+function appendHomeworkPresetToContact(presetId) {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const presets = (store && typeof store.getHomeworkPresets === 'function')
+    ? store.getHomeworkPresets()
+    : ((store && store.data && store.data.homeworkPresets) || window.KingdomApp.DEFAULT_HOMEWORK_PRESETS || []);
+  const preset = presets.find(p => p.id === presetId);
+  if (!preset) return;
+
+  const hwEl = document.getElementById("editContactHwItems") || document.getElementById("editContactHwInput");
+  if (!hwEl) return;
+
+  const currentLines = hwEl.value.split('\n').map(l => l.trim()).filter(Boolean);
+  const nextNum = currentLines.length + 1;
+  const insertText = `${nextNum}. ${preset.fullName || preset.name}`;
+  hwEl.value = currentLines.length > 0 ? (currentLines.join('\n') + '\n' + insertText) : insertText;
+  hwEl.focus();
+  showToast(`➕ 已將【${preset.name}】加入今日聯絡簿！`, "✍️");
+}
+
+function autoSyncHomeworkFromPreviousContactBook(options = {}) {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || !store.data) return { success: false, added: 0 };
+
+  const targetDate = options.targetDate || currentHwFilterDate || (typeof getDefaultSchoolDate === 'function' ? getDefaultSchoolDate() : window.KingdomApp.getTodayDateString());
+  // 依國定假日與週末規則，自動偵測放假前最近一個上課日 (週一自動對應上週五，遇國定假日放假自動偵測放假前最近一日)
+  const prevSchoolDate = (typeof getPreviousSchoolDay === 'function') ? getPreviousSchoolDay(targetDate) : targetDate;
+  const prevBook = store.getContactBook(prevSchoolDate);
+  const rawItems = (prevBook && Array.isArray(prevBook.homeworkItems)) ? prevBook.homeworkItems : [];
+
+  if (rawItems.length === 0) {
+    if (!options.silent) {
+      showToast(`ℹ️ 放假前最近一日 (${prevSchoolDate}) 聯絡簿尚無作業項目可供自動發布`, "ℹ️");
+    }
+    return { success: true, added: 0, prevDate: prevSchoolDate };
+  }
+
+  const existingHw = store.data.homework || [];
+  const existingTodayTitles = new Set(
+    existingHw
+      .filter(h => h.date === targetDate || h.dueDate === targetDate)
+      .map(h => String(h.title || '').trim().toLowerCase())
+  );
+
+  const presets = (typeof store.getHomeworkPresets === 'function') 
+    ? store.getHomeworkPresets() 
+    : ((store.data && store.data.homeworkPresets) || window.KingdomApp.DEFAULT_HOMEWORK_PRESETS || []);
+
+  let addedCount = 0;
+  const newHwList = [];
+
+  rawItems.forEach(itemStr => {
+    if (!itemStr || typeof itemStr !== 'string') return;
+    const cleanItem = itemStr.replace(/^[\s\d\.\、\(\)（）一二三四五六七八九十•\-]+/, '').trim();
+    if (!cleanItem) return;
+
+    const normClean = cleanItem.toLowerCase();
+    const alreadyExists = Array.from(existingTodayTitles).some(t => t === normClean || t.includes(normClean) || normClean.includes(t));
+    if (alreadyExists) return;
+
+    let matchedSubject = '國語';
+    let matchedPresetName = cleanItem.slice(0, 4);
+
+    const matchedPreset = presets.find(p => 
+      cleanItem.includes(p.name) || cleanItem.includes(p.fullName) || (p.fullName && p.fullName.includes(cleanItem))
+    );
+    if (matchedPreset) {
+      matchedSubject = matchedPreset.subject;
+      matchedPresetName = matchedPreset.name;
+    } else {
+      if (cleanItem.includes('國') || cleanItem.includes('生字') || cleanItem.includes('造詞') || cleanItem.includes('圈詞') || cleanItem.includes('甲本') || cleanItem.includes('乙本') || cleanItem.includes('聽寫') || cleanItem.includes('語文') || cleanItem.includes('閱讀')) {
+        matchedSubject = '國語';
+      } else if (cleanItem.includes('數') || cleanItem.includes('算') || cleanItem.includes('演練')) {
+        matchedSubject = '數學';
+      } else if (cleanItem.includes('英') || cleanItem.includes('ABC') || cleanItem.includes('單字')) {
+        matchedSubject = '英語';
+      } else if (cleanItem.includes('社')) {
+        matchedSubject = '社會';
+      } else if (cleanItem.includes('自') || cleanItem.includes('科') || cleanItem.includes('觀察')) {
+        matchedSubject = '自然';
+      } else if (cleanItem.includes('美') || cleanItem.includes('畫') || cleanItem.includes('藝') || cleanItem.includes('音')) {
+        matchedSubject = '藝文';
+      } else if (cleanItem.includes('聯絡簿') || cleanItem.includes('體') || cleanItem.includes('生活') || cleanItem.includes('綜合')) {
+        matchedSubject = '綜合';
+      }
+    }
+
+    const newHw = {
+      id: `hw-${Date.now()}-${Math.random().toString(36).substr(2, 6)}`,
+      subject: matchedSubject,
+      title: cleanItem,
+      presetName: matchedPresetName,
+      date: targetDate,
+      dueDate: targetDate,
+      desc: `依 ${prevSchoolDate} 聯絡簿作業快捷自動發布點收`,
+      records: {}
+    };
+
+    store.data.students.forEach(st => {
+      newHw.records[st.id] = 'pending';
+    });
+
+    newHwList.push(newHw);
+    existingTodayTitles.add(normClean);
+    addedCount++;
+  });
+
+  if (addedCount > 0) {
+    if (store.data.deletedHomeworkIds && Array.isArray(store.data.deletedHomeworkIds)) {
+      const newIds = new Set(newHwList.map(h => String(h.id)));
+      store.data.deletedHomeworkIds = store.data.deletedHomeworkIds.filter(id => !newIds.has(String(id)));
+    }
+    store.data.homework = [...newHwList, ...(store.data.homework || [])];
+    store.lastLocalHomeworkEditTime = Date.now();
+    store.syncAllHomeworkReflectionCards();
+    store.save(`依 ${prevSchoolDate} 聯絡簿自動發布作業點收 (${addedCount}項)`);
+
+    if (window.KingdomApp.cloudSync && typeof window.KingdomApp.cloudSync.push === 'function') {
+      window.KingdomApp.cloudSync.push({ silent: true, force: true });
+    }
+
+    if (!options.silent) {
+      if (window.KingdomApp.sound && window.KingdomApp.sound.playFanfare) {
+        window.KingdomApp.sound.playFanfare();
+      }
+      if (window.KingdomApp.triggerConfetti) {
+        window.KingdomApp.triggerConfetti();
+      }
+      const weekdayText = typeof getWeekdayText === 'function' ? getWeekdayText(prevSchoolDate) : '';
+      showToast(`🎉 成功依 ${prevSchoolDate} (${weekdayText}) 聯絡簿自動生成發布 ${addedCount} 項作業奏章！`, "📜");
+    }
+
+    renderHomeworkSummaryBoard();
+    if (typeof renderHomeworkSettlementTable === 'function') {
+      renderHomeworkSettlementTable();
+    }
+  } else if (!options.silent) {
+    showToast(`ℹ️ 今日作業已完全對齊 ${prevSchoolDate} 聯絡簿，無任何遺漏或重複！`, "✅");
+  }
+
+  return { success: true, added: addedCount, prevDate: prevSchoolDate };
+}
+
+function triggerManualCloudSync() {
+  if (!window.KingdomApp || !window.KingdomApp.cloudSync) return;
+  showToast("☁️ 正在與雲端同步最新作業奏章...", "🔄");
+  window.KingdomApp.cloudSync.pull({ silent: false, force: true }).then(res => {
+    if (res && res.success) {
+      renderHomeworkSummaryBoard();
+      showToast("✅ 雲端作業奏章已完成同步對齊！", "☁️");
+    } else {
+      showToast("⚠️ 雲端連線失敗，請檢查網路或稍後重試", "❌");
+    }
+  });
+}
+
 function renderHomeworkPresetButtons() {
   const container = document.getElementById("hwPresetButtonsBar");
   if (!container) return;
@@ -3684,7 +4090,10 @@ function renderHomeworkPresetButtons() {
     return;
   }
 
-  container.innerHTML = presets.map(p => `
+  // 自動依科目將相同科目的作業排版在一起
+  const sortedPresets = sortHomeworkPresetsBySubject(presets);
+
+  container.innerHTML = sortedPresets.map(p => `
     <div class="inline-flex items-center rounded-lg bg-amber-100 border border-amber-300 shadow-2xs overflow-hidden group">
       <button type="button" onclick="applyHomeworkPreset('${p.id}')"
         class="px-2 py-1 text-amber-950 font-black text-xs hover:bg-amber-200 flex items-center space-x-1 transition"
@@ -3900,9 +4309,15 @@ function submitNewHomework(e) {
   if (store.data.deletedHomeworkIds && Array.isArray(store.data.deletedHomeworkIds)) {
     store.data.deletedHomeworkIds = store.data.deletedHomeworkIds.filter(id => id !== String(newHw.id));
   }
+  store.lastLocalHomeworkEditTime = Date.now();
   store.data.homework.unshift(newHw);
   store.syncAllHomeworkReflectionCards();
   store.save('頒布新作業奏章: ' + title);
+
+  // 立即強制推送到雲端庫，確保手機與遠端裝置秒級同步
+  if (window.KingdomApp.cloudSync && typeof window.KingdomApp.cloudSync.push === 'function') {
+    window.KingdomApp.cloudSync.push({ silent: true, force: true });
+  }
 
   // 切換聚焦至此項新作業，確保能立刻在畫面上直接編輯與指派
   currentHwFilterDate = targetDate;
@@ -8861,12 +9276,14 @@ function renderDayColumn(colIndex, dateStr, totalCols) {
   const renderCardItem = (slotIdx, text) => {
     const isFilled = Boolean(text && String(text).trim());
     if (isFilled) {
+      const cleanLen = String(text).trim().replace(/\s+/g, '').length;
+      const textFit = isThreeCols ? (cleanLen >= 10 ? 'text-sm sm:text-base' : 'text-base sm:text-lg lg:text-xl') : (isSingleCol ? (cleanLen >= 10 ? 'text-xl sm:text-2xl lg:text-3xl' : 'text-2xl sm:text-3xl lg:text-4xl') : (cleanLen >= 10 ? 'text-base sm:text-lg lg:text-xl' : 'text-lg sm:text-xl lg:text-2xl'));
       return `
         <div class="flex items-center space-x-3 ${cardPad} rounded-2xl bg-white border-2 border-amber-300 shadow-md transition hover:border-amber-500 ${minHeight}">
           <span class="${numBadgeSize} rounded-2xl bg-gradient-to-br from-amber-400 to-amber-500 text-amber-950 flex items-center justify-center font-black shrink-0 shadow-xs border border-amber-500/50">
             ${slotIdx}
           </span>
-          <span class="${textClass}">
+          <span class="${textFit} font-black text-slate-900 tracking-wide leading-snug whitespace-nowrap overflow-hidden text-ellipsis flex-1">
             ${escapeContactHtml(text)}
           </span>
         </div>
@@ -10326,13 +10743,15 @@ function renderSeatingChart() {
           <div class="flex items-center justify-between text-xs w-full">
             <div class="flex items-center space-x-1" onclick="event.stopPropagation()">
               <span class="text-[10px] font-bold text-amber-900/80">座號</span>
-              <input type="number" min="1" max="27"
+              <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off"
                      draggable="false"
                      class="seat-direct-input w-10 text-center font-black text-xs bg-amber-50/95 border border-amber-400 rounded px-0.5 py-0.5 text-amber-950 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-inner"
                      value="${student.seatNo}"
-                     title="直接輸入座號 (1~27) 可換位，清空即移出"
-                     onchange="handleSeatDirectInput(${i}, this.value)"
-                     onkeydown="if(event.key==='Enter'){ this.blur(); }">
+                     title="鍵盤輸入座號 (1~27) 換位，清空即移出"
+                     onfocus="this.select()"
+                     onwheel="event.preventDefault(); this.blur();"
+                     onkeydown="if(event.key==='ArrowUp'||event.key==='ArrowDown'){ event.preventDefault(); } else if(event.key==='Enter'){ this.blur(); }"
+                     onchange="handleSeatDirectInput(${i}, this.value)">
             </div>
             <div class="flex items-center space-x-1">
               ${lightBadge}
@@ -10374,13 +10793,15 @@ function renderSeatingChart() {
             </div>
             <div class="flex items-center justify-center space-x-1" onclick="event.stopPropagation()">
               <span class="text-[10px] font-bold text-amber-800">座號</span>
-              <input type="number" min="1" max="27"
+              <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off"
                      draggable="false"
                      class="seat-direct-input w-11 text-center font-black text-xs bg-white border border-amber-400 rounded px-1 py-0.5 text-amber-950 placeholder-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-inner"
                      placeholder="號碼"
-                     title="輸入 1~27 座號立即安排學生入座"
-                     onchange="handleSeatDirectInput(${i}, this.value)"
-                     onkeydown="if(event.key==='Enter'){ this.blur(); }">
+                     title="鍵盤輸入 1~27 座號立即安排學生入座"
+                     onfocus="this.select()"
+                     onwheel="event.preventDefault(); this.blur();"
+                     onkeydown="if(event.key==='ArrowUp'||event.key==='ArrowDown'){ event.preventDefault(); } else if(event.key==='Enter'){ this.blur(); }"
+                     onchange="handleSeatDirectInput(${i}, this.value)">
             </div>
           </div>
         </div>
@@ -13801,7 +14222,56 @@ function openAssignSeatModal(seatIdx) {
     }).join('');
   }
 
+  const kbInput = document.getElementById("assignSeatKeyboardInput");
+  if (kbInput) {
+    kbInput.value = currentSeatNo ? currentSeatNo : "";
+    handleAssignModalSeatInputPreview(kbInput.value);
+    setTimeout(() => {
+      try { kbInput.focus(); kbInput.select(); } catch (_) {}
+    }, 80);
+  }
+
   modal.classList.remove("hidden");
+}
+
+function handleAssignModalSeatInputPreview(val) {
+  const preview = document.getElementById("assignSeatKeyboardPreview");
+  if (!preview) return;
+  const raw = String(val || "").trim();
+  if (!raw) {
+    preview.innerHTML = `<span class="text-slate-500">（鍵入座號 1~27 可即時顯示大臣姓名）</span>`;
+    return;
+  }
+  const seatNo = parseInt(raw, 10);
+  const students = window.KingdomApp.store.data.students || [];
+  const st = students.find(s => Number(s.seatNo) === seatNo || Number(s.id) === seatNo);
+  if (st) {
+    preview.innerHTML = `<span class="text-amber-950 font-black">🎯 預覽大臣：【${String(st.seatNo).padStart(2, '0')}號 ${st.name}】</span>`;
+  } else {
+    preview.innerHTML = `<span class="text-rose-600 font-bold">⚠️ 無此座號大臣（請輸入 1~27）</span>`;
+  }
+}
+
+function confirmAssignSeatFromKeyboard() {
+  const input = document.getElementById("assignSeatKeyboardInput");
+  if (!input) return;
+  const raw = String(input.value || "").trim();
+  if (!raw) {
+    showToast("⚠️ 請先鍵盤輸入欲指派之座號 (1~27)！", "⚠️");
+    return;
+  }
+  const seatNo = parseInt(raw, 10);
+  if (isNaN(seatNo) || seatNo < 1 || seatNo > 27) {
+    showToast("⚠️ 座號請輸入 1 至 27！", "⚠️");
+    return;
+  }
+  const students = window.KingdomApp.store.data.students || [];
+  const st = students.find(s => Number(s.seatNo) === seatNo || Number(s.id) === seatNo);
+  if (!st) {
+    showToast(`⚠️ 找不到座號 ${seatNo} 號學生！`, "⚠️");
+    return;
+  }
+  assignStudentToActiveSeat(st.seatNo);
 }
 
 function closeAssignSeatModal() {
@@ -13835,24 +14305,28 @@ let currentHwFilterId = 'ALL';
 
 function initHomeworkFilterDate() {
   if (!currentHwFilterDate || currentHwFilterDate === 'ALL') {
-    currentHwFilterDate = (window.KingdomApp && window.KingdomApp.getTodayDateString) 
-      ? window.KingdomApp.getTodayDateString() 
-      : new Date().toISOString().slice(0, 10);
+    currentHwFilterDate = (typeof getDefaultSchoolDate === 'function') 
+      ? getDefaultSchoolDate() 
+      : ((window.KingdomApp && window.KingdomApp.getTodayDateString) ? window.KingdomApp.getTodayDateString() : new Date().toISOString().slice(0, 10));
   }
 }
 
 function adjustHomeworkFilterDate(deltaDays) {
   initHomeworkFilterDate();
-  const parts = currentHwFilterDate.split('-');
-  if (parts.length === 3) {
-    const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
-    d.setDate(d.getDate() + deltaDays);
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    currentHwFilterDate = `${y}-${m}-${day}`;
+  if (typeof getSchoolDeltaDateString === 'function') {
+    currentHwFilterDate = getSchoolDeltaDateString(currentHwFilterDate, deltaDays);
   } else {
-    currentHwFilterDate = window.KingdomApp.getTodayDateString();
+    const parts = currentHwFilterDate.split('-');
+    if (parts.length === 3) {
+      const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+      d.setDate(d.getDate() + deltaDays);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      currentHwFilterDate = `${y}-${m}-${day}`;
+    } else {
+      currentHwFilterDate = window.KingdomApp.getTodayDateString();
+    }
   }
   currentHwFilterId = 'ALL';
   renderHomeworkSummaryBoard();
@@ -13860,7 +14334,7 @@ function adjustHomeworkFilterDate(deltaDays) {
 
 function filterHomeworkByDate(dateVal) {
   if (!dateVal) {
-    currentHwFilterDate = window.KingdomApp.getTodayDateString();
+    currentHwFilterDate = (typeof getDefaultSchoolDate === 'function') ? getDefaultSchoolDate() : window.KingdomApp.getTodayDateString();
   } else {
     currentHwFilterDate = dateVal;
   }
@@ -13869,7 +14343,7 @@ function filterHomeworkByDate(dateVal) {
 }
 
 function goToTodayHomework() {
-  currentHwFilterDate = window.KingdomApp.getTodayDateString();
+  currentHwFilterDate = (typeof getDefaultSchoolDate === 'function') ? getDefaultSchoolDate() : window.KingdomApp.getTodayDateString();
   currentHwFilterId = 'ALL';
   renderHomeworkSummaryBoard();
 }
@@ -13994,6 +14468,8 @@ if (typeof window !== 'undefined') {
   window.openAssignSeatModal = openAssignSeatModal;
   window.closeAssignSeatModal = closeAssignSeatModal;
   window.assignStudentToActiveSeat = assignStudentToActiveSeat;
+  window.confirmAssignSeatFromKeyboard = confirmAssignSeatFromKeyboard;
+  window.handleAssignModalSeatInputPreview = handleAssignModalSeatInputPreview;
   window.setSeatToEmpty = setSeatToEmpty;
   window.openChangeAnimalModal = openChangeAnimalModal;
   window.closeChangeAnimalModal = closeChangeAnimalModal;
@@ -14302,7 +14778,7 @@ if (typeof window !== 'undefined') {
   window.deleteAlarmPresetItem = deleteAlarmPresetItem;
   window.confirmResetAlarmPresetsToDefault = confirmResetAlarmPresetsToDefault;
 
-  // 常用作業快捷範本管理 (新增、編輯、刪除、恢復預設)
+  // 常用作業快捷範本管理 (新增、編輯、刪除、恢復預設、依科目自動排版)
   window.renderHomeworkPresetButtons = renderHomeworkPresetButtons;
   window.applyHomeworkPreset = applyHomeworkPreset;
   window.openAddHwPresetModal = openAddHwPresetModal;
@@ -14312,6 +14788,27 @@ if (typeof window !== 'undefined') {
   window.submitNewHwPreset = submitNewHwPreset;
   window.deleteHwPresetPrompt = deleteHwPresetPrompt;
   window.confirmResetHwPresetsToDefault = confirmResetHwPresetsToDefault;
+  window.sortHomeworkPresetsBySubject = sortHomeworkPresetsBySubject;
+  window.sortAndSaveHomeworkPresetsBySubject = sortAndSaveHomeworkPresetsBySubject;
+  window.renderContactPresetButtonsBar = renderContactPresetButtonsBar;
+  window.appendHomeworkPresetToContact = appendHomeworkPresetToContact;
+  window.autoSyncHomeworkFromPreviousContactBook = autoSyncHomeworkFromPreviousContactBook;
+  window.adjustAttendanceDate = adjustAttendanceDate;
+  window.switchAttendanceDateToToday = switchAttendanceDateToToday;
+  window.triggerManualCloudSync = triggerManualCloudSync;
+
+  // 台灣國定假日與平日上課日推算函式
+  window.TAIWAN_HOLIDAYS = TAIWAN_HOLIDAYS;
+  window.isWeekend = isWeekend;
+  window.isHoliday = isHoliday;
+  window.isSchoolDay = isSchoolDay;
+  window.isHolidayOrWeekend = isHolidayOrWeekend;
+  window.getHolidayName = getHolidayName;
+  window.getPreviousSchoolDay = getPreviousSchoolDay;
+  window.getNextSchoolDay = getNextSchoolDay;
+  window.getDefaultSchoolDate = getDefaultSchoolDate;
+  window.ensureSchoolDay = ensureSchoolDay;
+  window.getSchoolDeltaDateString = getSchoolDeltaDateString;
 
   // 加扣點快捷規則管理 (新增、編輯、刪除、恢復預設)
   window.renderPointPresets = renderPointPresets;

@@ -554,7 +554,9 @@ class KingdomStore {
 
     const rTime = Number(remote.lastModified) || 0;
     const lTime = Number(local.lastModified) || 0;
-    const isRemoteNewer = rTime >= lTime;
+    const rRev = Number(remote.cloudRevision) || 0;
+    const lRev = Number(local.cloudRevision) || 0;
+    const isRemoteNewer = (rRev > lRev) || (rRev === lRev && rTime >= lTime);
 
     // 2. 獎勵卡兌換紀錄智能雙向融合 (撤銷 revoked 與使用 used 狀態具絕對最高不可逆權限，絕不倒退回 pending！)
     const redMap = new Map();
@@ -712,7 +714,7 @@ class KingdomStore {
       const t = String(hw.title || '').replace(/\s+/g, '');
       const p = String(hw.presetName || '').replace(/\s+/g, '');
       if (t.includes('國語習作第八課') || t.includes('生字造詞隨堂筆記') || t.includes('數學習作P.62') || t.includes('數學習作P62')) return true;
-      if (t === '國語習作完成' || t === '國習完成') return true;
+      if ((t === '國語習作完成' || t === '國習完成') && (idStr === '1' || !hw.dueDate || hw.date <= '2026-11-24' || hw.dueDate <= '2026-11-24')) return true;
       if ((t === '國習' || p === '國習') && (!hw.dueDate || hw.date <= '2026-11-24' || hw.dueDate <= '2026-11-24')) return true;
       return false;
     };
@@ -950,6 +952,7 @@ class KingdomStore {
     const mergedData = {
       ...(isRemoteNewer ? local : remote),
       ...(isRemoteNewer ? remote : local),
+      cloudRevision: Math.max(Number(remote.cloudRevision) || 0, Number(local.cloudRevision) || 0),
       queenPassword: finalPassword,
       students: mergedStudents,
       attendance: mergedAttendance,
@@ -1112,7 +1115,7 @@ class KingdomStore {
       const t = String(hw.title || '').replace(/\s+/g, '');
       const p = String(hw.presetName || '').replace(/\s+/g, '');
       if (t.includes('國語習作第八課') || t.includes('生字造詞隨堂筆記') || t.includes('數學習作P.62') || t.includes('數學習作P62')) return true;
-      if (t === '國語習作完成' || t === '國習完成') return true;
+      if ((t === '國語習作完成' || t === '國習完成') && (idStr === '1' || !hw.dueDate || hw.date <= '2026-11-24' || hw.dueDate <= '2026-11-24')) return true;
       if ((t === '國習' || p === '國習') && (!hw.dueDate || hw.date <= '2026-11-24' || hw.dueDate <= '2026-11-24')) return true;
       return false;
     };
@@ -1156,6 +1159,8 @@ class KingdomStore {
     }
     if (!parsed.seatingUpdatedAt) parsed.seatingUpdatedAt = 0;
     if (!parsed.lastModified) parsed.lastModified = 0;
+    if (parsed.cloudRevision === undefined) parsed.cloudRevision = 0;
+    else parsed.cloudRevision = Number(parsed.cloudRevision) || 0;
 
     // 確保 27 位大臣全員齊備且動物全面金化與合規
     const ANIMAL_KEYS = ['lion', 'dog', 'cat', 'rabbit', 'bear', 'penguin', 'owl', 'fox', 'hamster'];
@@ -1384,6 +1389,7 @@ class KingdomStore {
     try {
       if (updateTimestamp) {
         this.data.lastModified = Date.now();
+        this.data.cloudRevision = (Number(this.data.cloudRevision) || 0) + 1;
       }
       this._persistSeatingVault();
       this._persistHomeworkPresetsVault();
@@ -3246,8 +3252,10 @@ class KingdomStore {
 
     const today = getTodayDateString();
 
-    // 找出該學生目前所有未交作業 (pending 或 missing)
+    // 找出該學生目前所有未交作業 (pending 或 missing，下課紅綠燈統計嚴格排除未來時間作業)
     const missingHws = (this.data.homework || []).filter(hw => {
+      const isFuture = (hw.dueDate && hw.dueDate > today) || (!hw.dueDate && hw.date && hw.date > today);
+      if (isFuture) return false;
       const rec = (hw.records && (hw.records[student.id] !== undefined ? hw.records[student.id] : hw.records[student.seatNo])) || 'pending';
       return rec === 'pending' || rec === 'missing';
     });
@@ -3282,11 +3290,13 @@ class KingdomStore {
       }
     });
 
-    // 額外保險清理：所有自動作業自省卡中，若其作業應交日或今日該生登記為請假，自動清除
+    // 額外保險清理：所有自動作業自省卡中，若作業不存在、為未來時間作業、或該生登記為請假，自動清除
     b.reflectionReasons = b.reflectionReasons.filter(r => {
       if (!r.isAutoHw || !r.hwId) return true;
       const targetHw = (this.data.homework || []).find(h => String(h.id) === String(r.hwId));
-      if (!targetHw) return true;
+      if (!targetHw) return false;
+      const isFuture = (targetHw.dueDate && targetHw.dueDate > today) || (!targetHw.dueDate && targetHw.date && targetHw.date > today);
+      if (isFuture) return false;
       const hwDate = targetHw.dueDate || targetHw.date || today;
       const isOnLeave = this.isStudentOnLeaveOnDate(student, hwDate) ||
                         this.isStudentOnLeaveOnDate(student, targetHw.date) ||
@@ -3562,12 +3572,16 @@ class KingdomStore {
     const hasReminder = reminderCount > 0;
     const reminderReason = pendingSlips.map(s => `${s.content || s.reason}*${s.targetCount}次`).join('、');
 
-    // 3. 檢查今日各項作業繳交情形 (支援 submitted, late, revision, pending；若作業當日學生請假則豁免不計入未交)
+    // 3. 檢查今日各項作業繳交情形 (支援 submitted, late, revision, pending；若作業當日學生請假則豁免不計入未交；排除未來時間作業)
     const missingList = [];
     const revisionList = [];
     const lateList = [];
 
     (this.data.homework || []).forEach(hw => {
+      // 依使用者指示：下課紅綠燈的統計不包含未來時間的作業，有時老師會提前進行編輯！
+      const isFuture = (hw.dueDate && hw.dueDate > today) || (!hw.dueDate && hw.date && hw.date > today);
+      if (isFuture) return;
+
       const rec = (hw.records && (hw.records[seatNo] !== undefined ? hw.records[seatNo] : hw.records[sId])) || 'pending';
       if (rec === 'pending' || rec === 'missing') {
         const hwDate = hw.dueDate || hw.date || today;
@@ -4265,7 +4279,9 @@ class KingdomCloudSync {
       // 1. 視窗焦點與分頁切換 (聚焦立即拉取最新，電信網路 4G/5G 秒級喚醒對齊)
       window.addEventListener('focus', () => {
         if (this.config.autoPull && this.config.enabled) {
-          this.pull({ silent: true });
+          this.pull({ silent: true, force: true }).then(() => {
+            if (typeof renderHomeworkSummaryBoard === 'function') renderHomeworkSummaryBoard();
+          });
         }
       });
 
@@ -4275,9 +4291,11 @@ class KingdomCloudSync {
           // 螢幕關閉或切換 APP 瞬間，立即衝刺推送本地所有變動，嚴防休眠漏推
           this.flushPush();
         } else if (document.visibilityState === 'visible') {
-          // 喚醒瞬間立即拉取遠端最新變動 (強制快取阻斷)
+          // 喚醒瞬間立即強制拉取遠端最新變動並更新作業與看板
           if (this.config.autoPull && this.config.enabled) {
-            this.pull({ silent: true });
+            this.pull({ silent: true, force: true }).then(() => {
+              if (typeof renderHomeworkSummaryBoard === 'function') renderHomeworkSummaryBoard();
+            });
           }
         }
       });
@@ -4463,7 +4481,7 @@ class KingdomCloudSync {
   startPolling() {
     if (this.pollInterval) clearInterval(this.pollInterval);
     if (!this.config.enabled || !this.config.autoPull) return;
-    const intervalMs = 25000; // ⚡ 效能優化：優雅巡查間隔 (25秒)，徹底避免過度密集的 5 秒無效輪詢與網路線程卡頓
+    const intervalMs = 12000; // ⚡ 效能與即時性兼顧：12 秒自動巡查，手機電腦雙向極速同步
     this.pollInterval = setInterval(() => {
       if (typeof document !== 'undefined' && document.hidden) return;
       this.pull({ silent: true });
@@ -4925,8 +4943,8 @@ class KingdomCloudSync {
     const rTime = Number(remote.lastModified) || 0;
     const lTime = Number(local.lastModified) || 0;
 
-    // 1. 若遠端時間戳明確較新（考慮時鐘 1 秒誤差容差），一律視為有更新
-    if (rTime > lTime + 1000) return true;
+    // 1. 若遠端時間戳明確較新，一律視為有更新
+    if (rTime > lTime) return true;
 
     // 關鍵防舊覆蓋保護：若本地大臣人數多於遠端，且本地時間戳不小於遠端，代表遠端為缺少大臣的舊檔，絕不可視為更新！
     if (local.students.length > remote.students.length && lTime >= rTime) {
@@ -5018,7 +5036,7 @@ class KingdomCloudSync {
       const t = String(hw.title || '').replace(/\s+/g, '');
       const p = String(hw.presetName || '').replace(/\s+/g, '');
       if (t.includes('國語習作第八課') || t.includes('生字造詞隨堂筆記') || t.includes('數學習作P.62') || t.includes('數學習作P62')) return true;
-      if (t === '國語習作完成' || t === '國習完成') return true;
+      if ((t === '國語習作完成' || t === '國習完成') && (idStr === '1' || !hw.dueDate || hw.date <= '2026-11-24' || hw.dueDate <= '2026-11-24')) return true;
       if ((t === '國習' || p === '國習') && (!hw.dueDate || hw.date <= '2026-11-24' || hw.dueDate <= '2026-11-24')) return true;
       return false;
     };
@@ -5033,15 +5051,18 @@ class KingdomCloudSync {
       if (!rh || !rh.id) continue;
       const lh = lHwMap.get(String(rh.id));
       if (!lh) return true;
-      if (rh.title !== lh.title || rh.dueDate !== lh.dueDate || rh.subject !== lh.subject) return true;
+      if (rh.title !== lh.title || rh.dueDate !== lh.dueDate || rh.date !== lh.date || rh.subject !== lh.subject || rh.note !== lh.note) return true;
       const rRecs = rh.records || {};
       const lRecs = lh.records || {};
       for (const s in rRecs) {
         const rVal = typeof rRecs[s] === 'string' ? rRecs[s] : ((rRecs[s] && rRecs[s].status) || 'pending');
         const lVal = typeof lRecs[s] === 'string' ? lRecs[s] : ((lRecs[s] && lRecs[s].status) || 'pending');
-        if (rVal !== lVal) {
-          return true; // 準時、遲交、訂正、未交狀態任一改變立即融合
-        }
+        if (rVal !== lVal) return true;
+      }
+      for (const s in lRecs) {
+        const rVal = typeof rRecs[s] === 'string' ? rRecs[s] : ((rRecs[s] && rRecs[s].status) || 'pending');
+        const lVal = typeof lRecs[s] === 'string' ? lRecs[s] : ((lRecs[s] && lRecs[s].status) || 'pending');
+        if (rVal !== lVal) return true;
       }
     }
 

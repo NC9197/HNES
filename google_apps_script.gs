@@ -77,7 +77,7 @@ function doGet(e) {
               chk.date === "2026-11-16" || chk.dueDate === "2026-11-16" ||
               ct.indexOf("國語習作第八課") !== -1 || ct.indexOf("生字造詞隨堂筆記") !== -1 ||
               ct.indexOf("數學習作P.62") !== -1 || ct.indexOf("數學習作P62") !== -1 ||
-              ct === "國語習作完成" || ct === "國習完成" ||
+              ((ct === "國語習作完成" || ct === "國習完成") && (csid === "1" || !chk.dueDate || chk.date <= "2026-11-24" || chk.dueDate <= "2026-11-24")) ||
               ((ct === "國習" || cp === "國習") && (!chk.dueDate || chk.date <= "2026-11-24" || chk.dueDate <= "2026-11-24"))) {
             modified = true;
             if (!delMap[csid]) { delMap[csid] = true; delList.push(csid); }
@@ -145,6 +145,9 @@ function doPost(e) {
 function mergeDatasets(base, incoming) {
   if (!base || typeof base !== 'object' || !base.students) return incoming || {};
   if (!incoming || typeof incoming !== 'object' || !incoming.students) return base || {};
+
+  var inTime = Number(incoming.lastModified) || 0;
+  var baseTime = Number(base.lastModified) || 0;
 
   // 1. 導師密碼終身防護鎖
   var finalPassword = (base.queenPassword && base.queenPassword !== 'queen')
@@ -235,7 +238,7 @@ function mergeDatasets(base, incoming) {
     if (hw.date === "2026-11-16" || hw.dueDate === "2026-11-16") return true;
     var t = String(hw.title || '').replace(/\s+/g, ''), p = String(hw.presetName || '').replace(/\s+/g, '');
     if (t.indexOf("國語習作第八課") !== -1 || t.indexOf("生字造詞隨堂筆記") !== -1 || t.indexOf("數學習作P.62") !== -1 || t.indexOf("數學習作P62") !== -1) return true;
-    if (t === "國語習作完成" || t === "國習完成") return true;
+    if ((t === "國語習作完成" || t === "國習完成") && (sid === "1" || !hw.dueDate || hw.date <= "2026-11-24" || hw.dueDate <= "2026-11-24")) return true;
     if ((t === "國習" || p === "國習") && (!hw.dueDate || hw.date <= "2026-11-24" || hw.dueDate <= "2026-11-24")) return true;
     return false;
   }
