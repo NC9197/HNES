@@ -2829,6 +2829,9 @@ function renderHomeworkSummaryBoard() {
 
   // 嚴格設定只顯示單日作業量（預設為今日，確保版面不需長度下拉）
   initHomeworkFilterDate();
+  if (window.currentHwFilterDate && window.currentHwFilterDate !== 'ALL') {
+    currentHwFilterDate = window.currentHwFilterDate;
+  }
   const todayStr = window.KingdomApp.getTodayDateString();
 
   // 同步更新頂部日期選擇器與徽章
@@ -2906,9 +2909,12 @@ function renderHomeworkSummaryBoard() {
   }
   if (window._lastHwFilterDateTracked !== currentHwFilterDate) {
     window._lastHwFilterDateTracked = currentHwFilterDate;
-    window.openHomeworkDrawerIds.clear();
-    if (dayHomeworkList.length > 0) {
-      window.openHomeworkDrawerIds.add(String(dayHomeworkList[0].id));
+    const hasAnyValidDayHwOpen = dayHomeworkList.some(h => window.openHomeworkDrawerIds.has(String(h.id)));
+    if (!hasAnyValidDayHwOpen) {
+      window.openHomeworkDrawerIds.clear();
+      if (dayHomeworkList.length > 0) {
+        window.openHomeworkDrawerIds.add(String(dayHomeworkList[0].id));
+      }
     }
   }
 
@@ -3056,6 +3062,10 @@ function renderHomeworkSummaryBoard() {
           </div>
 
           <div class="flex flex-wrap items-center gap-1.5 shrink-0" onclick="event.stopPropagation()">
+            <button onclick="openSetRevisionModal('${hw.id}', 'late')" class="px-2.5 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-black text-xs shadow-2xs flex items-center space-x-1" title="鍵盤打座號或點選登記補交/遲交已補名單">
+              <span>⏰</span>
+              <span>登記補交</span>
+            </button>
             <button onclick="openSetRevisionModal('${hw.id}', 'pending')" class="px-2.5 py-1 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-300 font-black text-xs shadow-2xs flex items-center space-x-1" title="鍵盤打座號或點選登記未繳交名冊">
               <span>❌</span>
               <span>批次未交</span>
@@ -3119,19 +3129,35 @@ function renderHomeworkSummaryBoard() {
                           <span class="text-slate-400 text-[10px] font-bold">⋮⋮</span>
                           <span class="font-black truncate text-[11px]">${String(s.seatNo).padStart(2, '0')}.${s.name}</span>
                         </div>
-                        <div class="flex items-center space-x-0.5 shrink-0">
-                          ${col.id !== 'submitted' ? `
+                        <div class="flex items-center space-x-1 shrink-0">
+                          ${col.id === 'pending' ? `
+                            <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'late')" title="標記為【補交 (遲交已補)】" class="px-2 py-0.5 rounded-md bg-amber-500 hover:bg-amber-400 text-amber-950 font-black text-[11px] shadow-2xs transition active:scale-95 flex items-center space-x-0.5">
+                              <span>⏰</span>
+                              <span>補交</span>
+                            </button>
                             <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'submitted')" title="移動至【準時已繳交】" class="w-5 h-5 rounded hover:bg-emerald-100 text-emerald-700 flex items-center justify-center text-[10px] font-bold">✅</button>
-                          ` : ''}
-                          ${col.id !== 'late' ? `
-                            <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'late')" title="移動至【遲交已補】" class="w-5 h-5 rounded hover:bg-amber-100 text-amber-700 flex items-center justify-center text-[10px] font-bold">⏰</button>
-                          ` : ''}
-                          ${col.id !== 'revision' ? `
                             <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'revision')" title="移動至【需訂正】" class="w-5 h-5 rounded hover:bg-purple-100 text-purple-700 flex items-center justify-center text-[10px] font-bold">⚠️</button>
-                          ` : ''}
-                          ${col.id !== 'pending' ? `
+                          ` : (col.id === 'revision' ? `
+                            <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'submitted')" title="標記為【已訂正 (準時已繳交)】" class="px-2 py-0.5 rounded-md bg-emerald-500 hover:bg-emerald-400 text-white font-black text-[11px] shadow-2xs transition active:scale-95 flex items-center space-x-0.5">
+                              <span>✅</span>
+                              <span>已訂正</span>
+                            </button>
+                            <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'late')" title="移動至【遲交已補】" class="w-5 h-5 rounded hover:bg-amber-100 text-amber-700 flex items-center justify-center text-[10px] font-bold">⏰</button>
                             <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'pending')" title="移動至【未繳交】" class="w-5 h-5 rounded hover:bg-rose-100 text-rose-700 flex items-center justify-center text-[10px] font-bold">❌</button>
-                          ` : ''}
+                          ` : `
+                            ${col.id !== 'submitted' ? `
+                              <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'submitted')" title="移動至【準時已繳交】" class="w-5 h-5 rounded hover:bg-emerald-100 text-emerald-700 flex items-center justify-center text-[10px] font-bold">✅</button>
+                            ` : ''}
+                            ${col.id !== 'late' ? `
+                              <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'late')" title="移動至【遲交已補】" class="w-5 h-5 rounded hover:bg-amber-100 text-amber-700 flex items-center justify-center text-[10px] font-bold">⏰</button>
+                            ` : ''}
+                            ${col.id !== 'revision' ? `
+                              <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'revision')" title="移動至【需訂正】" class="w-5 h-5 rounded hover:bg-purple-100 text-purple-700 flex items-center justify-center text-[10px] font-bold">⚠️</button>
+                            ` : ''}
+                            ${col.id !== 'pending' ? `
+                              <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'pending')" title="移動至【未繳交】" class="w-5 h-5 rounded hover:bg-rose-100 text-rose-700 flex items-center justify-center text-[10px] font-bold">❌</button>
+                            ` : ''}
+                          `)}
                         </div>
                       </div>
                     `).join('')}
@@ -14347,11 +14373,15 @@ let currentHwFilterDate = null;
 let currentHwFilterId = 'ALL';
 
 function initHomeworkFilterDate() {
+  if (window.currentHwFilterDate && window.currentHwFilterDate !== 'ALL') {
+    currentHwFilterDate = window.currentHwFilterDate;
+  }
   if (!currentHwFilterDate || currentHwFilterDate === 'ALL') {
     currentHwFilterDate = (typeof getDefaultSchoolDate === 'function') 
       ? getDefaultSchoolDate() 
       : ((window.KingdomApp && window.KingdomApp.getTodayDateString) ? window.KingdomApp.getTodayDateString() : new Date().toISOString().slice(0, 10));
   }
+  window.currentHwFilterDate = currentHwFilterDate;
 }
 
 function adjustHomeworkFilterDate(deltaDays) {
@@ -14371,6 +14401,7 @@ function adjustHomeworkFilterDate(deltaDays) {
       currentHwFilterDate = window.KingdomApp.getTodayDateString();
     }
   }
+  window.currentHwFilterDate = currentHwFilterDate;
   currentHwFilterId = 'ALL';
   renderHomeworkSummaryBoard();
 }
@@ -14381,12 +14412,14 @@ function filterHomeworkByDate(dateVal) {
   } else {
     currentHwFilterDate = dateVal;
   }
+  window.currentHwFilterDate = currentHwFilterDate;
   currentHwFilterId = 'ALL';
   renderHomeworkSummaryBoard();
 }
 
 function goToTodayHomework() {
   currentHwFilterDate = (typeof getDefaultSchoolDate === 'function') ? getDefaultSchoolDate() : window.KingdomApp.getTodayDateString();
+  window.currentHwFilterDate = currentHwFilterDate;
   currentHwFilterId = 'ALL';
   renderHomeworkSummaryBoard();
 }
@@ -14421,31 +14454,42 @@ function focusAndOpenHomework(hwId) {
   const hw = allHwList.find(h => String(h.id) === String(hwId));
   if (!hw) return;
 
-  const targetDate = hw.date || hw.dueDate || currentHwFilterDate;
-  if (targetDate && targetDate !== currentHwFilterDate) {
-    currentHwFilterDate = targetDate;
-    window._lastHwFilterDateTracked = targetDate;
-  }
+  const targetDate = hw.date || hw.dueDate || currentHwFilterDate || (typeof getDefaultSchoolDate === 'function' ? getDefaultSchoolDate() : window.KingdomApp.getTodayDateString());
+  currentHwFilterDate = targetDate;
+  window.currentHwFilterDate = targetDate;
+  window._lastHwFilterDateTracked = targetDate;
 
   if (!window.openHomeworkDrawerIds) window.openHomeworkDrawerIds = new Set();
   window.openHomeworkDrawerIds.add(String(hw.id));
+
+  // 確保日期選擇器與徽章立即同步更新
+  const picker = document.getElementById("hwHistoryDatePicker");
+  if (picker) picker.value = targetDate;
+  const dateBadge = document.getElementById("hwCurrentDateBadge");
+  if (dateBadge) {
+    const weekday = typeof getWeekdayText === 'function' ? getWeekdayText(targetDate) : '';
+    const todayStr = (window.KingdomApp && window.KingdomApp.getTodayDateString) ? window.KingdomApp.getTodayDateString() : '';
+    dateBadge.textContent = `📅 ${targetDate} (${weekday})${targetDate === todayStr ? ' 【今日】' : ''}`;
+  }
 
   renderHomeworkSummaryBoard();
 
   setTimeout(() => {
     const el = document.querySelector(`[data-hw-card-id="${hw.id}"]`);
-    if (el && el.scrollIntoView) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (el) {
+      if (el.scrollIntoView) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
       el.classList.add('ring-4', 'ring-amber-400');
-      setTimeout(() => el.classList.remove('ring-4', 'ring-amber-400'), 1500);
+      setTimeout(() => el.classList.remove('ring-4', 'ring-amber-400'), 2000);
     }
-  }, 80);
+  }, 100);
 
   if (typeof showToast === 'function') {
     const dParts = (targetDate || '').split('-');
     const shortDate = dParts.length === 3 ? `${parseInt(dParts[1], 10)}/${parseInt(dParts[2], 10)}` : targetDate;
     const weekday = typeof getWeekdayText === 'function' ? getWeekdayText(targetDate).replace('週', '') : '';
-    showToast(`🎯 已定位至 (${shortDate})(${weekday})【${hw.title}】，可直接在下方看板確認繳交！`, "📋");
+    showToast(`🎯 已跳轉至 (${shortDate})(${weekday})【${hw.title}】，可直接在下方看板針對補交名單更動！`, "📋");
   }
 }
 

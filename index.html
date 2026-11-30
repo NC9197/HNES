@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261130_v48">
+  <link rel="stylesheet" href="styles.css?v=20261130_v49">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -4916,8 +4916,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261130_v48"></script>
-  <script src="ui.js?v=20261130_v48"></script>
+  <script src="app.js?v=20261130_v49"></script>
+  <script src="ui.js?v=20261130_v49"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {
@@ -6056,14 +6056,24 @@
         var hw = allHwList.find(function(h) { return String(h.id) === String(hwId); });
         if (!hw) return;
 
-        var targetDate = hw.date || hw.dueDate;
-        if (targetDate && targetDate !== window.currentHwFilterDate) {
-          window.currentHwFilterDate = targetDate;
-          window._lastHwFilterDateTracked = targetDate;
+        var targetDate = hw.date || hw.dueDate || window.currentHwFilterDate || (typeof getDefaultSchoolDate === 'function' ? getDefaultSchoolDate() : ((window.KingdomApp && window.KingdomApp.getTodayDateString) ? window.KingdomApp.getTodayDateString() : new Date().toISOString().slice(0, 10)));
+        window.currentHwFilterDate = targetDate;
+        if (typeof currentHwFilterDate !== 'undefined') {
+          currentHwFilterDate = targetDate;
         }
+        window._lastHwFilterDateTracked = targetDate;
 
         if (!window.openHomeworkDrawerIds) window.openHomeworkDrawerIds = new Set();
         window.openHomeworkDrawerIds.add(String(hw.id));
+
+        var picker = document.getElementById("hwHistoryDatePicker");
+        if (picker) picker.value = targetDate;
+        var dateBadge = document.getElementById("hwCurrentDateBadge");
+        if (dateBadge) {
+          var weekday = (typeof getWeekdayText === 'function') ? getWeekdayText(targetDate) : '';
+          var todayStr = (window.KingdomApp && window.KingdomApp.getTodayDateString) ? window.KingdomApp.getTodayDateString() : '';
+          dateBadge.textContent = '📅 ' + targetDate + (weekday ? ' (' + weekday + ')' : '') + (targetDate === todayStr ? ' 【今日】' : '');
+        }
 
         if (typeof renderHomeworkSummaryBoard === 'function') {
           renderHomeworkSummaryBoard();
@@ -6071,18 +6081,20 @@
 
         setTimeout(function() {
           var el = document.querySelector('[data-hw-card-id="' + hw.id + '"]');
-          if (el && el.scrollIntoView) {
-            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          if (el) {
+            if (el.scrollIntoView) {
+              el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
             el.classList.add('ring-4', 'ring-amber-400');
-            setTimeout(function() { el.classList.remove('ring-4', 'ring-amber-400'); }, 1500);
+            setTimeout(function() { el.classList.remove('ring-4', 'ring-amber-400'); }, 2000);
           }
-        }, 80);
+        }, 100);
 
         if (typeof showToast === 'function') {
           var dParts = (targetDate || '').split('-');
           var shortDate = dParts.length === 3 ? (parseInt(dParts[1], 10) + '/' + parseInt(dParts[2], 10)) : targetDate;
           var weekday = (typeof getWeekdayText === 'function') ? getWeekdayText(targetDate).replace('週', '') : '';
-          showToast('🎯 已定位至 (' + shortDate + ')(' + weekday + ')【' + hw.title + '】，可直接在下方看板確認繳交！', "📋");
+          showToast('🎯 已跳轉至 (' + shortDate + ')(' + weekday + ')【' + hw.title + '】，可直接在下方看板針對補交名單更動！', "📋");
         }
       };
 
@@ -6126,11 +6138,13 @@
         if (typeof initHomeworkFilterDate === 'function') {
           initHomeworkFilterDate();
         } else {
-          if (typeof currentHwFilterDate === 'undefined' || !currentHwFilterDate || currentHwFilterDate === 'ALL') {
-            window.currentHwFilterDate = (window.KingdomApp && window.KingdomApp.getTodayDateString) ? window.KingdomApp.getTodayDateString() : new Date().toISOString().slice(0, 10);
+          if (!window.currentHwFilterDate || window.currentHwFilterDate === 'ALL') {
+            window.currentHwFilterDate = (typeof getDefaultSchoolDate === 'function') ? getDefaultSchoolDate() : ((window.KingdomApp && window.KingdomApp.getTodayDateString) ? window.KingdomApp.getTodayDateString() : new Date().toISOString().slice(0, 10));
           }
         }
-        var filterDate = (typeof currentHwFilterDate !== 'undefined') ? currentHwFilterDate : ((window.KingdomApp && window.KingdomApp.getTodayDateString) ? window.KingdomApp.getTodayDateString() : new Date().toISOString().slice(0, 10));
+        var filterDate = window.currentHwFilterDate || ((typeof currentHwFilterDate !== 'undefined' && currentHwFilterDate) ? currentHwFilterDate : null) || ((typeof getDefaultSchoolDate === 'function') ? getDefaultSchoolDate() : ((window.KingdomApp && window.KingdomApp.getTodayDateString) ? window.KingdomApp.getTodayDateString() : new Date().toISOString().slice(0, 10)));
+        window.currentHwFilterDate = filterDate;
+        if (typeof currentHwFilterDate !== 'undefined') currentHwFilterDate = filterDate;
         var todayStr = (window.KingdomApp && window.KingdomApp.getTodayDateString) ? window.KingdomApp.getTodayDateString() : new Date().toISOString().slice(0, 10);
 
         var picker = document.getElementById("hwHistoryDatePicker");
@@ -6196,9 +6210,12 @@
         }
         if (window._lastHwFilterDateTracked !== filterDate) {
           window._lastHwFilterDateTracked = filterDate;
-          window.openHomeworkDrawerIds.clear();
-          if (dayHomeworkList.length > 0) {
-            window.openHomeworkDrawerIds.add(String(dayHomeworkList[0].id));
+          var hasAnyValidDayHwOpen = dayHomeworkList.some(function(h) { return window.openHomeworkDrawerIds.has(String(h.id)); });
+          if (!hasAnyValidDayHwOpen) {
+            window.openHomeworkDrawerIds.clear();
+            if (dayHomeworkList.length > 0) {
+              window.openHomeworkDrawerIds.add(String(dayHomeworkList[0].id));
+            }
           }
         }
 
@@ -6283,13 +6300,25 @@
               ? '<div class="h-28 flex flex-col items-center justify-center text-slate-400 text-[11px] pointer-events-none select-none"><span>✋ 拖曳大臣名牌至此</span></div>'
               : col.list.map(function(s) {
                   var seatStr = String(s.seatNo).padStart(2, '0') + '.' + s.name;
-                  var btnSub = col.id !== 'submitted' ? '<button type="button" onclick="setStudentHomeworkStatus(\'' + hw.id + '\', ' + s.id + ', \'submitted\')" title="移動至【準時已繳交】" class="w-5 h-5 rounded hover:bg-emerald-100 text-emerald-700 flex items-center justify-center text-[10px] font-bold">✅</button>' : '';
-                  var btnLate = col.id !== 'late' ? '<button type="button" onclick="setStudentHomeworkStatus(\'' + hw.id + '\', ' + s.id + ', \'late\')" title="移動至【遲交已補】" class="w-5 h-5 rounded hover:bg-amber-100 text-amber-700 flex items-center justify-center text-[10px] font-bold">⏰</button>' : '';
-                  var btnRev = col.id !== 'revision' ? '<button type="button" onclick="setStudentHomeworkStatus(\'' + hw.id + '\', ' + s.id + ', \'revision\')" title="移動至【需訂正】" class="w-5 h-5 rounded hover:bg-purple-100 text-purple-700 flex items-center justify-center text-[10px] font-bold">⚠️</button>' : '';
-                  var btnPen = col.id !== 'pending' ? '<button type="button" onclick="setStudentHomeworkStatus(\'' + hw.id + '\', ' + s.id + ', \'pending\')" title="移動至【未繳交】" class="w-5 h-5 rounded hover:bg-rose-100 text-rose-700 flex items-center justify-center text-[10px] font-bold">❌</button>' : '';
+                  var actionBtns = '';
+                  if (col.id === 'pending') {
+                    actionBtns = '<button type="button" onclick="setStudentHomeworkStatus(\'' + hw.id + '\', ' + s.id + ', \'late\')" title="標記為【補交 (遲交已補)】" class="px-2 py-0.5 rounded-md bg-amber-500 hover:bg-amber-400 text-amber-950 font-black text-[11px] shadow-2xs transition active:scale-95 flex items-center space-x-0.5"><span>⏰</span><span>補交</span></button>' +
+                      '<button type="button" onclick="setStudentHomeworkStatus(\'' + hw.id + '\', ' + s.id + ', \'submitted\')" title="移動至【準時已繳交】" class="w-5 h-5 rounded hover:bg-emerald-100 text-emerald-700 flex items-center justify-center text-[10px] font-bold">✅</button>' +
+                      '<button type="button" onclick="setStudentHomeworkStatus(\'' + hw.id + '\', ' + s.id + ', \'revision\')" title="移動至【需訂正】" class="w-5 h-5 rounded hover:bg-purple-100 text-purple-700 flex items-center justify-center text-[10px] font-bold">⚠️</button>';
+                  } else if (col.id === 'revision') {
+                    actionBtns = '<button type="button" onclick="setStudentHomeworkStatus(\'' + hw.id + '\', ' + s.id + ', \'submitted\')" title="標記為【已訂正 (準時已繳交)】" class="px-2 py-0.5 rounded-md bg-emerald-500 hover:bg-emerald-400 text-white font-black text-[11px] shadow-2xs transition active:scale-95 flex items-center space-x-0.5"><span>✅</span><span>已訂正</span></button>' +
+                      '<button type="button" onclick="setStudentHomeworkStatus(\'' + hw.id + '\', ' + s.id + ', \'late\')" title="移動至【遲交已補】" class="w-5 h-5 rounded hover:bg-amber-100 text-amber-700 flex items-center justify-center text-[10px] font-bold">⏰</button>' +
+                      '<button type="button" onclick="setStudentHomeworkStatus(\'' + hw.id + '\', ' + s.id + ', \'pending\')" title="移動至【未繳交】" class="w-5 h-5 rounded hover:bg-rose-100 text-rose-700 flex items-center justify-center text-[10px] font-bold">❌</button>';
+                  } else {
+                    var btnSub = col.id !== 'submitted' ? '<button type="button" onclick="setStudentHomeworkStatus(\'' + hw.id + '\', ' + s.id + ', \'submitted\')" title="移動至【準時已繳交】" class="w-5 h-5 rounded hover:bg-emerald-100 text-emerald-700 flex items-center justify-center text-[10px] font-bold">✅</button>' : '';
+                    var btnLate = col.id !== 'late' ? '<button type="button" onclick="setStudentHomeworkStatus(\'' + hw.id + '\', ' + s.id + ', \'late\')" title="移動至【遲交已補】" class="w-5 h-5 rounded hover:bg-amber-100 text-amber-700 flex items-center justify-center text-[10px] font-bold">⏰</button>' : '';
+                    var btnRev = col.id !== 'revision' ? '<button type="button" onclick="setStudentHomeworkStatus(\'' + hw.id + '\', ' + s.id + ', \'revision\')" title="移動至【需訂正】" class="w-5 h-5 rounded hover:bg-purple-100 text-purple-700 flex items-center justify-center text-[10px] font-bold">⚠️</button>' : '';
+                    var btnPen = col.id !== 'pending' ? '<button type="button" onclick="setStudentHomeworkStatus(\'' + hw.id + '\', ' + s.id + ', \'pending\')" title="移動至【未繳交】" class="w-5 h-5 rounded hover:bg-rose-100 text-rose-700 flex items-center justify-center text-[10px] font-bold">❌</button>' : '';
+                    actionBtns = btnSub + btnLate + btnRev + btnPen;
+                  }
                   return '<div class="hw-student-chip p-1.5 rounded-lg border ' + col.chipBorder + ' shadow-2xs flex items-center justify-between gap-1 cursor-grab active:cursor-grabbing hover:shadow-md transition-all select-none" draggable="true" ondragstart="handleHwStudentDragStart(event, \'' + hw.id + '\', \'' + s.id + '\')" ondragend="handleHwStudentDragEnd(event)" title="【拖曳移動】至其他欄位，或點擊右側按鈕快速變更">' +
                     '<div class="flex items-center space-x-1 min-w-0"><span class="text-slate-400 text-[10px] font-bold">⋮⋮</span><span class="font-black truncate text-[11px]">' + seatStr + '</span></div>' +
-                    '<div class="flex items-center space-x-0.5 shrink-0">' + btnSub + btnLate + btnRev + btnPen + '</div>' +
+                    '<div class="flex items-center space-x-0.5 shrink-0">' + actionBtns + '</div>' +
                     '</div>';
                 }).join('');
 
@@ -6331,6 +6360,7 @@
                 '<span class="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md font-bold shrink-0">📅 ' + (hw.date || '今日') + '</span>' +
               '</div>' +
               '<div class="flex flex-wrap items-center gap-1.5 shrink-0" onclick="event.stopPropagation()">' +
+                '<button onclick="openSetRevisionModal(\'' + hw.id + '\', \'late\')" class="px-2.5 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-black text-xs shadow-2xs flex items-center space-x-1" title="鍵盤打座號或點選登記補交/遲交已補名單"><span>⏰</span><span>登記補交</span></button>' +
                 '<button onclick="openSetRevisionModal(\'' + hw.id + '\', \'pending\')" class="px-2.5 py-1 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-300 font-black text-xs shadow-2xs flex items-center space-x-1" title="鍵盤打座號或點選登記未繳交名冊"><span>❌</span><span>批次未交</span></button>' +
                 '<button onclick="openSetRevisionModal(\'' + hw.id + '\', \'revision\')" class="px-2.5 py-1 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-900 border border-purple-300 font-black text-xs shadow-2xs flex items-center space-x-1" title="鍵盤打座號或點選登記需訂正名冊"><span>⚠️</span><span>批次需訂正</span></button>' +
                 '<button onclick="batchMarkAllHwSubmitted(\'' + hw.id + '\')" class="px-2.5 py-1 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-300 font-black text-xs shadow-2xs flex items-center space-x-1"><span>✅</span><span>全齊</span></button>' +
