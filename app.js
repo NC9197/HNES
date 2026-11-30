@@ -4269,7 +4269,10 @@ class KingdomCloudSync {
     this.pushTimeout = null;
     this.pollInterval = null;
     this.hasCompletedInitialPull = false;
-    this.primaryLanIp = '';
+    // 預設本機目前 Wi-Fi IP (提供斷網或伺服器啟動中瞬間之 QR 碼安全降級)
+    this.primaryLanIp = (typeof window !== 'undefined' && window.location && window.location.hostname && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1' && !window.location.hostname.includes('file'))
+      ? window.location.hostname
+      : '192.168.50.71';
     this.lanFailCount = 0;
     this.lanTemporarilyDisabled = false;
 
@@ -4391,8 +4394,8 @@ class KingdomCloudSync {
       googleAccount: "xining502@gmail.com",
       syncKey: "xining502@gmail.com",
       googleScriptUrl: "",
-      publicBaseUrl: "https://teacher-wang.github.io/xining-502-kingdom",
-      shareMode: "cloud", // 'cloud' (跨網4G/5G) 或 'lan' (同Wi-Fi區網)
+      publicBaseUrl: "",
+      shareMode: "lan", // 預設使用同Wi-Fi區網模式（真實IP直連，相機一掃秒開）
       autoPull: true,
       intervalSec: 25
     };
@@ -4401,12 +4404,16 @@ class KingdomCloudSync {
         const saved = localStorage.getItem(this.configKey);
         if (saved) {
           const parsed = JSON.parse(saved);
+          let pub = parsed.publicBaseUrl || "";
+          if (typeof pub === 'string' && pub.includes('teacher-wang')) {
+            pub = ""; // 自動清理舊版無效之示範假網址
+          }
           return {
             ...defaultCfg,
             ...parsed,
             googleAccount: parsed.googleAccount || parsed.syncKey || defaultCfg.googleAccount,
-            publicBaseUrl: parsed.publicBaseUrl || defaultCfg.publicBaseUrl,
-            shareMode: parsed.shareMode || defaultCfg.shareMode
+            publicBaseUrl: pub,
+            shareMode: parsed.shareMode || (pub ? 'cloud' : 'lan')
           };
         }
       }
@@ -4420,6 +4427,9 @@ class KingdomCloudSync {
     this.config = { ...this.config, ...newConfig };
     if (this.config.googleAccount) {
       this.config.syncKey = this.config.googleAccount;
+    }
+    if (this.config.publicBaseUrl && this.config.publicBaseUrl.includes('teacher-wang')) {
+      this.config.publicBaseUrl = "";
     }
     try {
       if (typeof localStorage !== 'undefined') {
@@ -4438,7 +4448,7 @@ class KingdomCloudSync {
           body: JSON.stringify({
             googleScriptUrl: this.config.googleScriptUrl || '',
             googleAccount: this.config.googleAccount || 'xining502@gmail.com',
-            publicBaseUrl: this.config.publicBaseUrl || 'https://teacher-wang.github.io/xining-502-kingdom'
+            publicBaseUrl: (this.config.publicBaseUrl && !this.config.publicBaseUrl.includes('teacher-wang')) ? this.config.publicBaseUrl : ''
           })
         }).catch(() => {});
       } catch (_) {}
@@ -5208,25 +5218,34 @@ class KingdomCloudSync {
 
   getShareableSyncUrl(options = {}) {
     if (typeof window === 'undefined' || !window.location) return '';
-    const mode = options.mode || this.config.shareMode || 'cloud';
-    let origin = window.location.origin;
-    const pathname = window.location.pathname;
+    const hasValidPublicUrl = Boolean(this.config.publicBaseUrl && !this.config.publicBaseUrl.includes('teacher-wang'));
+    const requestedMode = options.mode || this.config.shareMode;
+    // 若要求 cloud 但未設定自訂公網網址，自動安全降級為 lan，杜絕產生 404 死鏈
+    const mode = (requestedMode === 'cloud' && hasValidPublicUrl) ? 'cloud' : (requestedMode === 'lan' ? 'lan' : (hasValidPublicUrl ? 'cloud' : 'lan'));
+
+    let origin = window.location.origin || '';
+    let pathname = window.location.pathname || '/';
     const account = encodeURIComponent(this.config.googleAccount || 'xining502@gmail.com');
     const isLocal = isLocalHostOrLAN(window.location.hostname);
+    const activeLanIp = this.primaryLanIp || (window.location.hostname && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1' && !window.location.hostname.includes('file') ? window.location.hostname : '192.168.50.71');
 
     let baseUrl = '';
 
-    // 跨網路 / 4G/5G 電信行動網路模式 (手機連4G/5G或不在同Wi-Fi時，透過公網 GitHub Pages + Google 雲端中繼站直連)
-    if (mode === 'cloud' || (isLocal && !options.mode && this.config.publicBaseUrl)) {
-      const pub = (this.config.publicBaseUrl || 'https://teacher-wang.github.io/xining-502-kingdom').replace(/\/+$/, '');
+    // 跨網路 / 4G/5G 電信行動網路模式 (透過老師自訂之 GitHub Pages 公網頁面 + Google 雲端中繼站直連)
+    if (mode === 'cloud' && hasValidPublicUrl) {
+      const pub = this.config.publicBaseUrl.replace(/\/+$/, '');
       baseUrl = `${pub}/`;
     } else {
-      // 教室同 Wi-Fi 內網模式
-      if (this.primaryLanIp && (origin.includes('localhost') || origin.includes('127.0.0.1'))) {
-        const port = window.location.port ? `:${window.location.port}` : '';
-        origin = `${window.location.protocol}//${this.primaryLanIp}${port}`;
+      // 教室同 Wi-Fi 內網模式 (手機連同一個 Wi-Fi 相機一掃秒開)
+      if (typeof window !== 'undefined' && window.location && window.location.protocol === 'file:') {
+        baseUrl = `http://${activeLanIp}:3000/`;
+      } else {
+        if (origin.includes('localhost') || origin.includes('127.0.0.1') || !origin || origin === 'null') {
+          const port = (window.location.port) ? `:${window.location.port}` : ':3000';
+          origin = `http://${activeLanIp}${port}`;
+        }
+        baseUrl = `${origin}${pathname}`;
       }
-      baseUrl = `${origin}${pathname}`;
     }
 
     const sep = baseUrl.includes('?') ? '&' : '?';

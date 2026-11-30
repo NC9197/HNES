@@ -72,7 +72,7 @@ function getCloudConfig() {
   let cfg = { 
     googleScriptUrl: '', 
     googleAccount: 'xining502@gmail.com',
-    publicBaseUrl: 'https://teacher-wang.github.io/xining-502-kingdom'
+    publicBaseUrl: ''
   };
   if (fs.existsSync(configPath)) {
     try { cfg = { ...cfg, ...JSON.parse(fs.readFileSync(configPath, 'utf8')) }; } catch (_) {}
@@ -523,11 +523,33 @@ function getLocalIpAddresses() {
   for (const name of Object.keys(interfaces)) {
     for (const iface of interfaces[name]) {
       if (iface.family === 'IPv4' && !iface.internal) {
-        addresses.push(iface.address);
+        addresses.push({
+          name: name,
+          address: iface.address
+        });
       }
     }
   }
-  return addresses;
+  // 優先級排序：真實 Wi-Fi / 區域網路 IPv4 (192.168.x.x, 10.x.x.x) 排在虛擬介面之前
+  addresses.sort((a, b) => {
+    const isVirtualA = /virtual|vEthernet|vmware|wsl|pseudo|loopback/i.test(a.name);
+    const isVirtualB = /virtual|vEthernet|vmware|wsl|pseudo|loopback/i.test(b.name);
+    if (!isVirtualA && isVirtualB) return -1;
+    if (isVirtualA && !isVirtualB) return 1;
+
+    const is192A = a.address.startsWith('192.168.');
+    const is192B = b.address.startsWith('192.168.');
+    if (is192A && !is192B) return -1;
+    if (!is192A && is192B) return 1;
+
+    const is10A = a.address.startsWith('10.');
+    const is10B = b.address.startsWith('10.');
+    if (is10A && !is10B) return -1;
+    if (!is10A && is10B) return 1;
+
+    return 0;
+  });
+  return addresses.map(item => item.address);
 }
 
 const server = http.createServer((req, res) => {

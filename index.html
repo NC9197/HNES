@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261130_v49">
+  <link rel="stylesheet" href="styles.css?v=20261130_v50">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -4171,33 +4171,57 @@
             <span class="font-black text-sm text-amber-950">3. 手機掃碼秒同步 (支援不同網路與 4G/5G)</span>
           </div>
           <div class="flex items-center space-x-1.5 self-start sm:self-auto">
-            <button id="btnShareModeCloud" onclick="switchSyncShareMode('cloud')" class="px-2.5 py-1 rounded-lg bg-amber-950 text-amber-300 font-black text-xs shadow transition">
-              🌐 跨網/4G/5G (推薦)
+            <button id="btnShareModeLan" onclick="switchSyncShareMode('lan')" class="px-2.5 py-1 rounded-lg bg-amber-950 text-amber-300 font-black text-xs shadow transition">
+              📶 同 Wi-Fi 內網 (推薦立即可開)
             </button>
-            <button id="btnShareModeLan" onclick="switchSyncShareMode('lan')" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 hover:bg-amber-200 font-bold text-xs transition">
-              📶 同 Wi-Fi 內網
+            <button id="btnShareModeCloud" onclick="switchSyncShareMode('cloud')" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 hover:bg-amber-200 font-bold text-xs transition">
+              🌐 跨網/4G/5G (需自訂公網)
             </button>
           </div>
         </div>
         <div id="syncShareModeHint" class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-[11px] text-amber-950 font-bold leading-relaxed">
-          🌐 <b>跨網/4G/5G 電信外網模式：</b>專為「手機連 4G/5G、學校有線網、或兩台連不同網路」量身打造！手機掃碼直接開啟 GitHub Pages 公網頁面，透過 Google 雲端中繼站雙向對齊。<b>即使手機與電腦不在同一個 Wi-Fi 也能 100% 同步！</b>
+          📶 <b>教室同 Wi-Fi 內網模式（推薦立即可開）：</b>手機與電腦連線同一個 Wi-Fi 路由器，打開手機相機一掃秒開！直連電腦 IP，極速推播完全零延遲。
         </div>
         <div class="flex flex-col sm:flex-row items-center justify-around gap-4 text-center">
           <div>
-            <img id="cloudSyncQrCode" src="" alt="手機掃碼專屬同步 QR 碼" class="w-36 h-36 mx-auto rounded-xl border-2 border-amber-400 shadow-md bg-amber-50">
-            <div class="text-[11px] font-black text-amber-950 mt-1">📸 手機相機直接掃碼即可打開同步</div>
-          </div>
-          <div class="flex-1 text-left space-y-2">
-            <label class="block font-bold text-amber-950">或複製手機專用同步網址 (傳至 LINE)：</label>
-            <div class="flex space-x-2">
-              <input type="text" id="syncShareUrlInput" readonly class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-50 text-[11px] text-slate-600 font-mono">
-              <button onclick="copyShareableSyncUrl()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-bold shadow flex-shrink-0 flex items-center space-x-1">
-                <span>📋</span>
-                <span>複製</span>
-              </button>
+            <div class="relative inline-block">
+              <img id="cloudSyncQrCode" src="" alt="手機掃碼專屬同步 QR 碼" class="w-40 h-40 mx-auto rounded-xl border-2 border-amber-400 shadow-md bg-amber-50 object-contain p-1">
             </div>
-            <p class="text-[11px] text-slate-500 leading-relaxed">
-              只要透過此 QR 碼或網址在手機打開，手機就會<strong>自動帶入所有雲端設定</strong>，立即享受兩邊同時加扣點、改作業的同步快感！
+            <div class="text-[11px] font-black text-amber-950 mt-1">📸 手機相機直接掃描上方 QR 碼</div>
+            <div class="text-[10px] text-slate-500 mt-0.5">（支援 iPhone / Android 內建相機）</div>
+          </div>
+          <div class="flex-1 text-left space-y-2.5 w-full">
+            <div>
+              <label class="block font-bold text-amber-950 mb-1">手機專用同步網址 (可傳至 LINE 或手動在手機輸入)：</label>
+              <div class="flex space-x-2">
+                <input type="text" id="syncShareUrlInput" readonly class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-50 text-[11px] text-slate-700 font-mono">
+                <button onclick="copyShareableSyncUrl()" class="px-3 py-1.5 rounded-lg bg-amber-950 hover:bg-amber-900 text-amber-300 font-bold shadow flex-shrink-0 flex items-center space-x-1">
+                  <span>📋</span>
+                  <span>複製</span>
+                </button>
+                <a id="syncDirectOpenLink" href="#" target="_blank" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold shadow flex-shrink-0 flex items-center space-x-1" title="在電腦新分頁開啟測試">
+                  <span>🔗</span>
+                  <span>開啟測試</span>
+                </a>
+              </div>
+            </div>
+
+            <!-- 自訂 GitHub Pages / 公網網址設定 (選填) -->
+            <div class="p-2.5 rounded-xl bg-amber-50/70 border border-amber-200 text-[11px] space-y-1.5">
+              <label class="block font-black text-amber-950">🌐 自訂 GitHub Pages / 公網網址 (選填，供跨 4G/5G 連線)：</label>
+              <div class="flex space-x-2">
+                <input type="url" id="publicBaseUrlInput" placeholder="例如：https://您的帳號.github.io/xining-502-kingdom" class="flex-1 px-2.5 py-1 rounded-lg border border-amber-300 bg-white text-[11px] font-mono shadow-inner">
+                <button onclick="savePublicBaseUrl()" class="px-3 py-1 rounded-lg bg-amber-900 hover:bg-amber-950 text-amber-200 font-black text-xs shadow flex-shrink-0">
+                  儲存公網網址
+                </button>
+              </div>
+              <p class="text-[10px] text-slate-500">
+                💡 若您有將系統部署至 GitHub Pages，可填於此處。填寫後「跨網/4G/5G」模式產生的 QR 碼將自動以此公網網址開啟。
+              </p>
+            </div>
+
+            <p class="text-[11px] text-slate-600 leading-relaxed">
+              💡 <strong>提示：</strong>若手機掃碼後顯示無法連線，請確認手機與電腦是否連線同一個 Wi-Fi，或確認電腦端是否已執行【啟動西寧小小兵王國.bat】開啟本機伺服器。
             </p>
           </div>
         </div>
@@ -4916,8 +4940,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261130_v49"></script>
-  <script src="ui.js?v=20261130_v49"></script>
+  <script src="app.js?v=20261130_v50"></script>
+  <script src="ui.js?v=20261130_v50"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {

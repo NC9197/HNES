@@ -11834,14 +11834,15 @@ function openCloudSyncModal() {
   const scriptInput = document.getElementById("googleScriptUrlInput");
   if (scriptInput) scriptInput.value = sync.config.googleScriptUrl || "";
 
-  const shareUrl = sync.getShareableSyncUrl();
-  const urlInput = document.getElementById("syncShareUrlInput");
-  if (urlInput) urlInput.value = shareUrl;
-
-  const qrImg = document.getElementById("cloudSyncQrCode");
-  if (qrImg && shareUrl) {
-    qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(shareUrl)}`;
+  const pubInput = document.getElementById("publicBaseUrlInput");
+  if (pubInput) {
+    const pub = sync.config.publicBaseUrl || "";
+    pubInput.value = pub.includes('teacher-wang') ? "" : pub;
   }
+
+  const hasPub = Boolean(sync.config.publicBaseUrl && !sync.config.publicBaseUrl.includes('teacher-wang'));
+  const currentMode = sync.config.shareMode || (hasPub ? 'cloud' : 'lan');
+  switchSyncShareMode(currentMode);
 
   updateCloudSyncModalStatus(sync.getStatus());
 }
@@ -11912,7 +11913,8 @@ function updateCloudSyncModalStatus(status) {
   // 自動更新 QR Code 與分享網址 (支援跨網4G/5G與同Wi-Fi雙軌模式)
   const sync = window.KingdomApp && window.KingdomApp.cloudSync;
   if (sync) {
-    const currentMode = sync.config.shareMode || 'cloud';
+    const hasPub = Boolean(sync.config.publicBaseUrl && !sync.config.publicBaseUrl.includes('teacher-wang'));
+    const currentMode = sync.config.shareMode || (hasPub ? 'cloud' : 'lan');
     switchSyncShareMode(currentMode);
   }
 }
@@ -11926,31 +11928,71 @@ function switchSyncShareMode(mode) {
   const btnCloud = document.getElementById("btnShareModeCloud");
   const btnLan = document.getElementById("btnShareModeLan");
   const hintText = document.getElementById("syncShareModeHint");
+  const hasValidPublicUrl = Boolean(sync.config.publicBaseUrl && !sync.config.publicBaseUrl.includes('teacher-wang'));
+  const lanIp = sync.primaryLanIp || '192.168.50.71';
 
   if (mode === 'cloud') {
     if (btnCloud) btnCloud.className = "px-2.5 py-1 rounded-lg bg-amber-950 text-amber-300 font-black text-xs shadow transition";
     if (btnLan) btnLan.className = "px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 hover:bg-amber-200 font-bold text-xs transition";
-    if (hintText) hintText.innerHTML = "🌐 <b>跨網/4G/5G 電信外網模式：</b>專為「手機連 4G/5G、學校有線網、或兩台連不同網路」量身打造！手機掃碼直接開啟 GitHub Pages 公網頁面，透過 Google 雲端中繼站雙向對齊。<b>即使手機與電腦不在同一個 Wi-Fi 也能 100% 同步！</b>";
+    if (hintText) {
+      if (hasValidPublicUrl) {
+        hintText.innerHTML = `🌐 <b>跨網/4G/5G 電信外網模式：</b>專為「手機連 4G/5G、學校有線網、或兩台連不同網路」量身打造！手機掃碼直接開啟您的公網頁面（<code>${sync.config.publicBaseUrl}</code>），透過 Google 雲端中繼站雙向對齊。`;
+      } else {
+        hintText.innerHTML = `⚠️ <b>尚未設定自訂 GitHub Pages 公網網址：</b><br>您目前尚未填寫個人 GitHub Pages 網址。系統已自動為您無縫啟用<b>【📶 同 Wi-Fi 內網】</b>直連通道，只要手機連線同一 Wi-Fi，相機一掃秒開！<br>👉 若要在校外或 4G 連線，請於下方「自訂 GitHub Pages 網址」輸入您的網址儲存。`;
+      }
+    }
   } else {
     if (btnCloud) btnCloud.className = "px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 hover:bg-amber-200 font-bold text-xs transition";
     if (btnLan) btnLan.className = "px-2.5 py-1 rounded-lg bg-amber-950 text-amber-300 font-black text-xs shadow transition";
-    if (hintText) hintText.innerHTML = "📶 <b>教室同 Wi-Fi 內網模式：</b>手機與電腦必須連線同一個 Wi-Fi 路由器，透過本地伺服器達成 0.05 秒極速推播。";
+    if (hintText) {
+      hintText.innerHTML = `📶 <b>教室同 Wi-Fi 內網模式（推薦立即可開）：</b>手機與電腦連線同一個 Wi-Fi 路由器，打開手機相機一掃秒開！直連電腦 IP：<code>http://${lanIp}:3000</code>，極速推播完全零延遲。`;
+    }
   }
 
   const shareUrl = sync.getShareableSyncUrl({ mode });
   const urlInput = document.getElementById("syncShareUrlInput");
   if (urlInput) urlInput.value = shareUrl;
 
+  const directLink = document.getElementById("syncDirectOpenLink");
+  if (directLink) directLink.href = shareUrl;
+
   const qrImg = document.getElementById("cloudSyncQrCode");
   if (qrImg && shareUrl) {
-    const targetSrc = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(shareUrl)}`;
+    const primarySrc = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(shareUrl)}`;
+    const fallbackSrc = `https://quickchart.io/qr?size=220&text=${encodeURIComponent(shareUrl)}`;
+    qrImg.onerror = function() {
+      if (this.src !== fallbackSrc) {
+        this.src = fallbackSrc;
+      }
+    };
     if (qrImg.getAttribute("data-last-url") !== shareUrl) {
       qrImg.setAttribute("data-last-url", shareUrl);
-      qrImg.src = targetSrc;
+      qrImg.src = primarySrc;
     }
   }
 }
 window.switchSyncShareMode = switchSyncShareMode;
+
+function savePublicBaseUrl() {
+  const input = document.getElementById("publicBaseUrlInput");
+  if (!input) return;
+  let url = input.value.trim().replace(/\/+$/, '');
+  if (url && !url.startsWith('http://') && !url.startsWith('https://')) {
+    url = 'https://' + url;
+    input.value = url;
+  }
+  const sync = window.KingdomApp && window.KingdomApp.cloudSync;
+  if (!sync) return;
+  sync.saveConfig({ publicBaseUrl: url });
+  if (url) {
+    switchSyncShareMode('cloud');
+    showToast("已儲存自訂公網網址！已切換為跨網 4G/5G 模式。", "🌐");
+  } else {
+    switchSyncShareMode('lan');
+    showToast("已清空自訂公網網址，已切換回教室同 Wi-Fi 內網模式。", "📶");
+  }
+}
+window.savePublicBaseUrl = savePublicBaseUrl;
 
 function updateCloudSyncBadge(status) {
   const dot = document.getElementById("cloudSyncDot");
@@ -11991,7 +12033,20 @@ function saveGoogleAccountSync() {
   });
 
   const urlInput = document.getElementById("syncShareUrlInput");
-  if (urlInput) urlInput.value = sync.getShareableSyncUrl();
+  const shareUrl = sync.getShareableSyncUrl();
+  if (urlInput) urlInput.value = shareUrl;
+  const directLink = document.getElementById("syncDirectOpenLink");
+  if (directLink) directLink.href = shareUrl;
+  const qrImg = document.getElementById("cloudSyncQrCode");
+  if (qrImg && shareUrl) {
+    const primarySrc = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(shareUrl)}`;
+    const fallbackSrc = `https://quickchart.io/qr?size=220&text=${encodeURIComponent(shareUrl)}`;
+    qrImg.onerror = function() {
+      if (this.src !== fallbackSrc) this.src = fallbackSrc;
+    };
+    qrImg.setAttribute("data-last-url", shareUrl);
+    qrImg.src = primarySrc;
+  }
 
   showToast(`已綁定 Google 帳號「${email}」！正在同步資料...`, "☁️");
   sync.pull();
@@ -12008,9 +12063,18 @@ function saveGoogleScriptUrl() {
   const shareInput = document.getElementById("syncShareUrlInput");
   if (shareInput) shareInput.value = shareUrl;
 
+  const directLink = document.getElementById("syncDirectOpenLink");
+  if (directLink) directLink.href = shareUrl;
+
   const qrImg = document.getElementById("cloudSyncQrCode");
   if (qrImg && shareUrl) {
-    qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(shareUrl)}`;
+    const primarySrc = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(shareUrl)}`;
+    const fallbackSrc = `https://quickchart.io/qr?size=220&text=${encodeURIComponent(shareUrl)}`;
+    qrImg.onerror = function() {
+      if (this.src !== fallbackSrc) this.src = fallbackSrc;
+    };
+    qrImg.setAttribute("data-last-url", shareUrl);
+    qrImg.src = primarySrc;
   }
 
   updateCloudSyncModalStatus(sync.getStatus());
