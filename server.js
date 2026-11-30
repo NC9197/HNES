@@ -69,7 +69,11 @@ let gasForwardDebounceTimer = null;
 
 function getCloudConfig() {
   const configPath = path.join(ROOT_DIR, 'cloud_config.json');
-  let cfg = { googleScriptUrl: '', googleAccount: 'xining502@gmail.com' };
+  let cfg = { 
+    googleScriptUrl: '', 
+    googleAccount: 'xining502@gmail.com',
+    publicBaseUrl: 'https://teacher-wang.github.io/xining-502-kingdom'
+  };
   if (fs.existsSync(configPath)) {
     try { cfg = { ...cfg, ...JSON.parse(fs.readFileSync(configPath, 'utf8')) }; } catch (_) {}
   }
@@ -215,6 +219,9 @@ function mergeDatasets(base, incoming) {
   if (!base) return incoming;
   if (!incoming) return base;
 
+  const inTime = Number(incoming.lastModified) || 0;
+  const baseTime = Number(base.lastModified) || 0;
+
   // 1. 密碼終身保護鎖
   const finalPassword = (base.queenPassword && base.queenPassword !== 'queen')
     ? base.queenPassword
@@ -260,12 +267,15 @@ function mergeDatasets(base, incoming) {
     }
   });
 
-  // 2. 學生名冊與點數智能融合 (支援手機/平板/電腦雙向同步、新增大臣與卡牌抽屜乾淨同步)
+  // 2. 學生名冊與點數智能融合 (嚴格遵守：1~13號男，14~27號女，24號林詠泓女、27號楊淳閔女)
   const mergedStudents = (base.students || []).map(bSt => {
     const iSt = (incoming.students || []).find(s => s.seatNo === bSt.seatNo || s.id === bSt.id);
+    const sSeat = Number(bSt.seatNo);
+    const gender = (sSeat >= 1 && sSeat <= 13) ? 'M' : ((sSeat >= 14 && sSeat <= 27) ? 'F' : ((iSt && iSt.gender) || bSt.gender || 'M'));
+
     if (!iSt) {
       const bCards = (Array.isArray(bSt.redeemedCards) ? bSt.redeemedCards : []).filter(c => c && c.id && !inactiveCardIds.has(String(c.id)));
-      return { ...bSt, redeemedCards: bCards };
+      return { ...bSt, gender, redeemedCards: bCards };
     }
 
     // 優先採納最新推送裝置的設定值 (支援加點、扣點、重設、歸零)
@@ -286,6 +296,7 @@ function mergeDatasets(base, incoming) {
       ...bSt,
       ...iSt,
       name: iSt.name || bSt.name,
+      gender: gender,
       points: finalPoints,
       lifetimePoints: finalLifetime,
       petExp: finalLifetime,
@@ -304,6 +315,8 @@ function mergeDatasets(base, incoming) {
     const exists = mergedStudents.some(s => s.seatNo === iSt.seatNo || s.id === iSt.id);
     if (!exists) {
       const cand = { ...iSt };
+      const sSeat = Number(cand.seatNo);
+      cand.gender = (sSeat >= 1 && sSeat <= 13) ? 'M' : ((sSeat >= 14 && sSeat <= 27) ? 'F' : (cand.gender || 'M'));
       cand.redeemedCards = (Array.isArray(cand.redeemedCards) ? cand.redeemedCards : []).filter(c => c && c.id && !inactiveCardIds.has(String(c.id)));
       mergedStudents.push(cand);
     }
@@ -348,7 +361,8 @@ function mergeDatasets(base, incoming) {
     const t = String(hw.title || '').replace(/\s+/g, '');
     const p = String(hw.presetName || '').replace(/\s+/g, '');
     if (t.includes('國語習作第八課') || t.includes('生字造詞隨堂筆記') || t.includes('數學習作P.62') || t.includes('數學習作P62')) return true;
-    if (p === '國習' && (!hw.date || hw.date <= '2026-11-16')) return true;
+    if ((t === '國語習作完成' || t === '國習完成') && (idStr === '1' || !hw.dueDate || hw.date <= '2026-11-24' || hw.dueDate <= '2026-11-24')) return true;
+    if ((t === '國習' || p === '國習') && (!hw.dueDate || hw.date <= '2026-11-24' || hw.dueDate <= '2026-11-24')) return true;
     return false;
   };
 
@@ -363,7 +377,15 @@ function mergeDatasets(base, incoming) {
       hwMap.set(key, { ...iHw });
     } else {
       const bHw = hwMap.get(key);
-      hwMap.set(key, { ...bHw, ...iHw, records: { ...(bHw.records || {}), ...(iHw.records || {}) } });
+      const combinedRecords = { ...(bHw.records || {}), ...(iHw.records || {}) };
+      // 已繳交防倒灌保護
+      Object.keys(combinedRecords).forEach(k => {
+        if ((bHw.records?.[k] === 'submitted' || bHw.records?.[k] === 'excellent') && 
+            (iHw.records?.[k] === 'pending' || iHw.records?.[k] === 'revision')) {
+          combinedRecords[k] = bHw.records[k];
+        }
+      });
+      hwMap.set(key, { ...bHw, ...iHw, records: combinedRecords });
     }
   });
   const mergedHomework = Array.from(hwMap.values());
@@ -384,10 +406,78 @@ function mergeDatasets(base, incoming) {
   (incoming.pointLogs || []).forEach(l => { if (l && l.id) logMap.set(l.id, l); });
   const mergedPointLogs = Array.from(logMap.values()).sort((a,b) => (b.id || 0) - (a.id || 0)).slice(0, 50);
 
+  // 7. 行為卡牌與常規提醒單融合
+  const mergedBehaviorCards = {};
+  const allStKeys = new Set([...Object.keys(base.behaviorCards || {}), ...Object.keys(incoming.behaviorCards || {})]);
+  allStKeys.forEach(stId => {
+    const bC = (base.behaviorCards && base.behaviorCards[stId]) || {};
+    const iC = (incoming.behaviorCards && incoming.behaviorCards[stId]) || {};
+    const slipMap = new Map();
+    [...(bC.reminderSlips || []), ...(iC.reminderSlips || [])].forEach(s => {
+      if (!s || !s.id) return;
+      if (!slipMap.has(s.id) || s.status === 'completed') slipMap.set(s.id, s);
+    });
+    const combinedSlips = Array.from(slipMap.values());
+
+    const refMap = new Map();
+    const refSource = (inTime >= baseTime)
+      ? [...(iC.reflectionReasons || []), ...(bC.reflectionReasons || []).filter(r => !r.isAutoHw)]
+      : [...(bC.reflectionReasons || []), ...(iC.reflectionReasons || []).filter(r => !r.isAutoHw)];
+    refSource.forEach(r => {
+      if (r && r.text) refMap.set(`${r.text}_${r.hwId || ''}`, r);
+    });
+    const combinedRef = Array.from(refMap.values());
+
+    const srvMap = new Map();
+    [...(bC.serviceReasons || []), ...(iC.serviceReasons || [])].forEach(s => {
+      if (s && s.text) srvMap.set(s.text, s);
+    });
+    const combinedSrv = Array.from(srvMap.values());
+
+    const baseObj = (iC.reflectionCount !== undefined) ? iC : bC;
+    const pendingCount = combinedSlips.filter(s => s.status === 'pending').length;
+    mergedBehaviorCards[stId] = {
+      ...baseObj,
+      reminderSlips: combinedSlips,
+      reminderCount: pendingCount,
+      reflectionReasons: combinedRef,
+      reflectionCount: combinedRef.length,
+      reflectionCard: combinedRef.length > 0,
+      reflectionReason: combinedRef.map(r => r.text).join('、'),
+      serviceReasons: combinedSrv,
+      serviceCount: combinedSrv.length,
+      serviceCard: combinedSrv.length > 0,
+      serviceReason: combinedSrv.map(s => s.text).join('、')
+    };
+  });
+
+  // 8. 座位表獨立時間戳與自訂排位保護 (防預設順序倒灌)
+  const inSeatTime = Number(incoming.seatingUpdatedAt) || 0;
+  const baseSeatTime = Number(base.seatingUpdatedAt) || 0;
+  let finalSeatingLayout = base.seatingLayout || incoming.seatingLayout;
+  let finalSeatingChart = base.seatingChart || incoming.seatingChart;
+  let finalSeatingUpdatedAt = Math.max(inSeatTime, baseSeatTime);
+
+  if (inSeatTime > baseSeatTime) {
+    finalSeatingLayout = incoming.seatingLayout || base.seatingLayout;
+    finalSeatingChart = incoming.seatingChart || base.seatingChart;
+    finalSeatingUpdatedAt = inSeatTime;
+  } else if (baseSeatTime > inSeatTime) {
+    finalSeatingLayout = base.seatingLayout || incoming.seatingLayout;
+    finalSeatingChart = base.seatingChart || incoming.seatingChart;
+    finalSeatingUpdatedAt = baseSeatTime;
+  } else {
+    finalSeatingLayout = incoming.seatingLayout || base.seatingLayout;
+    finalSeatingChart = incoming.seatingChart || base.seatingChart;
+  }
+
+  const cloudRevision = Math.max(Number(incoming.cloudRevision) || 0, Number(base.cloudRevision) || 0) + 1;
+
   return {
     ...base,
     ...incoming,
     queenPassword: finalPassword,
+    lateThreshold: incoming.lateThreshold || base.lateThreshold || "07:40",
     students: mergedStudents,
     attendance: mergedAttendance,
     homework: mergedHomework,
@@ -395,7 +485,22 @@ function mergeDatasets(base, incoming) {
     contactBook: mergedContactBook,
     contactBookHistory: { ...(base.contactBookHistory || {}), ...(incoming.contactBookHistory || {}) },
     pointLogs: mergedPointLogs,
+    pointPresets: incoming.pointPresets || base.pointPresets,
+    homeworkPresets: incoming.homeworkPresets || base.homeworkPresets,
+    behaviorReasons: incoming.behaviorReasons || base.behaviorReasons,
+    alarmPresets: incoming.alarmPresets || base.alarmPresets,
+    timerPresets: incoming.timerPresets || base.timerPresets,
+    bellSchedule: incoming.bellSchedule || base.bellSchedule,
+    reminderPresets: incoming.reminderPresets || base.reminderPresets,
+    announcements: (incoming.announcements !== undefined && incoming.announcements !== null) ? incoming.announcements : (base.announcements || []),
+    rewardCards: incoming.rewardCards || base.rewardCards,
     rewardRedemptions: mergedRedemptions,
+    behaviorCards: mergedBehaviorCards,
+    trafficOverrides: incoming.trafficOverrides || base.trafficOverrides || {},
+    seatingLayout: finalSeatingLayout,
+    seatingChart: finalSeatingChart,
+    seatingUpdatedAt: finalSeatingUpdatedAt,
+    cloudRevision: cloudRevision,
     lastModified: Date.now(),
     realRosterV20261119: true
   };

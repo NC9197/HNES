@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261129_v46">
+  <link rel="stylesheet" href="styles.css?v=20261130_v48">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -4163,11 +4163,24 @@
           <div id="testCloudResult" class="hidden text-[11px] font-bold mt-2 p-2.5 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-900"></div>
         </div>
       </div>
-      <!-- 3. 手機掃碼秒同步 -->
+      <!-- 3. 手機掃碼秒同步 (支援跨網4G/5G與同Wi-Fi雙軌模式) -->
       <div class="bg-white border-2 border-amber-300 p-4 rounded-2xl text-xs shadow-sm space-y-3">
-        <div class="flex items-center space-x-2 border-b border-amber-100 pb-2">
-          <span class="text-lg">📱</span>
-          <span class="font-black text-sm text-amber-950">3. 手機掃碼秒同步 (免手動設定)</span>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-amber-100 pb-2 gap-2">
+          <div class="flex items-center space-x-2">
+            <span class="text-lg">📱</span>
+            <span class="font-black text-sm text-amber-950">3. 手機掃碼秒同步 (支援不同網路與 4G/5G)</span>
+          </div>
+          <div class="flex items-center space-x-1.5 self-start sm:self-auto">
+            <button id="btnShareModeCloud" onclick="switchSyncShareMode('cloud')" class="px-2.5 py-1 rounded-lg bg-amber-950 text-amber-300 font-black text-xs shadow transition">
+              🌐 跨網/4G/5G (推薦)
+            </button>
+            <button id="btnShareModeLan" onclick="switchSyncShareMode('lan')" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 hover:bg-amber-200 font-bold text-xs transition">
+              📶 同 Wi-Fi 內網
+            </button>
+          </div>
+        </div>
+        <div id="syncShareModeHint" class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-[11px] text-amber-950 font-bold leading-relaxed">
+          🌐 <b>跨網/4G/5G 電信外網模式：</b>專為「手機連 4G/5G、學校有線網、或兩台連不同網路」量身打造！手機掃碼直接開啟 GitHub Pages 公網頁面，透過 Google 雲端中繼站雙向對齊。<b>即使手機與電腦不在同一個 Wi-Fi 也能 100% 同步！</b>
         </div>
         <div class="flex flex-col sm:flex-row items-center justify-around gap-4 text-center">
           <div>
@@ -4903,8 +4916,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261129_v46"></script>
-  <script src="ui.js?v=20261129_v46"></script>
+  <script src="app.js?v=20261130_v48"></script>
+  <script src="ui.js?v=20261130_v48"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {

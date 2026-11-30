@@ -278,15 +278,23 @@ document.addEventListener("DOMContentLoaded", () => {
         if (select) select.value = paramSeat;
       }, 100);
     }
+    if (window.KingdomApp && window.KingdomApp.cloudSync) {
+      window.KingdomApp.cloudSync.pull({ silent: true, force: true }).then(() => {
+        renderParentPortal();
+      });
+    }
   } else {
     // 預設進入「晨間朝會大螢幕模式」供學生打卡與抄寫聯絡簿
     switchMainView('morning');
   }
 
-  // 監聽雲端同步狀態更新 Navbar 徽章
+  // 監聽雲端同步狀態更新 Navbar 徽章與當前視圖
   if (window.KingdomApp && window.KingdomApp.cloudSync) {
     window.KingdomApp.cloudSync.subscribe((status) => {
       updateCloudSyncBadge(status);
+      if (currentMainView === 'parent') {
+        renderParentPortal();
+      }
     });
     updateCloudSyncBadge(window.KingdomApp.cloudSync.getStatus());
     window.KingdomApp.cloudSync.pull({ silent: true });
@@ -398,6 +406,11 @@ function switchMainView(view) {
     if (parentView) parentView.classList.remove("hidden");
     if (btnParent) btnParent.className = activeBtnClass;
     renderParentPortal();
+    if (window.KingdomApp && window.KingdomApp.cloudSync) {
+      window.KingdomApp.cloudSync.pull({ silent: true }).then(() => {
+        renderParentPortal();
+      });
+    }
   }
   initLucideIcons();
   updateTrafficCountdownClock();
@@ -10264,6 +10277,12 @@ function handleParentLogin(e) {
     window.KingdomApp.triggerConfetti();
     showToast(`👑 歡迎 ${student.name} 大臣的家長覲見小小兵王國！`);
     renderParentPortal();
+    // 核心修復：家長或大臣手機登入瞬間，立即強制拉取雲端/伺服器最新點數、作業與出席資料！
+    if (window.KingdomApp && window.KingdomApp.cloudSync) {
+      window.KingdomApp.cloudSync.pull({ silent: true, force: true }).then(() => {
+        renderParentPortal();
+      });
+    }
   } else {
     errorMsg.classList.remove("hidden");
   }
@@ -11864,24 +11883,48 @@ function updateCloudSyncModalStatus(status) {
     }
   }
 
-  // 自動更新 QR Code 與分享網址 (若 LAN IP 解析完成)
+  // 自動更新 QR Code 與分享網址 (支援跨網4G/5G與同Wi-Fi雙軌模式)
   const sync = window.KingdomApp && window.KingdomApp.cloudSync;
   if (sync) {
-    const shareUrl = sync.getShareableSyncUrl();
-    const urlInput = document.getElementById("syncShareUrlInput");
-    if (urlInput && urlInput.value !== shareUrl) {
-      urlInput.value = shareUrl;
-    }
-    const qrImg = document.getElementById("cloudSyncQrCode");
-    if (qrImg && shareUrl) {
-      const targetSrc = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(shareUrl)}`;
-      if (qrImg.getAttribute("data-last-url") !== shareUrl) {
-        qrImg.setAttribute("data-last-url", shareUrl);
-        qrImg.src = targetSrc;
-      }
+    const currentMode = sync.config.shareMode || 'cloud';
+    switchSyncShareMode(currentMode);
+  }
+}
+
+function switchSyncShareMode(mode) {
+  const sync = window.KingdomApp && window.KingdomApp.cloudSync;
+  if (!sync) return;
+  sync.config.shareMode = mode;
+  sync.saveConfig({ shareMode: mode }, false);
+
+  const btnCloud = document.getElementById("btnShareModeCloud");
+  const btnLan = document.getElementById("btnShareModeLan");
+  const hintText = document.getElementById("syncShareModeHint");
+
+  if (mode === 'cloud') {
+    if (btnCloud) btnCloud.className = "px-2.5 py-1 rounded-lg bg-amber-950 text-amber-300 font-black text-xs shadow transition";
+    if (btnLan) btnLan.className = "px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 hover:bg-amber-200 font-bold text-xs transition";
+    if (hintText) hintText.innerHTML = "🌐 <b>跨網/4G/5G 電信外網模式：</b>專為「手機連 4G/5G、學校有線網、或兩台連不同網路」量身打造！手機掃碼直接開啟 GitHub Pages 公網頁面，透過 Google 雲端中繼站雙向對齊。<b>即使手機與電腦不在同一個 Wi-Fi 也能 100% 同步！</b>";
+  } else {
+    if (btnCloud) btnCloud.className = "px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 hover:bg-amber-200 font-bold text-xs transition";
+    if (btnLan) btnLan.className = "px-2.5 py-1 rounded-lg bg-amber-950 text-amber-300 font-black text-xs shadow transition";
+    if (hintText) hintText.innerHTML = "📶 <b>教室同 Wi-Fi 內網模式：</b>手機與電腦必須連線同一個 Wi-Fi 路由器，透過本地伺服器達成 0.05 秒極速推播。";
+  }
+
+  const shareUrl = sync.getShareableSyncUrl({ mode });
+  const urlInput = document.getElementById("syncShareUrlInput");
+  if (urlInput) urlInput.value = shareUrl;
+
+  const qrImg = document.getElementById("cloudSyncQrCode");
+  if (qrImg && shareUrl) {
+    const targetSrc = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(shareUrl)}`;
+    if (qrImg.getAttribute("data-last-url") !== shareUrl) {
+      qrImg.setAttribute("data-last-url", shareUrl);
+      qrImg.src = targetSrc;
     }
   }
 }
+window.switchSyncShareMode = switchSyncShareMode;
 
 function updateCloudSyncBadge(status) {
   const dot = document.getElementById("cloudSyncDot");

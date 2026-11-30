@@ -4391,6 +4391,8 @@ class KingdomCloudSync {
       googleAccount: "xining502@gmail.com",
       syncKey: "xining502@gmail.com",
       googleScriptUrl: "",
+      publicBaseUrl: "https://teacher-wang.github.io/xining-502-kingdom",
+      shareMode: "cloud", // 'cloud' (跨網4G/5G) 或 'lan' (同Wi-Fi區網)
       autoPull: true,
       intervalSec: 25
     };
@@ -4402,7 +4404,9 @@ class KingdomCloudSync {
           return {
             ...defaultCfg,
             ...parsed,
-            googleAccount: parsed.googleAccount || parsed.syncKey || defaultCfg.googleAccount
+            googleAccount: parsed.googleAccount || parsed.syncKey || defaultCfg.googleAccount,
+            publicBaseUrl: parsed.publicBaseUrl || defaultCfg.publicBaseUrl,
+            shareMode: parsed.shareMode || defaultCfg.shareMode
           };
         }
       }
@@ -4433,7 +4437,8 @@ class KingdomCloudSync {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             googleScriptUrl: this.config.googleScriptUrl || '',
-            googleAccount: this.config.googleAccount || 'xining502@gmail.com'
+            googleAccount: this.config.googleAccount || 'xining502@gmail.com',
+            publicBaseUrl: this.config.publicBaseUrl || 'https://teacher-wang.github.io/xining-502-kingdom'
           })
         }).catch(() => {});
       } catch (_) {}
@@ -4866,6 +4871,7 @@ class KingdomCloudSync {
             }
             if (isElVisible('contactProjectionModal') && typeof renderContactProjectionView === 'function') renderContactProjectionView();
             if (isElVisible('pointsProjectionModal') && typeof renderPointsProjection === 'function') renderPointsProjection();
+            if ((isElVisible('parentView') || isElVisible('parentDashboard')) && typeof renderParentPortal === 'function') renderParentPortal();
           }
           // 徹底移除背景自動同步時彈出的右下角 Toast，保持大螢幕與操作介面極致純淨，不再干擾導師
           isUpdated = true;
@@ -5200,19 +5206,31 @@ class KingdomCloudSync {
     });
   }
 
-  getShareableSyncUrl() {
+  getShareableSyncUrl(options = {}) {
     if (typeof window === 'undefined' || !window.location) return '';
+    const mode = options.mode || this.config.shareMode || 'cloud';
     let origin = window.location.origin;
     const pathname = window.location.pathname;
     const account = encodeURIComponent(this.config.googleAccount || 'xining502@gmail.com');
+    const isLocal = isLocalHostOrLAN(window.location.hostname);
 
-    // 若本機是 localhost 或 127.0.0.1，替換為伺服器真實區域 IP，讓手機掃描可以直接開啟！
-    if (this.primaryLanIp && (origin.includes('localhost') || origin.includes('127.0.0.1'))) {
-      const port = window.location.port ? `:${window.location.port}` : '';
-      origin = `${window.location.protocol}//${this.primaryLanIp}${port}`;
+    let baseUrl = '';
+
+    // 跨網路 / 4G/5G 電信行動網路模式 (手機連4G/5G或不在同Wi-Fi時，透過公網 GitHub Pages + Google 雲端中繼站直連)
+    if (mode === 'cloud' || (isLocal && !options.mode && this.config.publicBaseUrl)) {
+      const pub = (this.config.publicBaseUrl || 'https://teacher-wang.github.io/xining-502-kingdom').replace(/\/+$/, '');
+      baseUrl = `${pub}/`;
+    } else {
+      // 教室同 Wi-Fi 內網模式
+      if (this.primaryLanIp && (origin.includes('localhost') || origin.includes('127.0.0.1'))) {
+        const port = window.location.port ? `:${window.location.port}` : '';
+        origin = `${window.location.protocol}//${this.primaryLanIp}${port}`;
+      }
+      baseUrl = `${origin}${pathname}`;
     }
 
-    let url = `${origin}${pathname}?google=${account}`;
+    const sep = baseUrl.includes('?') ? '&' : '?';
+    let url = `${baseUrl}${sep}google=${account}`;
     if (this.config.googleScriptUrl) {
       url += `&gas=${encodeURIComponent(this.config.googleScriptUrl)}`;
     }
