@@ -542,11 +542,12 @@ class KingdomStore {
    * 智能遠端數據雙向融合 (Smart Non-Destructive Merge)
    * 保證跨裝置（平板、手機、電腦）互不覆蓋，作業、點數與簽到完整保留！
    */
-  mergeRemoteData(remoteData) {
+  mergeRemoteData(remoteData, options = {}) {
     if (!remoteData || typeof remoteData !== 'object') return this.data;
     const local = this.data;
     const remote = this.normalizeData(remoteData);
     if (!remote) return local;
+    const forceRemoteWin = Boolean(options && options.forceRemoteWin);
 
     // 1. 密碼保護鎖：永遠尊重自訂密碼
     const localPass = (typeof localStorage !== 'undefined' && localStorage.getItem('xining_custom_queen_password')) || local.queenPassword;
@@ -556,7 +557,7 @@ class KingdomStore {
     const lTime = Number(local.lastModified) || 0;
     const rRev = Number(remote.cloudRevision) || 0;
     const lRev = Number(local.cloudRevision) || 0;
-    const isRemoteNewer = (rRev > lRev) || (rRev === lRev && rTime >= lTime);
+    const isRemoteNewer = forceRemoteWin || (rRev > lRev) || (rRev === lRev && rTime >= lTime);
 
     // 2. 獎勵卡兌換紀錄智能雙向融合 (撤銷 revoked 與使用 used 狀態具絕對最高不可逆權限，絕不倒退回 pending！)
     const redMap = new Map();
@@ -738,18 +739,8 @@ class KingdomStore {
           // 本地優先：遠端為基底，本地紀錄覆寫遠端紀錄，絕不被舊狀態覆蓋倒灌
           combinedRecords = { ...(rHw.records || {}), ...(lHw.records || {}) };
         } else {
-          // 遠端較新：以遠端為準，但若本地紀錄已標為 'submitted' 或 'excellent'，且遠端還是舊的 'pending' 或 'revision'，本地完成狀態絕對不倒退！
-          combinedRecords = { ...(lHw.records || {}) };
-          const rRecs = rHw.records || {};
-          Object.keys(rRecs).forEach(stId => {
-            const lStatus = combinedRecords[stId];
-            const rStatus = rRecs[stId];
-            if ((lStatus === 'submitted' || lStatus === 'excellent') && (rStatus === 'pending' || rStatus === 'revision')) {
-              // 保留本地已完成狀態，不被倒灌回未交/需訂正
-            } else {
-              combinedRecords[stId] = rStatus;
-            }
-          });
+          // 遠端較新（或掃碼強制同步）：完整採納遠端最新狀態（包含老師在電腦端標記的「需訂正 / 未交 / 補交 / 已交」）
+          combinedRecords = { ...(lHw.records || {}), ...(rHw.records || {}) };
         }
         const mergedSingleHw = (isRecentLocalHwEdit || !isRemoteNewer)
           ? { ...rHw, ...lHw, records: combinedRecords }
@@ -762,17 +753,37 @@ class KingdomStore {
     // 6. 聯絡簿融合
     let mergedContactBook = remote.contactBook;
     if (local.contactBook && remote.contactBook) {
-      const localTime = local.contactBook.updatedAt || 0;
-      const remoteTime = remote.contactBook.updatedAt || 0;
-      if (localTime > remoteTime) {
+      const localTime = Number(local.contactBook.updatedAt) || 0;
+      const remoteTime = Number(remote.contactBook.updatedAt) || 0;
+      if (!forceRemoteWin && localTime > remoteTime && !isRemoteNewer) {
         mergedContactBook = local.contactBook;
       }
-    } else if (local.contactBook) {
+    } else if (local.contactBook && !remote.contactBook) {
       mergedContactBook = local.contactBook;
     }
 
-    // 7. 聯絡簿歷史紀錄
-    const mergedCbHistory = { ...(remote.contactBookHistory || {}), ...(local.contactBookHistory || {}) };
+    // 7. 聯絡簿歷史紀錄 (修正：依各日 updatedAt 與遠端新舊智能融合，絕不被手機舊快取覆蓋電腦最新聯絡簿！)
+    const mergedCbHistory = {};
+    const localHist = local.contactBookHistory || {};
+    const remoteHist = remote.contactBookHistory || {};
+    const allHistDates = new Set([...Object.keys(localHist), ...Object.keys(remoteHist)]);
+    allHistDates.forEach(dateKey => {
+      const lEntry = localHist[dateKey];
+      const rEntry = remoteHist[dateKey];
+      if (rEntry && !lEntry) {
+        mergedCbHistory[dateKey] = rEntry;
+      } else if (lEntry && !rEntry) {
+        mergedCbHistory[dateKey] = lEntry;
+      } else if (rEntry && lEntry) {
+        const lUpd = Number(lEntry.updatedAt) || 0;
+        const rUpd = Number(rEntry.updatedAt) || 0;
+        if (forceRemoteWin || rUpd > lUpd || (rUpd === lUpd && isRemoteNewer)) {
+          mergedCbHistory[dateKey] = rEntry;
+        } else {
+          mergedCbHistory[dateKey] = lEntry;
+        }
+      }
+    });
 
     // 8. 歷程日誌融合
     const logMap = new Map();
@@ -4381,10 +4392,10 @@ class KingdomCloudSync {
         } catch (_) {}
       }
 
-      // 開機優先拉取 (Pull-First)：載入後立即與伺服器對齊最新資料
+      // 開機優先拉取 (Pull-First)：若由 QR Code 掃碼進入 (justScannedQr)，立即強制拉取並優先採納遠端最新資料！
       setTimeout(() => {
-        this.pull({ silent: true });
-      }, 300);
+        this.pull({ silent: true, force: Boolean(this.justScannedQr) });
+      }, 250);
       this.startPolling();
     }
   }
@@ -4477,6 +4488,7 @@ class KingdomCloudSync {
         changed = true;
       }
       if (changed) {
+        this.justScannedQr = true;
         this.saveConfig(this.config);
         console.log(`[CloudSync] 網址自動綁定 Google 帳號同步: ${this.config.googleAccount}`);
       }
@@ -4674,7 +4686,7 @@ class KingdomCloudSync {
       }
     }
 
-    if (pushedToAny || !pushError) {
+    if (pushedToAny) {
       this.syncStatus = 'success';
       this.lastSyncTime = new Date();
       this.lastError = null;
@@ -4682,7 +4694,7 @@ class KingdomCloudSync {
       return { success: true, timestamp: this.lastSyncTime };
     } else {
       this.syncStatus = 'error';
-      this.lastError = pushError || '連線錯誤';
+      this.lastError = pushError || (isLocal ? '無法連線至本機伺服器 (請確認已開啟啟動批次檔)' : '尚未設定 Google 雲端連接器，資料僅存於本裝置瀏覽器');
       this.notify();
       return { success: false, error: this.lastError };
     }
@@ -4851,13 +4863,15 @@ class KingdomCloudSync {
           return { success: true, timestamp: new Date(), updated: false };
         }
 
-        // 智慧比對：若遠端時間戳較新、或遠端有新增點數/打卡紀錄，立即進行雙向融合
+        // 智慧比對：若遠端時間戳較新、或遠端有新增點數/打卡紀錄、或掃碼強制同步，立即進行雙向融合
         const hasUpdates = this.hasRemoteUpdates(this.store.data, normalizedRemote);
 
-        if (force || remoteTime > localTime || hasUpdates || (!localIsReal && remoteIsReal)) {
+        if (force || this.justScannedQr || remoteTime > localTime || hasUpdates || (!localIsReal && remoteIsReal)) {
+          const shouldForceRemote = Boolean(force || this.justScannedQr);
+          this.justScannedQr = false;
           this.store.recordLocalSnapshot(`雲端拉取前備份 (遠端: ${remoteTime ? new Date(remoteTime).toLocaleTimeString() : '無時間戳'})`);
-          // 核心修復：使用「智能融合」取代盲目整包覆蓋，保證本機與手機新編輯完整融合！
-          this.store.data = this.store.mergeRemoteData(normalizedRemote);
+          // 核心修復：使用「智能融合」取代盲目整包覆蓋，掃碼進入時優先採納遠端最新聯絡簿與作業狀態！
+          this.store.data = this.store.mergeRemoteData(normalizedRemote, { forceRemoteWin: shouldForceRemote });
           this.store.saveInternal({ updateTimestamp: false, triggerPush: false });
           if (typeof window !== 'undefined') {
             if (this.store && typeof this.store.syncAllStudentsCards === 'function') {
@@ -4890,8 +4904,14 @@ class KingdomCloudSync {
           if (this.store.lastLocalHomeworkEditTime && (Date.now() - this.store.lastLocalHomeworkEditTime < 3500)) {
             this.schedulePush();
           }
+        } else if (localIsReal && localTime > remoteTime && (isLocal || this.config.googleScriptUrl) && this._lastAutoPushedRemoteTime !== remoteTime) {
+          // 若電腦本地資料明顯新於伺服器舊存檔 (例如 data_sync.json 停在舊日期)，單次主動補推更新伺服器，確保手機掃碼立即收到最新資料！
+          this._lastAutoPushedRemoteTime = remoteTime;
+          console.log('[CloudSync] 偵測到本機存檔新於伺服器，主動補推最新資料至伺服器供手機同步...');
+          setTimeout(() => {
+            this.push({ silent: true, force: true });
+          }, 200);
         }
-        // 注意：拉取操作 (pull) 絕不反向自動觸發 push，徹底杜絕多裝置間的互推循環 (Ping-Pong Loop)
       }
 
       this.hasCompletedInitialPull = true;

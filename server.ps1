@@ -30,6 +30,8 @@ public class XiningNativeServer {
     private int port;
     private volatile bool isRunning;
     private readonly object fileLock = new object();
+    private readonly object sseLock = new object();
+    private readonly List<TcpClient> sseClients = new List<TcpClient>();
     public string PrimaryIp { get; private set; }
     public string[] AllIps { get; private set; }
 
@@ -37,6 +39,28 @@ public class XiningNativeServer {
         this.rootDir = rootDir;
         this.port = port;
         RefreshIps();
+    }
+
+    private void BroadcastSseUpdate(long ts) {
+        string msg = "data: {\"type\":\"sync_update\",\"time\":" + ts + "}\n\n";
+        byte[] payload = Encoding.UTF8.GetBytes(msg);
+        List<TcpClient> dead = new List<TcpClient>();
+        lock (sseLock) {
+            foreach (var c in sseClients) {
+                try {
+                    if (!c.Connected) { dead.Add(c); continue; }
+                    NetworkStream ns = c.GetStream();
+                    ns.Write(payload, 0, payload.Length);
+                    ns.Flush();
+                } catch {
+                    dead.Add(c);
+                }
+            }
+            foreach (var d in dead) {
+                sseClients.Remove(d);
+                try { d.Close(); } catch {}
+            }
+        }
     }
 
     public void RefreshIps() {
@@ -255,10 +279,12 @@ public class XiningNativeServer {
 
     private void HandleClient(object obj) {
         TcpClient client = (TcpClient)obj;
+        NetworkStream stream = null;
         try {
             client.ReceiveTimeout = 6000;
             client.SendTimeout = 6000;
-            using (NetworkStream stream = client.GetStream()) {
+            stream = client.GetStream();
+            {
                 string headerText;
                 byte[] bodyBytes;
                 if (ReadHttpRequest(stream, out headerText, out bodyBytes) == null) return;
@@ -293,10 +319,23 @@ public class XiningNativeServer {
                     return;
                 }
 
-                // API: /api/sync/events (SSE)
+                // API: /api/sync/events (即時推播 SSE 持久連線)
                 if (path == "/api/sync/events") {
-                    string sseBody = "retry: 8000\n\ndata: {\"type\":\"connected\",\"server\":\"native-ps\"}\n\n";
-                    SendResponse(stream, "200 OK", "text/event-stream; charset=utf-8", Encoding.UTF8.GetBytes(sseBody), "");
+                    string head =
+                        "HTTP/1.1 200 OK\r\n" +
+                        "Access-Control-Allow-Origin: *\r\n" +
+                        "Content-Type: text/event-stream; charset=utf-8\r\n" +
+                        "Cache-Control: no-cache, no-transform\r\n" +
+                        "Connection: keep-alive\r\n\r\n" +
+                        "retry: 5000\n\ndata: {\"type\":\"connected\",\"server\":\"native-ps\"}\n\n";
+                    byte[] hBytes = Encoding.UTF8.GetBytes(head);
+                    stream.Write(hBytes, 0, hBytes.Length);
+                    stream.Flush();
+                    lock (sseLock) {
+                        sseClients.Add(client);
+                    }
+                    // 保持 SSE 連線開啟，由 BroadcastSseUpdate 即時推播至手機
+                    client = null;
                     return;
                 }
 
@@ -350,6 +389,7 @@ public class XiningNativeServer {
 
                     if (method == "POST" || method == "PUT") {
                         string bodyStr = Encoding.UTF8.GetString(bodyBytes ?? new byte[0]);
+                        long nowMs = (long)(DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalMilliseconds;
                         if (!string.IsNullOrWhiteSpace(bodyStr)) {
                             lock (fileLock) {
                                 File.WriteAllText(defaultFile, bodyStr, new UTF8Encoding(false));
@@ -357,9 +397,11 @@ public class XiningNativeServer {
                                     File.WriteAllText(specificFile, bodyStr, new UTF8Encoding(false));
                                 }
                             }
+                            BroadcastSseUpdate(nowMs);
+                            Console.WriteLine("[" + DateTime.Now.ToString("HH:mm:ss") + "] [SYNC] 已儲存最新資料並即時推播至連線裝置！");
                         }
                         SendResponse(stream, "200 OK", "application/json; charset=utf-8",
-                            Encoding.UTF8.GetBytes("{\"success\":true,\"message\":\"Data saved\"}"), "");
+                            Encoding.UTF8.GetBytes("{\"success\":true,\"lastModified\":" + nowMs + ",\"message\":\"Data saved\"}"), "");
                     } else {
                         string readPath = (!string.IsNullOrEmpty(specificFile) && File.Exists(specificFile)) ? specificFile : defaultFile;
                         string bodyStr = null;
@@ -393,7 +435,10 @@ public class XiningNativeServer {
             }
         } catch {
         } finally {
-            try { client.Close(); } catch {}
+            if (client != null) {
+                try { if (stream != null) stream.Close(); } catch {}
+                try { client.Close(); } catch {}
+            }
         }
     }
 }

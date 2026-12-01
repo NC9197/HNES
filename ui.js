@@ -2885,8 +2885,9 @@ function renderHomeworkSummaryBoard() {
   // 取得指定單日之全部作業
   const dayHomeworkList = allHwList.filter(h => h.date === currentHwFilterDate || h.dueDate === currentHwFilterDate);
 
-  // 1. 全歷史跨日期「每天未交作業催交通計」 (免點選日期慢慢確認，直接一鍵催交與確認繳交情形)
+  // 1. 全歷史跨日期「每天未交作業催交通計」與「尚未訂正完成統計」 (免點選日期慢慢確認，直接一鍵跳轉催交與訂正追蹤)
   const allPendingHwItems = [];
+  const allRevisionHwItems = [];
   allHwList.forEach(hw => {
     let pendingCount = 0;
     let revisionCount = 0;
@@ -2896,22 +2897,25 @@ function renderHomeworkSummaryBoard() {
       else if (status === 'revision') revisionCount++;
     });
 
-    if (pendingCount > 0) {
+    if (pendingCount > 0 || revisionCount > 0) {
       const dParts = (hw.date || hw.dueDate || '').split('-');
       const shortDate = dParts.length === 3 ? `${parseInt(dParts[1], 10)}/${parseInt(dParts[2], 10)}` : (hw.date || '今日');
       const weekday = typeof getWeekdayText === 'function' ? getWeekdayText(hw.date || hw.dueDate).replace('週', '') : '';
-      allPendingHwItems.push({
+      const entry = {
         hw,
         shortDate,
         weekday,
         pendingCount,
         revisionCount,
         sortKey: hw.date || hw.dueDate || '9999-99-99'
-      });
+      };
+      if (pendingCount > 0) allPendingHwItems.push(entry);
+      if (revisionCount > 0) allRevisionHwItems.push(entry);
     }
   });
 
   allPendingHwItems.sort((a, b) => (a.sortKey > b.sortKey ? 1 : -1));
+  allRevisionHwItems.sort((a, b) => (a.sortKey > b.sortKey ? 1 : -1));
 
   let pendingButtonsHtml = '';
   if (allPendingHwItems.length > 0) {
@@ -2919,7 +2923,7 @@ function renderHomeworkSummaryBoard() {
       const isFocused = window.openHomeworkDrawerIds && window.openHomeworkDrawerIds.has(String(item.hw.id)) && (currentHwFilterDate === item.hw.date || currentHwFilterDate === item.hw.dueDate);
       return `
         <button type="button" 
-                onclick="focusAndOpenHomework('${item.hw.id}')" 
+                onclick="focusAndOpenHomework('${item.hw.id}', 'pending')" 
                 class="px-2.5 py-1.5 rounded-xl text-xs font-black transition flex items-center space-x-1.5 border shadow-2xs cursor-pointer active:scale-95 ${isFocused ? 'bg-amber-400 text-amber-950 border-amber-500 ring-2 ring-amber-500/50 shadow-xs' : 'bg-white hover:bg-rose-50 text-slate-800 border-rose-300 hover:border-rose-400'} group" 
                 title="點擊直接切換至 ${item.hw.date || ''} 並展開【${item.hw.title}】進行催交與確認繳交情形">
           <span class="text-amber-950 font-bold">(${item.shortDate})(${item.weekday})(${item.hw.title})</span>
@@ -2932,6 +2936,29 @@ function renderHomeworkSummaryBoard() {
       <span class="px-3 py-1 rounded-xl text-xs font-black bg-emerald-100 text-emerald-900 border border-emerald-300 flex items-center space-x-1 shadow-2xs">
         <span>✅</span>
         <span>全班目前無任何缺交作業，功課全部齊全！</span>
+      </span>
+    `;
+  }
+
+  let revisionButtonsHtml = '';
+  if (allRevisionHwItems.length > 0) {
+    revisionButtonsHtml = allRevisionHwItems.map(item => {
+      const isFocused = window.openHomeworkDrawerIds && window.openHomeworkDrawerIds.has(String(item.hw.id)) && (currentHwFilterDate === item.hw.date || currentHwFilterDate === item.hw.dueDate);
+      return `
+        <button type="button" 
+                onclick="focusAndOpenHomework('${item.hw.id}', 'revision')" 
+                class="px-2.5 py-1.5 rounded-xl text-xs font-black transition flex items-center space-x-1.5 border shadow-2xs cursor-pointer active:scale-95 ${isFocused ? 'bg-purple-200 text-purple-950 border-purple-500 ring-2 ring-purple-400/60 shadow-xs' : 'bg-white hover:bg-purple-50 text-slate-800 border-purple-300 hover:border-purple-400'} group" 
+                title="點擊直接切換至 ${item.hw.date || ''} 並展開【${item.hw.title}】進行訂正名單追蹤與更動">
+          <span class="text-purple-950 font-bold">(${item.shortDate})(${item.weekday})(${item.hw.title})</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-black bg-purple-600 text-white shadow-2xs group-hover:bg-purple-700 transition">(${item.revisionCount}人)</span>
+        </button>
+      `;
+    }).join('');
+  } else {
+    revisionButtonsHtml = `
+      <span class="px-3 py-1 rounded-xl text-xs font-black bg-emerald-100 text-emerald-900 border border-emerald-300 flex items-center space-x-1 shadow-2xs">
+        <span>✅</span>
+        <span>全班目前無尚未訂正完成的作業，訂正全數過關！</span>
       </span>
     `;
   }
@@ -2956,56 +2983,70 @@ function renderHomeworkSummaryBoard() {
 
   const isAnyDrawerOpen = window.openHomeworkDrawerIds && window.openHomeworkDrawerIds.size > 0;
 
-  // 產生「當日作業概況與抽屜導航列」 (跨日期各項未交統計 與 當日作業抽屜 並在同一行，大幅縮減縱向佔位免滾動滑鼠)
+  // 產生「當日作業概況與抽屜導航列」 (跨日期各項未交統計 與 當日作業抽屜 並在同一行，下方緊接尚未訂正完成統計)
   const tabsBarHtml = `
-    <div class="bg-gradient-to-r from-amber-100/95 via-yellow-100/95 to-amber-100/95 p-2 sm:p-2.5 rounded-2xl border-2 border-amber-300 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 shadow-xs">
-      <!-- 左側：跨日期每天未交統計按鈕列 (緊湊單行並排，點擊直接催交與展開) -->
-      <div class="flex items-center gap-1.5 flex-wrap flex-1 min-w-0">
-        <span class="text-xs font-black text-amber-900/90 mr-0.5 flex items-center space-x-1 shrink-0">
-          <span>📢</span>
-          <span>各項未交統計：</span>
-        </span>
-        <div class="flex items-center gap-1.5 flex-wrap">
-          ${pendingButtonsHtml}
+    <div class="bg-gradient-to-r from-amber-100/95 via-yellow-100/95 to-amber-100/95 p-2 sm:p-2.5 rounded-2xl border-2 border-amber-300 flex flex-col gap-2 shadow-xs">
+      <!-- 第一列：左側各項未交統計 ＋ 右側作業抽屜並在同一行，大幅縮減縱向佔位免滾動滑鼠 -->
+      <div class="flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
+        <!-- 左側：跨日期每天未交統計按鈕列 (緊湊單行並排，點擊直接催交與展開) -->
+        <div class="flex items-center gap-1.5 flex-wrap flex-1 min-w-0">
+          <span class="text-xs font-black text-amber-900/90 mr-0.5 flex items-center space-x-1 shrink-0">
+            <span>📢</span>
+            <span>各項未交統計：</span>
+          </span>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            ${pendingButtonsHtml}
+          </div>
+        </div>
+
+        <!-- 右側：當日各項作業抽屜切換與操作列 (並在同一行，免滾動滑鼠) -->
+        <div class="flex items-center space-x-1.5 shrink-0 ml-auto">
+          ${dayHomeworkList.length > 0 ? `
+            <span class="text-xs font-black text-amber-950 hidden xl:inline-flex items-center space-x-1 shrink-0">
+              <span>📋</span>
+              <span>作業抽屜：</span>
+            </span>
+            <button type="button" onclick="toggleAllHomeworkDrawers()" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 text-xs font-black shadow-2xs transition active:scale-95 flex items-center space-x-1 shrink-0" title="一鍵切換下方所有作業的四欄名牌看板">
+              <span>${isAnyDrawerOpen ? '📁 一鍵全部上收' : '📑 一鍵全部下拉'}</span>
+            </button>
+            <label for="homeworkDrawerSelect" class="sr-only">選擇作業抽屜</label>
+            <select id="homeworkDrawerSelect" onchange="selectSingleHomeworkTab(this.value)" class="px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-amber-950 font-black text-xs border border-amber-600 shadow-2xs cursor-pointer transition max-w-[170px] sm:max-w-[210px] truncate shrink-0" title="快速定位或展開指定作業">
+              <option value="">🎯 快速定位作業...</option>
+              ${dayHomeworkList.map(h => {
+                let pendingCount = 0;
+                let revisionCount = 0;
+                students.forEach(st => {
+                  const status = (h.records && (h.records[st.id] !== undefined ? h.records[st.id] : h.records[st.seatNo])) || 'pending';
+                  if (status === 'pending') pendingCount++;
+                  else if (status === 'revision') revisionCount++;
+                });
+                const statusText = pendingCount > 0 ? `未交 ${pendingCount}人` : (revisionCount > 0 ? `需訂正 ${revisionCount}人` : '全齊 ✅');
+                return `<option value="${h.id}">[${h.subject || '作業'}] ${h.title}（${statusText}）</option>`;
+              }).join('')}
+              <option value="ALL">📑 全部下拉展開</option>
+              <option value="NONE">📁 全部上收折疊</option>
+            </select>
+          ` : ''}
+          <button type="button" onclick="autoSyncHomeworkFromPreviousContactBook()" class="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-300 hover:to-yellow-300 text-amber-950 text-xs font-black border border-amber-500 shadow-2xs flex items-center space-x-1 transition active:scale-95 shrink-0" title="依前一上課日（週一依週五、遇國定假日依放假前最近一日）聯絡簿自動發布作業點收">
+            <span>🔄</span>
+            <span>自動點收</span>
+          </button>
+          <button onclick="openNewHomeworkModal('${currentHwFilterDate}')" class="px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-black border border-amber-500 shadow-2xs flex items-center space-x-1 transition active:scale-95 shrink-0">
+            <span>➕</span>
+            <span>新增作業</span>
+          </button>
         </div>
       </div>
 
-      <!-- 右側：當日各項作業抽屜切換與操作列 (並在同一行，免滾動滑鼠) -->
-      <div class="flex items-center space-x-1.5 shrink-0 ml-auto">
-        ${dayHomeworkList.length > 0 ? `
-          <span class="text-xs font-black text-amber-950 hidden xl:inline-flex items-center space-x-1 shrink-0">
-            <span>📋</span>
-            <span>作業抽屜：</span>
-          </span>
-          <button type="button" onclick="toggleAllHomeworkDrawers()" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 text-xs font-black shadow-2xs transition active:scale-95 flex items-center space-x-1 shrink-0" title="一鍵切換下方所有作業的四欄名牌看板">
-            <span>${isAnyDrawerOpen ? '📁 一鍵全部上收' : '📑 一鍵全部下拉'}</span>
-          </button>
-          <label for="homeworkDrawerSelect" class="sr-only">選擇作業抽屜</label>
-          <select id="homeworkDrawerSelect" onchange="selectSingleHomeworkTab(this.value)" class="px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-amber-950 font-black text-xs border border-amber-600 shadow-2xs cursor-pointer transition max-w-[170px] sm:max-w-[210px] truncate shrink-0" title="快速定位或展開指定作業">
-            <option value="">🎯 快速定位作業...</option>
-            ${dayHomeworkList.map(h => {
-              let pendingCount = 0;
-              let revisionCount = 0;
-              students.forEach(st => {
-                const status = (h.records && (h.records[st.id] !== undefined ? h.records[st.id] : h.records[st.seatNo])) || 'pending';
-                if (status === 'pending') pendingCount++;
-                else if (status === 'revision') revisionCount++;
-              });
-              const statusText = pendingCount > 0 ? `未交 ${pendingCount}人` : (revisionCount > 0 ? `需訂正 ${revisionCount}人` : '全齊 ✅');
-              return `<option value="${h.id}">[${h.subject || '作業'}] ${h.title}（${statusText}）</option>`;
-            }).join('')}
-            <option value="ALL">📑 全部下拉展開</option>
-            <option value="NONE">📁 全部上收折疊</option>
-          </select>
-        ` : ''}
-        <button type="button" onclick="autoSyncHomeworkFromPreviousContactBook()" class="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-300 hover:to-yellow-300 text-amber-950 text-xs font-black border border-amber-500 shadow-2xs flex items-center space-x-1 transition active:scale-95 shrink-0" title="依前一上課日（週一依週五、遇國定假日依放假前最近一日）聯絡簿自動發布作業點收">
-          <span>🔄</span>
-          <span>自動點收</span>
-        </button>
-        <button onclick="openNewHomeworkModal('${currentHwFilterDate}')" class="px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-black border border-amber-500 shadow-2xs flex items-center space-x-1 transition active:scale-95 shrink-0">
-          <span>➕</span>
-          <span>新增作業</span>
-        </button>
+      <!-- 第二列：跨日期「尚未訂正完成統計」按鈕列 (位於各項未交統計正下方，點擊直接跳轉訂正名單) -->
+      <div id="homeworkRevisionStatsRow" class="flex items-center gap-1.5 flex-wrap pt-2 border-t border-amber-300/80">
+        <span class="text-xs font-black text-purple-900 mr-0.5 flex items-center space-x-1 shrink-0">
+          <span>✏️</span>
+          <span>尚未訂正完成統計：</span>
+        </span>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          ${revisionButtonsHtml}
+        </div>
       </div>
     </div>
   `;
@@ -3219,7 +3260,7 @@ function renderHomeworkSummaryBoard() {
             ${currentHwFilterDate} (${weekday})${isToday ? ' 【今日】' : ''} 尚無登記的作業奏章
           </h3>
           <p class="text-xs text-amber-900/70 max-w-md mx-auto">
-            此日尚未頒布任何回家作業或課堂習作。您可點選上方「各項未交統計」按鈕快速催交其他日期的缺交作業！
+            此日尚未頒布任何回家作業或課堂習作。您可點選上方「各項未交統計」或「尚未訂正完成統計」按鈕快速追蹤其他日期的作業！
           </p>
         </div>
         <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
@@ -11881,6 +11922,12 @@ function openCloudSyncModal() {
   switchSyncShareMode(currentMode);
 
   updateCloudSyncModalStatus(sync.getStatus());
+
+  // 打開掃碼視窗瞬間，立即強制推送電腦最新資料至本機伺服器／Google 雲端，確保手機一掃就能收到剛剛的最新編輯！
+  const statusNow = sync.getStatus();
+  if (statusNow.isLocalHost || statusNow.googleScriptUrl) {
+    sync.push({ silent: true, force: true }).catch(() => {});
+  }
 }
 
 function closeCloudSyncModal() {
@@ -11974,10 +12021,16 @@ function checkLocalServerForQr(sync, currentMode) {
     !/^(192\.168\.|10\.|172\.(1[6-9]|2[0-9]|3[0-1])\.)/.test(window.location.hostname);
 
   const hasCustomPub = Boolean(sync && sync.config && sync.config.publicBaseUrl && !sync.config.publicBaseUrl.includes('teacher-wang'));
+  const hasGasUrl = Boolean(sync && sync.config && sync.config.googleScriptUrl);
 
   if (isPublicHosted || (currentMode === 'cloud' && hasCustomPub)) {
-    statusEl.className = "mt-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-300 text-[11px] font-bold text-emerald-900 leading-snug";
-    statusEl.innerHTML = "✅ <b>全球公網 QR 碼已就緒：</b>無論手機連 4G/5G 或 Wi-Fi，相機掃描皆可直接開啟！";
+    if (hasGasUrl) {
+      statusEl.className = "mt-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-300 text-[11px] font-bold text-emerald-900 leading-snug";
+      statusEl.innerHTML = "✅ <b>全球公網 ＋ Google 雲端中繼站已就緒：</b>QR 碼已自動夾帶雲端網址，手機無論連 4G/5G 或 Wi-Fi，掃描後皆會即時接收電腦最新資料！";
+    } else {
+      statusEl.className = "mt-1.5 px-2.5 py-2 rounded-xl bg-rose-50 border-2 border-rose-400 text-[11px] font-bold text-rose-900 leading-snug";
+      statusEl.innerHTML = "🔴 <b>網頁可掃碼開啟，但尚未設定上方【2. Google 雲端連接器】！</b><br>GitHub 網頁無法即時儲存編輯，未設定時手機掃碼只能讀到舊檔。<br>👉 請完成上方 <b>步驟 ①～③</b> 貼上 <code>script.google.com/.../exec</code> 網址並按<b>【儲存並連線】</b>，再讓手機重掃 QR 碼即可跨網秒同步！";
+    }
     return;
   }
 
@@ -12179,8 +12232,8 @@ function saveGoogleScriptUrl() {
 
   const qrImg = document.getElementById("cloudSyncQrCode");
   if (qrImg && shareUrl) {
-    const primarySrc = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(shareUrl)}`;
-    const fallbackSrc = `https://quickchart.io/qr?size=220&text=${encodeURIComponent(shareUrl)}`;
+    const primarySrc = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=12&ecc=M&data=${encodeURIComponent(shareUrl)}`;
+    const fallbackSrc = `https://quickchart.io/qr?size=260&margin=3&ecLevel=M&text=${encodeURIComponent(shareUrl)}`;
     qrImg.onerror = function() {
       if (this.src !== fallbackSrc) this.src = fallbackSrc;
     };
@@ -12189,9 +12242,9 @@ function saveGoogleScriptUrl() {
   }
 
   updateCloudSyncModalStatus(sync.getStatus());
-  showToast("Google 雲端應用程式網址已儲存！", "👑");
+  showToast("Google 雲端應用程式網址已儲存！正在強制同步電腦最新資料至雲端...", "👑");
   if (url) {
-    sync.push();
+    sync.push({ silent: false, force: true });
   }
 }
 
@@ -14621,7 +14674,7 @@ function selectSingleHomeworkTab(hwId) {
   renderHomeworkSummaryBoard();
 }
 
-function focusAndOpenHomework(hwId) {
+function focusAndOpenHomework(hwId, focusType = 'pending') {
   if (!hwId) return;
   const store = window.KingdomApp && window.KingdomApp.store;
   if (!store || !store.data) return;
@@ -14649,14 +14702,15 @@ function focusAndOpenHomework(hwId) {
 
   renderHomeworkSummaryBoard();
 
+  const ringColor = focusType === 'revision' ? 'ring-purple-400' : 'ring-amber-400';
   setTimeout(() => {
     const el = document.querySelector(`[data-hw-card-id="${hw.id}"]`);
     if (el) {
       if (el.scrollIntoView) {
         el.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
-      el.classList.add('ring-4', 'ring-amber-400');
-      setTimeout(() => el.classList.remove('ring-4', 'ring-amber-400'), 2000);
+      el.classList.add('ring-4', ringColor);
+      setTimeout(() => el.classList.remove('ring-4', ringColor), 2000);
     }
   }, 100);
 
@@ -14664,7 +14718,11 @@ function focusAndOpenHomework(hwId) {
     const dParts = (targetDate || '').split('-');
     const shortDate = dParts.length === 3 ? `${parseInt(dParts[1], 10)}/${parseInt(dParts[2], 10)}` : targetDate;
     const weekday = typeof getWeekdayText === 'function' ? getWeekdayText(targetDate).replace('週', '') : '';
-    showToast(`🎯 已跳轉至 (${shortDate})(${weekday})【${hw.title}】，可直接在下方看板針對補交名單更動！`, "📋");
+    if (focusType === 'revision') {
+      showToast(`✏️ 已跳轉至 (${shortDate})(${weekday})【${hw.title}】，可直接在下方看板針對需訂正名單更動！`, "✏️");
+    } else {
+      showToast(`🎯 已跳轉至 (${shortDate})(${weekday})【${hw.title}】，可直接在下方看板針對補交名單更動！`, "📋");
+    }
   }
 }
 
