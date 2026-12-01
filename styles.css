@@ -1226,6 +1226,12 @@ header .nav-btn-wordbreak > span {
   max-width: 100%;
 }
 
+/* 直式頁碼前綴分離 (P. 與頁數分開排列) */
+.contact-vertical-text .tcy.page-prefix,
+.tcy.page-prefix {
+  margin-bottom: 0.1em;
+}
+
 /* 直式連接號 (Vertical Dash)：直排頁碼與範圍區間之垂直連接線 (︱) */
 .contact-vertical-text .v-dash,
 .v-dash {

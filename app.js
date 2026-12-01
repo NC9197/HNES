@@ -4343,8 +4343,9 @@ class KingdomCloudSync {
           fetch(this.getLocalApiUrl('/api/network-info'))
             .then(r => r.json())
             .then(info => {
-              if (info && info.primaryIp) {
-                this.primaryLanIp = info.primaryIp;
+              const detectedIp = info && (info.primaryIp || info.primaryLanIp);
+              if (detectedIp && detectedIp.includes('.')) {
+                this.primaryLanIp = detectedIp;
                 this.notify();
               }
             })
@@ -5218,26 +5219,37 @@ class KingdomCloudSync {
 
   getShareableSyncUrl(options = {}) {
     if (typeof window === 'undefined' || !window.location) return '';
-    const hasValidPublicUrl = Boolean(this.config.publicBaseUrl && !this.config.publicBaseUrl.includes('teacher-wang'));
-    const requestedMode = options.mode || this.config.shareMode;
-    // 若要求 cloud 但未設定自訂公網網址，自動安全降級為 lan，杜絕產生 404 死鏈
-    const mode = (requestedMode === 'cloud' && hasValidPublicUrl) ? 'cloud' : (requestedMode === 'lan' ? 'lan' : (hasValidPublicUrl ? 'cloud' : 'lan'));
-
+    const protocol = window.location.protocol || '';
+    const hostname = window.location.hostname || '';
     let origin = window.location.origin || '';
     let pathname = window.location.pathname || '/';
+    const isLocal = isLocalHostOrLAN(hostname) || protocol === 'file:';
+    const isPublicHosted = !isLocal && (protocol === 'https:' || protocol === 'http:') && origin && origin !== 'null';
+
+    const customPub = (this.config.publicBaseUrl && !this.config.publicBaseUrl.includes('teacher-wang'))
+      ? this.config.publicBaseUrl.replace(/\/+$/, '')
+      : '';
+    const effectivePublicBase = customPub || (isPublicHosted ? `${origin}${pathname}`.replace(/\/index\.html$/i, '/').replace(/\/+$/, '') : '');
+    const hasValidPublicUrl = Boolean(effectivePublicBase);
+    const requestedMode = options.mode || this.config.shareMode;
+    // 若已在公網 (如 GitHub Pages) 執行，無論哪種模式皆優先輸出全球可開之公網網址；若在本機則依設定切換
+    const mode = isPublicHosted
+      ? 'cloud'
+      : ((requestedMode === 'cloud' && hasValidPublicUrl) ? 'cloud' : (requestedMode === 'lan' ? 'lan' : (hasValidPublicUrl ? 'cloud' : 'lan')));
+
     const account = encodeURIComponent(this.config.googleAccount || 'xining502@gmail.com');
-    const isLocal = isLocalHostOrLAN(window.location.hostname);
-    const activeLanIp = this.primaryLanIp || (window.location.hostname && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1' && !window.location.hostname.includes('file') ? window.location.hostname : '192.168.50.71');
+    const activeLanIp = (this.primaryLanIp && this.primaryLanIp.includes('.'))
+      ? this.primaryLanIp
+      : (hostname && hostname !== 'localhost' && hostname !== '127.0.0.1' && !hostname.includes('file') ? hostname : '192.168.50.71');
 
     let baseUrl = '';
 
-    // 跨網路 / 4G/5G 電信行動網路模式 (透過老師自訂之 GitHub Pages 公網頁面 + Google 雲端中繼站直連)
+    // 跨網路 / 4G/5G 電信行動網路模式 (透過 GitHub Pages 公網頁面直連，支援 4G/5G 與 Wi-Fi)
     if (mode === 'cloud' && hasValidPublicUrl) {
-      const pub = this.config.publicBaseUrl.replace(/\/+$/, '');
-      baseUrl = `${pub}/`;
+      baseUrl = `${effectivePublicBase}/`;
     } else {
       // 教室同 Wi-Fi 內網模式 (手機連同一個 Wi-Fi 相機一掃秒開)
-      if (typeof window !== 'undefined' && window.location && window.location.protocol === 'file:') {
+      if (protocol === 'file:') {
         baseUrl = `http://${activeLanIp}:3000/`;
       } else {
         if (origin.includes('localhost') || origin.includes('127.0.0.1') || !origin || origin === 'null') {

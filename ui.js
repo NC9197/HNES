@@ -796,42 +796,78 @@ function convertFullwidthToHalfwidth(str) {
     .replace(/\uFF1A/g, ':');
 }
 
+function formatContactPageNumbers(rawText) {
+  if (rawText === null || rawText === undefined) return '';
+  let str = String(rawText);
+
+  // 1. 頁碼區間 (含前綴 P. 或後綴 頁，或兩者皆有)
+  // 例如：數習P.25-26、數學習作 P.25~26、國甲 32~35頁、P.25-26、P.  25  -  26
+  // 依導師需求：將 P. 和頁數分開，標準格式為 P.  25  -  26
+  str = str.replace(/(?:P\.?|p\.?|Ｐ[\.．]?|ｐ[\.．]?)\s*([0-9０-９]+)\s*[-－~～—–―─到至]\s*(?:P\.?|p\.?|Ｐ[\.．]?|ｐ[\.．]?)?\s*([0-9０-９]+)\s*頁?/gi, (_, s, e) => {
+    const start = convertFullwidthToHalfwidth(s);
+    const end = convertFullwidthToHalfwidth(e);
+    return `P.  ${start}  -  ${end}`;
+  });
+
+  // 第X~Y頁 (排除「第X課」課名之第)
+  str = str.replace(/(?<!第[一二三四五六七八九十\d]+課[^\d]*)第?\s*([0-9０-９]+)\s*[-－~～—–―─到至]\s*([0-9０-９]+)\s*頁/g, (match, s, e) => {
+    const start = convertFullwidthToHalfwidth(s);
+    const end = convertFullwidthToHalfwidth(e);
+    return `P.  ${start}  -  ${end}`;
+  });
+
+  // 2. 單一頁碼 (例如：數習 P.25、數習P25、數習 25頁)
+  str = str.replace(/(?<!-\s*)(?:P\.?|p\.?|Ｐ[\.．]?|ｐ[\.．]?)\s*([0-9０-９]+)\s*頁?/gi, (match, p) => {
+    if (match.includes('-')) return match;
+    const page = convertFullwidthToHalfwidth(p);
+    return `P.  ${page}`;
+  });
+
+  str = str.replace(/(?<!第[一二三四五六七八九十\d]+課[^\d]*)(?<!-\s*)第?\s*([0-9０-９]+)\s*頁/g, (match, p) => {
+    const page = convertFullwidthToHalfwidth(p);
+    return `P.  ${page}`;
+  });
+
+  // 統一中文字與 P. 之間的間距 (例如：數習P. -> 數習 P.)
+  str = str.replace(/([\u4e00-\u9fa5\w])P\./g, '$1 P.');
+
+  // 規範連續空白，確保頁數格式為 P.  25  -  26
+  str = str.replace(/P\.\s*([0-9]+)\s*-\s*([0-9]+)/g, 'P.  $1  -  $2');
+  str = str.replace(/P\.\s*([0-9]+)(?!\s*-\s*[0-9]+)/g, 'P.  $1');
+
+  return str;
+}
+window.formatContactPageNumbers = formatContactPageNumbers;
+
 function formatVerticalContactText(rawText) {
   if (rawText === null || rawText === undefined) return '';
   let str = String(rawText);
 
   // 1. 頁碼區間 (含前綴 P. 或後綴 頁，或兩者皆有)
-  // 範例：數學習作６５－６６頁、數學習作 P.65-66、國甲 32~35頁、P.65~P.66
-  // 依國小直式聯絡簿規範：Ｐ．與起始頁橫向正立 (P.65)、直式連接號 (︱)、結束頁 (66) 依序垂直排列，完全避免被拆成兩行
+  // 範例：數學習作６５－６６頁、數學習作 P.65-66、國甲 32~35頁、P.65~P.66、P.  25  -  26
+  // 依導師需求：將 P. 與頁數明確分開 (P. 獨立直立，起始頁與結束頁各自縱中橫直立，直式連接號 ︱)
   str = str.replace(/(?:P\.?|p\.?|Ｐ[\.．]?|ｐ[\.．]?)\s*([0-9０-９]+)\s*[-－~～—–―─到至]\s*(?:P\.?|p\.?|Ｐ[\.．]?|ｐ[\.．]?)?\s*([0-9０-９]+)\s*頁?/gi, (_, s, e) => {
     const start = convertFullwidthToHalfwidth(s);
     const end = convertFullwidthToHalfwidth(e);
-    return `\x01P.${start}\x02\x03\x01${end}\x02`;
+    return `\x01P.\x02\x01${start}\x02\x03\x01${end}\x02`;
   });
 
   // 第X~Y頁 或 X~Y頁
-  str = str.replace(/第?\s*([0-9０-９]+)\s*[-－~～—–―─到至]\s*([0-9０-９]+)\s*頁/g, (match, s, e) => {
-    const hasDi = match.startsWith('第');
+  str = str.replace(/(?<!第[一二三四五六七八九十\d]+課[^\d]*)第?\s*([0-9０-９]+)\s*[-－~～—–―─到至]\s*([0-9０-９]+)\s*頁/g, (match, s, e) => {
     const start = convertFullwidthToHalfwidth(s);
     const end = convertFullwidthToHalfwidth(e);
-    if (hasDi) {
-      return `第\x01${start}\x02\x03\x01${end}\x02頁`;
-    }
-    return `\x01P.${start}\x02\x03\x01${end}\x02`;
+    return `\x01P.\x02\x01${start}\x02\x03\x01${end}\x02`;
   });
 
-  // 2. 單一頁碼 (例如：P.65 或 65頁)
+  // 2. 單一頁碼 (例如：P.65 或 65頁 或 P.  25)
   str = str.replace(/(?:P\.?|p\.?|Ｐ[\.．]?|ｐ[\.．]?)\s*([0-9０-９]+)\s*頁?/gi, (_, p) => {
     const page = convertFullwidthToHalfwidth(p);
-    return `\x01P.${page}\x02`;
+    return `\x01P.\x02\x01${page}\x02`;
   });
 
-  str = str.replace(/第?\s*([0-9０-９]+)\s*頁/g, (match, p) => {
+  str = str.replace(/(?<!第[一二三四五六七八九十\d]+課[^\d]*)第?\s*([0-9０-９]+)\s*頁/g, (match, p) => {
     const page = convertFullwidthToHalfwidth(p);
-    if (match.startsWith('第')) {
-      return `第\x01${page}\x02頁`;
-    }
-    return `\x01P.${page}\x02`;
+    return `\x01P.\x02\x01${page}\x02`;
   });
 
   // 3. 一般數字範圍 (例如：聽寫 1~10, 1-10)
@@ -857,7 +893,7 @@ function formatVerticalContactText(rawText) {
 
   // 5. HTML 安全跳脫處理，並還原標籤
   let result = escapeContactHtml(str)
-    .replace(/\x01(.*?)\x02/g, (_, content) => `<span class="tcy">${content}</span>`)
+    .replace(/\x01(.*?)\x02/g, (_, content) => content === 'P.' ? `<span class="tcy page-prefix">${content}</span>` : `<span class="tcy">${content}</span>`)
     .replace(/\x03/g, '<span class="v-dash">︱</span>')
     .replace(/\r?\n/g, '<br>');
 
@@ -1057,7 +1093,7 @@ function renderMorningContactDayColumn(colIndex, dateStr) {
             ${slotIdx}
           </span>
           <span class="${textFit} font-black text-slate-900 tracking-wide leading-tight whitespace-nowrap overflow-hidden text-ellipsis flex-1">
-            ${escapeContactHtml(text)}
+            ${escapeContactHtml(formatContactPageNumbers(text))}
           </span>
         </div>
       `;
@@ -1347,7 +1383,7 @@ function renderMorningBoard() {
                 ${extraItems.map((item, idx) => `
                   <div class="flex items-center space-x-3 p-2.5 rounded-2xl bg-white/95 border-2 border-amber-300">
                     <span class="w-10 h-10 rounded-xl bg-amber-400 font-black flex items-center justify-center text-amber-950">${7 + idx}</span>
-                    <span class="text-lg font-black text-slate-900">${escapeContactHtml(item)}</span>
+                    <span class="text-lg font-black text-slate-900">${escapeContactHtml(formatContactPageNumbers(item))}</span>
                   </div>
                 `).join('')}
               </div>
@@ -1379,7 +1415,7 @@ function renderMorningBoard() {
                   ${slotIdx}
                 </span>
                 <span class="${textFit} font-black text-slate-900 tracking-wide leading-tight whitespace-nowrap overflow-hidden text-ellipsis flex-1">
-                  ${escapeContactHtml(text)}
+                  ${escapeContactHtml(formatContactPageNumbers(text))}
                 </span>
               </div>
             `;
@@ -1695,7 +1731,7 @@ function openEditContactModal() {
 
   if (hwEl) {
     const hwList = (cb && cb.homeworkItems) ? cb.homeworkItems : [];
-    hwEl.value = Array.isArray(hwList) ? hwList.join('\n') : String(hwList || '');
+    hwEl.value = Array.isArray(hwList) ? hwList.map(s => formatContactPageNumbers(s)).join('\n') : formatContactPageNumbers(String(hwList || ''));
   }
   if (remEl) {
     const remList = (cb && cb.reminders) ? cb.reminders : [];
@@ -1734,8 +1770,8 @@ function saveContactBookData(e) {
   const remRaw = remEl ? remEl.value : "";
   const motto = mottoEl ? mottoEl.value : "";
 
-  // 導師手動輸入，完全由導師掌控，系統不自行強加假作業
-  const homeworkItems = hwRaw.split('\n').map(s => s.trim()).filter(Boolean);
+  // 導師手動輸入，完全由導師掌控，系統不自行強加假作業 (並自動將 P. 與頁數分離規範化，如 P.  25  -  26)
+  const homeworkItems = hwRaw.split('\n').map(s => formatContactPageNumbers(s.trim())).filter(Boolean);
   const reminders = remRaw.split('\n').map(s => s.trim()).filter(Boolean);
 
   const targetDate = currentContactDate || window.KingdomApp.getTodayDateString();
@@ -9323,7 +9359,7 @@ function renderDayColumn(colIndex, dateStr, totalCols) {
             ${slotIdx}
           </span>
           <span class="${textFit} font-black text-slate-900 tracking-wide leading-snug whitespace-nowrap overflow-hidden text-ellipsis flex-1">
-            ${escapeContactHtml(text)}
+            ${escapeContactHtml(formatContactPageNumbers(text))}
           </span>
         </div>
       `;
@@ -11913,11 +11949,74 @@ function updateCloudSyncModalStatus(status) {
   // 自動更新 QR Code 與分享網址 (支援跨網4G/5G與同Wi-Fi雙軌模式)
   const sync = window.KingdomApp && window.KingdomApp.cloudSync;
   if (sync) {
-    const hasPub = Boolean(sync.config.publicBaseUrl && !sync.config.publicBaseUrl.includes('teacher-wang'));
-    const currentMode = sync.config.shareMode || (hasPub ? 'cloud' : 'lan');
+    const isPublicHosted = typeof window !== 'undefined' && window.location &&
+      (window.location.protocol === 'https:' || window.location.protocol === 'http:') &&
+      window.location.hostname &&
+      window.location.hostname !== 'localhost' &&
+      window.location.hostname !== '127.0.0.1' &&
+      !/^(192\.168\.|10\.|172\.(1[6-9]|2[0-9]|3[0-1])\.)/.test(window.location.hostname);
+    const hasPub = isPublicHosted || Boolean(sync.config.publicBaseUrl && !sync.config.publicBaseUrl.includes('teacher-wang'));
+    const currentMode = isPublicHosted ? 'cloud' : (sync.config.shareMode || (hasPub ? 'cloud' : 'lan'));
     switchSyncShareMode(currentMode);
   }
 }
+
+let _lastQrServerProbeAt = 0;
+function checkLocalServerForQr(sync, currentMode) {
+  const statusEl = document.getElementById("qrLocalServerStatusBadge");
+  if (!statusEl) return;
+
+  const isPublicHosted = typeof window !== 'undefined' && window.location &&
+    (window.location.protocol === 'https:' || window.location.protocol === 'http:') &&
+    window.location.hostname &&
+    window.location.hostname !== 'localhost' &&
+    window.location.hostname !== '127.0.0.1' &&
+    !/^(192\.168\.|10\.|172\.(1[6-9]|2[0-9]|3[0-1])\.)/.test(window.location.hostname);
+
+  const hasCustomPub = Boolean(sync && sync.config && sync.config.publicBaseUrl && !sync.config.publicBaseUrl.includes('teacher-wang'));
+
+  if (isPublicHosted || (currentMode === 'cloud' && hasCustomPub)) {
+    statusEl.className = "mt-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-300 text-[11px] font-bold text-emerald-900 leading-snug";
+    statusEl.innerHTML = "✅ <b>全球公網 QR 碼已就緒：</b>無論手機連 4G/5G 或 Wi-Fi，相機掃描皆可直接開啟！";
+    return;
+  }
+
+  const now = Date.now();
+  if (now - _lastQrServerProbeAt < 1800) return;
+  _lastQrServerProbeAt = now;
+
+  const probeUrl = (window.location.protocol === 'file:')
+    ? 'http://127.0.0.1:3000/api/network-info'
+    : '/api/network-info';
+
+  statusEl.className = "mt-1.5 px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-300 text-[11px] font-bold text-amber-900 leading-snug";
+  statusEl.innerHTML = "⏳ 正在偵測電腦本機伺服器狀態...";
+
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), 2200) : null;
+
+  fetch(probeUrl, { cache: 'no-cache', signal: controller ? controller.signal : undefined })
+    .then(r => {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    })
+    .then(info => {
+      if (timer) clearTimeout(timer);
+      const detectedIp = (info && (info.primaryIp || info.primaryLanIp)) || (sync && sync.primaryLanIp) || '192.168.50.71';
+      if (sync && detectedIp && detectedIp.includes('.') && sync.primaryLanIp !== detectedIp) {
+        sync.primaryLanIp = detectedIp;
+        switchSyncShareMode(currentMode);
+      }
+      statusEl.className = "mt-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-300 text-[11px] font-bold text-emerald-900 leading-snug";
+      statusEl.innerHTML = `🟢 <b>本機伺服器運行中 (<code>http://${detectedIp}:3000</code>)：</b>請確保手機連同一個 Wi-Fi（4G/5G 無法連內網），若仍無法開啟請確認 Windows 防火牆已「允許存取」。`;
+    })
+    .catch(() => {
+      if (timer) clearTimeout(timer);
+      statusEl.className = "mt-1.5 px-2.5 py-1.5 rounded-xl bg-rose-50 border-2 border-rose-400 text-[11px] font-bold text-rose-900 leading-snug";
+      statusEl.innerHTML = "🔴 <b>偵測到電腦本機伺服器尚未啟動！</b>直接點開 <code>index.html</code> 檔案時手機無法掃碼連線。<br>👉 請先雙擊資料夾內的<b>【啟動西寧小小兵王國.bat】</b>（保持黑視窗開啟），或改用您的 <b>GitHub Pages 網址</b>開啟本系統！";
+    });
+}
+window.checkLocalServerForQr = checkLocalServerForQr;
 
 function switchSyncShareMode(mode) {
   const sync = window.KingdomApp && window.KingdomApp.cloudSync;
@@ -11928,24 +12027,34 @@ function switchSyncShareMode(mode) {
   const btnCloud = document.getElementById("btnShareModeCloud");
   const btnLan = document.getElementById("btnShareModeLan");
   const hintText = document.getElementById("syncShareModeHint");
-  const hasValidPublicUrl = Boolean(sync.config.publicBaseUrl && !sync.config.publicBaseUrl.includes('teacher-wang'));
-  const lanIp = sync.primaryLanIp || '192.168.50.71';
+  const isPublicHosted = typeof window !== 'undefined' && window.location &&
+    (window.location.protocol === 'https:' || window.location.protocol === 'http:') &&
+    window.location.hostname &&
+    window.location.hostname !== 'localhost' &&
+    window.location.hostname !== '127.0.0.1' &&
+    !/^(192\.168\.|10\.|172\.(1[6-9]|2[0-9]|3[0-1])\.)/.test(window.location.hostname);
+  const customPublicUrl = (sync.config.publicBaseUrl && !sync.config.publicBaseUrl.includes('teacher-wang'))
+    ? sync.config.publicBaseUrl.replace(/\/+$/, '')
+    : '';
+  const effectivePublicUrl = customPublicUrl || (isPublicHosted ? `${window.location.origin}${window.location.pathname}`.replace(/\/index\.html$/i, '/').replace(/\/+$/, '') : '');
+  const hasValidPublicUrl = Boolean(effectivePublicUrl);
+  const lanIp = (sync.primaryLanIp && sync.primaryLanIp.includes('.')) ? sync.primaryLanIp : '192.168.50.71';
 
-  if (mode === 'cloud') {
+  if (mode === 'cloud' || isPublicHosted) {
     if (btnCloud) btnCloud.className = "px-2.5 py-1 rounded-lg bg-amber-950 text-amber-300 font-black text-xs shadow transition";
     if (btnLan) btnLan.className = "px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 hover:bg-amber-200 font-bold text-xs transition";
     if (hintText) {
       if (hasValidPublicUrl) {
-        hintText.innerHTML = `🌐 <b>跨網/4G/5G 電信外網模式：</b>專為「手機連 4G/5G、學校有線網、或兩台連不同網路」量身打造！手機掃碼直接開啟您的公網頁面（<code>${sync.config.publicBaseUrl}</code>），透過 Google 雲端中繼站雙向對齊。`;
+        hintText.innerHTML = `🌐 <b>跨網 / 4G / 5G 公網模式（支援任何網路）：</b>手機無論連 4G/5G 或 Wi-Fi，相機掃碼即可直接開啟您的公網頁面（<code>${effectivePublicUrl}</code>）！`;
       } else {
-        hintText.innerHTML = `⚠️ <b>尚未設定自訂 GitHub Pages 公網網址：</b><br>您目前尚未填寫個人 GitHub Pages 網址。系統已自動為您無縫啟用<b>【📶 同 Wi-Fi 內網】</b>直連通道，只要手機連線同一 Wi-Fi，相機一掃秒開！<br>👉 若要在校外或 4G 連線，請於下方「自訂 GitHub Pages 網址」輸入您的網址儲存。`;
+        hintText.innerHTML = `⚠️ <b>尚未設定自訂公網網址 (例如 GitHub Pages)：</b><br>因手機連線 4G/5G 時無法直連電腦內部區網 IP (<code>${lanIp}</code>)。<br>👉 <b>解決方法 A（手機連同 Wi-Fi）</b>：將手機連至與電腦相同 Wi-Fi，電腦端執行<b>【啟動西寧小小兵王國.bat】</b>，點選左側<b>【📶 同 Wi-Fi 內網】</b>一掃即開！<br>👉 <b>解決方法 B（手機 4G/5G 隨時開）</b>：在下方填入您的 GitHub Pages 網址並儲存，QR 碼即刻升級為全球公網條碼！`;
       }
     }
   } else {
     if (btnCloud) btnCloud.className = "px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 hover:bg-amber-200 font-bold text-xs transition";
     if (btnLan) btnLan.className = "px-2.5 py-1 rounded-lg bg-amber-950 text-amber-300 font-black text-xs shadow transition";
     if (hintText) {
-      hintText.innerHTML = `📶 <b>教室同 Wi-Fi 內網模式（推薦立即可開）：</b>手機與電腦連線同一個 Wi-Fi 路由器，打開手機相機一掃秒開！直連電腦 IP：<code>http://${lanIp}:3000</code>，極速推播完全零延遲。`;
+      hintText.innerHTML = `📶 <b>教室/家中同 Wi-Fi 內網模式（相機一掃秒開）：</b><br>1. 請確認<b>手機與電腦連線至同一個 Wi-Fi</b>（切勿使用 4G/5G 行動網路）。<br>2. 電腦端請雙擊<b>【啟動西寧小小兵王國.bat】</b>並保持黑視窗開啟（若跳出防火牆請按「允許存取」）。<br>直連電腦 IP：<code>http://${lanIp}:3000</code>`;
     }
   }
 
@@ -11958,8 +12067,8 @@ function switchSyncShareMode(mode) {
 
   const qrImg = document.getElementById("cloudSyncQrCode");
   if (qrImg && shareUrl) {
-    const primarySrc = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(shareUrl)}`;
-    const fallbackSrc = `https://quickchart.io/qr?size=220&text=${encodeURIComponent(shareUrl)}`;
+    const primarySrc = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=12&ecc=M&data=${encodeURIComponent(shareUrl)}`;
+    const fallbackSrc = `https://quickchart.io/qr?size=260&margin=3&ecLevel=M&text=${encodeURIComponent(shareUrl)}`;
     qrImg.onerror = function() {
       if (this.src !== fallbackSrc) {
         this.src = fallbackSrc;
@@ -11970,6 +12079,8 @@ function switchSyncShareMode(mode) {
       qrImg.src = primarySrc;
     }
   }
+
+  checkLocalServerForQr(sync, mode);
 }
 window.switchSyncShareMode = switchSyncShareMode;
 
@@ -14897,6 +15008,7 @@ if (typeof window !== 'undefined') {
     window.updateContactFormatButtons = updateContactFormatButtons;
     window.renderVerticalContactGrid = renderVerticalContactGrid;
     window.formatVerticalContactText = formatVerticalContactText;
+    window.formatContactPageNumbers = formatContactPageNumbers;
     window.convertFullwidthToHalfwidth = convertFullwidthToHalfwidth;
     Object.defineProperty(window, 'morningContactFormat', {
       get() { return morningContactFormat; },
