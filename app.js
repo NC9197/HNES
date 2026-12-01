@@ -4401,11 +4401,12 @@ class KingdomCloudSync {
   }
 
   loadConfig() {
+    const DEFAULT_GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyO7rlwLX8Xy6bR-L8LbHsoidqjKN5Ek0bA2gHLaiQq90-kgBDNFzXXqAiZQOjh7OPwbg/exec";
     const defaultCfg = {
       enabled: true,
       googleAccount: "xining502@gmail.com",
       syncKey: "xining502@gmail.com",
-      googleScriptUrl: "",
+      googleScriptUrl: DEFAULT_GOOGLE_SCRIPT_URL,
       publicBaseUrl: "",
       shareMode: "lan", // 預設使用同Wi-Fi區網模式（真實IP直連，相機一掃秒開）
       autoPull: true,
@@ -4420,10 +4421,14 @@ class KingdomCloudSync {
           if (typeof pub === 'string' && pub.includes('teacher-wang')) {
             pub = ""; // 自動清理舊版無效之示範假網址
           }
+          const effectiveGas = (parsed.googleScriptUrl && String(parsed.googleScriptUrl).trim())
+            ? String(parsed.googleScriptUrl).trim()
+            : DEFAULT_GOOGLE_SCRIPT_URL;
           return {
             ...defaultCfg,
             ...parsed,
             googleAccount: parsed.googleAccount || parsed.syncKey || defaultCfg.googleAccount,
+            googleScriptUrl: effectiveGas,
             publicBaseUrl: pub,
             shareMode: parsed.shareMode || (pub ? 'cloud' : 'lan')
           };

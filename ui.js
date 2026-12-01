@@ -2983,11 +2983,11 @@ function renderHomeworkSummaryBoard() {
 
   const isAnyDrawerOpen = window.openHomeworkDrawerIds && window.openHomeworkDrawerIds.size > 0;
 
-  // 產生「當日作業概況與抽屜導航列」 (跨日期各項未交統計 與 當日作業抽屜 並在同一行，下方緊接尚未訂正完成統計)
+  // 產生「當日作業概況與抽屜導航列」 (第一列：各項未交統計＋作業抽屜並排；下方緊接醒目紫色「尚未訂正完成統計」專區)
   const tabsBarHtml = `
-    <div class="bg-gradient-to-r from-amber-100/95 via-yellow-100/95 to-amber-100/95 p-2 sm:p-2.5 rounded-2xl border-2 border-amber-300 flex flex-col gap-2 shadow-xs">
+    <div class="space-y-2">
       <!-- 第一列：左側各項未交統計 ＋ 右側作業抽屜並在同一行，大幅縮減縱向佔位免滾動滑鼠 -->
-      <div class="flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
+      <div class="bg-gradient-to-r from-amber-100/95 via-yellow-100/95 to-amber-100/95 p-2 sm:p-2.5 rounded-2xl border-2 border-amber-300 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 shadow-xs">
         <!-- 左側：跨日期每天未交統計按鈕列 (緊湊單行並排，點擊直接催交與展開) -->
         <div class="flex items-center gap-1.5 flex-wrap flex-1 min-w-0">
           <span class="text-xs font-black text-amber-900/90 mr-0.5 flex items-center space-x-1 shrink-0">
@@ -3038,9 +3038,9 @@ function renderHomeworkSummaryBoard() {
         </div>
       </div>
 
-      <!-- 第二列：跨日期「尚未訂正完成統計」按鈕列 (位於各項未交統計正下方，點擊直接跳轉訂正名單) -->
-      <div id="homeworkRevisionStatsRow" class="flex items-center gap-1.5 flex-wrap pt-2 border-t border-amber-300/80">
-        <span class="text-xs font-black text-purple-900 mr-0.5 flex items-center space-x-1 shrink-0">
+      <!-- 第二列：跨日期「尚未訂正完成統計」獨立醒目紫色專區 (位於各項未交統計正下方，點擊直接跳轉訂正名單) -->
+      <div id="homeworkRevisionStatsRow" class="bg-gradient-to-r from-purple-50 via-fuchsia-50/80 to-purple-50 p-2 sm:p-2.5 rounded-2xl border-2 border-purple-300 flex items-center gap-1.5 flex-wrap shadow-xs">
+        <span class="text-xs font-black text-purple-950 mr-0.5 flex items-center space-x-1 shrink-0">
           <span>✏️</span>
           <span>尚未訂正完成統計：</span>
         </span>

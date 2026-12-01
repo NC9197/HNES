@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261201_v54">
+  <link rel="stylesheet" href="styles.css?v=20261202_v55">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v41 (更新確認標籤)">v41</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v55 (更新確認標籤)">v55</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -4151,7 +4151,7 @@
         <div>
           <label class="block font-bold text-amber-950 mb-1">將複製出來的 Google 網址貼在下方：</label>
           <div class="flex space-x-2">
-            <input type="url" id="googleScriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 px-3 py-2 rounded-lg border border-amber-400 bg-white text-[11px] font-mono shadow-inner">
+            <input type="url" id="googleScriptUrlInput" value="https://script.google.com/macros/s/AKfycbyO7rlwLX8Xy6bR-L8LbHsoidqjKN5Ek0bA2gHLaiQq90-kgBDNFzXXqAiZQOjh7OPwbg/exec" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 px-3 py-2 rounded-lg border border-amber-400 bg-white text-[11px] font-mono shadow-inner">
             <button onclick="saveGoogleScriptUrl()" class="px-4 py-2 bg-amber-950 hover:bg-amber-900 text-amber-300 rounded-lg font-black text-xs shadow flex-shrink-0">
               儲存並連線
             </button>
@@ -4943,8 +4943,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261201_v54"></script>
-  <script src="ui.js?v=20261201_v54"></script>
+  <script src="app.js?v=20261202_v55"></script>
+  <script src="ui.js?v=20261202_v55"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {
@@ -6284,8 +6284,8 @@
         }).join('');
 
         var tabsBarHtml = 
-          '<div class="bg-gradient-to-r from-amber-100/95 via-yellow-100/95 to-amber-100/95 p-2 sm:p-2.5 rounded-2xl border-2 border-amber-300 flex flex-col gap-2 shadow-xs">' +
-            '<div class="flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">' +
+          '<div class="space-y-2">' +
+            '<div class="bg-gradient-to-r from-amber-100/95 via-yellow-100/95 to-amber-100/95 p-2 sm:p-2.5 rounded-2xl border-2 border-amber-300 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 shadow-xs">' +
               '<div class="flex items-center gap-1.5 flex-wrap flex-1 min-w-0">' +
                 '<span class="text-xs font-black text-amber-900/90 mr-0.5 flex items-center space-x-1 shrink-0">' +
                   '<span>📢</span>' +
@@ -6322,8 +6322,8 @@
                 '</button>' +
               '</div>' +
             '</div>' +
-            '<div id="homeworkRevisionStatsRow" class="flex items-center gap-1.5 flex-wrap pt-2 border-t border-amber-300/80">' +
-              '<span class="text-xs font-black text-purple-900 mr-0.5 flex items-center space-x-1 shrink-0">' +
+            '<div id="homeworkRevisionStatsRow" class="bg-gradient-to-r from-purple-50 via-fuchsia-50/80 to-purple-50 p-2 sm:p-2.5 rounded-2xl border-2 border-purple-300 flex items-center gap-1.5 flex-wrap shadow-xs">' +
+              '<span class="text-xs font-black text-purple-950 mr-0.5 flex items-center space-x-1 shrink-0">' +
                 '<span>✏️</span>' +
                 '<span>尚未訂正完成統計：</span>' +
               '</span>' +
@@ -6815,9 +6815,27 @@
         }
 
         function applySyncPatch() {
+          var DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbyO7rlwLX8Xy6bR-L8LbHsoidqjKN5Ek0bA2gHLaiQq90-kgBDNFzXXqAiZQOjh7OPwbg/exec';
           var sync = window.KingdomApp && window.KingdomApp.cloudSync;
           if (!sync) return;
           cleanLegacyTeacherWang(sync);
+          if (sync.config && !sync.config.googleScriptUrl) {
+            sync.config.googleScriptUrl = DEFAULT_GAS_URL;
+            try {
+              var rawCfg = localStorage.getItem('xining_cloud_sync_config');
+              var objCfg = rawCfg ? JSON.parse(rawCfg) : {};
+              objCfg.googleScriptUrl = DEFAULT_GAS_URL;
+              localStorage.setItem('xining_cloud_sync_config', JSON.stringify(objCfg));
+            } catch (_) {}
+            if (typeof sync.pull === 'function' && !window._gasAutoPullDone) {
+              window._gasAutoPullDone = true;
+              setTimeout(function() { sync.pull({ silent: true }); }, 200);
+            }
+          }
+          var gasInputEl = document.getElementById('googleScriptUrlInput');
+          if (gasInputEl && !gasInputEl.value) {
+            gasInputEl.value = (sync.config && sync.config.googleScriptUrl) || DEFAULT_GAS_URL;
+          }
 
           sync.getShareableSyncUrl = function(options) {
             options = options || {};
