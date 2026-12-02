@@ -6941,6 +6941,26 @@
             }
           }
 
+          // 座位表手動更動終極保護鎖 (即使只貼上 index.html，也確保背景雲端同步絕不覆蓋老師手動排好的座位表！)
+          var storeObj = window.KingdomApp && window.KingdomApp.store;
+          if (storeObj && typeof storeObj.mergeRemoteData === 'function' && !storeObj._seatingManualLockPatched) {
+            storeObj._seatingManualLockPatched = true;
+            var _origMergeRemote = storeObj.mergeRemoteData.bind(storeObj);
+            storeObj.mergeRemoteData = function(remoteData, opts) {
+              var prevChart = (this.data && Array.isArray(this.data.seatingChart)) ? JSON.parse(JSON.stringify(this.data.seatingChart)) : null;
+              var prevLayout = (this.data && this.data.seatingLayout) ? Object.assign({}, this.data.seatingLayout) : null;
+              var prevTime = (this.data && this.data.seatingUpdatedAt) || 0;
+              var prevIsCustom = prevChart && typeof this.isDefaultSeatingChart === 'function' && !this.isDefaultSeatingChart(prevChart);
+              var merged = _origMergeRemote(remoteData, opts);
+              if (prevIsCustom && merged) {
+                merged.seatingChart = prevChart;
+                if (prevLayout) merged.seatingLayout = prevLayout;
+                merged.seatingUpdatedAt = prevTime;
+              }
+              return merged;
+            };
+          }
+
           // 雙向極速巡查守護：確保手機與電腦端每 5 秒自動接收他端最新更新，並自動校準舊版虛高之 cloudRevision
           if (!window._fastPoll5sStarted && typeof sync.pull === 'function') {
             window._fastPoll5sStarted = true;
