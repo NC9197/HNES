@@ -1191,7 +1191,7 @@ function renderMorningBoard() {
   let checkedCount = 0;
 
   const renderSeatBtn = (st, isCompact) => {
-    const rec = attendanceData[st.id] || null;
+    const rec = attendanceData[st.id] || attendanceData[st.seatNo] || null;
     let statusClass = "seat-uncheck";
     let statusBadge = "🔴 未到";
     let timeText = "";
@@ -1536,8 +1536,9 @@ function handleMorningSeatCheckIn(studentId, seatNo) {
     window.KingdomApp.store.data.attendance[todayStr] = {};
   }
 
-  const student = window.KingdomApp.store.data.students.find(s => s.id === studentId);
-  const existing = window.KingdomApp.store.data.attendance[todayStr][studentId];
+  const student = window.KingdomApp.store.data.students.find(s => s.id === studentId || Number(s.seatNo) === Number(seatNo));
+  const targetSeatNo = (student && student.seatNo) || seatNo;
+  const existing = window.KingdomApp.store.data.attendance[todayStr][studentId] || window.KingdomApp.store.data.attendance[todayStr][targetSeatNo];
 
   // 若該生尚未打卡（或狀態為未到/缺席），點擊直接以當前真實時間完成打卡！免密碼！
   if (!existing || (!existing.checkInTime && existing.status !== 'present' && existing.status !== 'late' && existing.status !== 'leave')) {
@@ -1551,14 +1552,21 @@ function handleMorningSeatCheckIn(studentId, seatNo) {
       window.KingdomApp.store.addServiceCard(studentId, "遲到");
     }
 
-    window.KingdomApp.store.data.attendance[todayStr][studentId] = {
+    const attRecord = {
       status: isLate ? 'late' : 'present',
       checkInTime: timeStr,
       note: isLate ? `晨檢遲到 (${timeStr})` : '晨檢準時'
     };
+    window.KingdomApp.store.data.attendance[todayStr][studentId] = attRecord;
+    if (targetSeatNo !== undefined && targetSeatNo !== null && String(targetSeatNo) !== String(studentId)) {
+      window.KingdomApp.store.data.attendance[todayStr][targetSeatNo] = { ...attRecord };
+    }
 
     window.KingdomApp.store.syncHomeworkReflectionCards(studentId);
     window.KingdomApp.store.save();
+    if (window.KingdomApp && window.KingdomApp.cloudSync) {
+      window.KingdomApp.cloudSync.schedulePush({ force: true });
+    }
     window.KingdomApp.sound.playCoin();
 
     if (isLate) {
@@ -1585,7 +1593,8 @@ function openMorningCheckInChangeModal(studentId) {
   if (!student) return;
 
   const todayStr = window.KingdomApp.getTodayDateString();
-  const rec = (window.KingdomApp.store.data.attendance[todayStr] && window.KingdomApp.store.data.attendance[todayStr][studentId]) || null;
+  const dayAtt = window.KingdomApp.store.data.attendance[todayStr] || {};
+  const rec = dayAtt[studentId] || dayAtt[student.seatNo] || null;
 
   const titleEl = document.getElementById("morningModalStudentTitle");
   if (titleEl) {
@@ -1640,54 +1649,66 @@ function changeMorningAttendanceStatus(targetStatus) {
   if (!window.KingdomApp.store.data.attendance[todayStr]) {
     window.KingdomApp.store.data.attendance[todayStr] = {};
   }
-  const prev = window.KingdomApp.store.data.attendance[todayStr][studentId] || {};
+  const dayAtt = window.KingdomApp.store.data.attendance[todayStr];
+  const seatKey = student ? student.seatNo : null;
+  const prev = dayAtt[studentId] || (seatKey !== null ? dayAtt[seatKey] : null) || {};
+  const setAttBoth = (recObj) => {
+    dayAtt[studentId] = recObj;
+    if (seatKey !== null && seatKey !== undefined && String(seatKey) !== String(studentId)) {
+      dayAtt[seatKey] = { ...recObj };
+    }
+  };
 
   const now = new Date();
   const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
   if (targetStatus === 'uncheck') {
-    delete window.KingdomApp.store.data.attendance[todayStr][studentId];
+    delete dayAtt[studentId];
+    if (seatKey !== null && seatKey !== undefined) delete dayAtt[seatKey];
     showToast(`🔴 已清除【${student.name}】的打卡紀錄，恢復為未到狀態！`);
   } else if (targetStatus === 'present') {
-    window.KingdomApp.store.data.attendance[todayStr][studentId] = {
+    setAttBoth({
       status: 'present',
       checkInTime: prev.checkInTime || '07:35',
       note: '導師更改為準時'
-    };
+    });
     showToast(`🟢 已將【${student.name}】更改為：準時出席！`, "✨");
   } else if (targetStatus === 'late') {
     if (prev.status !== 'late') {
       window.KingdomApp.store.addServiceCard(studentId, "遲到");
     }
-    window.KingdomApp.store.data.attendance[todayStr][studentId] = {
+    setAttBoth({
       status: 'late',
       checkInTime: prev.checkInTime || '07:45',
       note: '導師更改為遲到'
-    };
+    });
     showToast(`🟡 已將【${student.name}】更改為：遲到（已派發愛班卡）！`, "⏳");
   } else if (targetStatus === 'leave') {
-    window.KingdomApp.store.data.attendance[todayStr][studentId] = {
+    setAttBoth({
       status: 'leave',
       leaveType: 'personal',
       leaveScope: 'day',
       note: '導師更改為告假在府'
-    };
+    });
     showToast(`🏖️ 已將【${student.name}】更改為：告假在府！`, "🏖️");
   } else if (targetStatus === 'now') {
     const isLate = timeStr > lateThreshold;
     if (isLate && prev.status !== 'late') {
       window.KingdomApp.store.addServiceCard(studentId, "遲到");
     }
-    window.KingdomApp.store.data.attendance[todayStr][studentId] = {
+    setAttBoth({
       status: isLate ? 'late' : 'present',
       checkInTime: timeStr,
       note: isLate ? `晨檢遲到 (${timeStr})` : '晨檢準時'
-    };
+    });
     showToast(`⏱️ 【${student.name}】已重新以當前時間 (${timeStr}) 完成打卡！`);
   }
 
   window.KingdomApp.store.syncHomeworkReflectionCards(studentId);
   window.KingdomApp.store.save();
+  if (window.KingdomApp && window.KingdomApp.cloudSync) {
+    window.KingdomApp.cloudSync.schedulePush({ force: true });
+  }
   window.KingdomApp.sound.playCoin();
   closeMorningCheckInChangeModal();
   renderMorningBoard();
@@ -12716,7 +12737,20 @@ function mergeDatasets(base, incoming) {
   }
   mergedStudents.sort(function(a, b) { return (Number(a.seatNo) || 0) - (Number(b.seatNo) || 0); });
 
-  // 3. 簽到表按日按座號雙向合併 (多裝置打卡自動合併，不漏任何學生)
+  // 3. 簽到表按日按座號雙向合併 (針對第 28 號等新增大臣自動對齊 id 與 seatNo 雙鍵，絕不遺漏任何座號！)
+  var stKeyMap = {};
+  function registerStMap(list) {
+    (list || []).forEach(function(st) {
+      if (!st) return;
+      var canon = mergedStudents.filter(function(m) { return Number(m.seatNo) === Number(st.seatNo); })[0] || st;
+      if (st.id !== undefined && st.id !== null) stKeyMap[String(st.id)] = canon;
+      if (st.seatNo !== undefined && st.seatNo !== null) stKeyMap[String(st.seatNo)] = canon;
+    });
+  }
+  registerStMap(base.students);
+  registerStMap(incoming.students);
+  registerStMap(mergedStudents);
+
   var mergedAttendance = {};
   var bAtt = base.attendance || {};
   var iAtt = incoming.attendance || {};
@@ -12730,14 +12764,18 @@ function mergeDatasets(base, incoming) {
 
   for (var iday in iAtt) {
     if (!mergedAttendance[iday]) {
-      mergedAttendance[iday] = iAtt[iday];
-    } else {
-      for (var seat in iAtt[iday]) {
-        var rec = iAtt[iday][seat];
-        if (!mergedAttendance[iday][seat] || mergedAttendance[iday][seat].status === 'pending') {
-          mergedAttendance[iday][seat] = rec;
-        } else if (rec && rec.status !== 'pending') {
-          mergedAttendance[iday][seat] = rec;
+      mergedAttendance[iday] = {};
+    }
+    for (var seat in iAtt[iday]) {
+      var rec = iAtt[iday][seat];
+      var canonSt = stKeyMap[String(seat)];
+      var targetId = canonSt ? String(canonSt.id) : String(seat);
+      var cur = mergedAttendance[iday][targetId] || mergedAttendance[iday][seat];
+      if (!cur || cur.status === 'pending' || (rec && rec.status !== 'pending')) {
+        mergedAttendance[iday][seat] = rec;
+        if (canonSt) {
+          if (canonSt.id !== undefined && canonSt.id !== null) mergedAttendance[iday][String(canonSt.id)] = rec;
+          if (canonSt.seatNo !== undefined && canonSt.seatNo !== null) mergedAttendance[iday][String(canonSt.seatNo)] = rec;
         }
       }
     }
@@ -12892,11 +12930,11 @@ function mergeDatasets(base, incoming) {
 }
 
 // -------------------------------------------------------------
-// 資料分塊儲存核心 (突破單一屬性 9KB 限制，支援多達 500KB 班級資料，雙向相容雙鍵名)
+// 資料分塊儲存核心 (每塊 2500 字元 <= 7.5KB UTF-8，嚴防超過 Google PropertiesService 9KB 單鍵上限！)
 // -------------------------------------------------------------
 function saveData(prop, account, str) {
   if (!str) return;
-  var CHUNK_SIZE = 8000;
+  var CHUNK_SIZE = 2500;
   var totalChunks = Math.ceil(str.length / CHUNK_SIZE);
   var oldTotal1 = parseInt(prop.getProperty('chunk_cnt_' + account) || '0', 10);
   var oldTotal2 = parseInt(prop.getProperty('data_sync_chunk_count_' + account) || '0', 10);
@@ -12908,11 +12946,11 @@ function saveData(prop, account, str) {
     prop.deleteProperty('data_sync_chunk_' + account + '_' + i);
   }
 
-  // 寫入新分塊 (雙向鍵名同步寫入，確保所有版本拉取皆能完美解鎖)
+  // 寫入新分塊 (單一精簡鍵寫入，省下一半 500KB 總配額並杜絕中文超出 9KB 上限)
   for (var i = 0; i < totalChunks; i++) {
     var chunkStr = str.substr(i * CHUNK_SIZE, CHUNK_SIZE);
     prop.setProperty('data_' + account + '_' + i, chunkStr);
-    prop.setProperty('data_sync_chunk_' + account + '_' + i, chunkStr);
+    prop.deleteProperty('data_sync_chunk_' + account + '_' + i);
   }
 
   prop.setProperty('chunk_cnt_' + account, String(totalChunks));

@@ -214,15 +214,35 @@ function mergeDatasets(base, incoming) {
   });
   mergedStudents.sort(function(a, b) { return (Number(a.seatNo) || 0) - (Number(b.seatNo) || 0); });
 
-  // 4. 簽到表按日雙向合併
+  // 4. 簽到表按日雙向合併 (針對第 28 號等新增大臣自動對齊 id 與 seatNo 雙鍵，徹底杜絕 ID 錯位導致手機未更新！)
+  var stKeyMap = {};
+  function registerStMap(list) {
+    (list || []).forEach(function(st) {
+      if (!st) return;
+      var canon = mergedStudents.filter(function(m) { return Number(m.seatNo) === Number(st.seatNo); })[0] || st;
+      if (st.id !== undefined && st.id !== null) stKeyMap[String(st.id)] = canon;
+      if (st.seatNo !== undefined && st.seatNo !== null) stKeyMap[String(st.seatNo)] = canon;
+    });
+  }
+  registerStMap(base.students);
+  registerStMap(incoming.students);
+  registerStMap(mergedStudents);
+
   var mergedAttendance = Object.assign({}, base.attendance || {});
   var iAtt = incoming.attendance || {};
   for (var day in iAtt) {
     mergedAttendance[day] = Object.assign({}, mergedAttendance[day] || {});
     for (var seat in iAtt[day]) {
       var rec = iAtt[day][seat];
-      if (!mergedAttendance[day][seat] || mergedAttendance[day][seat].status === 'pending' || (rec && rec.status !== 'pending')) {
+      var canonSt = stKeyMap[String(seat)];
+      var targetId = canonSt ? String(canonSt.id) : String(seat);
+      var cur = mergedAttendance[day][targetId] || mergedAttendance[day][seat];
+      if (!cur || cur.status === 'pending' || (rec && rec.status !== 'pending') || inTime >= baseTime) {
         mergedAttendance[day][seat] = rec;
+        if (canonSt) {
+          if (canonSt.id !== undefined && canonSt.id !== null) mergedAttendance[day][String(canonSt.id)] = rec;
+          if (canonSt.seatNo !== undefined && canonSt.seatNo !== null) mergedAttendance[day][String(canonSt.seatNo)] = rec;
+        }
       }
     }
   }
@@ -370,11 +390,11 @@ function mergeDatasets(base, incoming) {
 }
 
 // -------------------------------------------------------------
-// 資料分塊儲存核心 (支援多達 500KB 班級資料，雙向相容雙鍵名)
+// 資料分塊儲存核心 (每塊 2500 字元 <= 7.5KB UTF-8，嚴防超過 Google PropertiesService 9KB 單鍵上限！)
 // -------------------------------------------------------------
 function saveData(prop, account, str) {
   if (!str) return;
-  var CHUNK_SIZE = 8000;
+  var CHUNK_SIZE = 2500;
   var totalChunks = Math.ceil(str.length / CHUNK_SIZE);
   var oldTotal1 = parseInt(prop.getProperty('chunk_cnt_' + account) || '0', 10);
   var oldTotal2 = parseInt(prop.getProperty('data_sync_chunk_count_' + account) || '0', 10);
@@ -387,7 +407,8 @@ function saveData(prop, account, str) {
   for (var i = 0; i < totalChunks; i++) {
     var chunkStr = str.substr(i * CHUNK_SIZE, CHUNK_SIZE);
     prop.setProperty('data_' + account + '_' + i, chunkStr);
-    prop.setProperty('data_sync_chunk_' + account + '_' + i, chunkStr);
+    // 清除舊版重複備份鍵以省下一半 500KB 總配額
+    prop.deleteProperty('data_sync_chunk_' + account + '_' + i);
   }
   prop.setProperty('chunk_cnt_' + account, String(totalChunks));
   prop.setProperty('data_sync_chunk_count_' + account, String(totalChunks));

@@ -677,27 +677,58 @@ class KingdomStore {
 
     const mergedStudents = Array.from(allStudentsMap.values()).sort((a, b) => (Number(a.seatNo) || 0) - (Number(b.seatNo) || 0));
 
-    // 4. 簽到表按日融合 (多裝置打卡自動合併，不遺漏任何學生)
-    const mergedAttendance = { ...(local.attendance || {}) };
-    if (remote.attendance && typeof remote.attendance === 'object') {
-      Object.keys(remote.attendance).forEach(dateKey => {
-        if (!mergedAttendance[dateKey]) {
-          mergedAttendance[dateKey] = { ...remote.attendance[dateKey] };
-        } else {
-          const localDay = mergedAttendance[dateKey];
-          const remoteDay = remote.attendance[dateKey];
-          const combinedDay = { ...localDay };
-          Object.keys(remoteDay).forEach(stKey => {
-            if (!combinedDay[stKey] || combinedDay[stKey].status === 'pending') {
-              combinedDay[stKey] = remoteDay[stKey];
-            } else if (remoteDay[stKey] && remoteDay[stKey].status !== 'pending') {
-              combinedDay[stKey] = remoteDay[stKey];
-            }
-          });
-          mergedAttendance[dateKey] = combinedDay;
+    // 4. 簽到表按日融合 (多裝置打卡自動合併，並針對第 28 號等新增大臣自動對齊 id 與 seatNo 雙鍵，絕不遺漏任何座號！)
+    const idToCanonical = new Map();
+    const registerStudentKeys = (list) => {
+      (list || []).forEach(st => {
+        if (!st) return;
+        const canonical = mergedStudents.find(m => Number(m.seatNo) === Number(st.seatNo)) || st;
+        if (st.id !== undefined && st.id !== null) idToCanonical.set(String(st.id), canonical);
+        if (st.seatNo !== undefined && st.seatNo !== null) idToCanonical.set(String(st.seatNo), canonical);
+      });
+    };
+    registerStudentKeys(local.students);
+    registerStudentKeys(remote.students);
+    registerStudentKeys(mergedStudents);
+
+    const writeAttDualKey = (dayObj, rawKey, rec) => {
+      if (!rec) return;
+      dayObj[rawKey] = rec;
+      const st = idToCanonical.get(String(rawKey));
+      if (st) {
+        if (st.id !== undefined && st.id !== null) dayObj[String(st.id)] = rec;
+        if (st.seatNo !== undefined && st.seatNo !== null) dayObj[String(st.seatNo)] = rec;
+      }
+    };
+
+    const mergedAttendance = {};
+    const allAttDates = new Set([
+      ...Object.keys(local.attendance || {}),
+      ...Object.keys(remote.attendance || {})
+    ]);
+    allAttDates.forEach(dateKey => {
+      const localDay = (local.attendance && local.attendance[dateKey]) || {};
+      const remoteDay = (remote.attendance && remote.attendance[dateKey]) || {};
+      const combinedDay = {};
+
+      // 先填入本地打卡並映射至雙鍵
+      Object.keys(localDay).forEach(stKey => {
+        writeAttDualKey(combinedDay, stKey, localDay[stKey]);
+      });
+
+      // 再融合遠端打卡：若本地無紀錄、或遠端為有效狀態 (present/late/leave)、或遠端明確較新，即刻更新並同步寫入 id 與 seatNo 雙鍵
+      Object.keys(remoteDay).forEach(stKey => {
+        const rRec = remoteDay[stKey];
+        const st = idToCanonical.get(String(stKey));
+        const lookupId = st ? String(st.id) : String(stKey);
+        const curRec = combinedDay[lookupId] || combinedDay[stKey];
+        if (!curRec || curRec.status === 'pending' || (rRec && rRec.status !== 'pending') || isRemoteNewer) {
+          writeAttDualKey(combinedDay, stKey, rRec);
         }
       });
-    }
+
+      mergedAttendance[dateKey] = combinedDay;
+    });
 
     // 5. 作業與刪除墓碑 (deletedHomeworkIds) 融合 (徹底阻絕已刪除作業與歷史示範假作業跨裝置起死回生)
     const mergedDeletedHwIds = new Set([
@@ -4655,10 +4686,11 @@ class KingdomCloudSync {
     }
 
     // 2. 若有設定 Google Apps Script Web App 網址，推送到 Google 雲端庫 (電信外網雙向核心)
+    // 重要修復：不加 keepalive 參數（瀏覽器強制限制 keepalive/sendBeacon 上限 64KB，超過即直接被瀏覽器攔截失敗！）
     if (this.config.googleScriptUrl) {
       try {
         const gasController = new AbortController();
-        const gasTimeout = setTimeout(() => gasController.abort(), 8500);
+        const gasTimeout = setTimeout(() => gasController.abort(), 12000);
         const postPayload = JSON.stringify({
           account: account,
           data: this.store.data
@@ -4670,7 +4702,6 @@ class KingdomCloudSync {
           redirect: 'follow',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: postPayload,
-          keepalive: true,
           signal: gasController.signal
         });
         clearTimeout(gasTimeout);
@@ -4679,13 +4710,17 @@ class KingdomCloudSync {
         pushError = err.message;
         console.warn('[CloudSync] Google 雲端標準推送失敗:', err.message);
 
-        // 手機/離頁保護：若 Fetch 失敗，嘗試使用 sendBeacon 終極衝刺推送
+        // 離頁備援：僅在資料小於 60KB 且 sendBeacon 真實回傳 true 時才視為成功
         try {
           if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
             const blob = new Blob([JSON.stringify({ account: account, data: this.store.data })], { type: 'text/plain;charset=utf-8' });
-            navigator.sendBeacon(this.config.googleScriptUrl, blob);
-            pushedToAny = true;
-            pushError = null;
+            if (blob.size < 60000) {
+              const sent = navigator.sendBeacon(this.config.googleScriptUrl, blob);
+              if (sent) {
+                pushedToAny = true;
+                pushError = null;
+              }
+            }
           }
         } catch (_) {}
       }
@@ -5045,11 +5080,12 @@ class KingdomCloudSync {
       }
     }
 
-    // 5. 簽到表比對 (任何狀態不同或時間戳不同即時觸發更新)
+    // 5. 簽到表比對 (支援 id / seatNo 雙鍵比對，任何狀態不同、時間戳不同或新增第 28 號打卡即時觸發更新)
     const rAtt = remote.attendance || {};
     const lAtt = local.attendance || {};
     for (const d in rAtt) {
       if (!lAtt[d]) return true;
+      if (Object.keys(rAtt[d]).length !== Object.keys(lAtt[d]).length) return true;
       for (const seat in rAtt[d]) {
         const rRec = rAtt[d][seat];
         const lRec = lAtt[d][seat];
