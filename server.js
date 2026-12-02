@@ -452,23 +452,38 @@ function mergeDatasets(base, incoming) {
   });
 
   // 8. 座位表獨立時間戳與自訂排位保護 (防預設順序倒灌)
+  // 座位表手動更動保護鎖 (嚴防任何裝置之預設 1~27 順序覆蓋伺服器已排好之自訂座位表！)
+  const isDefaultSeating = (chart) => {
+    if (!Array.isArray(chart) || chart.length !== 30) return false;
+    for (let idx = 0; idx < 27; idx++) {
+      if (chart[idx] !== idx + 1) return false;
+    }
+    return chart[27] === null && chart[28] === null && chart[29] === null;
+  };
   const inSeatTime = Number(incoming.seatingUpdatedAt) || 0;
   const baseSeatTime = Number(base.seatingUpdatedAt) || 0;
+  const isBaseCustom = Array.isArray(base.seatingChart) && !isDefaultSeating(base.seatingChart);
+  const isInCustom = Array.isArray(incoming.seatingChart) && !isDefaultSeating(incoming.seatingChart);
   let finalSeatingLayout = base.seatingLayout || incoming.seatingLayout;
   let finalSeatingChart = base.seatingChart || incoming.seatingChart;
   let finalSeatingUpdatedAt = Math.max(inSeatTime, baseSeatTime);
 
-  if (inSeatTime > baseSeatTime) {
+  if (isBaseCustom && !isInCustom) {
+    finalSeatingLayout = base.seatingLayout || incoming.seatingLayout;
+    finalSeatingChart = base.seatingChart;
+    finalSeatingUpdatedAt = baseSeatTime;
+  } else if (!isBaseCustom && isInCustom) {
     finalSeatingLayout = incoming.seatingLayout || base.seatingLayout;
-    finalSeatingChart = incoming.seatingChart || base.seatingChart;
+    finalSeatingChart = incoming.seatingChart;
     finalSeatingUpdatedAt = inSeatTime;
-  } else if (baseSeatTime > inSeatTime) {
+  } else if (inSeatTime > baseSeatTime && isInCustom) {
+    finalSeatingLayout = incoming.seatingLayout || base.seatingLayout;
+    finalSeatingChart = incoming.seatingChart;
+    finalSeatingUpdatedAt = inSeatTime;
+  } else {
     finalSeatingLayout = base.seatingLayout || incoming.seatingLayout;
     finalSeatingChart = base.seatingChart || incoming.seatingChart;
     finalSeatingUpdatedAt = baseSeatTime;
-  } else {
-    finalSeatingLayout = incoming.seatingLayout || base.seatingLayout;
-    finalSeatingChart = incoming.seatingChart || base.seatingChart;
   }
 
   const cloudRevision = Math.max(Number(incoming.cloudRevision) || 0, Number(base.cloudRevision) || 0) + 1;

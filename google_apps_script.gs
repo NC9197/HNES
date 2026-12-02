@@ -38,7 +38,9 @@ function doGet(e) {
     try { incoming = JSON.parse(p.payload); } catch (_) {}
     var existing = {};
     try { existing = JSON.parse(loadData(prop, account) || '{}'); } catch (_) {}
-    var currentRev = parseInt(prop.getProperty(revKey) || '0', 10) + 1;
+    var propRev = parseInt(prop.getProperty(revKey) || '0', 10) || 0;
+    var incRev = parseInt((incoming && incoming.cloudRevision) || '0', 10) || 0;
+    var currentRev = Math.max(propRev, incRev) + 1;
     prop.setProperty(revKey, String(currentRev));
     var merged = mergeDatasets(existing, incoming);
     merged.cloudRevision = currentRev;
@@ -122,9 +124,11 @@ function doPost(e) {
   var existing = {};
   try { existing = JSON.parse(loadData(prop, account) || '{}'); } catch (_) {}
 
-  // 累加單調遞增雲端版本號 (Monotonic Cloud Revision)
+  // 累加單調遞增雲端版本號 (取雲端與來源端最大值再 +1，徹底防止手機本地舊版號高於雲端而拒收電腦更新！)
   var revKey = 'cloud_revision_' + account;
-  var currentRev = parseInt(prop.getProperty(revKey) || '0', 10) + 1;
+  var propRev = parseInt(prop.getProperty(revKey) || '0', 10) || 0;
+  var incRev = parseInt((incomingData && incomingData.cloudRevision) || '0', 10) || 0;
+  var currentRev = Math.max(propRev, incRev) + 1;
   prop.setProperty(revKey, String(currentRev));
 
   // 執行雲端智能雙向融合 (Smart Merge)
@@ -341,24 +345,39 @@ function mergeDatasets(base, incoming) {
     });
   }
 
-  // 座位表獨立時間戳與自訂排位保護 (防預設順序倒灌)
+  // 座位表手動更動保護鎖 (嚴防任何裝置之預設 1~27 順序覆蓋雲端已排好之自訂座位表！)
+  function isDefaultSeating(chart) {
+    if (!Array.isArray(chart) || chart.length !== 30) return false;
+    for (var idx = 0; idx < 27; idx++) {
+      if (chart[idx] !== idx + 1) return false;
+    }
+    return chart[27] === null && chart[28] === null && chart[29] === null;
+  }
   var inSeatTime = Number(incoming.seatingUpdatedAt) || 0;
   var baseSeatTime = Number(base.seatingUpdatedAt) || 0;
+  var isBaseCustom = Array.isArray(base.seatingChart) && !isDefaultSeating(base.seatingChart);
+  var isInCustom = Array.isArray(incoming.seatingChart) && !isDefaultSeating(incoming.seatingChart);
   var finalSeatingLayout = base.seatingLayout || incoming.seatingLayout;
   var finalSeatingChart = base.seatingChart || incoming.seatingChart;
   var finalSeatingUpdatedAt = Math.max(inSeatTime, baseSeatTime);
 
-  if (inSeatTime > baseSeatTime) {
+  if (isBaseCustom && !isInCustom) {
+    // 雲端已有老師自訂座位，來源端為預設順序，嚴格保留雲端自訂座位！
+    finalSeatingLayout = base.seatingLayout || incoming.seatingLayout;
+    finalSeatingChart = base.seatingChart;
+    finalSeatingUpdatedAt = baseSeatTime;
+  } else if (!isBaseCustom && isInCustom) {
     finalSeatingLayout = incoming.seatingLayout || base.seatingLayout;
-    finalSeatingChart = incoming.seatingChart || base.seatingChart;
+    finalSeatingChart = incoming.seatingChart;
     finalSeatingUpdatedAt = inSeatTime;
-  } else if (baseSeatTime > inSeatTime) {
+  } else if (inSeatTime > baseSeatTime && isInCustom) {
+    finalSeatingLayout = incoming.seatingLayout || base.seatingLayout;
+    finalSeatingChart = incoming.seatingChart;
+    finalSeatingUpdatedAt = inSeatTime;
+  } else {
     finalSeatingLayout = base.seatingLayout || incoming.seatingLayout;
     finalSeatingChart = base.seatingChart || incoming.seatingChart;
     finalSeatingUpdatedAt = baseSeatTime;
-  } else {
-    finalSeatingLayout = incoming.seatingLayout || base.seatingLayout;
-    finalSeatingChart = incoming.seatingChart || base.seatingChart;
   }
 
   return {

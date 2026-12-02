@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261202_v56">
+  <link rel="stylesheet" href="styles.css?v=20261202_v58">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v56 (更新確認標籤)">v56</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v58 (更新確認標籤)">v58</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -858,6 +858,14 @@
           <button onclick="randomizeSeatsPrompt()" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-amber-950 font-black text-xs sm:text-sm shadow transition flex items-center space-x-1">
             <span>🔀</span>
             <span>隨機重新排位</span>
+          </button>
+          <button onclick="restorePreviousSeatingChart()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm shadow-sm transition flex items-center space-x-1" title="從本機歷史備份與快照尋找並一鍵還原上一次老師手動排好的座位表">
+            <span>🕰️</span>
+            <span>還原歷史座位</span>
+          </button>
+          <button onclick="manualSyncSeatingFromCloud()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs sm:text-sm shadow-sm transition flex items-center space-x-1" title="座位表已鎖定為手動更動為主；僅當您需要主動從雲端載入另一台裝置的座位表時才點擊此按鈕">
+            <span>☁️</span>
+            <span>手動載入雲端座位</span>
           </button>
           <button onclick="resetSeatingPrompt()" class="px-3 py-2 rounded-xl bg-white hover:bg-amber-50 border border-amber-300 text-amber-950 font-bold text-xs sm:text-sm shadow-sm transition flex items-center space-x-1">
             <span>🔄</span>
@@ -4943,8 +4951,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261202_v56"></script>
-  <script src="ui.js?v=20261202_v56"></script>
+  <script src="app.js?v=20261202_v58"></script>
+  <script src="ui.js?v=20261202_v58"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {
@@ -6931,6 +6939,19 @@
                 }
               }, 350);
             }
+          }
+
+          // 雙向極速巡查守護：確保手機與電腦端每 5 秒自動接收他端最新更新，並自動校準舊版虛高之 cloudRevision
+          if (!window._fastPoll5sStarted && typeof sync.pull === 'function') {
+            window._fastPoll5sStarted = true;
+            if (sync.pollInterval) {
+              clearInterval(sync.pollInterval);
+            }
+            sync.pollInterval = setInterval(function() {
+              if (typeof document !== 'undefined' && document.hidden) return;
+              if (sync._isPulling) return;
+              sync.pull({ silent: true });
+            }, 5000);
           }
         }
 

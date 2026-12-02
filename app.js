@@ -364,18 +364,47 @@ class KingdomStore {
     return true;
   }
 
-  // 座位表獨立保險箱雙向持久化 (Triple-Guard 專屬防護鎖)
-  _persistSeatingVault() {
+  // 座位表獨立保險箱雙向持久化 (手動更動優先鎖：絕不以預設排位覆蓋老師手動排好的保險箱，並保留最近 10 筆歷史座位供一鍵還原)
+  _persistSeatingVault({ manual = false } = {}) {
     if (typeof localStorage === 'undefined') return;
     try {
-      if (this.data && this.data.seatingChart) {
+      if (this.data && Array.isArray(this.data.seatingChart)) {
+        const isCurrentDefault = this.isDefaultSeatingChart(this.data.seatingChart);
+        const existingStr = localStorage.getItem('xining_custom_seating_chart');
+        let existingIsCustom = false;
+        if (existingStr) {
+          try {
+            existingIsCustom = !this.isDefaultSeatingChart(JSON.parse(existingStr));
+          } catch (_) {}
+        }
+        // 非手動重置時，嚴禁以預設順序覆蓋已存在之老師自訂座位表！
+        if (!manual && isCurrentDefault && existingIsCustom) {
+          return;
+        }
         localStorage.setItem('xining_custom_seating_chart', JSON.stringify(this.data.seatingChart));
-      }
-      if (this.data && this.data.seatingLayout) {
-        localStorage.setItem('xining_custom_seating_layout', JSON.stringify(this.data.seatingLayout));
-      }
-      if (this.data && this.data.seatingUpdatedAt) {
-        localStorage.setItem('xining_custom_seating_updated_at', String(this.data.seatingUpdatedAt));
+        if (this.data.seatingLayout) {
+          localStorage.setItem('xining_custom_seating_layout', JSON.stringify(this.data.seatingLayout));
+        }
+        if (this.data.seatingUpdatedAt) {
+          localStorage.setItem('xining_custom_seating_updated_at', String(this.data.seatingUpdatedAt));
+        }
+        // 老師手動更動且非空/非預設時，自動留存一份至座位歷史備份 (最近 10 筆)
+        if (manual && !isCurrentDefault) {
+          try {
+            const rawHist = localStorage.getItem('xining_seating_history');
+            const hist = rawHist ? JSON.parse(rawHist) : [];
+            const chartJson = JSON.stringify(this.data.seatingChart);
+            const lastJson = hist.length > 0 ? JSON.stringify(hist[0].seatingChart) : '';
+            if (chartJson !== lastJson) {
+              hist.unshift({
+                time: Date.now(),
+                seatingChart: JSON.parse(chartJson),
+                seatingLayout: this.data.seatingLayout ? { ...this.data.seatingLayout } : { rows: 5, cols: 6 }
+              });
+              localStorage.setItem('xining_seating_history', JSON.stringify(hist.slice(0, 10)));
+            }
+          } catch (_) {}
+        }
       }
     } catch (e) {
       console.warn("寫入座位表獨立保險鎖失敗", e);
@@ -511,7 +540,7 @@ class KingdomStore {
     if (currentChart) {
       masterCopy.seatingChart = currentChart;
       if (currentLayout) masterCopy.seatingLayout = currentLayout;
-      masterCopy.seatingUpdatedAt = currentSeatTime || Date.now();
+      masterCopy.seatingUpdatedAt = currentSeatTime || 0;
     }
 
     masterCopy.lastModified = Math.max(Date.now(), existingData.lastModified || 0, 1795096022078);
@@ -557,7 +586,8 @@ class KingdomStore {
     const lTime = Number(local.lastModified) || 0;
     const rRev = Number(remote.cloudRevision) || 0;
     const lRev = Number(local.cloudRevision) || 0;
-    const isRemoteNewer = forceRemoteWin || (rRev > lRev) || (rRev === lRev && rTime >= lTime);
+    // 只要遠端版本號遞增 OR 遠端時間戳明確較新，皆認定遠端為最新（徹底解決手機本地 cloudRevision 膨脹阻擋電腦更新的 Bug！）
+    const isRemoteNewer = forceRemoteWin || (rRev > lRev) || (rTime > lTime) || (rRev === lRev && rTime >= lTime);
 
     // 2. 獎勵卡兌換紀錄智能雙向融合 (撤銷 revoked 與使用 used 狀態具絕對最高不可逆權限，絕不倒退回 pending！)
     const redMap = new Map();
@@ -825,7 +855,7 @@ class KingdomStore {
     const remoteTime = remote.lastModified || 0;
     const localTime = local.lastModified || 0;
 
-    // 8.5. 座位表獨立時間戳與智能防倒灌融合 (Triple Guard: 獨立時間戳、保險箱雙備份、防預設順序倒灌)
+    // 8.5. 座位表「教師手動更動優先鎖」(背景雲端同步絕不自動覆寫老師已手動排好的座位表！)
     const localSeatTime = Number(local.seatingUpdatedAt) || 0;
     const remoteSeatTime = Number(remote.seatingUpdatedAt) || 0;
 
@@ -843,45 +873,37 @@ class KingdomStore {
       } catch (_) {}
     }
 
+    const isVaultCustom = Boolean(vaultChart && Array.isArray(vaultChart) && !this.isDefaultSeatingChart(vaultChart));
+    const isLocalRawCustom = Boolean(local.seatingChart && Array.isArray(local.seatingChart) && !this.isDefaultSeatingChart(local.seatingChart));
     const effectiveLocalSeatTime = Math.max(localSeatTime, vaultTime);
-    const effectiveLocalChart = (vaultTime > localSeatTime && vaultChart) ? vaultChart : (local.seatingChart || vaultChart);
-    const effectiveLocalLayout = (vaultTime > localSeatTime && vaultLayout) ? vaultLayout : (local.seatingLayout || vaultLayout);
+    const effectiveLocalChart = isLocalRawCustom
+      ? local.seatingChart
+      : (isVaultCustom ? vaultChart : (local.seatingChart || vaultChart));
+    const effectiveLocalLayout = isLocalRawCustom
+      ? (local.seatingLayout || vaultLayout)
+      : (isVaultCustom ? (vaultLayout || local.seatingLayout) : (local.seatingLayout || vaultLayout));
 
     const isRemoteChartDefault = this.isDefaultSeatingChart(remote.seatingChart);
-    const isLocalChartDefault = this.isDefaultSeatingChart(effectiveLocalChart);
+    const isLocalChartDefault = !effectiveLocalChart || this.isDefaultSeatingChart(effectiveLocalChart);
 
     let mergedSeatingChart;
     let mergedSeatingLayout;
     let mergedSeatingUpdatedAt;
 
-    if (remoteSeatTime > effectiveLocalSeatTime) {
-      // 遠端座位表編輯時間戳明確較新
-      mergedSeatingChart = remote.seatingChart || effectiveLocalChart;
-      mergedSeatingLayout = remote.seatingLayout || effectiveLocalLayout;
-      mergedSeatingUpdatedAt = remoteSeatTime;
-    } else if (effectiveLocalSeatTime > remoteSeatTime) {
-      // 本地座位表編輯時間戳較新，保留本地自訂座位
-      mergedSeatingChart = effectiveLocalChart || remote.seatingChart;
-      mergedSeatingLayout = effectiveLocalLayout || remote.seatingLayout;
+    if (!isLocalChartDefault) {
+      // 核心鐵律：本機已有教師手動排好的座位表時，背景雲端同步一律嚴格保留本機座位表，絕不自動改動！（僅在老師主動點擊「手動同步座位」時才覆寫）
+      mergedSeatingChart = effectiveLocalChart;
+      mergedSeatingLayout = effectiveLocalLayout || { rows: 5, cols: 6 };
       mergedSeatingUpdatedAt = effectiveLocalSeatTime;
+    } else if (remote.seatingChart && !isRemoteChartDefault) {
+      // 僅當本機尚未排過座位（仍為空白或預設 1~27 順序）且遠端已有自訂座位時，才於初次載入時帶入遠端座位
+      mergedSeatingChart = remote.seatingChart;
+      mergedSeatingLayout = remote.seatingLayout || effectiveLocalLayout || { rows: 5, cols: 6 };
+      mergedSeatingUpdatedAt = remoteSeatTime;
     } else {
-      // 兩端時間戳相等或皆為 0：防預設順序倒灌保護
-      if (!isLocalChartDefault && isRemoteChartDefault) {
-        // 本地已自訂排座，遠端為未排座的初始預設，嚴格保留本地自訂！
-        mergedSeatingChart = effectiveLocalChart;
-        mergedSeatingLayout = effectiveLocalLayout;
-        mergedSeatingUpdatedAt = effectiveLocalSeatTime || Date.now();
-      } else if (isLocalChartDefault && !isRemoteChartDefault) {
-        // 本地為預設，遠端為已自訂，採用遠端
-        mergedSeatingChart = remote.seatingChart;
-        mergedSeatingLayout = remote.seatingLayout;
-        mergedSeatingUpdatedAt = remoteSeatTime || Date.now();
-      } else {
-        // 兩端皆自訂或皆預設，在缺乏更精確時間戳時，優先保護本地老師已確認之排座
-        mergedSeatingChart = effectiveLocalChart || remote.seatingChart;
-        mergedSeatingLayout = effectiveLocalLayout || remote.seatingLayout;
-        mergedSeatingUpdatedAt = Math.max(effectiveLocalSeatTime, remoteSeatTime);
-      }
+      mergedSeatingChart = effectiveLocalChart || remote.seatingChart || [...DEFAULT_SEATING_CHART];
+      mergedSeatingLayout = effectiveLocalLayout || remote.seatingLayout || { rows: 5, cols: 6 };
+      mergedSeatingUpdatedAt = Math.max(effectiveLocalSeatTime, remoteSeatTime);
     }
 
     // 9. 皇室公佈欄公告融合 (保留導師真實發布之公告，不被隨意覆蓋)
@@ -989,7 +1011,8 @@ class KingdomStore {
     let mergedPointPresets = local.pointPresets || remote.pointPresets || DEFAULT_POINT_PRESETS;
     let mergedBehaviorReasons = local.behaviorReasons || remote.behaviorReasons || DEFAULT_BEHAVIOR_REASONS;
 
-    const finalLastModified = Math.max(localTime, remoteTime, Date.now());
+    // 絕不在拉取融合時用本機 Date.now() 虛增時間戳，避免手機時鐘快於電腦或拉取後把自己的時間戳墊高，進而擋住電腦後續的新編輯！
+    const finalLastModified = Math.max(localTime, remoteTime);
 
     const mergedData = {
       ...(isRemoteNewer ? local : remote),
@@ -1351,9 +1374,9 @@ class KingdomStore {
               const vChart = JSON.parse(vChartStr);
               const vTime = Number(vTimeStr) || 0;
               const pTime = Number(parsed.seatingUpdatedAt) || 0;
-              if (vTime > pTime || (vChart && !this.isDefaultSeatingChart(vChart) && this.isDefaultSeatingChart(parsed.seatingChart))) {
+              if (vChart && !this.isDefaultSeatingChart(vChart) && (this.isDefaultSeatingChart(parsed.seatingChart) || vTime > pTime)) {
                 parsed.seatingChart = vChart;
-                parsed.seatingUpdatedAt = vTime || Date.now();
+                parsed.seatingUpdatedAt = vTime || pTime || 0;
                 const vLayoutStr = localStorage.getItem('xining_custom_seating_layout');
                 if (vLayoutStr) parsed.seatingLayout = JSON.parse(vLayoutStr);
               }
@@ -1394,7 +1417,7 @@ class KingdomStore {
         const vTimeStr = localStorage.getItem('xining_custom_seating_updated_at');
         if (vChartStr) {
           initChart = JSON.parse(vChartStr);
-          initSeatTime = Number(vTimeStr) || Date.now();
+          initSeatTime = Number(vTimeStr) || 0;
         }
         if (vLayoutStr) initLayout = JSON.parse(vLayoutStr);
       } catch (_) {}
@@ -1431,7 +1454,7 @@ class KingdomStore {
     try {
       if (updateTimestamp) {
         this.data.lastModified = Date.now();
-        this.data.cloudRevision = (Number(this.data.cloudRevision) || 0) + 1;
+        // 注意：cloudRevision 專責作為雲端伺服器單調遞增版號，不在本地端自行膨脹，避免雙端版本號脫鉤導致電腦更新被手機拒收！
       }
       this._persistSeatingVault();
       this._persistHomeworkPresetsVault();
@@ -1572,7 +1595,7 @@ class KingdomStore {
     }
     this.data.seatingChart = chart;
     this.data.seatingUpdatedAt = Date.now();
-    this._persistSeatingVault();
+    this._persistSeatingVault({ manual: true });
     this.save("更新座位表格局");
     return this.data.seatingLayout;
   }
@@ -1597,7 +1620,7 @@ class KingdomStore {
     chart[toIdx] = temp;
     this.data.seatingChart = chart;
     this.data.seatingUpdatedAt = Date.now();
-    this._persistSeatingVault();
+    this._persistSeatingVault({ manual: true });
     this.save("互換席位");
     return true;
   }
@@ -1616,7 +1639,7 @@ class KingdomStore {
     chart[idx] = targetSeatNo;
     this.data.seatingChart = chart;
     this.data.seatingUpdatedAt = Date.now();
-    this._persistSeatingVault();
+    this._persistSeatingVault({ manual: true });
     this.save("指派座位學生");
     return true;
   }
@@ -1637,7 +1660,7 @@ class KingdomStore {
     }
     this.data.seatingChart = newChart;
     this.data.seatingUpdatedAt = Date.now();
-    this._persistSeatingVault();
+    this._persistSeatingVault({ manual: true });
     this.save("隨機排定座位");
     return newChart;
   }
@@ -1646,7 +1669,7 @@ class KingdomStore {
     this.data.seatingLayout = { rows: 5, cols: 6 };
     this.data.seatingChart = [...DEFAULT_SEATING_CHART];
     this.data.seatingUpdatedAt = Date.now();
-    this._persistSeatingVault();
+    this._persistSeatingVault({ manual: true });
     this.save("重設為預設座位表");
     return this.data.seatingChart;
   }
@@ -1656,7 +1679,7 @@ class KingdomStore {
     const total = layout.rows * layout.cols;
     this.data.seatingChart = new Array(total).fill(null);
     this.data.seatingUpdatedAt = Date.now();
-    this._persistSeatingVault();
+    this._persistSeatingVault({ manual: true });
     this.save("清空全班席位");
     return this.data.seatingChart;
   }
@@ -1675,7 +1698,7 @@ class KingdomStore {
       this.data.seatingChart = chart;
     }
     this.data.seatingUpdatedAt = Date.now();
-    this._persistSeatingVault();
+    this._persistSeatingVault({ manual: true });
     this.save("依序排定座位");
     return this.data.seatingChart;
   }
@@ -1686,7 +1709,7 @@ class KingdomStore {
       chart[idx] = null;
       this.data.seatingChart = chart;
       this.data.seatingUpdatedAt = Date.now();
-      this._persistSeatingVault();
+      this._persistSeatingVault({ manual: true });
       this.save("將學生移出座位");
       return true;
     }
@@ -4545,9 +4568,10 @@ class KingdomCloudSync {
   startPolling() {
     if (this.pollInterval) clearInterval(this.pollInterval);
     if (!this.config.enabled || !this.config.autoPull) return;
-    const intervalMs = 12000; // ⚡ 效能與即時性兼顧：12 秒自動巡查，手機電腦雙向極速同步
+    const intervalMs = 5000; // ⚡ 雙向即時同步：每 5 秒背景巡查（附防重疊鎖），電腦更新後手機 5 秒內自動刷新！
     this.pollInterval = setInterval(() => {
       if (typeof document !== 'undefined' && document.hidden) return;
+      if (this._isPulling) return;
       this.pull({ silent: true });
     }, intervalMs);
   }
@@ -4742,8 +4766,18 @@ class KingdomCloudSync {
 
   async pull({ silent = false, force = false } = {}) {
     if (!this.config.enabled) return { success: false, message: '雲端同步未啟用' };
+    if (this._isPulling && !force) return { success: true, skipped: true };
+    this._isPulling = true;
     this.syncStatus = 'syncing';
     this.notify();
+    try {
+      return await this._executePull({ silent, force });
+    } finally {
+      this._isPulling = false;
+    }
+  }
+
+  async _executePull({ silent = false, force = false } = {}) {
 
     const account = this.config.googleAccount || 'xining502@gmail.com';
     let remoteData = null;
@@ -5159,6 +5193,18 @@ class KingdomCloudSync {
       if (rMotto !== lMotto) return true;
     }
 
+    // 7.5 歷日聯絡簿歷史紀錄比對 (確保電腦端修改任一日期的聯絡簿都能即時觸發手機更新)
+    if (remote.contactBookHistory || local.contactBookHistory) {
+      const rHist = remote.contactBookHistory || {};
+      const lHist = local.contactBookHistory || {};
+      const rKeys = Object.keys(rHist);
+      if (rKeys.length !== Object.keys(lHist).length) return true;
+      for (let i = 0; i < rKeys.length; i++) {
+        const dk = rKeys[i];
+        if (JSON.stringify(rHist[dk]) !== JSON.stringify(lHist[dk])) return true;
+      }
+    }
+
     // 8. 常用作業快捷範本比對
     if (remote.homeworkPresets && local.homeworkPresets) {
       if (JSON.stringify(remote.homeworkPresets) !== JSON.stringify(local.homeworkPresets)) return true;
@@ -5174,16 +5220,7 @@ class KingdomCloudSync {
       if (JSON.stringify(remote.behaviorCards || {}) !== JSON.stringify(local.behaviorCards || {})) return true;
     }
 
-    // 11. 座位表格局與排列比對 (嚴格依據 seatingUpdatedAt 獨立時間戳，絕不因本地已自訂排位而誤判遠端舊預設為更新)
-    const rSeatTime = Number(remote.seatingUpdatedAt) || 0;
-    const lSeatTime = Number(local.seatingUpdatedAt) || 0;
-    if (rSeatTime > lSeatTime) {
-      if (JSON.stringify(remote.seatingChart) !== JSON.stringify(local.seatingChart) ||
-          JSON.stringify(remote.seatingLayout) !== JSON.stringify(local.seatingLayout)) {
-        return true;
-      }
-    }
-
+    // 11. 座位表採「教師手動更動為主」原則：背景自動巡查不再因遠端座位差異觸發自動覆蓋，防止座位表被自動重排！
     return false;
   }
 

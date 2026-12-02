@@ -4195,17 +4195,22 @@ function autoSyncHomeworkFromPreviousContactBook(options = {}) {
   return { success: true, added: addedCount, prevDate: prevSchoolDate };
 }
 
-function triggerManualCloudSync() {
+async function triggerManualCloudSync() {
   if (!window.KingdomApp || !window.KingdomApp.cloudSync) return;
-  showToast("☁️ 正在與雲端同步最新作業奏章...", "🔄");
-  window.KingdomApp.cloudSync.pull({ silent: false, force: true }).then(res => {
-    if (res && res.success) {
-      renderHomeworkSummaryBoard();
-      showToast("✅ 雲端作業奏章已完成同步對齊！", "☁️");
-    } else {
-      showToast("⚠️ 雲端連線失敗，請檢查網路或稍後重試", "❌");
+  showToast("☁️ 正在與雲端執行雙向即時同步...", "🔄");
+  try {
+    await window.KingdomApp.cloudSync.push({ silent: true, force: true });
+  } catch (_) {}
+  const res = await window.KingdomApp.cloudSync.pull({ silent: false, force: true });
+  if (res && res.success) {
+    renderHomeworkSummaryBoard();
+    if (window.KingdomUI && typeof window.KingdomUI.refreshCurrentView === 'function') {
+      window.KingdomUI.refreshCurrentView();
     }
-  });
+    showToast("✅ 雲端雙向同步完成（已推送本機變動並接收最新進度）！", "☁️");
+  } else {
+    showToast("⚠️ 雲端連線失敗，請檢查網路或稍後重試", "❌");
+  }
 }
 
 function renderHomeworkPresetButtons() {
@@ -11376,6 +11381,112 @@ function resetSeatingPrompt() {
   }
 }
 
+function restorePreviousSeatingChart() {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || !store.data) return;
+  const currentJson = JSON.stringify(store.data.seatingChart || []);
+  const candidates = [];
+
+  // 1. 優先搜尋專屬座位歷史紀錄 (xining_seating_history)
+  try {
+    const rawHist = localStorage.getItem('xining_seating_history');
+    if (rawHist) {
+      const hist = JSON.parse(rawHist);
+      if (Array.isArray(hist)) {
+        hist.forEach(item => {
+          if (item && Array.isArray(item.seatingChart) && !store.isDefaultSeatingChart(item.seatingChart)) {
+            const j = JSON.stringify(item.seatingChart);
+            if (j !== currentJson && !candidates.some(c => JSON.stringify(c.seatingChart) === j)) {
+              candidates.push({
+                label: `手動排位備份 (${new Date(item.time || Date.now()).toLocaleString()})`,
+                seatingChart: item.seatingChart,
+                seatingLayout: item.seatingLayout || store.data.seatingLayout || { rows: 5, cols: 6 }
+              });
+            }
+          }
+        });
+      }
+    }
+  } catch (_) {}
+
+  // 2. 搜尋本機時光機快照 (xining_kingdom_local_snapshots)
+  try {
+    const rawSnaps = localStorage.getItem('xining_kingdom_local_snapshots') || localStorage.getItem('xining_local_snapshots');
+    if (rawSnaps) {
+      const snaps = JSON.parse(rawSnaps);
+      if (Array.isArray(snaps)) {
+        snaps.forEach(snap => {
+          const d = snap && (snap.data || snap);
+          if (d && Array.isArray(d.seatingChart) && !store.isDefaultSeatingChart(d.seatingChart)) {
+            const j = JSON.stringify(d.seatingChart);
+            if (j !== currentJson && !candidates.some(c => JSON.stringify(c.seatingChart) === j)) {
+              candidates.push({
+                label: `時光機快照 (${snap.timeStr || new Date(snap.timestamp || Date.now()).toLocaleString()})`,
+                seatingChart: d.seatingChart,
+                seatingLayout: d.seatingLayout || store.data.seatingLayout || { rows: 5, cols: 6 }
+              });
+            }
+          }
+        });
+      }
+    }
+  } catch (_) {}
+
+  if (candidates.length === 0) {
+    alert("目前本機歷史紀錄中沒有找到其他不同的自訂座位表。\n提示：系統現已鎖定為「教師手動更動為主」，未來每次您調整座位都會自動留存歷史備份，且絕不再被雲端自動覆蓋！");
+    return;
+  }
+
+  const pick = candidates[0];
+  const previewSeats = pick.seatingChart.filter(x => x !== null).slice(0, 10).join(', ');
+  if (confirm(`找到上一份老師手動排好的座位表：\n📌 來源：${pick.label}\n💺 前幾位座號順序：${previewSeats}...\n\n確定要立即還原這份座位表嗎？`)) {
+    store.data.seatingChart = JSON.parse(JSON.stringify(pick.seatingChart));
+    store.data.seatingLayout = { ...pick.seatingLayout };
+    store.data.seatingUpdatedAt = Date.now();
+    store._persistSeatingVault({ manual: true });
+    store.save("手動還原歷史座位表");
+    cancelSeatSelection();
+    renderSeatingChart();
+    if (typeof renderTrafficView === 'function') renderTrafficView();
+    showToast("🕰️ 已成功還原上一次手動排好的座位表！", "💺");
+  }
+}
+
+async function manualSyncSeatingFromCloud() {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const sync = window.KingdomApp && window.KingdomApp.cloudSync;
+  if (!store || !sync) return;
+  if (!confirm("座位表目前採「教師手動更動為主」保護模式，不會在背景自動覆蓋。\n\n確定要手動從雲端載入另一台裝置的座位表並覆蓋目前畫面嗎？")) {
+    return;
+  }
+  showToast("☁️ 正在讀取雲端座位表...", "🔄");
+  try {
+    const gasUrl = sync.config && sync.config.googleScriptUrl;
+    const account = (sync.config && sync.config.googleAccount) || 'xining502@gmail.com';
+    let remote = null;
+    if (gasUrl) {
+      const sep = gasUrl.includes('?') ? '&' : '?';
+      const res = await fetch(`${gasUrl}${sep}account=${encodeURIComponent(account)}&action=pull&_t=${Date.now()}`);
+      if (res.ok) remote = await res.json();
+    }
+    if (remote && Array.isArray(remote.seatingChart)) {
+      store.data.seatingChart = JSON.parse(JSON.stringify(remote.seatingChart));
+      if (remote.seatingLayout) store.data.seatingLayout = { ...remote.seatingLayout };
+      store.data.seatingUpdatedAt = Date.now();
+      store._persistSeatingVault({ manual: true });
+      store.save("手動載入雲端座位表");
+      cancelSeatSelection();
+      renderSeatingChart();
+      if (typeof renderTrafficView === 'function') renderTrafficView();
+      showToast("✅ 已成功手動載入雲端座位表！", "💺");
+    } else {
+      alert("目前雲端尚無有效的座位表存檔可載入。");
+    }
+  } catch (e) {
+    alert("讀取雲端座位表失敗，請確認網路連線後再試。");
+  }
+}
+
 function printSeatingChart() {
   document.body.classList.add("print-mode-seating");
   window.print();
@@ -12551,9 +12662,11 @@ function doPost(e) {
     existingData = JSON.parse(existingStr || '{}');
   } catch (_) {}
 
-  // 累加單調遞增雲端版本號 (Monotonic Cloud Revision)
+  // 累加單調遞增雲端版本號 (取雲端與來源端最大值再 +1，徹底防止手機本地舊版號高於雲端而拒收電腦更新！)
   var revKey = 'cloud_revision_' + account;
-  var currentRev = parseInt(prop.getProperty(revKey) || '0', 10) + 1;
+  var propRev = parseInt(prop.getProperty(revKey) || '0', 10) || 0;
+  var incRev = parseInt((incomingData && incomingData.cloudRevision) || '0', 10) || 0;
+  var currentRev = Math.max(propRev, incRev) + 1;
   prop.setProperty(revKey, String(currentRev));
 
   // 執行雲端智能雙向融合 (Smart Merge)，絕不覆蓋任何裝置的最新編輯
@@ -12999,9 +13112,11 @@ async function triggerManualSync() {
   const sync = window.KingdomApp && window.KingdomApp.cloudSync;
   const store = window.KingdomApp && window.KingdomApp.store;
   if (!sync || !store) return;
-  showToast("正在與雲端同步資料...", "🔄");
+  showToast("正在與雲端雙向同步資料（先推送再拉取）...", "🔄");
   
   try {
+    // 雙向同步：先將本機最新編輯推送至雲端，再拉取他端最新資料融合
+    try { await sync.push({ silent: true, force: true }); } catch (_) {}
     const pullRes = await sync.pull({ force: true });
     
     // 檢查當前名冊是否已是真實名冊 (1號洪永恩、2號莊淇勛)
@@ -14903,6 +15018,8 @@ if (typeof window !== 'undefined') {
   window.setStudentHomeworkStatus = setStudentHomeworkStatus;
   window.printHomeworkSettlement = printHomeworkSettlement;
   window.printSeatingChart = printSeatingChart;
+  window.restorePreviousSeatingChart = restorePreviousSeatingChart;
+  window.manualSyncSeatingFromCloud = manualSyncSeatingFromCloud;
   window.openAdoptSecondPetModal = openAdoptSecondPetModal;
   window.openAddBehaviorReasonModal = openAddBehaviorReasonModal;
   window.openEditBehaviorReasonModal = openEditBehaviorReasonModal;
