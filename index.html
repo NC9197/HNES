@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261204_v61">
+  <link rel="stylesheet" href="styles.css?v=20261204_v62">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v61 (更新確認標籤)">v61</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v62 (更新確認標籤)">v62</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -4958,8 +4958,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261204_v61"></script>
-  <script src="ui.js?v=20261204_v61"></script>
+  <script src="app.js?v=20261204_v62"></script>
+  <script src="ui.js?v=20261204_v62"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {
@@ -6983,7 +6983,7 @@
             }
           }
 
-          // 雙向極速巡查守護 (v61)：每 5 秒自動接收他端最新更新；若有超過 6 秒的未上傳失敗編輯則自動補推，絕不永久卡死拉取！
+          // 雙向極速巡查守護 (v62)：每 5 秒自動接收他端最新更新；尊重 no-cors 7.5 秒寫入窗與 3-Way 變更補推，絕不用舊檔覆蓋新動作！
           if (!window._fastPoll5sStarted && typeof sync.pull === 'function') {
             window._fastPoll5sStarted = true;
             if (sync.pollInterval) {
@@ -6992,6 +6992,8 @@
             sync.pollInterval = setInterval(function() {
               if (typeof document !== 'undefined' && document.hidden) return;
               if (sync._isPulling || sync._isPushing) return;
+              var grace = sync._lastPushWasNoCors ? 7500 : 3500;
+              if (sync._lastPushCompleteTime && (Date.now() - sync._lastPushCompleteTime < grace)) return;
               if (storeObj && storeObj.hasUnsyncedLocalEdits && (Date.now() - (storeObj.lastLocalEditTime || 0) > 6000)) {
                 sync.push({ silent: true, force: true });
                 return;

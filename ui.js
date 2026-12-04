@@ -4202,11 +4202,16 @@ async function triggerManualCloudSync() {
   const hasDirty = Boolean(store && store.hasUnsyncedLocalEdits);
   showToast(hasDirty ? "☁️ 正在上傳本機最新編輯並拉取雲端進度..." : "☁️ 正在從雲端拉取最新進度（絕不覆蓋他端最新操作）...", "🔄");
   if (hasDirty) {
+    let pushRes = { success: false };
     try {
-      await sync.push({ silent: true, force: true });
+      pushRes = await sync.push({ silent: true, force: true });
     } catch (_) {}
+    if (!pushRes || !pushRes.success) {
+      showToast("⚠️ 本機最新編輯尚未成功傳送至 Google 雲端，已完整保全本機資料（絕不被他端舊檔覆蓋）！請檢查網路或按「🩺 儲存庫診斷」。", "🛡️");
+      return;
+    }
   }
-  const res = await sync.pull({ silent: false, force: true });
+  const res = await sync.pull({ silent: false, force: !hasDirty });
   if (res && res.success) {
     renderHomeworkSummaryBoard();
     if (window.KingdomUI && typeof window.KingdomUI.refreshCurrentView === 'function') {
@@ -12701,7 +12706,7 @@ function handleIncomingPush(prop, account, incomingData, actionName) {
     var existing = {};
     try { existing = JSON.parse(loaded.jsonStr || '{}'); } catch (_) {}
 
-    // 累加單調遞增雲端版本號 + 過期快照防倒灌鎖 (若電腦推送基於過期版號，嚴禁覆蓋手機剛寫入雲端的最新操作！)
+    // 累加單調遞增雲端版本號 + 3-Way 欄位級無損融合 (v9.1：電腦與手機並發操作絕不互相拒收或覆蓋！)
     var revKey = 'cloud_revision_' + account;
     var propRev = Math.max(
       loaded.revision || 0,
@@ -12709,15 +12714,41 @@ function handleIncomingPush(prop, account, incomingData, actionName) {
       parseInt(prop.getProperty(revKey) || '0', 10) || 0
     );
     var incRev = parseInt((incomingData && incomingData.cloudRevision) || '0', 10) || 0;
-    var baseCloudRev = Number(incomingData && incomingData.syncMeta && incomingData.syncMeta.baseCloudRev) || 0;
+    var incMeta = (incomingData && incomingData.syncMeta) || {};
+    var hasChangedFieldsMeta = Array.isArray(incMeta.changedFields);
+    var baseCloudRev = Number(incMeta.baseCloudRev) || 0;
     var baseDevice = (existing && existing.syncMeta && existing.syncMeta.deviceId) || '';
-    var incDevice = (incomingData && incomingData.syncMeta && incomingData.syncMeta.deviceId) || '';
-    var isStalePush = Boolean(propRev > 0 && baseCloudRev > 0 && baseCloudRev < propRev && baseDevice && incDevice && baseDevice !== incDevice);
+    var incDevice = incMeta.deviceId || '';
+
+    // 若來源端明確回報「無任何實質變更 (changedFields = [])」，直接略過寫入且不遞增版號，嚴防空推蓋掉最新資料！
+    if (hasChangedFieldsMeta && incMeta.changedFields.length === 0 && existing && existing.students) {
+      return {
+        success: true,
+        noChanges: true,
+        action: actionName,
+        account: account,
+        storageEngine: loaded.engine,
+        cloudRevision: propRev,
+        lastModified: existing.lastModified || 0,
+        studentCount: existing.students.length,
+        timestamp: new Date().getTime()
+      };
+    }
+
+    var isConcurrentOtherDevice = Boolean(propRev > 0 && baseCloudRev > 0 && baseCloudRev < propRev && baseDevice && incDevice && baseDevice !== incDevice);
+    var usePatchMerge = Boolean(isConcurrentOtherDevice && hasChangedFieldsMeta && incMeta.changedFields.length > 0);
+    // 僅對「沒有 3-Way 變更清單的舊版快取裝置」套用 isStalePush 封鎖；新版裝置一律採 3-Way 欄位級精準融合，絕不把電腦新操作誤判丟棄！
+    var isStalePush = Boolean(isConcurrentOtherDevice && !usePatchMerge);
+    var hadConcurrentMerge = usePatchMerge;
 
     var currentRev = isStalePush ? propRev : (Math.max(propRev, incRev) + 1);
 
-    // 執行雲端智能雙向融合 (Smart Merge)
-    var mergedData = mergeDatasets(existing, incomingData, { isStalePush: isStalePush });
+    // 執行雲端智能雙向融合 (Smart 3-Way Merge)
+    var mergedData = mergeDatasets(existing, incomingData, {
+      isStalePush: isStalePush,
+      usePatchMerge: usePatchMerge,
+      syncMeta: incMeta
+    });
     mergedData.cloudRevision = currentRev;
 
     // 瘦身過濾：移除僅供單機使用的 pointActionHistory 撤銷堆疊，讓雲端資料保持極致輕巧
@@ -12734,6 +12765,7 @@ function handleIncomingPush(prop, account, incomingData, actionName) {
       action: actionName,
       account: account,
       staleRejected: isStalePush,
+      hadConcurrentMerge: hadConcurrentMerge,
       storageEngine: saveInfo.engine,
       sizeBytes: outStr.length,
       cloudRevision: currentRev,
@@ -12802,6 +12834,26 @@ function mergeDatasets(base, incoming, opts) {
   if (!incoming || typeof incoming !== 'object' || !incoming.students) return base || {};
 
   var isStalePush = Boolean(opts && opts.isStalePush);
+  var usePatchMerge = Boolean(opts && opts.usePatchMerge);
+  var patchMeta = (opts && opts.syncMeta) || {};
+  var patchFieldMap = {};
+  (patchMeta.changedFields || []).forEach(function(f) { patchFieldMap[String(f)] = true; });
+  var patchStudentMap = {};
+  (patchMeta.studentSeatNos || []).forEach(function(sn) { patchStudentMap[String(sn)] = true; });
+  var patchAttCellMap = {};
+  (patchMeta.attendanceCells || []).forEach(function(c) { patchAttCellMap[String(c)] = true; });
+  var patchHwCellMap = {};
+  (patchMeta.homeworkCells || []).forEach(function(c) { patchHwCellMap[String(c)] = true; });
+  var patchHwIdMap = {};
+  (patchMeta.homeworkChangedIds || []).forEach(function(id) { patchHwIdMap[String(id)] = true; });
+  var patchContactDateMap = {};
+  (patchMeta.contactDates || []).forEach(function(d) { patchContactDateMap[String(d)] = true; });
+  function fieldIncomingWins(fieldName) {
+    if (isStalePush) return false;
+    if (usePatchMerge) return Boolean(patchFieldMap[fieldName]);
+    return true;
+  }
+
   var inTime = Number(incoming.lastModified) || 0;
   var baseTime = Number(base.lastModified) || 0;
 
@@ -12843,8 +12895,9 @@ function mergeDatasets(base, incoming, opts) {
 
     var sSeat = Number(bSt.seatNo);
     var gender = (sSeat >= 1 && sSeat <= 13) ? 'M' : ((sSeat >= 14 && sSeat <= 27) ? 'F' : (iSt.gender || bSt.gender || 'M'));
-    var primarySt = isStalePush ? bSt : iSt;
-    var fallbackSt = isStalePush ? iSt : bSt;
+    var stUseIncoming = !isStalePush && (!usePatchMerge || patchStudentMap[String(sSeat)] || (patchFieldMap['students'] && Object.keys(patchStudentMap).length === 0));
+    var primarySt = stUseIncoming ? iSt : bSt;
+    var fallbackSt = stUseIncoming ? bSt : iSt;
     var pts = (primarySt.points !== undefined && primarySt.points !== null) ? Number(primarySt.points) : (Number(fallbackSt.points) || 0);
     var life = (primarySt.lifetimePoints !== undefined && primarySt.lifetimePoints !== null) ? Number(primarySt.lifetimePoints) : (Number(fallbackSt.lifetimePoints) || 0);
     if (life <= 0 && pts > 0) life = pts;
@@ -12889,7 +12942,7 @@ function mergeDatasets(base, incoming, opts) {
   var mergedAttendance = Object.assign({}, base.attendance || {});
   var iAtt = incoming.attendance || {};
   for (var day in iAtt) {
-    if (!isStalePush) {
+    if (!isStalePush && !usePatchMerge) {
       var nextDay = {};
       for (var seatNew in iAtt[day]) {
         var recNew = iAtt[day][seatNew];
@@ -12901,6 +12954,23 @@ function mergeDatasets(base, incoming, opts) {
         }
       }
       mergedAttendance[day] = nextDay;
+    } else if (usePatchMerge && patchFieldMap['attendance']) {
+      // 3-Way 並發融合：只套用來源裝置明確修改的打卡格子，保留雲端其他座號的最新打卡！
+      mergedAttendance[day] = Object.assign({}, mergedAttendance[day] || {});
+      var hasSpecificAttCells = Object.keys(patchAttCellMap).length > 0;
+      for (var seatP in iAtt[day]) {
+        var canonP = stKeyMap[String(seatP)];
+        var isCellChanged = !hasSpecificAttCells || patchAttCellMap[day + '|' + seatP] ||
+          (canonP && (patchAttCellMap[day + '|' + String(canonP.id)] || patchAttCellMap[day + '|' + String(canonP.seatNo)]));
+        if (isCellChanged) {
+          var recP = iAtt[day][seatP];
+          mergedAttendance[day][seatP] = recP;
+          if (canonP) {
+            if (canonP.id !== undefined && canonP.id !== null) mergedAttendance[day][String(canonP.id)] = recP;
+            if (canonP.seatNo !== undefined && canonP.seatNo !== null) mergedAttendance[day][String(canonP.seatNo)] = recP;
+          }
+        }
+      }
     } else {
       mergedAttendance[day] = Object.assign({}, mergedAttendance[day] || {});
       for (var seat in iAtt[day]) {
@@ -12945,9 +13015,23 @@ function mergeDatasets(base, incoming, opts) {
     var hid = String(item.id);
     if (!hwMap[hid]) {
       hwMap[hid] = item;
-    } else if (isStalePush) {
+    } else if (isStalePush || (usePatchMerge && !patchFieldMap['homework'])) {
       var staleComb = Object.assign({}, item.records || {}, hwMap[hid].records || {});
       hwMap[hid] = Object.assign({}, item, hwMap[hid], { records: staleComb });
+    } else if (usePatchMerge && patchFieldMap['homework']) {
+      // 3-Way 並發融合：只覆寫來源端有改動的作業／格子，保留他端其他座號批閱結果！
+      if (!patchHwIdMap[hid] && Object.keys(patchHwIdMap).length > 0) {
+        return;
+      }
+      var hasSpecificHwCells = Object.keys(patchHwCellMap).length > 0;
+      var pComb = Object.assign({}, hwMap[hid].records || {});
+      var inRecs = item.records || {};
+      for (var rk in inRecs) {
+        if (!hasSpecificHwCells || patchHwCellMap[hid + '|' + rk]) {
+          pComb[rk] = inRecs[rk];
+        }
+      }
+      hwMap[hid] = Object.assign({}, hwMap[hid], item, { records: pComb });
     } else {
       var freshComb = Object.assign({}, hwMap[hid].records || {}, item.records || {});
       hwMap[hid] = Object.assign({}, hwMap[hid], item, { records: freshComb });
@@ -12956,15 +13040,27 @@ function mergeDatasets(base, incoming, opts) {
   var mergedHomework = Object.keys(hwMap).map(function(k) { return hwMap[k]; });
   var mergedDelList = Object.keys(delMap).slice(-200);
 
-  // 6. 聯絡簿智慧融合 (過期快照嚴禁覆蓋雲端最新聯絡簿)
-  var mergedContactBook = isStalePush ? (base.contactBook || incoming.contactBook) : (incoming.contactBook || base.contactBook);
-  if (!isStalePush && base.contactBook && incoming.contactBook) {
+  // 6. 聯絡簿智慧融合 (3-Way 欄位與日期級融合：絕不互相覆蓋)
+  var cbInWins = fieldIncomingWins('contactBook');
+  var mergedContactBook = cbInWins ? (incoming.contactBook || base.contactBook) : (base.contactBook || incoming.contactBook);
+  if (cbInWins && !usePatchMerge && base.contactBook && incoming.contactBook) {
     var bTime = Number(base.contactBook.updatedAt) || 0, iTime = Number(incoming.contactBook.updatedAt) || 0;
     if (bTime > iTime && baseTime > inTime) mergedContactBook = base.contactBook;
   }
-  var mergedCbHistory = isStalePush
-    ? Object.assign({}, incoming.contactBookHistory || {}, base.contactBookHistory || {})
-    : Object.assign({}, base.contactBookHistory || {}, incoming.contactBookHistory || {});
+  var mergedCbHistory = Object.assign({}, base.contactBookHistory || {});
+  var inCbHist = incoming.contactBookHistory || {};
+  if (fieldIncomingWins('contactBookHistory')) {
+    var hasSpecificDates = usePatchMerge && Object.keys(patchContactDateMap).length > 0;
+    for (var dk in inCbHist) {
+      if (!hasSpecificDates || patchContactDateMap[dk] || !mergedCbHistory[dk]) {
+        mergedCbHistory[dk] = inCbHist[dk];
+      }
+    }
+  } else {
+    for (var dk2 in inCbHist) {
+      if (!mergedCbHistory[dk2]) mergedCbHistory[dk2] = inCbHist[dk2];
+    }
+  }
 
   // 7. 歷程日誌 (去重取前50筆)
   var logMap = {};
@@ -12987,8 +13083,9 @@ function mergeDatasets(base, incoming, opts) {
     });
     var combinedSlips = Object.keys(slipMap).map(function(k) { return slipMap[k]; });
 
-    // 自省卡：僅保留導師手動核發（嚴格濾除舊版 isAutoHw 自動作業自省卡）
-    var manualRefSource = isStalePush ? (bC.reflectionReasons || []) : (iC.reflectionReasons || bC.reflectionReasons || []);
+    // 自省卡：僅保留導師手動核發（嚴格濾除舊版 isAutoHw 自動作業自省卡），並依 3-Way 變更清單保留未動用端
+    var bcInWins = fieldIncomingWins('behaviorCards');
+    var manualRefSource = bcInWins ? (iC.reflectionReasons || bC.reflectionReasons || []) : (bC.reflectionReasons || []);
     var combinedRef = manualRefSource.filter(function(r) { return r && r.text && !r.isAutoHw; });
 
     var srvMap = {};
@@ -12997,7 +13094,7 @@ function mergeDatasets(base, incoming, opts) {
     });
     var combinedSrv = Object.keys(srvMap).map(function(k) { return srvMap[k]; });
 
-    var baseObj = isStalePush ? bC : ((iC.reflectionCount !== undefined) ? iC : bC);
+    var baseObj = bcInWins ? ((iC.reflectionCount !== undefined) ? iC : bC) : bC;
     var pendingCount = combinedSlips.filter(function(s) { return s.status === 'pending'; }).length;
     mergedBehaviorCards[stId] = Object.assign({}, baseObj, {
       reminderSlips: combinedSlips, reminderCount: pendingCount,
@@ -13044,23 +13141,23 @@ function mergeDatasets(base, incoming, opts) {
 
   return {
     queenPassword: finalPassword,
-    lateThreshold: incoming.lateThreshold || base.lateThreshold || "07:40",
+    lateThreshold: fieldIncomingWins('lateThreshold') ? (incoming.lateThreshold || base.lateThreshold || "07:40") : (base.lateThreshold || incoming.lateThreshold || "07:40"),
     students: mergedStudents, attendance: mergedAttendance,
     homework: mergedHomework, deletedHomeworkIds: mergedDelList,
     contactBook: mergedContactBook, contactBookHistory: mergedCbHistory,
     pointLogs: mergedLogs,
-    pointPresets: incoming.pointPresets || base.pointPresets,
-    homeworkPresets: incoming.homeworkPresets || base.homeworkPresets,
-    behaviorReasons: incoming.behaviorReasons || base.behaviorReasons,
-    alarmPresets: incoming.alarmPresets || base.alarmPresets,
-    timerPresets: incoming.timerPresets || base.timerPresets,
-    bellSchedule: incoming.bellSchedule || base.bellSchedule,
-    reminderPresets: incoming.reminderPresets || base.reminderPresets,
-    announcements: (incoming.announcements !== undefined && incoming.announcements !== null) ? incoming.announcements : (base.announcements || []),
-    rewardCards: incoming.rewardCards || base.rewardCards,
+    pointPresets: fieldIncomingWins('pointPresets') ? (incoming.pointPresets || base.pointPresets) : (base.pointPresets || incoming.pointPresets),
+    homeworkPresets: fieldIncomingWins('homeworkPresets') ? (incoming.homeworkPresets || base.homeworkPresets) : (base.homeworkPresets || incoming.homeworkPresets),
+    behaviorReasons: fieldIncomingWins('behaviorReasons') ? (incoming.behaviorReasons || base.behaviorReasons) : (base.behaviorReasons || incoming.behaviorReasons),
+    alarmPresets: fieldIncomingWins('alarmPresets') ? (incoming.alarmPresets || base.alarmPresets) : (base.alarmPresets || incoming.alarmPresets),
+    timerPresets: fieldIncomingWins('timerPresets') ? (incoming.timerPresets || base.timerPresets) : (base.timerPresets || incoming.timerPresets),
+    bellSchedule: fieldIncomingWins('bellSchedule') ? (incoming.bellSchedule || base.bellSchedule) : (base.bellSchedule || incoming.bellSchedule),
+    reminderPresets: fieldIncomingWins('reminderPresets') ? (incoming.reminderPresets || base.reminderPresets) : (base.reminderPresets || incoming.reminderPresets),
+    announcements: fieldIncomingWins('announcements') ? ((incoming.announcements !== undefined && incoming.announcements !== null) ? incoming.announcements : (base.announcements || [])) : (base.announcements || incoming.announcements || []),
+    rewardCards: fieldIncomingWins('rewardCards') ? (incoming.rewardCards || base.rewardCards) : (base.rewardCards || incoming.rewardCards),
     rewardRedemptions: mergedRedemptions,
     behaviorCards: mergedBehaviorCards,
-    trafficOverrides: isStalePush ? (base.trafficOverrides || incoming.trafficOverrides || {}) : (incoming.trafficOverrides || base.trafficOverrides || {}),
+    trafficOverrides: fieldIncomingWins('trafficOverrides') ? (incoming.trafficOverrides || base.trafficOverrides || {}) : (base.trafficOverrides || incoming.trafficOverrides || {}),
     seatingLayout: finalSeatingLayout,
     seatingChart: finalSeatingChart,
     seatingUpdatedAt: finalSeatingUpdatedAt,
@@ -13355,11 +13452,16 @@ async function triggerManualSync() {
   showToast(hasDirty ? "正在上傳本機最新編輯並與雲端對齊..." : "正在從雲端拉取最新資料（絕不覆蓋手機最新操作）...", "🔄");
   
   try {
-    // 防覆蓋同步鐵律 (v59)：僅當本機確實有未上傳的手動編輯時才推送；若本機未改過，嚴格只拉取雲端最新，絕不先推舊檔洗掉手機！
+    // 防覆蓋同步鐵律 (v62)：若本機有未上傳的手動編輯，必先確認雲端真實接收成功才可拉取；若上傳失敗則嚴格中止強制拉取，絕不用舊檔洗掉本機最新操作！
     if (hasDirty) {
-      try { await sync.push({ silent: true, force: true }); } catch (_) {}
+      let pushRes = { success: false };
+      try { pushRes = await sync.push({ silent: true, force: true }); } catch (_) {}
+      if (!pushRes || !pushRes.success) {
+        showToast("⚠️ 雲端暫時無法寫入，已完整保全本機最新操作（絕不被手機舊資料覆蓋）！請點「🩺 儲存庫診斷」確認狀態。", "🛡️");
+        return;
+      }
     }
-    const pullRes = await sync.pull({ force: true });
+    const pullRes = await sync.pull({ force: !hasDirty });
     
     // 檢查當前名冊是否已是真實名冊 (1號洪永恩、2號莊淇勛)
     const isRealRoster = store.data.students && 
