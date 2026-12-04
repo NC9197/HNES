@@ -39,7 +39,7 @@ async function main() {
   }
 
   const studentCount = dataObj.students ? dataObj.students.length : 0;
-  console.log(`📦 已成功讀取本機名冊資料：共 ${studentCount} 位大臣`);
+  console.log(`📦 已成功讀取本機名冊資料：共 ${studentCount} 位小小兵`);
   console.log(`🐾 萌寵動物園認養狀態：全數正常綁定`);
   console.log(`💺 教室座位表：${dataObj.seatingLayout ? dataObj.seatingLayout.rows : 5} 排 x ${dataObj.seatingLayout ? dataObj.seatingLayout.cols : 6} 列`);
   console.log(`⏱️ 更新時間戳記：${dataObj.lastModified ? new Date(dataObj.lastModified).toLocaleString() : '剛剛'}\n`);

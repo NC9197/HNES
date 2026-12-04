@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <script>
@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261202_v59">
+  <link rel="stylesheet" href="styles.css?v=20261204_v61">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,14 +57,14 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v59 (更新確認標籤)">v59</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v61 (更新確認標籤)">v61</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
       </div>
       <!-- 導航切換按鈕區 (嚴格不折行、縮放不破版) -->
       <div class="flex items-center space-x-2 sm:space-x-3 shrink-0 whitespace-nowrap">
-        <!-- 主視角切換器 (晨間朝會 大螢幕 vs 下課 紅綠燈 vs 教室 座位表 vs 皇后 議政廳 vs 家長 專區) -->
+        <!-- 主視角切換器 (晨間朝會 大螢幕 vs 下課 紅綠燈 vs 教室 座位表 vs 仙女 議政廳 vs 家長 專區) -->
         <div class="bg-amber-500/40 p-1 rounded-xl border border-amber-600/40 flex items-center shadow-inner shrink-0 whitespace-nowrap">
           <button id="btnNavMorning" onclick="switchMainView('morning')" class="px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg text-xs sm:text-sm font-black transition flex items-center space-x-1.5 bg-amber-950 text-amber-300 shadow leading-tight whitespace-nowrap shrink-0">
             <span class="text-base sm:text-lg shrink-0">🌅</span>
@@ -90,7 +90,7 @@
           <button id="btnNavTeacher" onclick="switchMainView('teacher')" class="px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg text-xs sm:text-sm font-bold transition flex items-center space-x-1.5 text-amber-950 hover:bg-amber-300/60 leading-tight whitespace-nowrap shrink-0">
             <span class="text-base sm:text-lg shrink-0">👑</span>
             <span class="nav-btn-wordbreak">
-              <span class="font-bold whitespace-nowrap">皇后</span>
+              <span class="font-bold whitespace-nowrap">仙女</span>
               <span class="font-bold text-[11px] sm:text-xs opacity-90 whitespace-nowrap">議政廳</span>
             </span>
           </button>
@@ -221,10 +221,10 @@
           <span class="text-2xl sm:text-3xl shrink-0">🌅</span>
           <div>
             <h2 class="text-lg sm:text-xl font-black text-amber-950 flex items-center space-x-2">
-              <span>晨間朝會大螢幕 ‧ 大臣打卡與聯絡簿</span>
+              <span>晨間朝會大螢幕 ‧ 小小兵打卡與聯絡簿</span>
             </h2>
             <p class="text-xs text-amber-800 font-bold hidden sm:block">
-              到校大臣請至大螢幕前點擊您的座號打卡；已打卡大臣請抬頭對照右側聯絡簿認真抄寫！
+              到校小小兵請至大螢幕前點擊您的座號打卡；已打卡小小兵請抬頭對照右側聯絡簿認真抄寫！
             </p>
           </div>
         </div>
@@ -314,7 +314,7 @@
       <div id="morningBoardMainGrid">
         <!-- 預設 3 : 7 左右雙欄版面容器 (雙天與單天模式) -->
         <div id="morningBoard2DaysContainer" class="grid grid-cols-1 lg:grid-cols-10 gap-4 sm:gap-6 items-stretch">
-        <!-- 【左側 30%】：即時時鐘 ＋ 大臣到校打卡區 (時鐘置頂於打卡上方，與右方聯絡簿內容雙欄等高矩形) -->
+        <!-- 【左側 30%】：即時時鐘 ＋ 小小兵到校打卡區 (時鐘置頂於打卡上方，與右方聯絡簿內容雙欄等高矩形) -->
         <div class="lg:col-span-3 flex flex-col space-y-4">
           <!-- ⏰ 晨間朝會大時鐘看板 (在打卡功能的上方) -->
           <div class="bg-gradient-to-br from-amber-500 via-amber-400 to-yellow-400 border-2 border-amber-600 p-3 sm:p-4 rounded-2xl shadow-md text-amber-950 text-center relative overflow-hidden">
@@ -342,7 +342,7 @@
               <div>
                 <span class="text-[11px] text-amber-800 font-bold block">點擊座號打卡 / 再次點擊快速更改</span>
                 <h3 class="text-base font-black text-amber-950 flex items-center space-x-1.5">
-                  <span>⏱️ 大臣晨檢打卡</span>
+                  <span>⏱️ 小小兵晨檢打卡</span>
                 </h3>
               </div>
               <div class="flex items-center space-x-1.5">
@@ -354,7 +354,7 @@
                 </button>
               </div>
             </div>
-            <!-- 27 位大臣座號打卡按鈕網格 (每一橫排 5 個座號，僅顯示 01~27 座號，大按鈕省空間免滾輪) -->
+            <!-- 27 位小小兵座號打卡按鈕網格 (每一橫排 5 個座號，僅顯示 01~27 座號，大按鈕省空間免滾輪) -->
             <div id="checkInGrid" class="grid grid-cols-5 gap-1.5 sm:gap-2">
               <!-- 動態由 JavaScript 渲染 1 ~ 27 號按鈕 (每一橫排 5 個座號) -->
             </div>
@@ -414,7 +414,7 @@
                     <span>✏️ 獨立編輯</span>
                   </button>
                   <p id="contactQueenMotto" class="text-xs sm:text-sm font-black text-amber-900/90 italic hidden xl:block">
-                    👑 皇后每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！
+                    👑 仙女每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！
                   </p>
                 </div>
               </div>
@@ -470,7 +470,7 @@
           </div>
           <!-- 【下欄】：晨檢打卡 ＆ 早自修重要提醒 橫向雙欄並列 -->
           <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 items-stretch">
-            <!-- 下欄左側 (約 42% 寬度)：即時時鐘 ＋ 27 位大臣晨檢打卡 (3 列 9 欄) -->
+            <!-- 下欄左側 (約 42% 寬度)：即時時鐘 ＋ 27 位小小兵晨檢打卡 (3 列 9 欄) -->
             <div class="lg:col-span-5 flex flex-col justify-between space-y-2 bg-gradient-to-br from-amber-50 to-yellow-50/50 p-3 rounded-2xl border-2 border-amber-300 shadow-sm">
               <div class="flex items-center justify-between bg-gradient-to-r from-amber-400 to-amber-500 p-2 px-3 rounded-xl border border-amber-600/40 text-amber-950 shadow-2xs">
                 <div class="flex items-center space-x-1.5">
@@ -509,7 +509,7 @@
                       <span>✏️ 獨立編輯</span>
                     </button>
                     <p id="contactQueenMotto3Days" class="text-xs font-black text-amber-900/90 italic hidden xl:block">
-                      👑 皇后每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！
+                      👑 仙女每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！
                     </p>
                   </div>
                 </div>
@@ -575,13 +575,13 @@
         <div class="flex flex-nowrap items-center space-x-2 font-bold flex-shrink-0">
           <!-- 1. 派發快捷按鈕群 (三大常規：自省卡、愛班卡、提醒單) -->
           <div class="flex items-center space-x-1 bg-amber-100/90 p-1 rounded-xl border border-amber-300 shadow-2xs">
-            <button onclick="openBehaviorCardModal('reflection')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-950 border border-rose-400 text-xs font-black shadow-2xs flex items-center space-x-0.5" title="為大臣派發座位自省卡 (紅燈・留座自省)">
+            <button onclick="openBehaviorCardModal('reflection')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-950 border border-rose-400 text-xs font-black shadow-2xs flex items-center space-x-0.5" title="為小小兵派發座位自省卡 (紅燈・留座自省)">
               <span>🪑 派自省</span>
             </button>
-            <button onclick="openBehaviorCardModal('service')" class="px-2 py-1 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-950 border border-orange-400 text-xs font-black shadow-2xs flex items-center space-x-0.5" title="為大臣指派愛班服務卡 (課間愛班勞動)">
+            <button onclick="openBehaviorCardModal('service')" class="px-2 py-1 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-950 border border-orange-400 text-xs font-black shadow-2xs flex items-center space-x-0.5" title="為小小兵指派愛班服務卡 (課間愛班勞動)">
               <span>🧹 派愛班</span>
             </button>
-            <button onclick="openBehaviorCardModal('reminder')" class="px-2 py-1 rounded-lg bg-yellow-50 hover:bg-yellow-100 text-amber-950 border border-yellow-400 text-xs font-black shadow-2xs flex items-center space-x-0.5" title="為大臣派發常規提醒單 (黃燈・自我提醒)">
+            <button onclick="openBehaviorCardModal('reminder')" class="px-2 py-1 rounded-lg bg-yellow-50 hover:bg-yellow-100 text-amber-950 border border-yellow-400 text-xs font-black shadow-2xs flex items-center space-x-0.5" title="為小小兵派發常規提醒單 (黃燈・自我提醒)">
               <span>📝 派提醒</span>
             </button>
           </div>
@@ -668,7 +668,7 @@
           </div>
         </div>
       </div>
-      <!-- 快速受限通報條 (日常緊湊顯示受限大臣，點擊開啟彈窗) -->
+      <!-- 快速受限通報條 (日常緊湊顯示受限小小兵，點擊開啟彈窗) -->
       <div id="trafficRestrictedStrip" class="bg-amber-50/90 border border-amber-300 px-3 py-1.5 rounded-xl flex flex-wrap items-center justify-between gap-2 text-xs">
         <div class="flex flex-wrap items-center gap-2">
           <span class="font-black text-amber-950 flex items-center space-x-1">
@@ -679,7 +679,7 @@
           </div>
         </div>
         <div class="text-[11px] text-amber-800 font-bold hidden sm:inline">
-          💡 點擊受限大臣名字可查看詳情或核銷放行
+          💡 點擊受限小小兵名字可查看詳情或核銷放行
         </div>
       </div>
       <!-- ★ 紀律卡牌三大獨立管理專區：🪑 座位自省卡專區 ＆ 🧹 愛班服務卡專區 ＆ 📝 提醒單專區 (抽屜式可收合) ★ -->
@@ -694,7 +694,7 @@
                   <span>座位自省卡專區</span>
                   <span class="text-[10px] bg-rose-200 text-rose-900 px-1.5 py-0.2 rounded-full font-bold">禁止下課・留座自省</span>
                 </h3>
-                <span class="text-[11px] text-rose-800 font-bold">作業一項未交自動記1張(標示作業) / 導師手動核發</span>
+                <span class="text-[11px] text-rose-800 font-bold">導師全手動核發與移除（未交作業不自動新增）</span>
               </div>
             </div>
             <div class="text-right">
@@ -717,9 +717,9 @@
               </button>
             </div>
           </div>
-          <!-- 受限制大臣名單 -->
+          <!-- 受限制小小兵名單 -->
           <div class="pt-1.5 border-t border-rose-200/80">
-            <span class="text-[11px] font-black text-rose-950 block mb-1">受限制大臣名單 (點擊開啟通行詳情)：</span>
+            <span class="text-[11px] font-black text-rose-950 block mb-1">受限制小小兵名單 (點擊開啟通行詳情)：</span>
             <div id="zoneReflectionStudentPills" class="flex flex-wrap gap-1.5">
               <!-- 動態由 renderTrafficView() 渲染 -->
             </div>
@@ -758,9 +758,9 @@
               </button>
             </div>
           </div>
-          <!-- 受限制大臣名單 -->
+          <!-- 受限制小小兵名單 -->
           <div class="pt-1.5 border-t border-orange-200/80">
-            <span class="text-[11px] font-black text-orange-950 block mb-1">受限制大臣名單 (點擊開啟通行詳情)：</span>
+            <span class="text-[11px] font-black text-orange-950 block mb-1">受限制小小兵名單 (點擊開啟通行詳情)：</span>
             <div id="zoneServiceStudentPills" class="flex flex-wrap gap-1.5">
               <!-- 動態由 renderTrafficView() 渲染 -->
             </div>
@@ -799,18 +799,18 @@
               </button>
             </div>
           </div>
-          <!-- 受限制大臣名單 -->
+          <!-- 受限制小小兵名單 -->
           <div class="pt-1.5 border-t border-yellow-200/80">
-            <span class="text-[11px] font-black text-amber-950 block mb-1">待完成提醒單大臣 (點擊開啟通行詳情)：</span>
+            <span class="text-[11px] font-black text-amber-950 block mb-1">待完成提醒單小小兵 (點擊開啟通行詳情)：</span>
             <div id="zoneReminderStudentPills" class="flex flex-wrap gap-1.5">
               <!-- 動態由 renderTrafficView() 渲染 -->
             </div>
           </div>
         </div>
       </div>
-      <!-- 27 位大臣下課通行卡片網格 (大屏模式固定 5 欄排版，縮放絕不折疊變更) -->
+      <!-- 27 位小小兵下課通行卡片網格 (大屏模式固定 5 欄排版，縮放絕不折疊變更) -->
       <div id="trafficCardsGrid" class="traffic-grid-5x5">
-        <!-- 動態渲染 27 位大臣卡片 -->
+        <!-- 動態渲染 27 位小小兵卡片 -->
       </div>
     </div>
     <!-- VIEW 5: 教室座位表 (Seating Chart 5x6) ＆ 幸運抽籤點名 -->
@@ -853,7 +853,7 @@
           </div>
           <button onclick="startLuckyDraw()" id="btnStartLuckyDraw" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-black text-xs sm:text-sm shadow-md flex items-center space-x-1.5 transform hover:scale-105 active:scale-95 transition">
             <span>🎲</span>
-            <span>幸運大臣抽籤點名</span>
+            <span>幸運小小兵抽籤點名</span>
           </button>
           <button onclick="randomizeSeatsPrompt()" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-amber-950 font-black text-xs sm:text-sm shadow transition flex items-center space-x-1">
             <span>🔀</span>
@@ -877,9 +877,9 @@
           </button>
         </div>
       </div>
-      <!-- 幸運大臣抽籤即時揭曉展示框 -->
+      <!-- 幸運小小兵抽籤即時揭曉展示框 -->
       <div id="luckyDrawBanner" class="hidden bg-gradient-to-r from-purple-900 via-indigo-900 to-purple-950 border-4 border-amber-400 p-4 rounded-2xl shadow-2xl text-center text-white relative overflow-hidden animate-pulse">
-        <div class="text-sm font-bold text-amber-300 tracking-wider">👑 皇室幸運輪盤 ‧ 今日天選大臣！ 👑</div>
+        <div class="text-sm font-bold text-amber-300 tracking-wider">👑 皇室幸運輪盤 ‧ 今日天選小小兵！ 👑</div>
         <div id="luckyStudentName" class="text-3xl sm:text-4xl font-black text-amber-200 mt-1 drop-shadow-lg">---</div>
         <div id="luckyStudentDetail" class="text-xs text-amber-300/80 mt-1">---</div>
         <button onclick="closeLuckyDrawBanner()" class="absolute top-3 right-3 text-white/70 hover:text-white text-xl">✕</button>
@@ -900,7 +900,7 @@
       <div id="seatingSwapNotice" class="hidden bg-amber-100 border-2 border-amber-400 rounded-xl px-4 py-2 text-xs font-bold text-amber-950 flex items-center justify-between">
         <div class="flex items-center space-x-2">
           <span class="animate-bounce">👉</span>
-          <span id="seatingSwapText">已選取大臣，請點擊另一個座位進行互換：</span>
+          <span id="seatingSwapText">已選取小小兵，請點擊另一個座位進行互換：</span>
         </div>
         <button onclick="cancelSeatSelection()" class="text-amber-800 hover:text-rose-600 underline">取消選取</button>
       </div>
@@ -947,7 +947,7 @@
               <button type="button" onclick="autoAssignOrderPrompt()" class="px-2 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-amber-950 font-black shadow-2xs text-[11px]" title="依照 1~27 座號順序自動排入座位">
                 1~27 依序入座
               </button>
-              <button type="button" onclick="clearAllSeatsPrompt()" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 font-black shadow-2xs text-[11px]" title="清空上方所有席位，大臣全數回到兩側座號庫">
+              <button type="button" onclick="clearAllSeatsPrompt()" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 font-black shadow-2xs text-[11px]" title="清空上方所有席位，小小兵全數回到兩側座號庫">
                 🧹 清空座位
               </button>
             </div>
@@ -983,7 +983,7 @@
         </div>
       </div>
     </div>
-    <!-- VIEW 1: 皇后議政廳 (老師管理端 Teacher Dashboard) -->
+    <!-- VIEW 1: 仙女議政廳 (老師管理端 Teacher Dashboard) -->
     <div id="teacherView" class="hidden space-y-6">
       <!-- 議政廳分頁導航標籤 (明亮黃金風格) -->
       <div class="no-print bg-amber-200/80 p-1.5 rounded-2xl border-2 border-amber-400 flex flex-wrap gap-1 sm:gap-2 text-xs sm:text-sm font-bold shadow-sm">
@@ -1005,7 +1005,7 @@
         </button>
         <button onclick="switchTeacherTab('roster')" id="tabBtn-roster" class="px-4 py-2 rounded-xl transition flex items-center space-x-2 text-amber-950 hover:bg-amber-300/80">
           <i data-lucide="users" class="w-4 h-4"></i>
-          <span>內閣大臣名冊 (批次管理)</span>
+          <span>內閣小小兵名冊 (批次管理)</span>
         </button>
         <button onclick="switchTeacherTab('announcements')" id="tabBtn-announcements" class="px-4 py-2 rounded-xl transition flex items-center space-x-2 text-amber-950 hover:bg-amber-300/80">
           <i data-lucide="megaphone" class="w-4 h-4"></i>
@@ -1038,13 +1038,13 @@
           </div>
           <div class="flex flex-wrap items-center gap-1.5 font-bold">
             <!-- 派發功能組 -->
-            <button onclick="openBehaviorCardModal('reflection')" class="px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white shadow-2xs flex items-center space-x-1 font-black" title="為大臣派發座位自省卡">
+            <button onclick="openBehaviorCardModal('reflection')" class="px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white shadow-2xs flex items-center space-x-1 font-black" title="為小小兵派發座位自省卡">
               <span>🪑 派發自省卡</span>
             </button>
-            <button onclick="openBehaviorCardModal('service')" class="px-2.5 py-1.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white shadow-2xs flex items-center space-x-1 font-black" title="為大臣指派愛班服務卡">
+            <button onclick="openBehaviorCardModal('service')" class="px-2.5 py-1.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white shadow-2xs flex items-center space-x-1 font-black" title="為小小兵指派愛班服務卡">
               <span>🧹 派發愛班卡</span>
             </button>
-            <button onclick="openBehaviorCardModal('reminder')" class="px-2.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white shadow-2xs flex items-center space-x-1 font-black" title="為大臣派發常規提醒單">
+            <button onclick="openBehaviorCardModal('reminder')" class="px-2.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white shadow-2xs flex items-center space-x-1 font-black" title="為小小兵派發常規提醒單">
               <span>📝 派發提醒單</span>
             </button>
             <span class="text-amber-400 font-bold mx-0.5">|</span>
@@ -1063,9 +1063,9 @@
             </button>
           </div>
         </div>
-        <!-- 今日缺席／告假與遲到大臣專用【最醒目頂部看板】 -->
+        <!-- 今日缺席／告假與遲到小小兵專用【最醒目頂部看板】 -->
         <div id="topAbsenteeAlertBoard" class="transition-all duration-300">
-          <!-- 動態由 JavaScript 即時渲染缺席/遲到大臣清單 -->
+          <!-- 動態由 JavaScript 即時渲染缺席/遲到小小兵清單 -->
         </div>
         <!-- 朝會出席儀表板 -->
         <div class="parchment-card p-5 sm:p-6 space-y-4">
@@ -1094,7 +1094,7 @@
               </div>
               <button onclick="markAllPresent()" class="btn-royal-gold px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-black flex items-center space-x-1.5">
                 <i data-lucide="check-check" class="w-4 h-4"></i>
-                <span>一鍵全體大臣到齊</span>
+                <span>一鍵全體小小兵到齊</span>
               </button>
             </div>
           </div>
@@ -1125,19 +1125,19 @@
         <!-- 篩選列 -->
         <div class="flex items-center justify-between flex-wrap gap-2">
           <div class="flex items-center space-x-1.5 text-xs font-bold flex-wrap gap-1">
-            <button onclick="filterAttendanceStatus('all')" id="btnFilterAtt-all" class="px-3.5 py-1.5 rounded-lg bg-amber-950 text-amber-300 border border-amber-900 shadow-sm">全部大臣 (27)</button>
+            <button onclick="filterAttendanceStatus('all')" id="btnFilterAtt-all" class="px-3.5 py-1.5 rounded-lg bg-amber-950 text-amber-300 border border-amber-900 shadow-sm">全部小小兵 (27)</button>
             <button onclick="filterAttendanceStatus('present')" id="btnFilterAtt-present" class="px-3.5 py-1.5 rounded-lg bg-white/80 text-slate-700 border border-amber-300 hover:bg-amber-100">在朝出席</button>
             <button onclick="filterAttendanceStatus('leave')" id="btnFilterAtt-leave" class="px-3.5 py-1.5 rounded-lg bg-white/80 text-rose-700 border border-rose-300 hover:bg-rose-50">告假缺席</button>
-            <button onclick="filterAttendanceStatus('late')" id="btnFilterAtt-late" class="px-3.5 py-1.5 rounded-lg bg-white/80 text-amber-800 border border-amber-300 hover:bg-amber-100">遲到大臣</button>
+            <button onclick="filterAttendanceStatus('late')" id="btnFilterAtt-late" class="px-3.5 py-1.5 rounded-lg bg-white/80 text-amber-800 border border-amber-300 hover:bg-amber-100">遲到小小兵</button>
             <button onclick="filterAttendanceStatus('uncheck')" id="btnFilterAtt-uncheck" class="px-3.5 py-1.5 rounded-lg bg-white/80 text-rose-800 border border-rose-300 hover:bg-rose-50">未打卡</button>
           </div>
           <span class="text-xs text-amber-900 font-medium">💡 絕不自動產生假打卡：一律由學生按座號自主簽到，或導師手動登記！</span>
         </div>
-        <!-- 27位大臣簽到名冊網格 (5*5+2 排版與抽屜控制列) -->
+        <!-- 27位小小兵簽到名冊網格 (5*5+2 排版與抽屜控制列) -->
         <div class="flex items-center justify-between pb-1 text-xs">
           <div class="flex items-center space-x-2">
-            <span class="font-black text-amber-950">📋 全班大臣簽到名冊 (5*5+2 版面)：</span>
-            <span class="text-[11px] text-amber-800">可點擊每位大臣卡片下方的「登記 ▾」展開出席/請假/遲到操作抽屜</span>
+            <span class="font-black text-amber-950">📋 全班小小兵簽到名冊 (5*5+2 版面)：</span>
+            <span class="text-[11px] text-amber-800">可點擊每位小小兵卡片下方的「登記 ▾」展開出席/請假/遲到操作抽屜</span>
           </div>
           <button type="button" onclick="toggleAllAttendanceDrawers()" class="px-3 py-1 rounded-xl bg-amber-200/90 hover:bg-amber-300 border border-amber-400 text-amber-950 font-black shadow-2xs flex items-center space-x-1.5 transition active:scale-95">
             <span id="btnToggleAllAttText">📂 展開全班登記抽屜</span>
@@ -1229,10 +1229,10 @@
               <div>
                 <span class="text-amber-800 text-xs font-bold">📈 學期成果統計</span>
                 <h3 class="text-xl font-black text-amber-950 flex items-center space-x-2">
-                  <span>📊 27位大臣作業繳交與平時成績總結算表</span>
+                  <span>📊 27位小小兵作業繳交與平時成績總結算表</span>
                 </h3>
                 <p class="text-xs text-amber-900 mt-0.5">
-                  自動統整本學期各大臣「準時已交」、「遲交」、「需訂正」及「缺交」次數，計算平時作業達成率與評定等第。
+                  自動統整本學期各小小兵「準時已交」、「遲交」、「需訂正」及「缺交」次數，計算平時作業達成率與評定等第。
                 </p>
               </div>
               <div class="flex items-center space-x-2">
@@ -1247,7 +1247,7 @@
                 <thead class="bg-amber-100/90 text-amber-950 font-black border-b border-amber-300">
                   <tr>
                     <th class="p-2.5 text-center w-14">座號</th>
-                    <th class="p-2.5">大臣姓名</th>
+                    <th class="p-2.5">小小兵姓名</th>
                     <th class="p-2.5 text-center text-emerald-800">✅ 準時已交</th>
                     <th class="p-2.5 text-center text-amber-800">⏰ 遲交次數</th>
                     <th class="p-2.5 text-center text-purple-800">⚠️ 需訂正</th>
@@ -1272,7 +1272,7 @@
                 <span>歷日聯絡簿存檔紀錄庫 (各日回家作業與重要提醒)</span>
               </h3>
               <p class="text-xs text-amber-800 font-medium mt-0.5">
-                導師每天發布的回家作業、重要提醒與皇后聖諭皆會自動按日永久存檔，點選「📺 展示」可載入大螢幕，或點「✏️ 編輯」直接修改！
+                導師每天發布的回家作業、重要提醒與仙女聖諭皆會自動按日永久存檔，點選「📺 展示」可載入大螢幕，或點「✏️ 編輯」直接修改！
               </p>
             </div>
             <div class="flex items-center space-x-2">
@@ -1311,7 +1311,7 @@
                 <span>批次更改蘋果數量與重置</span>
               </button>
               <!-- ↩️ 全班加點錯誤操作復原按鈕 -->
-              <button id="btnUndoPointAction" onclick="promptUndoLastPointAction()" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-black bg-rose-50 hover:bg-rose-100 text-rose-900 border-2 border-rose-300 shadow-sm flex items-center space-x-1.5 transition active:scale-95" title="復原上一次全班或大臣加扣點操作">
+              <button id="btnUndoPointAction" onclick="promptUndoLastPointAction()" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-black bg-rose-50 hover:bg-rose-100 text-rose-900 border-2 border-rose-300 shadow-sm flex items-center space-x-1.5 transition active:scale-95" title="復原上一次全班或小小兵加扣點操作">
                 <span>↩️</span>
                 <span>復原上一步加點</span>
               </button>
@@ -1344,7 +1344,7 @@
             </div>
           </div>
         </div>
-        <!-- 多選大臣快速加扣點工具列 (方便同時選擇多位大臣加扣點) -->
+        <!-- 多選小小兵快速加扣點工具列 (方便同時選擇多位小小兵加扣點) -->
         <!-- 🎁 皇家藏寶閣 ‧ 獎勵卡牌兌換所 (點數換獎勵) -->
         <div class="parchment-card p-5 sm:p-6 space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-amber-300">
@@ -1360,9 +1360,9 @@
               </h3>
             </div>
             <div class="flex items-center space-x-2 flex-wrap gap-y-1">
-              <button onclick="openBatchRedeemCardsModal()" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-black bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white shadow flex items-center space-x-1.5 transition" title="多位大臣同時兌換同一種皇家特權卡牌">
+              <button onclick="openBatchRedeemCardsModal()" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-black bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white shadow flex items-center space-x-1.5 transition" title="多位小小兵同時兌換同一種皇家特權卡牌">
                 <span>🎁</span>
-                <span>大臣批次換卡</span>
+                <span>小小兵批次換卡</span>
               </button>
               <button onclick="openRewardCardModal()" class="btn-royal-gold px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-black flex items-center space-x-1.5 shadow">
                 <i data-lucide="plus-circle" class="w-4 h-4"></i>
@@ -1378,7 +1378,7 @@
           <div id="rewardRedemptionHistoryBox" class="hidden p-4 rounded-xl bg-amber-50 border-2 border-amber-300 space-y-3">
             <div class="flex items-center justify-between">
               <h4 class="font-black text-sm text-amber-950 flex items-center space-x-2">
-                <span>📜 歷任大臣獎勵卡兌換簿</span>
+                <span>📜 歷任小小兵獎勵卡兌換簿</span>
               </h4>
               <span class="text-xs text-amber-800 font-bold">點擊卡片可標記「已使用 / 未使用」</span>
             </div>
@@ -1391,15 +1391,15 @@
             <!-- 動態渲染獎勵卡牌 -->
           </div>
         </div>
-        <!-- 27 位大臣個人集點榜專區 (簡單清楚明瞭) -->
+        <!-- 27 位小小兵個人集點榜專區 (簡單清楚明瞭) -->
         <div class="parchment-card p-4 sm:p-5 space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-amber-300">
             <div class="flex items-center space-x-2">
               <span class="text-xs font-black text-amber-900 bg-amber-200 px-2.5 py-1 rounded-xl border border-amber-300 shadow-2xs">
-                👑 27 位大臣個人集點榜
+                👑 27 位小小兵個人集點榜
               </span>
               <h3 class="text-lg sm:text-xl font-black text-amber-950">
-                大臣榮譽紅蘋果 ‧ 快速嘉獎與換卡
+                小小兵榮譽紅蘋果 ‧ 快速嘉獎與換卡
               </h3>
             </div>
             <!-- 多選批次操作工具列 -->
@@ -1407,7 +1407,7 @@
               <button type="button" onclick="openPointsProjectionModal()" class="btn-royal-gold px-2.5 py-1 rounded-lg font-black shadow-2xs transition flex items-center space-x-1" title="開啟紅蘋果集點榜大屏模式">
                 <span>🖥️ 大屏模式</span>
               </button>
-              <button type="button" onclick="openBatchRedeemCardsModal()" class="px-2.5 py-1 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-black rounded-lg shadow-2xs transition flex items-center space-x-1" title="為勾選的大臣批次兌換同一種皇家特權卡牌">
+              <button type="button" onclick="openBatchRedeemCardsModal()" class="px-2.5 py-1 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-black rounded-lg shadow-2xs transition flex items-center space-x-1" title="為勾選的小小兵批次兌換同一種皇家特權卡牌">
                 <span>🎁 批次換卡</span>
               </button>
               <span id="multiSelectedCountBadge" class="font-bold text-amber-900 bg-amber-100 border border-amber-300 px-2.5 py-1 rounded-lg">
@@ -1451,10 +1451,10 @@
             </div>
             <div class="text-[11px] font-bold text-amber-900/80 flex items-center justify-between flex-wrap gap-1">
               <span>💡 支援空格、逗號、波浪號連續範圍（例如輸入 <code>1 3 5-8</code> 即時全選）</span>
-              <span id="quickPointTargetSummaryBadge" class="text-xs font-black text-amber-950 bg-amber-200/90 px-2 py-0.5 rounded-md border border-amber-300">目前選取：0 位大臣</span>
+              <span id="quickPointTargetSummaryBadge" class="text-xs font-black text-amber-950 bg-amber-200/90 px-2 py-0.5 rounded-md border border-amber-300">目前選取：0 位小小兵</span>
             </div>
           </div>
-          <!-- 27 位大臣榮譽蘋果網格 (固定 5*5+2 版面排版) -->
+          <!-- 27 位小小兵榮譽蘋果網格 (固定 5*5+2 版面排版) -->
           <div id="pointsGrid" class="points-grid-5x5 gap-3.5">
             <!-- 動態渲染 -->
           </div>
@@ -1509,7 +1509,7 @@
                 <span>🎉</span>
                 <span>動物開趴跳舞</span>
               </button>
-              <button onclick="confirmResetAllPetsSatiety()" class="px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 font-black text-xs shadow-sm flex items-center space-x-1 transform active:scale-95 transition" title="將全班 27 位大臣的萌寵飽食度全部歸零重置 (重返幼幼期)">
+              <button onclick="confirmResetAllPetsSatiety()" class="px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 font-black text-xs shadow-sm flex items-center space-x-1 transform active:scale-95 transition" title="將全班 27 位小小兵的萌寵飽食度全部歸零重置 (重返幼幼期)">
                 <span>🔄</span>
                 <span>飽食度歸零</span>
               </button>
@@ -1527,7 +1527,7 @@
         </div>
       </section>
       <!-- ------------------------------------------------------------- -->
-      <!-- TAB 5: 內閣大臣名冊 (Student Roster & Batch Center) -->
+      <!-- TAB 5: 內閣小小兵名冊 (Student Roster & Batch Center) -->
       <!-- ------------------------------------------------------------- -->
       <section id="teacherTab-roster" class="hidden space-y-6">
         <div class="parchment-card p-5 sm:p-6">
@@ -1535,7 +1535,7 @@
             <div>
               <span class="text-amber-800 text-xs font-bold">👥 西寧小小兵王國 內閣名冊 (共 27 人)</span>
               <h2 class="text-2xl font-black text-amber-950 flex items-center space-x-2">
-                <span>大臣名冊管理與批次維護中心</span>
+                <span>小小兵名冊管理與批次維護中心</span>
               </h2>
             </div>
             <div class="flex flex-wrap items-center gap-2">
@@ -1548,7 +1548,7 @@
               <button onclick="openBatchCenterModal('birthdays')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 flex items-center space-x-1">
                 <span>🔑 批次密碼(生日)</span>
               </button>
-              <button onclick="openBatchCenterModal('points')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-200 hover:bg-amber-300 text-amber-950 border border-amber-500 shadow-sm flex items-center space-x-1 font-black" title="批次貼上或輸入 27 位大臣蘋果數量">
+              <button onclick="openBatchCenterModal('points')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-200 hover:bg-amber-300 text-amber-950 border border-amber-500 shadow-sm flex items-center space-x-1 font-black" title="批次貼上或輸入 27 位小小兵蘋果數量">
                 <span>🍎 批次蘋果</span>
               </button>
               <button onclick="openChangePasswordModal()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 flex items-center space-x-1" title="更改導師專屬通行密碼">
@@ -1556,7 +1556,7 @@
               </button>
               <button onclick="openAddStudentModal()" class="btn-royal-gold px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-black flex items-center space-x-1.5">
                 <i data-lucide="user-plus" class="w-4 h-4"></i>
-                <span>冊封新大臣</span>
+                <span>冊封新小小兵</span>
               </button>
             </div>
           </div>
@@ -1564,22 +1564,22 @@
             <i data-lucide="info" class="w-5 h-5 text-amber-700 flex-shrink-0 mt-0.5"></i>
             <div>
               <strong>名冊管理技巧：</strong>
-              您可以隨時點擊上方「<strong>批次姓名</strong>」、「<strong>批次幹部</strong>」、「<strong>批次密碼(生日)</strong>」或「<strong>批次蘋果</strong>」，直接整欄複製貼上更新！家長端通行密碼將自動組合為「座號(2碼)+國曆生日(4碼)」（例：1號 1月1日為 010101）。點擊「📋 家長連結」可一鍵複製專屬查閱訊息至 LINE。也可以在個別大臣操作欄直接點擊「✏️ 改蘋果」為單一學生自訂修改蘋果。
+              您可以隨時點擊上方「<strong>批次姓名</strong>」、「<strong>批次幹部</strong>」、「<strong>批次密碼(生日)</strong>」或「<strong>批次蘋果</strong>」，直接整欄複製貼上更新！家長端通行密碼將自動組合為「座號(2碼)+國曆生日(4碼)」（例：1號 1月1日為 010101）。點擊「📋 家長連結」可一鍵複製專屬查閱訊息至 LINE。也可以在個別小小兵操作欄直接點擊「✏️ 改蘋果」為單一學生自訂修改蘋果。
             </div>
           </div>
-          <!-- 大臣名冊表格 (字體放大、全欄置中、獨立累計蘋果欄、萌寵抽屜加大方框適配) -->
+          <!-- 小小兵名冊表格 (字體放大、全欄置中、獨立累計蘋果欄、萌寵抽屜加大方框適配) -->
           <div class="mt-4 overflow-x-auto">
             <table class="w-full text-center text-sm min-w-[1100px]">
               <thead class="bg-gradient-to-r from-amber-200 via-amber-300 to-yellow-200 text-amber-950 font-black border-b-2 border-amber-400">
                 <tr>
                   <th class="py-3 px-3 whitespace-nowrap text-center text-sm sm:text-base">座號</th>
                   <th class="py-3 px-3 whitespace-nowrap text-center text-sm sm:text-base">姓名</th>
-                  <th class="py-3 px-3 whitespace-nowrap text-center text-sm sm:text-base">大臣官職/幹部名稱</th>
+                  <th class="py-3 px-3 whitespace-nowrap text-center text-sm sm:text-base">小小兵官職/幹部名稱</th>
                   <th class="py-3 px-3 whitespace-nowrap text-center text-sm sm:text-base">生日 / 家長密碼</th>
                   <th class="py-3 px-3 whitespace-nowrap text-center text-sm sm:text-base">🌱 累計獲得蘋果</th>
                   <th class="py-3 px-3 whitespace-nowrap text-center text-sm sm:text-base">🍎 目前可用</th>
                   <th class="py-3 px-3 whitespace-nowrap text-center text-sm sm:text-base min-w-[260px]">🐾 認養萌寵</th>
-                  <th class="py-3 px-3 whitespace-nowrap text-center text-sm sm:text-base">⚙️ 大臣操作</th>
+                  <th class="py-3 px-3 whitespace-nowrap text-center text-sm sm:text-base">⚙️ 小小兵操作</th>
                 </tr>
               </thead>
               <tbody id="studentRosterTableBody" class="divide-y divide-amber-200/80 bg-white/70 text-center">
@@ -1664,7 +1664,7 @@
             </div>
           </div>
           <div id="parentLoginError" class="hidden text-xs text-rose-600 font-bold bg-rose-50 p-2.5 rounded-lg border border-rose-200 text-center">
-            密碼不符，請確認密碼是否為「座號(2碼)+國曆生日(4碼)」（例如：1號1月1日請輸入 010101；4號11月4日請輸入 041104）。若有疑問請洽皇后老師！
+            密碼不符，請確認密碼是否為「座號(2碼)+國曆生日(4碼)」（例如：1號1月1日請輸入 010101；4號11月4日請輸入 041104）。若有疑問請洽仙女老師！
           </div>
           <button type="submit" class="w-full btn-royal-gold py-3 rounded-xl font-black text-sm flex items-center justify-center space-x-2">
             <span>🛡️</span>
@@ -1677,9 +1677,9 @@
           </p>
         </div>
       </div>
-      <!-- 家長已驗證登入：大臣個人專屬王國儀表板 -->
+      <!-- 家長已驗證登入：小小兵個人專屬王國儀表板 -->
       <div id="parentDashboard" class="hidden space-y-6">
-        <!-- 大臣皇家個人檔案卡 -->
+        <!-- 小小兵皇家個人檔案卡 -->
         <div class="parchment-card p-5 sm:p-6">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div class="flex items-center space-x-4">
@@ -1696,7 +1696,7 @@
                   </span>
                 </div>
                 <h2 id="parentStudentName" class="text-2xl font-black text-amber-950 mt-1">
-                  洪永恩 大臣
+                  洪永恩 小小兵
                 </h2>
                 <p class="text-xs text-amber-800">
                   西寧國小五年二班 ‧ 西寧小小兵王國
@@ -1752,7 +1752,7 @@
               <button onclick="interactWithPet()" class="w-full btn-royal-gold py-2 rounded-xl text-xs font-black flex items-center justify-center space-x-1.5 shadow">
                 <span>🍎 投餵愛心小點心 (撫摸動物)</span>
               </button>
-              <!-- 第二萌寵展示卡 (解鎖滿500點雙寵大臣特權) -->
+              <!-- 第二萌寵展示卡 (解鎖滿500點雙寵小小兵特權) -->
               <div id="parentSecondPetContainer" class="hidden mt-3 pt-3 border-t-2 border-dashed border-amber-300">
                 <div class="flex items-center justify-between pb-1">
                   <span class="text-xs font-black text-purple-950 flex items-center space-x-1">
@@ -1808,18 +1808,18 @@
                   <i data-lucide="scroll" class="w-4 h-4 text-amber-700"></i>
                   <span>皇室奏章 ‧ 近期作業繳交狀況</span>
                 </h3>
-                <span class="text-xs text-amber-800 font-bold">皇后親自批閱</span>
+                <span class="text-xs text-amber-800 font-bold">仙女親自批閱</span>
               </div>
               <div id="parentHomeworkList" class="space-y-2.5">
                 <!-- 動態填入各項作業的完成狀態 -->
               </div>
             </div>
-            <!-- 皇后公告 -->
+            <!-- 仙女公告 -->
             <div class="parchment-card p-5 space-y-4">
               <div class="flex items-center justify-between pb-2 border-b border-amber-300">
                 <h3 class="font-black text-amber-950 flex items-center space-x-2">
                   <i data-lucide="megaphone" class="w-4 h-4 text-amber-700"></i>
-                  <span>皇后殿下的聯絡簿叮嚀</span>
+                  <span>仙女殿下的聯絡簿叮嚀</span>
                 </h3>
               </div>
               <div id="parentAnnouncementsList" class="space-y-3">
@@ -1880,7 +1880,7 @@
         </div>
         <div>
           <label class="block font-black text-amber-950 mb-1">
-            👑 皇后每日聖諭 / 班級格言：
+            👑 仙女每日聖諭 / 班級格言：
           </label>
           <input type="text" id="editContactMotto" placeholder="細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！" class="w-full px-3 py-2 rounded-xl border-2 border-amber-300 font-bold text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
         </div>
@@ -1956,7 +1956,7 @@
         </div>
         <div>
           <label class="block font-black text-amber-950 mb-1 flex items-center justify-between">
-            <span>👑 皇后每日聖諭 / 班級勵志格言：</span>
+            <span>👑 仙女每日聖諭 / 班級勵志格言：</span>
             <span class="text-[11px] text-amber-800 font-normal">可自訂每日金句</span>
           </label>
           <input type="text" id="editRemindersMotto" placeholder="細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！" class="w-full px-3 py-2 rounded-xl border-2 border-amber-400 bg-white font-bold text-sm text-amber-950 focus:ring-2 focus:ring-amber-500 focus:outline-none shadow-xs">
@@ -2060,7 +2060,7 @@
       <!-- 3. 快速點選按鈕盤 (1~27號按鈕，點擊立即點亮/熄滅) -->
       <div class="space-y-1.5">
         <div class="flex items-center justify-between text-xs font-black text-amber-950">
-          <span>🎯 或點擊下方大臣座號盤快速選取：</span>
+          <span>🎯 或點擊下方小小兵座號盤快速選取：</span>
           <div class="flex items-center space-x-1">
             <button type="button" onclick="selectAllBatchHwSeats()" class="px-2 py-0.5 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 font-bold text-[11px] transition">
               全選
@@ -2073,14 +2073,14 @@
             </button>
           </div>
         </div>
-        <!-- 27 位大臣快速號碼盤 -->
+        <!-- 27 位小小兵快速號碼盤 -->
         <div id="revisionSelectorGrid" class="grid grid-cols-4 sm:grid-cols-6 gap-1.5 max-h-52 overflow-y-auto p-2 bg-white rounded-xl border-2 border-amber-300">
           <!-- 由 ui.js 動態渲染 27 位學生按鈕盤 -->
         </div>
       </div>
       <!-- 已選名冊即時預覽 -->
       <div id="batchHwSelectionSummary" class="p-2 rounded-xl bg-amber-100/70 border border-amber-300 text-xs font-bold text-amber-950 min-h-[2.2rem] flex items-center">
-        <span>尚未選取任何大臣座號</span>
+        <span>尚未選取任何小小兵座號</span>
       </div>
       <!-- 底部儲存列 -->
       <div class="flex items-center justify-end space-x-2 pt-2 border-t-2 border-amber-300">
@@ -2098,7 +2098,7 @@
     <div class="parchment-card max-w-lg w-full p-6 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between border-b border-amber-300 pb-3">
         <h3 class="text-lg font-black text-amber-950 flex items-center space-x-2">
-          <span>📋 內閣大臣名冊批次管理中心 (27人)</span>
+          <span>📋 內閣小小兵名冊批次管理中心 (27人)</span>
         </h3>
         <button onclick="closeBatchCenterModal()" class="text-slate-500 hover:text-slate-800">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -2144,14 +2144,14 @@
       </form>
     </div>
   </div>
-  <!-- MODAL: 更改大臣蘋果數量 (單獨大臣蘋果設定與自由調整) -->
+  <!-- MODAL: 更改小小兵蘋果數量 (單獨小小兵蘋果設定與自由調整) -->
   <div id="editStudentPointsModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="parchment-card max-w-md w-full p-6 space-y-4 shadow-2xl relative max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-amber-300 pb-3">
         <div>
           <span class="text-xs font-black text-amber-800">🍎 榮譽紅蘋果專屬調度</span>
           <h3 class="text-lg font-black text-amber-950 flex items-center space-x-2">
-            <span>更改大臣蘋果數量</span>
+            <span>更改小小兵蘋果數量</span>
           </h3>
         </div>
         <button onclick="closeEditStudentPointsModal()" class="text-slate-500 hover:text-slate-800 p-1 rounded-lg">
@@ -2160,7 +2160,7 @@
       </div>
       <form onsubmit="submitEditStudentPoints(event)" class="space-y-4 text-xs font-bold">
         <input type="hidden" id="editPointsStudentId">
-        <!-- 大臣身分資訊條 -->
+        <!-- 小小兵身分資訊條 -->
         <div class="bg-amber-100/80 p-3 rounded-xl border border-amber-300 flex items-center justify-between">
           <div class="flex items-center space-x-2.5">
             <span id="editPointsStudentIcon" class="text-3xl">🦁</span>
@@ -2243,7 +2243,7 @@
     <div class="parchment-card max-w-md w-full p-6 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between border-b border-amber-300 pb-3">
         <h3 class="text-lg font-black text-amber-950 flex items-center space-x-2">
-          <span>🔄 批次重置全班大臣點數</span>
+          <span>🔄 批次重置全班小小兵點數</span>
         </h3>
         <button onclick="closeBatchResetPointsModal()" class="text-slate-500 hover:text-slate-800">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -2251,7 +2251,7 @@
       </div>
       <form onsubmit="submitBatchResetPoints(event)" class="space-y-3.5 text-xs">
         <div>
-          <label class="block font-black text-amber-950 mb-1">將全班大臣可用蘋果重置為：</label>
+          <label class="block font-black text-amber-950 mb-1">將全班小小兵可用蘋果重置為：</label>
           <div class="grid grid-cols-3 gap-2">
             <button type="button" onclick="document.getElementById('resetTargetPointsInput').value=0" class="py-2 rounded-lg border-2 border-amber-300 bg-white hover:bg-amber-100 font-bold text-amber-950">
               歸零 (0 點)
@@ -2354,14 +2354,14 @@
     <div class="parchment-card max-w-md w-full p-6 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between border-b border-amber-300 pb-3">
         <h3 class="text-lg font-black text-amber-950 flex items-center space-x-2">
-          <span>🏖️ 大臣告假手續</span>
+          <span>🏖️ 小小兵告假手續</span>
         </h3>
         <button onclick="closeLeaveModal()" class="text-slate-500 hover:text-slate-800">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
       <div class="bg-amber-100 p-3 rounded-xl border border-amber-300">
-        <span class="text-xs text-amber-800 font-bold block">告假大臣：</span>
+        <span class="text-xs text-amber-800 font-bold block">告假小小兵：</span>
         <h4 id="leaveModalStudentName" class="text-base font-black text-amber-950">
           01號 洪永恩 ‧ 漱口水發放官
         </h4>
@@ -2606,7 +2606,7 @@
         <!-- 巨大內文 -->
         <div class="max-w-4xl mx-auto py-2">
           <p id="projectionDisplayContent" class="text-xl sm:text-3xl lg:text-4xl font-cute font-bold text-amber-100 leading-relaxed drop-shadow">
-            請全體大臣注意黑板公告，遵照導師指引做好課堂準備！
+            請全體小小兵注意黑板公告，遵照導師指引做好課堂準備！
           </p>
         </div>
         <!-- 發布署名 -->
@@ -2748,8 +2748,8 @@
       </div>
     </div>
   </div>
-  <!-- MODAL: 晨間朝會 ‧ 聯絡簿與大臣晨檢打卡大屏全螢幕投影看板 (Contact Book & Check-In Projection) -->
-  <!-- 左右雙欄：左側 27 位大臣 5*5+2 打卡網格，右側超大字聯絡簿左右二欄作業抄寫與早自修提醒 -->
+  <!-- MODAL: 晨間朝會 ‧ 聯絡簿與小小兵晨檢打卡大屏全螢幕投影看板 (Contact Book & Check-In Projection) -->
+  <!-- 左右雙欄：左側 27 位小小兵 5*5+2 打卡網格，右側超大字聯絡簿左右二欄作業抄寫與早自修提醒 -->
   <div id="contactProjectionModal" class="hidden fixed inset-0 z-[75] projection-overlay flex flex-col p-3 sm:p-5 text-white overflow-y-auto">
     <!-- 頂部導航列：大標題、即時時鐘、打卡統計、全螢幕與關閉鍵 -->
     <div class="flex items-center justify-between pb-3 border-b border-amber-500/40 flex-shrink-0 w-full max-w-[1600px] mx-auto gap-3">
@@ -2760,7 +2760,7 @@
             <span class="bg-amber-400 text-amber-950 text-xs px-2.5 py-0.5 rounded-full font-black shadow">
               西寧小小兵王國 ‧ 晨間朝會大屏投影
             </span>
-            <span class="text-xs text-amber-300/80 font-bold hidden md:inline">聯絡簿抄寫 ＆ 大臣晨檢打卡</span>
+            <span class="text-xs text-amber-300/80 font-bold hidden md:inline">聯絡簿抄寫 ＆ 小小兵晨檢打卡</span>
           </div>
           <h2 class="text-lg sm:text-2xl font-black text-amber-200 mt-0.5 tracking-wide">
             五年二班 每日聯絡簿看板 ‧ 大屏到校打卡
@@ -2844,7 +2844,7 @@
     <div id="contactProjMainGrid" class="flex-1 my-3 w-full max-w-[1600px] mx-auto">
       <!-- 預設 3 : 7 左右雙欄版面容器 (雙天與單天模式) -->
       <div id="contactProj2DaysContainer" class="grid grid-cols-1 lg:grid-cols-10 gap-4 sm:gap-6 items-stretch w-full">
-      <!-- 【左側 30%】：即時時鐘 ＋ 大臣到校打卡區 (時鐘置頂於打卡上方，與右方第一欄、第二欄水平切齊) -->
+      <!-- 【左側 30%】：即時時鐘 ＋ 小小兵到校打卡區 (時鐘置頂於打卡上方，與右方第一欄、第二欄水平切齊) -->
       <div class="lg:col-span-3 flex flex-col space-y-4">
         <!-- ⏰ 大屏投影即時朝會時鐘看板 (置頂於打卡區上方，頂部與右側第一欄第二欄完全切齊) -->
         <div class="bg-gradient-to-br from-amber-500 via-amber-400 to-yellow-400 border-2 border-amber-600 p-3.5 sm:p-4 rounded-3xl shadow-xl text-amber-950 text-center relative overflow-hidden flex-shrink-0">
@@ -2866,14 +2866,14 @@
             <span id="contactProjCountdownNotice" class="font-black text-amber-950">🔔 請盡速完成打卡</span>
           </div>
         </div>
-        <!-- ⏱️ 大臣晨檢打卡區 (在大屏投影下完整保留 27 位大臣打卡功能，緊接在時鐘下方) -->
+        <!-- ⏱️ 小小兵晨檢打卡區 (在大屏投影下完整保留 27 位小小兵打卡功能，緊接在時鐘下方) -->
         <div class="bg-slate-900/80 border-2 border-amber-500/60 rounded-3xl p-3.5 sm:p-4 space-y-3 shadow-2xl backdrop-blur-md flex-1 flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between pb-2 border-b border-amber-500/40">
               <div>
                 <span class="text-[11px] text-amber-300/80 font-bold block">點擊座號打卡 / 再次點擊快速更動</span>
                 <h3 class="text-base sm:text-lg font-black text-amber-200 flex items-center space-x-1.5">
-                  <span>⏱️ 大臣晨檢打卡</span>
+                  <span>⏱️ 小小兵晨檢打卡</span>
                 </h3>
               </div>
               <span class="text-[11px] bg-amber-400/20 text-amber-300 font-bold px-2 py-0.5 rounded-full border border-amber-400/40">
@@ -2917,7 +2917,7 @@
         <!-- 每日聖諭 / 格言 -->
         <div class="bg-white/90 border-2 border-amber-300 p-2.5 rounded-xl text-center shadow-xs">
           <p id="contactProjQueenMotto" class="text-sm sm:text-base font-black text-amber-950 italic">
-            👑 皇后每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！
+            👑 仙女每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！
           </p>
         </div>
       </div>
@@ -2957,7 +2957,7 @@
             </div>
             <!-- 3x9 打卡網格 -->
             <div id="contactProjCheckInGrid3Days" class="grid grid-cols-9 gap-1 sm:gap-1.5">
-              <!-- 由 ui.js 動態渲染 27 位大臣 -->
+              <!-- 由 ui.js 動態渲染 27 位小小兵 -->
             </div>
             <div class="flex items-center justify-between text-[10px] sm:text-[11px] font-bold text-amber-200 pt-1 border-t border-slate-700/80">
               <span class="text-emerald-400">🟢 準時</span>
@@ -2979,7 +2979,7 @@
                     <span>✏️ 獨立編輯</span>
                   </button>
                   <p id="contactProjQueenMotto3Days" class="text-xs font-black text-amber-900/90 italic hidden xl:block">
-                    👑 皇后每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！
+                    👑 仙女每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！
                   </p>
                 </div>
               </div>
@@ -3009,10 +3009,10 @@
             <span class="bg-amber-400 text-amber-950 text-xs px-2.5 py-0.5 rounded-full font-black shadow">
               西寧小小兵王國 ‧ 紅蘋果集點榜大屏投影
             </span>
-            <span class="text-xs text-amber-900 font-bold hidden md:inline">27 位內閣大臣個人榮譽紅蘋果與特權卡抽屜</span>
+            <span class="text-xs text-amber-900 font-bold hidden md:inline">27 位內閣小小兵個人榮譽紅蘋果與特權卡抽屜</span>
           </div>
           <h2 class="text-lg sm:text-2xl font-black text-amber-950 mt-0.5 tracking-wide">
-            五年二班 大臣紅蘋果集點榜 ‧ 大屏互動模式 ☀️
+            五年二班 小小兵紅蘋果集點榜 ‧ 大屏互動模式 ☀️
           </h2>
         </div>
       </div>
@@ -3052,8 +3052,8 @@
     </div>
     <!-- 大屏提示橫幅 (鮮豔陽光朝氣明亮風格) -->
     <div class="w-full max-w-[1720px] mx-auto my-2 text-xs bg-white/85 border-2 border-amber-400 px-4 py-2 rounded-2xl text-amber-950 font-bold flex flex-wrap items-center justify-between gap-2 shadow-sm">
-      <span>💡 <strong>大屏互動模式提示：</strong>每一橫排固定 5 位座號大臣（5*5+2 大屏模式），點擊卡片上的「+1🍎 / +2🍎 / +5🍎」可在大屏前直接獎勵；持有的特權卡以抽屜方式呈現，點擊「✨使用」即可兌現特權！</span>
-      <span id="pointsProjSelectedBadge" class="text-amber-950 font-black bg-amber-200 border border-amber-300 px-2 py-0.5 rounded-lg shadow-2xs">已選取 0 位大臣</span>
+      <span>💡 <strong>大屏互動模式提示：</strong>每一橫排固定 5 位座號小小兵（5*5+2 大屏模式），點擊卡片上的「+1🍎 / +2🍎 / +5🍎」可在大屏前直接獎勵；持有的特權卡以抽屜方式呈現，點擊「✨使用」即可兌現特權！</span>
+      <span id="pointsProjSelectedBadge" class="text-amber-950 font-black bg-amber-200 border border-amber-300 px-2 py-0.5 rounded-lg shadow-2xs">已選取 0 位小小兵</span>
     </div>
     <!-- 核心展示區：左右可愛小插圖 + 5*5+2 大屏卡片網格 -->
     <div class="flex-1 flex items-start justify-center max-w-[1720px] w-full mx-auto my-1 gap-3">
@@ -3070,7 +3070,7 @@
       <!-- 中央核心 5*5+2 大屏卡片網格 -->
       <div class="flex-1 flex flex-col items-center justify-start w-full min-w-0">
         <div id="pointsProjectionGrid" class="points-proj-grid-5x5 w-full">
-          <!-- 動態由 renderPointsProjection() 填入 27 位大臣大屏卡片 -->
+          <!-- 動態由 renderPointsProjection() 填入 27 位小小兵大屏卡片 -->
         </div>
       </div>
       <!-- 右翼小插圖欄 (陽光朝氣可愛插圖) -->
@@ -3097,7 +3097,7 @@
             <span class="bg-emerald-400 text-emerald-950 text-xs px-2.5 py-0.5 rounded-full font-black shadow">
               西寧小小兵王國 ‧ 班級萌寵動物園大屏投影
             </span>
-            <span class="text-xs text-emerald-900 font-bold hidden md:inline">27 位大臣認養萌寵 ‧ 生動生活大屏展示舍</span>
+            <span class="text-xs text-emerald-900 font-bold hidden md:inline">27 位小小兵認養萌寵 ‧ 生動生活大屏展示舍</span>
           </div>
           <h2 class="text-lg sm:text-2xl font-black text-emerald-950 mt-0.5 tracking-wide">
             五年二班 班級萌寵動物園 ‧ 大屏互動展示 ☀️
@@ -3147,7 +3147,7 @@
       <!-- 中央核心 5*5+2 大屏動物園卡片網格 -->
       <div class="flex-1 flex flex-col items-center justify-start w-full min-w-0">
         <div id="zooProjectionGrid" class="zoo-proj-grid-5x5 w-full">
-          <!-- 動態由 renderZooProjection() 填入 27 位大臣萌寵大屏卡片 -->
+          <!-- 動態由 renderZooProjection() 填入 27 位小小兵萌寵大屏卡片 -->
         </div>
       </div>
       <!-- 右翼小插圖欄 (大自然陽光可愛插圖) -->
@@ -3177,10 +3177,10 @@
           <label class="block font-bold text-amber-950 mb-1">獎勵對象：</label>
           <div class="flex items-center space-x-2 mb-2">
             <button type="button" onclick="selectPointTarget('all')" id="btnPointTargetAll" class="px-3 py-1.5 rounded-lg border font-bold bg-amber-950 text-amber-300 shadow">
-              全體大臣 (27人)
+              全體小小兵 (27人)
             </button>
             <button type="button" onclick="selectPointTarget('select')" id="btnPointTargetSelect" class="px-3 py-1.5 rounded-lg border font-bold bg-white text-slate-700 border-amber-300">
-              手動自選大臣
+              手動自選小小兵
             </button>
           </div>
           <div id="batchPointSeatInputWrapper" class="hidden mb-2">
@@ -3222,12 +3222,12 @@
       </form>
     </div>
   </div>
-  <!-- MODAL: 單一大臣資料編輯彈窗 -->
+  <!-- MODAL: 單一小小兵資料編輯彈窗 -->
   <div id="studentModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="parchment-card max-w-md w-full p-6 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between border-b border-amber-300 pb-3">
         <h3 id="studentModalTitle" class="text-lg font-black text-amber-950 flex items-center space-x-2">
-          <span>👥 修改大臣資料</span>
+          <span>👥 修改小小兵資料</span>
         </h3>
         <button onclick="closeStudentModal()" class="text-slate-500 hover:text-slate-800">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -3246,8 +3246,8 @@
           </div>
         </div>
         <div>
-          <label class="block font-bold text-amber-950 mb-1">大臣官職/幹部名稱：</label>
-          <input type="text" id="editStudentTitle" required placeholder="例如：內閣首輔大臣、皇家騎士團長" class="w-full px-3 py-2 rounded-lg border border-amber-300 bg-white font-bold">
+          <label class="block font-bold text-amber-950 mb-1">小小兵官職/幹部名稱：</label>
+          <input type="text" id="editStudentTitle" required placeholder="例如：內閣首輔小小兵、皇家騎士團長" class="w-full px-3 py-2 rounded-lg border border-amber-300 bg-white font-bold">
         </div>
         <div class="grid grid-cols-2 gap-2">
           <div>
@@ -3288,7 +3288,7 @@
             取消
           </button>
           <button type="submit" class="btn-royal-gold px-5 py-2 rounded-xl font-black shadow">
-            儲存大臣資料
+            儲存小小兵資料
           </button>
         </div>
       </form>
@@ -3345,7 +3345,7 @@
         </div>
         <div>
           <label class="block font-black text-amber-950 mb-1">功能權限與說明：</label>
-          <textarea id="rewardCardDescInput" rows="3" placeholder="例如：可向皇后申請自由挑選一整天座位，需遵守上課常規..." class="w-full px-3 py-2 rounded-lg border border-amber-300 bg-white font-medium"></textarea>
+          <textarea id="rewardCardDescInput" rows="3" placeholder="例如：可向仙女申請自由挑選一整天座位，需遵守上課常規..." class="w-full px-3 py-2 rounded-lg border border-amber-300 bg-white font-medium"></textarea>
         </div>
         <div class="flex items-center justify-end space-x-2 pt-2 border-t border-amber-200">
           <button type="button" onclick="closeRewardCardModal()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 font-bold">
@@ -3358,7 +3358,7 @@
       </form>
     </div>
   </div>
-  <!-- MODAL: 兌換獎勵卡牌 (選擇大臣兌換) -->
+  <!-- MODAL: 兌換獎勵卡牌 (選擇小小兵兌換) -->
   <div id="redeemCardModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="parchment-card max-w-md w-full p-6 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between border-b border-amber-300 pb-3">
@@ -3388,7 +3388,7 @@
         </div>
         <div>
           <div class="flex items-center justify-between mb-1">
-            <label class="block font-black text-amber-950">請選擇欲兌換的大臣：</label>
+            <label class="block font-black text-amber-950">請選擇欲兌換的小小兵：</label>
             <span class="text-[11px] text-amber-800 font-bold">可直接輸入座號快速選取</span>
           </div>
           <div class="flex items-center space-x-2">
@@ -3400,7 +3400,7 @@
                      class="w-14 px-2 py-1 rounded-lg border-2 border-amber-400 bg-white font-black text-center text-sm text-amber-950 focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-inner">
             </div>
             <select id="redeemStudentSelect" onchange="handleRedeemSingleSelectChange(this.value)" required class="flex-1 px-3 py-2 rounded-xl border-2 border-amber-300 bg-white font-bold text-slate-800 text-sm">
-              <!-- 動態填入 27 位大臣 -->
+              <!-- 動態填入 27 位小小兵 -->
             </select>
           </div>
         </div>
@@ -3419,14 +3419,14 @@
       </form>
     </div>
   </div>
-  <!-- MODAL: 大臣批次兌換特權卡牌 (Batch Redeem Reward Cards) -->
+  <!-- MODAL: 小小兵批次兌換特權卡牌 (Batch Redeem Reward Cards) -->
   <div id="batchRedeemCardsModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
     <div class="parchment-card max-w-lg w-full p-5 sm:p-6 space-y-4 shadow-2xl relative max-h-[92vh] flex flex-col rounded-2xl border-2 border-amber-400">
       <div class="flex items-center justify-between border-b border-amber-300 pb-3 flex-shrink-0">
         <div>
           <span class="text-xs font-black text-amber-800">🍎 皇家藏寶閣 ‧ 批次兌換殿堂</span>
           <h3 class="text-lg font-black text-amber-950 flex items-center space-x-2">
-            <span>🎁 大臣批次兌換同一種特權卡牌</span>
+            <span>🎁 小小兵批次兌換同一種特權卡牌</span>
           </h3>
         </div>
         <button onclick="closeBatchRedeemCardsModal()" class="text-slate-500 hover:text-slate-800 p-1 rounded-lg">
@@ -3454,10 +3454,10 @@
             </span>
           </div>
         </div>
-        <!-- 步驟 2: 選擇大臣對象 -->
+        <!-- 步驟 2: 選擇小小兵對象 -->
         <div class="space-y-1.5">
           <div class="flex items-center justify-between">
-            <label class="font-black text-amber-950">2. 選擇兌換大臣對象：</label>
+            <label class="font-black text-amber-950">2. 選擇兌換小小兵對象：</label>
             <div class="space-x-1">
               <button type="button" onclick="selectAllBatchRedeemStudents(true)" class="px-2 py-0.5 rounded bg-amber-200 hover:bg-amber-300 text-amber-950 font-bold">全選全班</button>
               <button type="button" onclick="selectAllBatchRedeemStudents(false)" class="px-2 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-slate-800">清空</button>
@@ -3481,7 +3481,7 @@
           </div>
           <div class="flex items-center justify-between text-xs font-bold pt-0.5">
             <span id="batchRedeemSummaryBadge" class="text-amber-900 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded">
-              已選取 0 位大臣
+              已選取 0 位小小兵
             </span>
             <span id="batchRedeemEligibleBadge" class="text-emerald-800">
               足額：0 位 | 不足：0 位
@@ -3492,10 +3492,10 @@
         <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 space-y-1.5">
           <label class="flex items-center space-x-2 text-xs font-bold text-amber-900 cursor-pointer">
             <input type="checkbox" id="batchRedeemSkipInsufficientCheck" checked onchange="updateBatchRedeemPreview()" class="w-4 h-4 rounded text-amber-600 focus:ring-amber-500">
-            <span>✅ 自動略過可用蘋果不足者（僅為足額大臣扣點並兌換）</span>
+            <span>✅ 自動略過可用蘋果不足者（僅為足額小小兵扣點並兌換）</span>
           </label>
           <p class="text-[10px] text-slate-500 pl-6 leading-tight">
-            若取消勾選，當大臣蘋果不足時將扣除其所有現有蘋果並特准頒發卡牌。
+            若取消勾選，當小小兵蘋果不足時將扣除其所有現有蘋果並特准頒發卡牌。
           </p>
         </div>
         <!-- 即時試算總結 -->
@@ -3545,7 +3545,7 @@
         </div>
         <div>
           <div class="flex items-center justify-between mb-1.5">
-            <label class="font-black text-amber-950 text-sm">受旨大臣：</label>
+            <label class="font-black text-amber-950 text-sm">受旨小小兵：</label>
             <div class="flex items-center space-x-2 text-xs">
               <button type="button" onclick="toggleAllBehaviorStudents(true)" class="text-amber-800 hover:underline font-black">全選</button>
               <span class="text-slate-300">|</span>
@@ -3603,7 +3603,7 @@
       </form>
     </div>
   </div>
-  <!-- MODAL: 晨間朝會大臣打卡狀態快速更改 (Morning Check-in Quick Edit Modal) -->
+  <!-- MODAL: 晨間朝會小小兵打卡狀態快速更改 (Morning Check-in Quick Edit Modal) -->
   <div id="morningCheckInChangeModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="parchment-card max-w-sm w-full p-5 sm:p-6 rounded-2xl shadow-2xl border-2 border-amber-400 space-y-4">
       <div class="flex items-center justify-between pb-3 border-b border-amber-300">
@@ -3656,13 +3656,13 @@
       </div>
     </div>
   </div>
-  <!-- MODAL: 個別大臣下課紅綠燈詳情與手動放行 (視窗大小最適化・兩大紀律分區並排・字體放大清晰) -->
+  <!-- MODAL: 個別小小兵下課紅綠燈詳情與手動放行 (視窗大小最適化・兩大紀律分區並排・字體放大清晰) -->
   <div id="trafficDetailModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 md:p-6">
     <div class="parchment-card max-w-4xl lg:max-w-5xl w-full max-h-[85vh] sm:max-h-[88vh] flex flex-col rounded-2xl shadow-2xl border-2 border-amber-400 overflow-hidden">
       <!-- 頂部標題列 (固定於上方) -->
       <div class="flex items-center justify-between border-b-2 border-amber-300 p-3.5 sm:p-4 bg-gradient-to-r from-amber-200 via-yellow-200 to-amber-300 flex-shrink-0">
         <h3 id="trafficModalStudentTitle" class="text-lg sm:text-xl font-black text-amber-950 flex items-center space-x-2">
-          <span>🚦 大臣下課通行詳情</span>
+          <span>🚦 小小兵下課通行詳情</span>
         </h3>
         <button onclick="closeTrafficDetailModal()" class="w-8 h-8 rounded-full bg-white/80 hover:bg-rose-100 text-slate-700 hover:text-rose-700 flex items-center justify-center border border-amber-300 transition shadow-xs">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -3670,16 +3670,16 @@
       </div>
       <!-- 可捲動的主體內容區 (滾輪捲動，絕不超出螢幕，字體清晰大方) -->
       <div id="trafficModalContent" class="overflow-y-auto p-4 sm:p-5 space-y-4 text-sm flex-1">
-        <!-- 動態注入該大臣即時通行燈號、兩大獨立紀律分區與作業進度 -->
+        <!-- 動態注入該小小兵即時通行燈號、兩大獨立紀律分區與作業進度 -->
       </div>
     </div>
   </div>
-  <!-- MODAL: 多選大臣批次自訂點數與聖旨 -->
+  <!-- MODAL: 多選小小兵批次自訂點數與聖旨 -->
   <div id="customMultiPointsModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="parchment-card max-w-md w-full p-6 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between border-b border-amber-300 pb-3">
         <h3 class="text-lg font-black text-amber-950 flex items-center space-x-2">
-          <span>⚡ 批次為已選大臣派發自訂聖旨</span>
+          <span>⚡ 批次為已選小小兵派發自訂聖旨</span>
         </h3>
         <button onclick="closeCustomMultiPointsModal()" class="text-slate-500 hover:text-slate-800">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -3687,7 +3687,7 @@
       </div>
       <form onsubmit="submitCustomMultiPoints(event)" class="space-y-3.5 text-xs">
         <div class="bg-amber-100 p-2.5 rounded-xl border border-amber-300 font-bold text-amber-950">
-          受旨對象：<span id="customMultiPointsTargetDesc" class="font-black text-amber-900">0 位大臣</span>
+          受旨對象：<span id="customMultiPointsTargetDesc" class="font-black text-amber-900">0 位小小兵</span>
         </div>
         <div>
           <label class="block font-black text-amber-950 mb-1">榮譽點數：</label>
@@ -4053,12 +4053,12 @@
     <div class="w-32 h-32 rounded-full bg-amber-400/20 border-4 border-amber-400 flex items-center justify-center text-6xl mb-6 shadow-2xl silence-bell-anim">
       🔔
     </div>
-    <div class="text-sm sm:text-base font-bold text-amber-300 tracking-widest uppercase mb-2">西寧小小兵王國 ‧ 皇后聖諭</div>
+    <div class="text-sm sm:text-base font-bold text-amber-300 tracking-widest uppercase mb-2">西寧小小兵王國 ‧ 仙女聖諭</div>
     <h2 class="text-4xl sm:text-6xl font-black text-amber-200 drop-shadow-[0_0_30px_rgba(252,211,77,0.8)] mb-4">
       全 班 請 肅 靜
     </h2>
     <p class="text-base sm:text-lg text-amber-100/90 max-w-md font-medium leading-relaxed">
-      請全體大臣即刻放下手邊事務，目光注視黑板，保持課堂靜穆！
+      請全體小小兵即刻放下手邊事務，目光注視黑板，保持課堂靜穆！
     </p>
     <div class="mt-8 text-xs text-amber-400/80 bg-black/40 px-4 py-1.5 rounded-full border border-amber-500/50">
       點擊畫面任意處即可關閉安靜令
@@ -4090,20 +4090,27 @@
             <div id="syncLastTimeText" class="text-xs text-amber-950 font-bold mt-0.5">最後同步：剛剛</div>
           </div>
         </div>
-        <button onclick="triggerManualSync()" class="px-3.5 py-1.5 rounded-xl bg-amber-950 text-amber-300 hover:bg-amber-900 font-black text-xs shadow flex items-center space-x-1">
-          <span>🔄</span>
-          <span>立即同步</span>
-        </button>
+        <div class="flex items-center space-x-1.5">
+          <button onclick="runCloudSyncDiagnostic()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs shadow flex items-center space-x-1" title="檢測 Google 雲端硬碟 15GB 引擎狀態、容量與同步延遲">
+            <span>🩺</span>
+            <span>儲存庫診斷</span>
+          </button>
+          <button onclick="triggerManualSync()" class="px-3.5 py-1.5 rounded-xl bg-amber-950 text-amber-300 hover:bg-amber-900 font-black text-xs shadow flex items-center space-x-1">
+            <span>🔄</span>
+            <span>立即同步</span>
+          </button>
+        </div>
       </div>
+      <div id="cloudSyncDiagResult" class="hidden"></div>
       <!-- 手機端直連同步快捷卡片 (解決手機舊快取與跨裝置問題) -->
       <div class="bg-gradient-to-r from-amber-500 to-yellow-400 p-3.5 rounded-2xl shadow-md border-2 border-amber-600 flex flex-col sm:flex-row items-center justify-between gap-3">
         <div class="text-amber-950 text-left">
           <div class="font-black text-xs sm:text-sm flex items-center space-x-1.5">
             <span>📱</span>
-            <span>【手機同步專用】載入電腦最新 27 位大臣</span>
+            <span>【手機同步專用】載入電腦最新 27 位小小兵</span>
           </div>
           <p class="text-[11px] font-bold text-amber-900 mt-0.5">
-            若手機顯示舊名冊，點擊此按鈕立即強制同步為五年二班「洪永恩、莊淇勛...等27位大臣」真實名冊與點數！
+            若手機顯示舊名冊，點擊此按鈕立即強制同步為五年二班「洪永恩、莊淇勛...等27位小小兵」真實名冊與點數！
           </p>
         </div>
         <button onclick="restoreMasterPcData()" class="w-full sm:w-auto px-4 py-2.5 bg-amber-950 hover:bg-amber-900 text-amber-300 rounded-xl font-black text-xs shadow-lg flex-shrink-0 flex items-center justify-center space-x-1.5 transition transform active:scale-95">
@@ -4252,7 +4259,7 @@
         <div class="flex flex-wrap gap-2 text-xs">
           <button onclick="restoreMasterPcData()" class="px-2.5 py-1.5 rounded-xl bg-amber-950 text-amber-300 hover:bg-amber-900 font-bold flex items-center space-x-1 shadow-sm">
             <span>💻</span>
-            <span>一鍵還原電腦主存檔 (27位完整大臣)</span>
+            <span>一鍵還原電腦主存檔 (27位完整小小兵)</span>
           </button>
           <button onclick="forcePushCurrentToLan()" class="px-2.5 py-1.5 rounded-xl bg-emerald-800 text-white hover:bg-emerald-700 font-bold flex items-center space-x-1 shadow-sm" title="若此頁面為最新資料，可強制推送覆蓋伺服器">
             <span>⬆️</span>
@@ -4303,8 +4310,8 @@
       <div class="border-2 border-amber-400 bg-white p-3.5 rounded-2xl space-y-2 shadow-sm">
         <div class="flex items-center justify-between">
           <div>
-            <div class="text-xs font-black text-amber-950">💻 五年二班真實大臣完整主存檔（洪永恩、莊淇勛...等27位大臣）</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">內含 27 位大臣名冊、累積點數、座位排版、課堂作息與全部歷史資料</div>
+            <div class="text-xs font-black text-amber-950">💻 五年二班真實小小兵完整主存檔（洪永恩、莊淇勛...等27位小小兵）</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">內含 27 位小小兵名冊、累積點數、座位排版、課堂作息與全部歷史資料</div>
           </div>
           <button onclick="restoreMasterPcData()" class="px-3.5 py-1.5 rounded-xl bg-amber-950 text-amber-300 hover:bg-amber-900 font-black text-xs shadow shrink-0 flex items-center space-x-1">
             <span>↩️</span>
@@ -4371,7 +4378,7 @@
           <span>五年二班 ‧ 導師最高通行權限</span>
         </div>
         <p class="text-slate-700 leading-relaxed">
-          此通行密碼用於進入<strong>皇后議政廳、修改蘋果數量、聯絡簿奏章與學生名冊維護</strong>等高階管理功能，保障班級隱私與防竄改。
+          此通行密碼用於進入<strong>仙女議政廳、修改蘋果數量、聯絡簿奏章與學生名冊維護</strong>等高階管理功能，保障班級隱私與防竄改。
         </p>
         <p class="text-amber-800 font-bold">
           ※ 系統初始預設通行密碼為：<code class="bg-amber-200/80 px-1.5 py-0.5 rounded text-amber-950 font-mono font-black">queen</code>。若您未曾更改過，請在目前密碼欄位輸入 <code class="bg-amber-200/80 px-1.5 py-0.5 rounded text-amber-950 font-mono font-black">queen</code>。
@@ -4451,8 +4458,8 @@
       </div>
       <div class="bg-amber-100/90 border border-amber-300 p-3 rounded-xl flex items-center justify-between">
         <div>
-          <span class="text-xs text-amber-800 font-bold block">正在為以下大臣挑選：</span>
-          <span id="changeAnimalTargetStudent" class="text-base font-black text-amber-950">洪永恩 大臣</span>
+          <span class="text-xs text-amber-800 font-bold block">正在為以下小小兵挑選：</span>
+          <span id="changeAnimalTargetStudent" class="text-base font-black text-amber-950">洪永恩 小小兵</span>
         </div>
         <div class="text-right">
           <span class="text-xs text-amber-800 font-bold block">累積飽食成長度</span>
@@ -4556,7 +4563,7 @@
         </button>
       </div>
       <div class="pt-2 flex items-center justify-between gap-2">
-        <button type="button" onclick="openEditPointsFromFeedModal()" class="px-3.5 py-1.5 rounded-xl border border-amber-400 bg-amber-100 hover:bg-amber-200 text-amber-950 font-black text-xs shadow-xs flex items-center space-x-1.5 transition" title="更改此大臣蘋果數量">
+        <button type="button" onclick="openEditPointsFromFeedModal()" class="px-3.5 py-1.5 rounded-xl border border-amber-400 bg-amber-100 hover:bg-amber-200 text-amber-950 font-black text-xs shadow-xs flex items-center space-x-1.5 transition" title="更改此小小兵蘋果數量">
           <span>🪙</span>
           <span>更改蘋果數量</span>
         </button>
@@ -4584,7 +4591,7 @@
         <!-- 選擇對象 -->
         <div class="space-y-1.5">
           <div class="flex items-center justify-between">
-            <label class="font-black text-amber-950">選擇調度大臣對象：</label>
+            <label class="font-black text-amber-950">選擇調度小小兵對象：</label>
             <div class="space-x-1">
               <button type="button" id="adjustSelectAllBtn" onclick="selectAllAdjustStudents(true)" class="px-2 py-0.5 rounded bg-amber-200 hover:bg-amber-300 text-amber-950 font-bold">全選全班</button>
               <button type="button" onclick="selectAllAdjustStudents(false)" class="px-2 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-slate-800">清空</button>
@@ -4592,9 +4599,9 @@
             </div>
           </div>
           <div id="adjustStudentsGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-1.5 max-h-36 overflow-y-auto p-2 bg-white rounded-xl border border-amber-300">
-            <!-- 動態注入 27 位大臣核取方塊 -->
+            <!-- 動態注入 27 位小小兵核取方塊 -->
           </div>
-          <span id="adjustSelectedCountLabel" class="text-amber-800 font-bold block text-right">已選取 27 位大臣</span>
+          <span id="adjustSelectedCountLabel" class="text-amber-800 font-bold block text-right">已選取 27 位小小兵</span>
         </div>
         <!-- 調度模式 -->
         <div class="space-y-1.5">
@@ -4628,7 +4635,7 @@
         </div>
         <!-- 數值輸入區 -->
         <div id="adjustValueInputGroup" class="space-y-1.5">
-          <label id="adjustValueLabel" class="font-black text-amber-950 block">🎯 直接設定可用蘋果與總累計獲得為此數值 (每位所選大臣設為此數)：</label>
+          <label id="adjustValueLabel" class="font-black text-amber-950 block">🎯 直接設定可用蘋果與總累計獲得為此數值 (每位所選小小兵設為此數)：</label>
           <input type="number" id="adjustPointsInput" value="100" class="w-full text-xl font-digital font-black px-3 py-1.5 border-2 border-amber-400 rounded-xl bg-white text-center">
           <label id="adjustSyncLifetimeCheckLabel" class="flex items-center space-x-2 text-xs font-bold text-amber-900 mt-1 cursor-pointer">
             <input type="checkbox" id="adjustSyncLifetimeCheck" checked class="w-4 h-4 rounded text-amber-600">
@@ -4656,7 +4663,7 @@
     <div class="parchment-card max-w-md w-full p-5 space-y-4 shadow-2xl relative">
       <div class="flex items-center justify-between border-b border-amber-300 pb-2">
         <h3 class="text-base font-black text-amber-950 flex items-center space-x-1.5">
-          <span>💺 席位指派 ‧ 調整座位大臣</span>
+          <span>💺 席位指派 ‧ 調整座位小小兵</span>
         </h3>
         <button onclick="closeAssignSeatModal()" class="text-slate-500 hover:text-slate-800 p-1">
           <i data-lucide="x" class="w-4 h-4"></i>
@@ -4668,7 +4675,7 @@
           <span id="assignSeatCoordsLabel" class="text-amber-950 font-black">第 1 排 第 1 列 (座位 1)</span>
         </div>
         <div class="text-right">
-          <span class="text-slate-600 block">現坐大臣：</span>
+          <span class="text-slate-600 block">現坐小小兵：</span>
           <span id="assignSeatCurrentStudent" class="text-amber-950 font-black">洪永恩 (01號)</span>
         </div>
       </div>
@@ -4693,7 +4700,7 @@
         <div id="assignSeatKeyboardPreview" class="text-xs font-bold text-amber-900 min-h-[16px]"></div>
       </div>
       <div>
-        <label class="block text-xs font-black text-amber-950 mb-1.5">或點擊指定大臣入席 (已在別位者將自動互換)：</label>
+        <label class="block text-xs font-black text-amber-950 mb-1.5">或點擊指定小小兵入席 (已在別位者將自動互換)：</label>
         <div id="assignStudentButtonsGrid" class="grid grid-cols-4 gap-1.5 max-h-40 overflow-y-auto p-1.5 bg-white rounded-xl border border-amber-300 text-xs font-bold">
           <!-- 動態渲染 1 ~ 27 號按鈕 -->
         </div>
@@ -4951,8 +4958,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261202_v59"></script>
-  <script src="ui.js?v=20261202_v59"></script>
+  <script src="app.js?v=20261204_v61"></script>
+  <script src="ui.js?v=20261204_v61"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {
@@ -6366,7 +6373,7 @@
 
           var colsHtml = columns.map(function(col) {
             var chips = col.list.length === 0 
-              ? '<div class="h-28 flex flex-col items-center justify-center text-slate-400 text-[11px] pointer-events-none select-none"><span>✋ 拖曳大臣名牌至此</span></div>'
+              ? '<div class="h-28 flex flex-col items-center justify-center text-slate-400 text-[11px] pointer-events-none select-none"><span>✋ 拖曳小小兵名牌至此</span></div>'
               : col.list.map(function(s) {
                   var seatStr = String(s.seatNo).padStart(2, '0') + '.' + s.name;
                   var actionBtns = '';
@@ -6480,7 +6487,7 @@
         if (typeof renderContactBookHistoryList === 'function') renderContactBookHistoryList();
       };
 
-      // 4.2 大臣名冊渲染函數 (自包含覆寫：移除投餵按鈕，單排 4 按鈕結束，不占用兩排)
+      // 4.2 小小兵名冊渲染函數 (自包含覆寫：移除投餵按鈕，單排 4 按鈕結束，不占用兩排)
       window.renderRosterView = function() {
         var tbody = document.getElementById("studentRosterTableBody");
         if (!tbody) return;
@@ -6558,7 +6565,7 @@
               '<div class="mt-2 flex flex-col items-center space-y-1.5 w-full">' +
                 '<div class="flex items-center justify-center space-x-1.5 w-full">' +
                   '<span class="text-xs text-purple-950 font-black shrink-0">顯示：</span>' +
-                  '<select onchange="changeRosterActivePet(' + st.id + ', this.value)" class="text-xs font-black bg-purple-50 text-purple-950 border-2 border-purple-300 rounded-xl px-2.5 py-1 shadow-2xs cursor-pointer w-auto max-w-[210px] truncate" title="切換當前想在大臣名冊顯示的寵物">' +
+                  '<select onchange="changeRosterActivePet(' + st.id + ', this.value)" class="text-xs font-black bg-purple-50 text-purple-950 border-2 border-purple-300 rounded-xl px-2.5 py-1 shadow-2xs cursor-pointer w-auto max-w-[210px] truncate" title="切換當前想在小小兵名冊顯示的寵物">' +
                     optionsPets +
                   '</select>' +
                 '</div>' +
@@ -6624,10 +6631,10 @@
             '<td class="py-3 px-3 text-center whitespace-nowrap"><span class="font-mono font-black text-amber-900 text-base sm:text-lg bg-amber-100/90 border border-amber-300 px-3 py-1 rounded-xl shadow-2xs inline-block">' + effectivePts + ' 🍎</span><span class="block text-[10px] text-amber-800 font-bold mt-0.5">總累計獲得</span></td>' +
             '<td class="py-3 px-3 text-center whitespace-nowrap"><span class="font-mono font-black text-rose-600 text-base sm:text-lg bg-rose-50 border border-rose-200 px-3 py-1 rounded-xl shadow-2xs inline-block">' + currentPts + ' 🍎</span><span class="block text-[10px] text-rose-700 font-bold mt-0.5">可用存量</span></td>' +
             '<td class="py-3 px-3 text-center whitespace-nowrap">' + petSectionHtml + '</td>' +
-            '<!-- 8. ⚙️ 大臣操作區 (居中對齊，單排結束不占用兩排版面) -->' +
+            '<!-- 8. ⚙️ 小小兵操作區 (居中對齊，單排結束不占用兩排版面) -->' +
             '<td class="py-2.5 px-3 text-center whitespace-nowrap">' +
               '<div class="inline-flex items-center justify-center space-x-1.5 whitespace-nowrap">' +
-                '<button type="button" onclick="openEditStudentPointsModal(' + st.id + ')" class="px-2.5 py-1 bg-gradient-to-r from-rose-100 to-amber-100 hover:from-rose-200 hover:to-amber-200 text-rose-950 rounded-lg text-xs font-black border border-rose-300 shadow-2xs transition" title="更改此大臣紅蘋果數量">✏️ 改蘋果</button>' +
+                '<button type="button" onclick="openEditStudentPointsModal(' + st.id + ')" class="px-2.5 py-1 bg-gradient-to-r from-rose-100 to-amber-100 hover:from-rose-200 hover:to-amber-200 text-rose-950 rounded-lg text-xs font-black border border-rose-300 shadow-2xs transition" title="更改此小小兵紅蘋果數量">✏️ 改蘋果</button>' +
                 '<button type="button" onclick="copyParentLink(' + st.seatNo + ')" class="px-2 py-1 bg-amber-100 hover:bg-amber-200 text-amber-950 rounded-lg text-xs font-black border border-amber-300 shadow-2xs transition" title="複製家長查閱專用訊息">📋 家長連結</button>' +
                 '<button type="button" onclick="openEditStudentModal(' + st.id + ')" class="px-2 py-1 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-lg text-xs font-bold shadow-2xs transition">修改</button>' +
                 '<button type="button" onclick="deleteStudent(' + st.id + ')" class="px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-xs font-bold shadow-2xs transition">除名</button>' +
@@ -6691,9 +6698,9 @@
         var badge = document.getElementById("quickPointTargetSummaryBadge");
         if (badge) {
           if (seatNumbers.length === 0) {
-            badge.textContent = "目前選取：0 位大臣";
+            badge.textContent = "目前選取：0 位小小兵";
           } else {
-            badge.textContent = "目前選取：" + seatNumbers.length + " 位大臣 (" + seatNumbers.join(', ') + "號)";
+            badge.textContent = "目前選取：" + seatNumbers.length + " 位小小兵 (" + seatNumbers.join(', ') + "號)";
           }
         }
       };
@@ -6708,16 +6715,16 @@
           updatePointsMultiSelectUI(false);
         }
         var badge = document.getElementById("quickPointTargetSummaryBadge");
-        if (badge) badge.textContent = "目前選取：0 位大臣";
+        if (badge) badge.textContent = "目前選取：0 位小小兵";
       };
 
       window.applyQuickPoints = function(points, customReason) {
         var count = (typeof selectedStudentIdsForPoints !== 'undefined') ? selectedStudentIdsForPoints.size : 0;
         if (count === 0) {
           if (typeof showToast === 'function') {
-            showToast("⚠️ 請先在輸入框打座號（如: 1 3 5 或 1-5）或勾選大臣！", "⚠️");
+            showToast("⚠️ 請先在輸入框打座號（如: 1 3 5 或 1-5）或勾選小小兵！", "⚠️");
           } else {
-            alert("請先輸入座號或勾選大臣！");
+            alert("請先輸入座號或勾選小小兵！");
           }
           var input = document.getElementById("quickPointSeatInput");
           if (input) input.focus();
@@ -6740,14 +6747,14 @@
             try { window.KingdomApp.triggerConfetti(); } catch (_) {}
           }
           if (typeof showToast === 'function') {
-            showToast("🎉 成功為 " + ids.length + " 位大臣各賞賜 " + (points > 0 ? ("+" + points) : points) + " 顆紅蘋果！", "🍎");
+            showToast("🎉 成功為 " + ids.length + " 位小小兵各賞賜 " + (points > 0 ? ("+" + points) : points) + " 顆紅蘋果！", "🍎");
           }
         } else {
           if (window.KingdomApp && window.KingdomApp.sound && window.KingdomApp.sound.playCoin) {
             try { window.KingdomApp.sound.playCoin(); } catch (_) {}
           }
           if (typeof showToast === 'function') {
-            showToast("⚠️ 已對 " + ids.length + " 位大臣扣除 " + Math.abs(points) + " 顆紅蘋果。", "⚠️");
+            showToast("⚠️ 已對 " + ids.length + " 位小小兵扣除 " + Math.abs(points) + " 顆紅蘋果。", "⚠️");
           }
         }
 
@@ -6759,7 +6766,7 @@
           var seats = parseSeatTokensInternal(inputEl.value);
           var badgeEl = document.getElementById("quickPointTargetSummaryBadge");
           if (badgeEl && seats.length > 0) {
-            badgeEl.textContent = "目前選取：" + seats.length + " 位大臣 (" + seats.join(', ') + "號)";
+            badgeEl.textContent = "目前選取：" + seats.length + " 位小小兵 (" + seats.join(', ') + "號)";
           }
         }
       };
@@ -6839,7 +6846,7 @@
           };
         }
 
-        // 第 28 號等新增大臣打卡雙鍵對齊：確保 attendance[day][st.id] 與 attendance[day][st.seatNo] 永遠互通
+        // 第 28 號等新增小小兵打卡雙鍵對齊：確保 attendance[day][st.id] 與 attendance[day][st.seatNo] 永遠互通
         function reconcileAttendanceDualKeys() {
           try {
             var store = window.KingdomApp && window.KingdomApp.store;
@@ -6976,7 +6983,7 @@
             }
           }
 
-          // 雙向極速巡查守護：確保手機與電腦端每 5 秒自動接收他端最新更新，並尊重推送中／未上傳編輯保護窗
+          // 雙向極速巡查守護 (v61)：每 5 秒自動接收他端最新更新；若有超過 6 秒的未上傳失敗編輯則自動補推，絕不永久卡死拉取！
           if (!window._fastPoll5sStarted && typeof sync.pull === 'function') {
             window._fastPoll5sStarted = true;
             if (sync.pollInterval) {
@@ -6985,9 +6992,29 @@
             sync.pollInterval = setInterval(function() {
               if (typeof document !== 'undefined' && document.hidden) return;
               if (sync._isPulling || sync._isPushing) return;
-              if (storeObj && storeObj.hasUnsyncedLocalEdits) return;
+              if (storeObj && storeObj.hasUnsyncedLocalEdits && (Date.now() - (storeObj.lastLocalEditTime || 0) > 6000)) {
+                sync.push({ silent: true, force: true });
+                return;
+              }
+              if (storeObj && storeObj.lastLocalEditTime && (Date.now() - storeObj.lastLocalEditTime < 3500)) return;
               sync.pull({ silent: true });
             }, 5000);
+          }
+
+          // 停用未交作業自動新增自省卡守衛 (v61)：即使僅更新 index.html 亦即刻清理舊版 isAutoHw 自動卡
+          if (storeObj && !storeObj._disableAutoHwReflectionPatched) {
+            storeObj._disableAutoHwReflectionPatched = true;
+            storeObj.syncHomeworkReflectionCards = function(studentId) {
+              if (!this.data || !this.data.behaviorCards || !this.data.behaviorCards[studentId]) return false;
+              var b = this.data.behaviorCards[studentId];
+              if (!Array.isArray(b.reflectionReasons)) b.reflectionReasons = [];
+              var prevLen = b.reflectionReasons.length;
+              b.reflectionReasons = b.reflectionReasons.filter(function(r) { return r && !r.isAutoHw; });
+              b.reflectionCount = b.reflectionReasons.length;
+              b.reflectionCard = b.reflectionCount > 0;
+              b.reflectionReason = b.reflectionReasons.map(function(r) { return r.text; }).join('、');
+              return b.reflectionReasons.length !== prevLen;
+            };
           }
         }
 

@@ -93,7 +93,7 @@ body {
   filter: brightness(1.06);
 }
 
-/* 大臣卡片效果 */
+/* 小小兵卡片效果 */
 .minister-card {
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   position: relative;
@@ -109,7 +109,7 @@ body {
    晨間朝會大螢幕（打卡 + 聯絡簿 3:7 模式）專屬樣式
    =================================================================== */
 
-/* 大臣打卡座號按鈕 */
+/* 小小兵打卡座號按鈕 */
 .checkin-seat-btn {
   transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
   user-select: none;
@@ -514,7 +514,7 @@ body {
   box-shadow: 0 2px 6px rgba(249, 115, 22, 0.35);
 }
 
-/* 多選模式被選取大臣高亮 */
+/* 多選模式被選取小小兵高亮 */
 .student-multi-selected {
   outline: 3px solid #f59e0b !important;
   box-shadow: 0 0 20px rgba(245, 158, 11, 0.5) !important;
@@ -652,7 +652,7 @@ body {
   border-color: #f59e0b;
 }
 
-/* 底部待入座座號托盤大臣卡片 */
+/* 底部待入座座號托盤小小兵卡片 */
 .dock-student-card {
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   user-select: none;

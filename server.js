@@ -168,7 +168,7 @@ function scheduleForwardToGas(data) {
     try {
       console.log(`[CloudRelay] 正在自動轉推最新資料至 Google 雲端庫 (${cfg.googleScriptUrl.slice(0, 45)}...)...`);
       const result = await sendHttpsRequest(cfg.googleScriptUrl, 'POST', currentPayload);
-      console.log(`[CloudRelay] ✅ 成功同步至 Google 雲端庫！時間戳: ${new Date().toLocaleTimeString()}, 大臣人數: ${currentPayload.data.students ? currentPayload.data.students.length : 0}`);
+      console.log(`[CloudRelay] ✅ 成功同步至 Google 雲端庫！時間戳: ${new Date().toLocaleTimeString()}, 小小兵人數: ${currentPayload.data.students ? currentPayload.data.students.length : 0}`);
     } catch (err) {
       console.warn(`[CloudRelay] ⚠️ Google 雲端自動轉推失敗 (手機電信外網可能暫時無法即時取得):`, err.message);
     } finally {
@@ -206,7 +206,7 @@ async function pullFromGasAndMerge() {
         try { fs.writeFileSync(specificPath, JSON.stringify(merged, null, 2), 'utf8'); } catch (_) {}
       }
       broadcastSseUpdate(merged);
-      console.log(`[CloudRelay] ✅ 成功自 Google 雲端庫同步最新名冊！大臣人數: ${merged.students.length}, 時間戳: ${new Date(merged.lastModified).toLocaleTimeString()}`);
+      console.log(`[CloudRelay] ✅ 成功自 Google 雲端庫同步最新名冊！小小兵人數: ${merged.students.length}, 時間戳: ${new Date(merged.lastModified).toLocaleTimeString()}`);
       return merged;
     }
   } catch (e) {
@@ -309,7 +309,7 @@ function mergeDatasets(base, incoming) {
     };
   });
 
-  // 核心修復：若手機/平板新增了大臣 (例如第28位或新座號)，自動完整併入名冊，絕不遺漏！
+  // 核心修復：若手機/平板新增了小小兵 (例如第28位或新座號)，自動完整併入名冊，絕不遺漏！
   (incoming.students || []).forEach(iSt => {
     if (!iSt) return;
     const exists = mergedStudents.some(s => s.seatNo === iSt.seatNo || s.id === iSt.id);
@@ -887,7 +887,7 @@ const server = http.createServer((req, res) => {
           // 核心修復：伺服器後端自動轉推 Google Apps Script 雲端庫 (手機電信外網 4G/5G 雙保險！)
           scheduleForwardToGas(finalData);
 
-          console.log(`[Sync Success] 智能融合資料成功同步！大臣人數: ${finalData.students.length}, 時間戳: ${new Date(finalData.lastModified).toLocaleTimeString()}`);
+          console.log(`[Sync Success] 智能融合資料成功同步！小小兵人數: ${finalData.students.length}, 時間戳: ${new Date(finalData.lastModified).toLocaleTimeString()}`);
           res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
           res.end(JSON.stringify({
             success: true,

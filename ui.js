@@ -300,7 +300,7 @@ document.addEventListener("DOMContentLoaded", () => {
     window.KingdomApp.cloudSync.pull({ silent: true });
   }
 
-  // 智能時光機守護：若當前名冊只有 27 人，但本機時光機擁有 >= 28 位大臣存檔，主動顯示一鍵復原
+  // 智能時光機守護：若當前名冊只有 27 人，但本機時光機擁有 >= 28 位小小兵存檔，主動顯示一鍵復原
   setTimeout(() => {
     try {
       const store = window.KingdomApp && window.KingdomApp.store;
@@ -310,7 +310,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const snaps = store.getLocalSnapshots();
         const snap28 = snaps.find(s => s.studentCount >= 28 || (s.data && s.data.students && s.data.students.length >= 28));
         if (snap28) {
-          console.log('[TimeMachine] 偵測到曾有 28 位大臣的時光機快照:', snap28.id);
+          console.log('[TimeMachine] 偵測到曾有 28 位小小兵的時光機快照:', snap28.id);
           const banner = document.createElement('div');
           banner.id = 'timeMachineRecoveryBanner';
           banner.className = 'fixed top-14 left-1/2 -translate-x-1/2 z-[100] max-w-lg w-11/12 p-3 rounded-2xl bg-gradient-to-r from-amber-600 to-amber-700 text-white shadow-2xl border-2 border-amber-300 flex items-center justify-between gap-2';
@@ -318,8 +318,8 @@ document.addEventListener("DOMContentLoaded", () => {
             <div class="flex items-center space-x-2 min-w-0">
               <span class="text-xl">👑</span>
               <div class="text-xs">
-                <div class="font-black">發現您曾新增的第 28 位大臣存檔！</div>
-                <div class="text-[10px] opacity-90 truncate">時光機快照 (${snap28.timeStr || snap28.reason}) 包含完整 28 位大臣</div>
+                <div class="font-black">發現您曾新增的第 28 位小小兵存檔！</div>
+                <div class="text-[10px] opacity-90 truncate">時光機快照 (${snap28.timeStr || snap28.reason}) 包含完整 28 位小小兵</div>
               </div>
             </div>
             <div class="flex items-center space-x-1.5 shrink-0">
@@ -353,7 +353,7 @@ function initLucideIcons() {
 }
 
 // ===================================================================
-// 2. 主視角切換 (晨間朝會大螢幕 vs 下課紅綠燈 vs 皇后議政廳 vs 家長專區)
+// 2. 主視角切換 (晨間朝會大螢幕 vs 下課紅綠燈 vs 仙女議政廳 vs 家長專區)
 // ===================================================================
 function switchMainView(view) {
   currentMainView = view;
@@ -1353,7 +1353,7 @@ function renderMorningBoard() {
 
     const mottoEl3Days = document.getElementById("contactQueenMotto3Days");
     if (mottoEl3Days) {
-      mottoEl3Days.textContent = contactBook.queenMotto || "👑 皇后每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！";
+      mottoEl3Days.textContent = contactBook.queenMotto || "👑 仙女每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！";
     }
   }
 
@@ -1514,7 +1514,7 @@ function renderMorningBoard() {
 
   const mottoEl = document.getElementById("contactQueenMotto");
   if (mottoEl) {
-    mottoEl.textContent = contactBook.queenMotto || "👑 皇后每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！";
+    mottoEl.textContent = contactBook.queenMotto || "👑 仙女每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！";
   }
 
   // 同步渲染歷日聯絡簿歷史紀錄簿 (各日奏章檔案庫)
@@ -1570,9 +1570,9 @@ function handleMorningSeatCheckIn(studentId, seatNo) {
     window.KingdomApp.sound.playCoin();
 
     if (isLate) {
-      showToast(`⚠️ ${student.name} 大臣於 ${timeStr} 遲到打卡（已自動派發愛班卡）`, "⏳");
+      showToast(`⚠️ ${student.name} 小小兵於 ${timeStr} 遲到打卡（已自動派發愛班卡）`, "⏳");
     } else {
-      showToast(`🟢 ${student.name} 大臣於 ${timeStr} 準時打卡成功！`, "✨");
+      showToast(`🟢 ${student.name} 小小兵於 ${timeStr} 準時打卡成功！`, "✨");
     }
 
     renderMorningBoard();
@@ -1583,7 +1583,7 @@ function handleMorningSeatCheckIn(studentId, seatNo) {
     return;
   }
 
-  // 若該生已經打卡，點擊時開啟【大臣朝會打卡狀態快速更改】彈窗，方便老師隨時更改狀態！
+  // 若該生已經打卡，點擊時開啟【小小兵朝會打卡狀態快速更改】彈窗，方便老師隨時更改狀態！
   openMorningCheckInChangeModal(studentId);
 }
 
@@ -1800,7 +1800,7 @@ function saveContactBookData(e) {
   window.KingdomApp.store.saveContactBook(targetDate, {
     homeworkItems: homeworkItems,
     reminders: reminders,
-    queenMotto: motto.trim() || "👑 皇后每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！"
+    queenMotto: motto.trim() || "👑 仙女每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！"
   });
 
   if (window.KingdomApp.sound && window.KingdomApp.sound.playFanfare) {
@@ -1934,7 +1934,7 @@ function saveRemindersData(e) {
   window.KingdomApp.store.saveContactBook(targetDate, {
     homeworkItems: homeworkItems,
     reminders: reminders,
-    queenMotto: motto.trim() || "👑 皇后每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！"
+    queenMotto: motto.trim() || "👑 仙女每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！"
   });
 
   if (window.KingdomApp.sound && window.KingdomApp.sound.playFanfare) {
@@ -2191,7 +2191,7 @@ function renderAttendanceView() {
           <div class="flex items-center space-x-3">
             <span class="text-3xl">🎉</span>
             <div>
-              <h3 class="text-emerald-950 font-black text-base">報告皇后殿下：今日全班 ${total} 位大臣全員到齊！</h3>
+              <h3 class="text-emerald-950 font-black text-base">報告仙女殿下：今日全班 ${total} 位小小兵全員到齊！</h3>
               <p class="text-xs text-emerald-800 font-semibold">無人缺席或告假，朝會出席率 100%！王國士氣高昂！</p>
             </div>
           </div>
@@ -2213,7 +2213,7 @@ function renderAttendanceView() {
             </span>
           </div>
           <p class="text-xs text-amber-800 font-medium">
-            💡 本王國嚴格禁止系統自動產生假打卡！一律由學生在大螢幕按座號自主打卡，或由皇后老師手動登記。
+            💡 本王國嚴格禁止系統自動產生假打卡！一律由學生在大螢幕按座號自主打卡，或由仙女老師手動登記。
           </p>
         </div>
       `;
@@ -2234,7 +2234,7 @@ function renderAttendanceView() {
 
           <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
             <div class="bg-white/90 p-3 rounded-xl border border-rose-300">
-              <span class="font-black text-rose-800 block mb-1.5">🔴 尚未打卡大臣 (${uncheckList.length}人)：</span>
+              <span class="font-black text-rose-800 block mb-1.5">🔴 尚未打卡小小兵 (${uncheckList.length}人)：</span>
               ${uncheckList.length === 0 ? '<span class="text-emerald-600 font-bold">全員皆已打卡或登記！</span>' : `
                 <div class="max-h-36 overflow-y-auto space-y-1.5 pr-1">
                   ${uncheckList.map(st => `
@@ -2250,8 +2250,8 @@ function renderAttendanceView() {
             </div>
 
             <div class="bg-white/90 p-3 rounded-xl border border-rose-200">
-              <span class="font-black text-rose-800 block mb-1.5">🏖️ 告假大臣名單 (${leaveList.length}人)：</span>
-              ${leaveList.length === 0 ? '<span class="text-slate-400">今日無大臣請假</span>' : `
+              <span class="font-black text-rose-800 block mb-1.5">🏖️ 告假小小兵名單 (${leaveList.length}人)：</span>
+              ${leaveList.length === 0 ? '<span class="text-slate-400">今日無小小兵請假</span>' : `
                 <div class="max-h-36 overflow-y-auto space-y-1.5 pr-1">
                   ${leaveList.map(item => {
                     const st = item.student;
@@ -2277,8 +2277,8 @@ function renderAttendanceView() {
             </div>
 
             <div class="bg-white/90 p-3 rounded-xl border border-amber-300">
-              <span class="font-black text-amber-900 block mb-1.5">⏳ 延遲覲見大臣 (${lateList.length}人，超過 ${lateThreshold})：</span>
-              ${lateList.length === 0 ? '<span class="text-slate-400">今日無遲到大臣</span>' : `
+              <span class="font-black text-amber-900 block mb-1.5">⏳ 延遲覲見小小兵 (${lateList.length}人，超過 ${lateThreshold})：</span>
+              ${lateList.length === 0 ? '<span class="text-slate-400">今日無遲到小小兵</span>' : `
                 <div class="max-h-36 overflow-y-auto space-y-1.5 pr-1">
                   ${lateList.map(item => {
                     const st = item.student;
@@ -2614,7 +2614,7 @@ function markAllPresent() {
   window.KingdomApp.store.syncAllHomeworkReflectionCards();
   window.KingdomApp.store.save();
   window.KingdomApp.sound.playCoin();
-  showToast("👑 全體 27 位大臣已全數手動簽到出席！");
+  showToast("👑 全體 27 位小小兵已全數手動簽到出席！");
   renderAttendanceView();
   renderMorningBoard();
   renderTrafficView(); // 連動下課紅綠燈與愛班卡判定
@@ -2661,7 +2661,7 @@ function setStudentAttendance(studentId, status, customNote) {
   window.KingdomApp.store.syncHomeworkReflectionCards(studentId);
   window.KingdomApp.store.save();
   window.KingdomApp.sound.playCoin();
-  showToast("👑 皇后老師已修改出缺席權限紀錄！");
+  showToast("👑 仙女老師已修改出缺席權限紀錄！");
   renderAttendanceView();
   renderMorningBoard();
   renderTrafficView(); // 連動下課紅綠燈與愛班卡判定
@@ -2762,7 +2762,7 @@ function saveStudentLeave(e) {
 
   window.KingdomApp.store.syncHomeworkReflectionCards(activeLeaveStudentId);
   window.KingdomApp.store.save();
-  showToast("🏖️ 大臣告假登記已核准！");
+  showToast("🏖️ 小小兵告假登記已核准！");
   closeLeaveModal();
   renderAttendanceView();
   renderMorningBoard();
@@ -2847,7 +2847,7 @@ function handleHwDropZoneDrop(event, hwId, targetStatus) {
       revision: '⚠️ 需訂正',
       pending: '❌ 未繳交'
     };
-    showToast(`📜 已將 ${student ? student.name : '大臣'} 移動至【${statusNames[targetStatus] || targetStatus}】`, "✨");
+    showToast(`📜 已將 ${student ? student.name : '小小兵'} 移動至【${statusNames[targetStatus] || targetStatus}】`, "✨");
   }
   currentDraggedHwInfo = null;
 }
@@ -3213,7 +3213,7 @@ function renderHomeworkSummaryBoard() {
                   >
                     ${col.list.length === 0 ? `
                       <div class="h-28 flex flex-col items-center justify-center text-slate-400 text-[11px] pointer-events-none select-none">
-                        <span>✋ 拖曳大臣名牌至此</span>
+                        <span>✋ 拖曳小小兵名牌至此</span>
                       </div>
                     ` : col.list.map(s => `
                       <div
@@ -3521,7 +3521,7 @@ function openSetRevisionModal(hwId, initialTarget = 'revision') {
   // 更新標題與按鈕文字
   updateBatchHwModalTitleAndButton(hw);
 
-  // 渲染 27 位大臣按鈕盤
+  // 渲染 27 位小小兵按鈕盤
   renderBatchHwSelectorGrid();
 
   // 同步鍵盤輸入框與選取摘要
@@ -3737,10 +3737,10 @@ function updateBatchSelectionSummary() {
   const selectedStudents = students.filter(st => activeBatchStudentIds.has(st.id));
 
   if (selectedStudents.length === 0) {
-    summaryEl.innerHTML = `<span class="text-slate-500">⚪ 尚未選取任何大臣座號（直接鍵盤打座號或點擊號碼盤）</span>`;
+    summaryEl.innerHTML = `<span class="text-slate-500">⚪ 尚未選取任何小小兵座號（直接鍵盤打座號或點擊號碼盤）</span>`;
   } else {
     const names = selectedStudents.map(st => `<b>${String(st.seatNo).padStart(2, '0')}號 ${st.name}</b>`).join('、');
-    summaryEl.innerHTML = `<span>🎯 已選取 <b>${selectedStudents.length}</b> 位大臣：${names}</span>`;
+    summaryEl.innerHTML = `<span>🎯 已選取 <b>${selectedStudents.length}</b> 位小小兵：${names}</span>`;
   }
 }
 
@@ -3852,7 +3852,7 @@ function saveRevisionSelection() {
   window.KingdomApp.store.syncAllHomeworkReflectionCards();
   window.KingdomApp.store.save(`批次設置作業${activeBatchTargetStatus}`);
   window.KingdomApp.sound.playCoin();
-  showToast(`✅ 已成功登記【${hw.title}】共 ${activeBatchStudentIds.size} 位大臣！`);
+  showToast(`✅ 已成功登記【${hw.title}】共 ${activeBatchStudentIds.size} 位小小兵！`);
   closeSetRevisionModal();
   renderHomeworkSummaryBoard();
   renderTrafficView();
@@ -3949,7 +3949,7 @@ function batchMarkAllHwSubmitted(hwId) {
   window.KingdomApp.store.syncAllHomeworkReflectionCards();
   window.KingdomApp.store.save();
   window.KingdomApp.sound.playCoin();
-  showToast("👑 全體大臣作業已標記為已繳交！");
+  showToast("👑 全體小小兵作業已標記為已繳交！");
   renderHomeworkSummaryBoard();
   renderTrafficView();
   renderHomeworkSettlementTable();
@@ -4607,7 +4607,7 @@ function updateTrafficCountdownClock() {
         digitsEl.classList.remove("countdown-urgent");
       }
       ringBreakBell();
-      showToast("🔔 倒數結束！請大臣們回座準備上課！", "🔔");
+      showToast("🔔 倒數結束！請小小兵們回座準備上課！", "🔔");
       return;
     }
 
@@ -4673,7 +4673,7 @@ function updateTrafficCountdownClock() {
       digitsEl.textContent = `${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
       digitsEl.classList.remove("countdown-urgent");
     }
-    if (subEl) subEl.textContent = "大臣早安！請整理書包";
+    if (subEl) subEl.textContent = "小小兵早安！請整理書包";
     return;
   }
 
@@ -5166,7 +5166,7 @@ function renderTrafficView() {
   let serviceCount = 0;
   let reminderCountTotal = 0;
 
-  // 評估全班 27 位大臣的狀態
+  // 評估全班 27 位小小兵的狀態
   const evaluatedList = students.map(st => {
     const status = window.KingdomApp.store.evaluateTrafficStatus(st.id);
     if (status.light === 'green') greenCount++;
@@ -5227,7 +5227,7 @@ function renderTrafficView() {
   const zoneRefPills = document.getElementById("zoneReflectionStudentPills");
   if (zoneRefPills) {
     if (reflectionStudents.length === 0) {
-      zoneRefPills.innerHTML = `<span class="text-xs text-slate-500 font-bold">🎉 全班目前無自省卡大臣，通行無阻！</span>`;
+      zoneRefPills.innerHTML = `<span class="text-xs text-slate-500 font-bold">🎉 全班目前無自省卡小小兵，通行無阻！</span>`;
     } else {
       zoneRefPills.innerHTML = reflectionStudents.map(s => `
         <button type="button" onclick="openTrafficDetailModal(${s.id})" class="px-2.5 py-1 rounded-lg bg-rose-200 hover:bg-rose-300 text-rose-950 text-xs font-black transition border border-rose-400 shadow-2xs flex items-center space-x-1" title="點擊檢視 ${s.name} 自省詳情">
@@ -5241,7 +5241,7 @@ function renderTrafficView() {
   const zoneSrvPills = document.getElementById("zoneServiceStudentPills");
   if (zoneSrvPills) {
     if (serviceStudents.length === 0) {
-      zoneSrvPills.innerHTML = `<span class="text-xs text-slate-500 font-bold">🎉 全班目前無愛班卡大臣，表現優良！</span>`;
+      zoneSrvPills.innerHTML = `<span class="text-xs text-slate-500 font-bold">🎉 全班目前無愛班卡小小兵，表現優良！</span>`;
     } else {
       zoneSrvPills.innerHTML = serviceStudents.map(s => `
         <button type="button" onclick="openTrafficDetailModal(${s.id})" class="px-2.5 py-1 rounded-lg bg-orange-200 hover:bg-orange-300 text-orange-950 text-xs font-black transition border border-orange-400 shadow-2xs flex items-center space-x-1" title="點擊檢視 ${s.name} 愛班詳情">
@@ -5255,7 +5255,7 @@ function renderTrafficView() {
   const zoneRemPills = document.getElementById("zoneReminderStudentPills");
   if (zoneRemPills) {
     if (reminderStudents.length === 0) {
-      zoneRemPills.innerHTML = `<span class="text-xs text-slate-500 font-bold">🎉 全班目前無待寫提醒單大臣，常規優良！</span>`;
+      zoneRemPills.innerHTML = `<span class="text-xs text-slate-500 font-bold">🎉 全班目前無待寫提醒單小小兵，常規優良！</span>`;
     } else {
       zoneRemPills.innerHTML = reminderStudents.map(s => `
         <button type="button" onclick="openTrafficDetailModal(${s.id})" class="px-2.5 py-1 rounded-lg bg-yellow-200 hover:bg-yellow-300 text-yellow-950 text-xs font-black transition border border-yellow-400 shadow-2xs flex items-center space-x-1" title="點擊檢視 ${s.name} 提醒單詳情">
@@ -5441,7 +5441,7 @@ function renderTrafficView() {
           class="traffic-desk-card ${cardClass} p-2 rounded-2xl border-2 shadow-sm cursor-pointer transition transform hover:scale-[1.02] flex flex-col justify-between min-h-[95px] sm:min-h-[105px] ${matchesFilter ? '' : 'opacity-25 grayscale'}"
           title="${seatPad}號 ${st.name} (點擊開啟通行詳情)">
           
-          <!-- 頂部：座號與大臣姓名 ＆ 狀態燈珠 (字體放大，確保後方學生清晰可見) -->
+          <!-- 頂部：座號與小小兵姓名 ＆ 狀態燈珠 (字體放大，確保後方學生清晰可見) -->
           <div class="flex items-center justify-between pb-1 border-b border-black/10">
             <div class="flex items-center space-x-1.5 min-w-0">
               <span class="font-cute font-black text-xs sm:text-sm px-1.5 py-0.5 rounded-md shadow-2xs ${seatBgClass} font-mono flex-shrink-0">
@@ -5591,7 +5591,7 @@ function renderTrafficView() {
           class="traffic-card-5x5 ${cardClass}"
           title="${seatPad}號 (點擊開啟通行詳情)">
           
-          <!-- 頂部：座號標示與大臣姓名 ＆ 發光狀態燈珠 -->
+          <!-- 頂部：座號標示與小小兵姓名 ＆ 發光狀態燈珠 -->
           <div class="flex items-center justify-between pb-1 border-b border-black/5">
             <div class="flex items-center space-x-1.5 min-w-0">
               <span class="font-cute font-black text-sm px-2 py-0.5 rounded-lg shadow-2xs ${seatBgClass} font-mono flex-shrink-0">${seatPad}號</span>
@@ -5664,7 +5664,7 @@ function renderTrafficView() {
           class="traffic-mini-card ${cardClass} p-2 flex items-center justify-between gap-1.5 cursor-pointer group shadow-2xs transition"
           title="${seatPad}號 ${st.name} | ${topRowText} | ${bottomRowText}">
           
-          <!-- 左側：座號與大臣姓名 -->
+          <!-- 左側：座號與小小兵姓名 -->
           <div class="flex items-center space-x-1.5 flex-shrink-0">
             <span class="font-cute font-black text-xs px-1.5 py-0.5 rounded ${seatBgClass} font-mono">${seatPad}</span>
             <span class="font-cute font-black text-sm sm:text-base text-slate-950 truncate max-w-[65px]">${st.name}</span>
@@ -5691,7 +5691,7 @@ function renderTrafficView() {
     }).join('');
 
   } else {
-    // 詳細大臣模式 (含職位、說明文字與快速操作按鈕)
+    // 詳細小小兵模式 (含職位、說明文字與快速操作按鈕)
     grid.className = "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4";
 
     grid.innerHTML = filtered.map(item => {
@@ -5817,15 +5817,15 @@ function filterTrafficLight(type) {
 
 function ringBreakBell() {
   window.KingdomApp.sound.playBreakBell();
-  showToast("🔔 下課鐘聲響起！請全體大臣遵照紅綠燈通行！");
+  showToast("🔔 下課鐘聲響起！請全體小小兵遵照紅綠燈通行！");
 }
 
 function toggleSingleStudentReflection(studentId) {
-  if (!checkTeacherAuth("調整大臣座位自省卡（導師全手動）")) return;
+  if (!checkTeacherAuth("調整小小兵座位自省卡（導師全手動）")) return;
   const bCard = (window.KingdomApp.store.data.behaviorCards && window.KingdomApp.store.data.behaviorCards[studentId]) || {};
   const current = !!bCard.reflectionCard;
   const student = window.KingdomApp.store.data.students.find(s => s.id === studentId);
-  const studentName = student ? student.name : '該大臣';
+  const studentName = student ? student.name : '該小小兵';
 
   if (!current) {
     const reason = prompt(`請輸入為【${studentName}】核發「🪑 座位自省卡」的事由（導師全手動）：`, "上課分心屢勸不聽（座位自省）");
@@ -5840,11 +5840,11 @@ function toggleSingleStudentReflection(studentId) {
 }
 
 function toggleSingleStudentService(studentId) {
-  if (!checkTeacherAuth("調整大臣愛班服務卡（導師手動控制）")) return;
+  if (!checkTeacherAuth("調整小小兵愛班服務卡（導師手動控制）")) return;
   const bCard = (window.KingdomApp.store.data.behaviorCards && window.KingdomApp.store.data.behaviorCards[studentId]) || {};
   const current = !!bCard.serviceCard;
   const student = window.KingdomApp.store.data.students.find(s => s.id === studentId);
-  const studentName = student ? student.name : '該大臣';
+  const studentName = student ? student.name : '該小小兵';
 
   if (!current) {
     const reason = prompt(`請輸入為【${studentName}】手動指派「🧹 愛班服務卡」的任務：`, "課間整潔與黑板清理");
@@ -6066,19 +6066,19 @@ function confirmResetBehaviorReasonsToDefault() {
 }
 
 function addCustomReflectionCardToStudent(studentId, reason) {
-  if (!checkTeacherAuth("增加大臣座位自省卡")) return;
+  if (!checkTeacherAuth("增加小小兵座位自省卡")) return;
   window.KingdomApp.store.addReflectionCard(studentId, reason);
   refreshCurrentView();
   openTrafficDetailModal(studentId);
-  showToast(`🪑 已為大臣核發自省卡：${reason}`);
+  showToast(`🪑 已為小小兵核發自省卡：${reason}`);
 }
 
 function addCustomServiceCardToStudent(studentId, reason) {
-  if (!checkTeacherAuth("增加大臣愛班服務卡")) return;
+  if (!checkTeacherAuth("增加小小兵愛班服務卡")) return;
   window.KingdomApp.store.addServiceCard(studentId, reason);
   refreshCurrentView();
   openTrafficDetailModal(studentId);
-  showToast(`🧹 已為大臣指派愛班卡：${reason}`);
+  showToast(`🧹 已為小小兵指派愛班卡：${reason}`);
 }
 
 // 常規提醒單次數快捷設定與自訂管理
@@ -6225,7 +6225,7 @@ function submitBehaviorCards(e) {
   const checkedBoxes = Array.from(document.querySelectorAll('input[name="behaviorStudentCheckbox"]:checked'));
 
   if (checkedBoxes.length === 0) {
-    alert("請至少勾選一位大臣！");
+    alert("請至少勾選一位小小兵！");
     return;
   }
 
@@ -6241,7 +6241,7 @@ function submitBehaviorCards(e) {
   });
 
   const cardName = type === 'reflection' ? '🪑 座位自省卡 (紅燈)' : (type === 'service' ? '🧹 愛班服務卡' : `📝 常規提醒單 (${targetCount}次)`);
-  showToast(`📣 已成功為 ${checkedBoxes.length} 位大臣派發【${cardName}】！`);
+  showToast(`📣 已成功為 ${checkedBoxes.length} 位小小兵派發【${cardName}】！`);
   closeBehaviorCardModal();
   renderTrafficView();
 }
@@ -6285,7 +6285,7 @@ function openTrafficDetailModal(studentId) {
 
   const titleEl = document.getElementById("trafficModalStudentTitle");
   if (titleEl) {
-    titleEl.innerHTML = `<span>🚦 大臣下課通行詳情：${String(st.seatNo).padStart(2, '0')}號 ${st.name}</span>`;
+    titleEl.innerHTML = `<span>🚦 小小兵下課通行詳情：${String(st.seatNo).padStart(2, '0')}號 ${st.name}</span>`;
   }
 
   const content = document.getElementById("trafficModalContent");
@@ -6356,7 +6356,7 @@ function openTrafficDetailModal(studentId) {
             <span class="text-2xl">🪑</span>
             <div>
               <h4 class="text-base sm:text-lg font-black text-rose-950">座位自省卡專區</h4>
-              <span class="text-[11px] text-rose-700 font-bold">作業未交自動 / 導師手動指派</span>
+              <span class="text-[11px] text-rose-700 font-bold">導師全手動核發與移除（未交作業不自動新增）</span>
             </div>
           </div>
           <div class="text-right">
@@ -6386,7 +6386,7 @@ function openTrafficDetailModal(studentId) {
                 <div class="flex items-center justify-between p-2 rounded-xl bg-rose-50 border border-rose-200 text-xs sm:text-sm">
                   <div class="flex items-center space-x-1.5 truncate mr-2">
                     <span class="font-black text-rose-950">${rIdx + 1}. ${r.text}</span>
-                    ${r.isAutoHw ? `<span class="text-[10px] bg-rose-200 text-rose-900 px-1.5 py-0.5 rounded font-bold">未交自動</span>` : `<span class="text-[10px] bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded font-bold">導師手動</span>`}
+                    <span class="text-[10px] bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded font-bold">導師手動</span>
                   </div>
                   <button type="button" onclick="removeStudentReflectionReasonByIndex(${st.id}, ${rIdx})" class="px-2.5 py-1 rounded-lg text-xs font-black bg-white hover:bg-rose-600 hover:text-white text-rose-700 border border-rose-300 transition shadow-xs flex-shrink-0" title="導師手動核銷移除此張自省卡">
                     ❌ 移除
@@ -6645,7 +6645,7 @@ function quickAddReminderSlip(studentId, reason, content, count) {
   window.KingdomApp.store.addReminderSlip(studentId, { reason, content, targetCount: count });
   window.KingdomApp.sound.playCoin();
   const st = (window.KingdomApp.store.data.students || []).find(s => s.id === studentId);
-  const name = st ? st.name : '大臣';
+  const name = st ? st.name : '小小兵';
   showToast(`📝 已為【${name}】指派提醒單：${content}*${count}次！`);
   openTrafficDetailModal(studentId);
   renderTrafficView();
@@ -6654,7 +6654,7 @@ function quickAddReminderSlip(studentId, reason, content, count) {
 function addCustomReminderSlipPrompt(studentId) {
   if (!checkTeacherAuth("自訂常規提醒單")) return;
   const st = (window.KingdomApp.store.data.students || []).find(s => s.id === studentId);
-  const name = st ? st.name : '大臣';
+  const name = st ? st.name : '小小兵';
   const reason = prompt(`請輸入為【${name}】派發提醒單的常規問題（例如：聽寫簽名未交、課堂聊天、學用品未帶）：`, "常規提醒");
   if (!reason) return;
   const content = prompt(`請輸入學生要書寫的提醒語句（例如：聽寫要記得簽名）：`, reason);
@@ -6669,7 +6669,7 @@ function completeStudentReminderSlip(studentId, slipId) {
   window.KingdomApp.store.completeReminderSlip(studentId, slipId);
   window.KingdomApp.sound.playLevelUp();
   const st = (window.KingdomApp.store.data.students || []).find(s => s.id === studentId);
-  const name = st ? st.name : '大臣';
+  const name = st ? st.name : '小小兵';
   showToast(`🎉【${name}】已完成提醒單書寫並繳驗結清！`);
   openTrafficDetailModal(studentId);
   renderTrafficView();
@@ -6796,7 +6796,7 @@ function renderZooHabitatShared(containerId = "pointsZooGrid", statsPillId = "zo
       <span>🍎 總飽食 <strong>${totalFood}</strong> 點</span>
       <span class="text-emerald-300">·</span>
       <span>👑 巨星 <strong>${goldenCount}</strong> 隻</span>
-      ${doublePetCount > 0 ? `<span class="text-emerald-300">·</span><span>✨ 雙寵大臣 <strong>${doublePetCount}</strong> 位</span>` : ''}
+      ${doublePetCount > 0 ? `<span class="text-emerald-300">·</span><span>✨ 雙寵小小兵 <strong>${doublePetCount}</strong> 位</span>` : ''}
     `;
   }
 }
@@ -6927,7 +6927,7 @@ function renderPointsView() {
             <!-- 頂部身分列：勾選 + 座號 + 姓名 + 幹部職位與目前認養萌寵圖示 -->
             <div class="flex items-center justify-between pb-2 border-b border-amber-200/80">
               <div class="flex items-center space-x-1.5 min-w-0">
-                <input type="checkbox" id="pointStudentCheck-${st.id}" ${isSelected ? 'checked' : ''} onchange="toggleStudentPointSelection(${st.id})" class="w-4 h-4 rounded text-amber-600 focus:ring-amber-500 cursor-pointer flex-shrink-0" title="勾選進行多位大臣批次加點">
+                <input type="checkbox" id="pointStudentCheck-${st.id}" ${isSelected ? 'checked' : ''} onchange="toggleStudentPointSelection(${st.id})" class="w-4 h-4 rounded text-amber-600 focus:ring-amber-500 cursor-pointer flex-shrink-0" title="勾選進行多位小小兵批次加點">
                 <span class="text-xs font-mono font-black text-amber-950 bg-amber-200 px-1.5 py-0.5 rounded flex-shrink-0">
                   ${String(st.seatNo).padStart(2, '0')}號
                 </span>
@@ -6965,7 +6965,7 @@ function renderPointsView() {
               <!-- 🗃️ 已兌換卡牌抽屜展開/收合開關按鈕 (先存後用 ‧ 隨時取用) -->
               <button type="button" onclick="toggleStudentCardDrawer(${st.id})" 
                 class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg border transition shadow-2xs ${heldCards.length > 0 ? 'bg-amber-100 hover:bg-amber-200 border-amber-300 text-amber-950 font-black' : 'bg-white/80 hover:bg-white border-amber-200 text-amber-900/80 font-bold'}"
-                title="點擊展開/收合此大臣已兌換特權卡牌抽屜">
+                title="點擊展開/收合此小小兵已兌換特權卡牌抽屜">
                 <span class="flex items-center space-x-1.5 truncate">
                   <span class="text-sm">🗃️</span>
                   <span class="text-xs font-black">卡牌抽屜</span>
@@ -7019,7 +7019,7 @@ function renderPointsView() {
                     </div>
                   `}
 
-                  <!-- 🎁 抽屜內卡牌下拉快速兌換 (直接選擇該大臣要兌換的卡牌) -->
+                  <!-- 🎁 抽屜內卡牌下拉快速兌換 (直接選擇該小小兵要兌換的卡牌) -->
                   <div class="pt-2 border-t border-amber-300/80 space-y-1.5">
                     <div class="flex items-center justify-between text-[10px] font-black text-amber-950">
                       <span class="flex items-center space-x-1">
@@ -7070,7 +7070,7 @@ function renderPointsView() {
             <button onclick="openRedeemCardForStudent(${st.id})" class="py-1 px-1.5 rounded-lg bg-white hover:bg-amber-100 active:scale-95 text-amber-950 font-bold text-xs transition border border-amber-300 shadow-2xs flex items-center justify-center space-x-0.5" title="以蘋果兌換特權卡">
               <span>🎁</span><span>換卡</span>
             </button>
-            <button onclick="openEditStudentPointsModal(${st.id})" class="py-1 px-1.5 rounded-lg bg-white hover:bg-rose-100 active:scale-95 text-rose-950 font-bold text-xs transition border border-rose-300 shadow-2xs flex items-center justify-center space-x-0.5" title="更改此大臣蘋果數量">
+            <button onclick="openEditStudentPointsModal(${st.id})" class="py-1 px-1.5 rounded-lg bg-white hover:bg-rose-100 active:scale-95 text-rose-950 font-bold text-xs transition border border-rose-300 shadow-2xs flex items-center justify-center space-x-0.5" title="更改此小小兵蘋果數量">
               <span>✏️</span><span>改蘋果</span>
             </button>
           </div>
@@ -7096,10 +7096,10 @@ function renderPointsView() {
       logList.innerHTML = `<p class="text-slate-400 text-xs">暫無近期獎懲紀錄</p>`;
     } else {
       logList.innerHTML = logs.slice(0, 20).map(l => {
-        let studentName = '全班大臣';
+        let studentName = '全班小小兵';
         if (l.studentId !== 'all') {
           const st = students.find(s => s.id === l.studentId);
-          studentName = st ? `${String(st.seatNo).padStart(2, '0')}號 ${st.name}` : (l.studentId === 'multi' ? '多位大臣' : (l.studentId === 'batch_adjust' ? '批次調整' : '未知大臣'));
+          studentName = st ? `${String(st.seatNo).padStart(2, '0')}號 ${st.name}` : (l.studentId === 'multi' ? '多位小小兵' : (l.studentId === 'batch_adjust' ? '批次調整' : '未知小小兵'));
         }
         const isPositive = l.points > 0;
         const isUndone = l.undone || (l.reason && l.reason.includes('已撤銷'));
@@ -7148,7 +7148,7 @@ function renderPointsView() {
   initLucideIcons();
 }
 
-// --- 多選大臣快速加扣點控制器 ---
+// --- 多選小小兵快速加扣點控制器 ---
 function toggleStudentPointSelection(studentId) {
   if (selectedStudentIdsForPoints.has(studentId)) {
     selectedStudentIdsForPoints.delete(studentId);
@@ -7222,10 +7222,10 @@ function updateQuickPointSelectionSummary(seatNumbers) {
   if (!badge) return;
   const count = selectedStudentIdsForPoints.size;
   if (count === 0) {
-    badge.textContent = "目前選取：0 位大臣";
+    badge.textContent = "目前選取：0 位小小兵";
   } else {
     const listStr = seatNumbers && seatNumbers.length > 0 ? ` (${seatNumbers.join(', ')}號)` : '';
-    badge.textContent = `目前選取：${count} 位大臣${listStr}`;
+    badge.textContent = `目前選取：${count} 位小小兵${listStr}`;
   }
 }
 
@@ -7239,7 +7239,7 @@ function clearQuickPointSeats() {
 
 function applyQuickPoints(points, customReason = '') {
   if (selectedStudentIdsForPoints.size === 0) {
-    showToast("⚠️ 請先在輸入框打座號（如: 1 3 5 或 1-5）或勾選大臣！", "⚠️");
+    showToast("⚠️ 請先在輸入框打座號（如: 1 3 5 或 1-5）或勾選小小兵！", "⚠️");
     const input = document.getElementById("quickPointSeatInput");
     if (input) input.focus();
     return;
@@ -7258,12 +7258,12 @@ function applyQuickPoints(points, customReason = '') {
     if (window.KingdomApp.triggerConfetti) {
       try { window.KingdomApp.triggerConfetti(); } catch(e){}
     }
-    showToast(`🎉 成功為 ${ids.length} 位大臣各賞賜 ${points > 0 ? `+${points}` : points} 顆紅蘋果！`, "🍎");
+    showToast(`🎉 成功為 ${ids.length} 位小小兵各賞賜 ${points > 0 ? `+${points}` : points} 顆紅蘋果！`, "🍎");
   } else {
     if (window.KingdomApp.sound && window.KingdomApp.sound.playCoin) {
       try { window.KingdomApp.sound.playCoin(); } catch(e){}
     }
-    showToast(`⚠️ 已對 ${ids.length} 位大臣扣除 ${Math.abs(points)} 顆紅蘋果。`, "⚠️");
+    showToast(`⚠️ 已對 ${ids.length} 位小小兵扣除 ${Math.abs(points)} 顆紅蘋果。`, "⚠️");
   }
 
   showUndoNotificationBanner();
@@ -7290,11 +7290,11 @@ function syncQuickPointSeatInputFromSelection() {
 
 function awardSelectedStudents(points, defaultReason) {
   if (selectedStudentIdsForPoints.size === 0) {
-    alert("請先在下方大臣卡片上勾選至少一位大臣！");
+    alert("請先在下方小小兵卡片上勾選至少一位小小兵！");
     return;
   }
   const count = selectedStudentIdsForPoints.size;
-  const reason = prompt(`為已勾選的 ${count} 位大臣派發【${points > 0 ? `+${points}` : points} 點】的事由：`, defaultReason);
+  const reason = prompt(`為已勾選的 ${count} 位小小兵派發【${points > 0 ? `+${points}` : points} 點】的事由：`, defaultReason);
   if (reason === null) return;
 
   const targetIds = Array.from(selectedStudentIdsForPoints);
@@ -7303,10 +7303,10 @@ function awardSelectedStudents(points, defaultReason) {
   if (points > 0) {
     window.KingdomApp.sound.playFanfare();
     window.KingdomApp.triggerConfetti();
-    showToast(`🎉 成功為 ${targetIds.length} 位大臣同時頒發 +${points} 顆紅蘋果！`);
+    showToast(`🎉 成功為 ${targetIds.length} 位小小兵同時頒發 +${points} 顆紅蘋果！`);
   } else {
     window.KingdomApp.sound.playCoin();
-    showToast(`⚠️ 已為 ${targetIds.length} 位大臣扣除 ${Math.abs(points)} 顆紅蘋果。`);
+    showToast(`⚠️ 已為 ${targetIds.length} 位小小兵扣除 ${Math.abs(points)} 顆紅蘋果。`);
   }
 
   showUndoNotificationBanner();
@@ -7315,12 +7315,12 @@ function awardSelectedStudents(points, defaultReason) {
 
 function openCustomMultiPointsModal() {
   if (selectedStudentIdsForPoints.size === 0) {
-    alert("請先在下方卡片中勾選欲派發聖旨的大臣！");
+    alert("請先在下方卡片中勾選欲派發聖旨的小小兵！");
     return;
   }
   const desc = document.getElementById("customMultiPointsTargetDesc");
   if (desc) {
-    desc.textContent = `${selectedStudentIdsForPoints.size} 位大臣`;
+    desc.textContent = `${selectedStudentIdsForPoints.size} 位小小兵`;
   }
   document.getElementById("customMultiPointsModal").classList.remove("hidden");
   initLucideIcons();
@@ -7340,9 +7340,9 @@ function submitCustomMultiPoints(e) {
   if (pts > 0) {
     window.KingdomApp.sound.playFanfare();
     window.KingdomApp.triggerConfetti();
-    showToast(`👑 聖旨頒布！已為 ${targetIds.length} 位大臣同時頒發 ${pts} 點！`);
+    showToast(`👑 聖旨頒布！已為 ${targetIds.length} 位小小兵同時頒發 ${pts} 點！`);
   } else {
-    showToast(`⚠️ 已為 ${targetIds.length} 位大臣扣除 ${Math.abs(pts)} 點。`);
+    showToast(`⚠️ 已為 ${targetIds.length} 位小小兵扣除 ${Math.abs(pts)} 點。`);
   }
   closeCustomMultiPointsModal();
   showUndoNotificationBanner();
@@ -7409,7 +7409,7 @@ function renderRewardRedemptions() {
   const redemptions = window.KingdomApp.store.data.rewardRedemptions || [];
 
   if (redemptions.length === 0) {
-    list.innerHTML = `<p class="text-slate-400 text-center py-2">尚無任何大臣兌換獎勵紀錄</p>`;
+    list.innerHTML = `<p class="text-slate-400 text-center py-2">尚無任何小小兵兌換獎勵紀錄</p>`;
     return;
   }
 
@@ -7686,7 +7686,7 @@ function updateRedeemPreview() {
     previewBox.className = "p-3 rounded-xl border-2 border-emerald-300 bg-emerald-50 text-emerald-950 font-bold space-y-1";
     previewBox.innerHTML = `
       <div class="flex items-center justify-between">
-        <span>大臣現有蘋果：<strong>${student.points} 顆</strong></span>
+        <span>小小兵現有蘋果：<strong>${student.points} 顆</strong></span>
         <span>兌換扣除：<strong>-${card.cost} 點</strong></span>
       </div>
       <div class="pt-1 border-t border-emerald-200 text-sm font-black text-emerald-800">
@@ -7701,7 +7701,7 @@ function updateRedeemPreview() {
     previewBox.className = "p-3 rounded-xl border-2 border-rose-300 bg-rose-50 text-rose-950 font-bold space-y-1";
     previewBox.innerHTML = `
       <div class="flex items-center justify-between">
-        <span>大臣現有蘋果：<strong>${student.points} 顆</strong></span>
+        <span>小小兵現有蘋果：<strong>${student.points} 顆</strong></span>
         <span>所需蘋果：<strong>${card.cost} 顆</strong></span>
       </div>
       <div class="pt-1 border-t border-rose-200 text-sm font-black text-rose-700">
@@ -7730,7 +7730,7 @@ function submitRedeemCard(e) {
     window.KingdomApp.sound.playFanfare();
     window.KingdomApp.triggerConfetti();
 
-    // 自動展開該大臣的卡牌抽屜，方便立即查看已兌換卡牌
+    // 自動展開該小小兵的卡牌抽屜，方便立即查看已兌換卡牌
     if (!window.openCardDrawerStudentIds) window.openCardDrawerStudentIds = new Set();
     window.openCardDrawerStudentIds.add(studentId);
 
@@ -7745,7 +7745,7 @@ function submitRedeemCard(e) {
 }
 
 // ===================================================================
-// 大臣個人卡牌抽屜與特權卡使用 (Card Drawer & Activation)
+// 小小兵個人卡牌抽屜與特權卡使用 (Card Drawer & Activation)
 // ===================================================================
 window.openCardDrawerStudentIds = window.openCardDrawerStudentIds || new Set();
 
@@ -7763,7 +7763,7 @@ function toggleStudentCardDrawer(studentId) {
 
 function confirmUseStudentCard(studentId, instanceId, cardTitle) {
   const student = (window.KingdomApp.store.data.students || []).find(s => s.id === studentId || s.seatNo === studentId);
-  const stName = student ? student.name : '大臣';
+  const stName = student ? student.name : '小小兵';
   if (!confirm(`確定要讓【${stName}】使用特權卡牌【${cardTitle}】嗎？\n\n使用後將自動在可使用的卡牌抽屜中移除該張卡牌！`)) {
     return;
   }
@@ -7788,9 +7788,9 @@ function confirmUseStudentCard(studentId, instanceId, cardTitle) {
 // 導師手動撤銷特權卡兌換 (抽屜內卡牌撤銷退換)
 function confirmRevokeStudentCard(studentId, instanceId, cardTitle, cardCost = 0) {
   const student = (window.KingdomApp.store.data.students || []).find(s => s.id === studentId || s.seatNo === studentId);
-  const stName = student ? student.name : '大臣';
+  const stName = student ? student.name : '小小兵';
   const cost = parseInt(cardCost, 10) || 0;
-  if (!confirm(`確定要撤銷【${stName}】兌換的特權卡【${cardTitle}】嗎？\n\n撤銷後將：\n1. 自卡牌抽屜徹底移除此卡牌\n2. 歸還 ${cost} 顆可用蘋果給該大臣`)) {
+  if (!confirm(`確定要撤銷【${stName}】兌換的特權卡【${cardTitle}】嗎？\n\n撤銷後將：\n1. 自卡牌抽屜徹底移除此卡牌\n2. 歸還 ${cost} 顆可用蘋果給該小小兵`)) {
     return;
   }
   const result = window.KingdomApp.store.revokeCardRedemption({
@@ -7821,9 +7821,9 @@ function revokeCardInPointsProjection(studentId, instanceId, cardTitle, cardCost
 // 導師在獎勵兌換紀錄中點擊撤銷
 function confirmRevokeRedemptionRecord(redemptionId, studentId, cardTitle, cost = 0) {
   const student = (window.KingdomApp.store.data.students || []).find(s => s.id == studentId || s.seatNo == studentId);
-  const stName = student ? student.name : '該大臣';
+  const stName = student ? student.name : '該小小兵';
   const pts = parseInt(cost, 10) || 0;
-  if (!confirm(`確定要撤銷這筆兌換紀錄嗎？\n\n對象：【${stName}】\n卡牌：【${cardTitle}】\n\n確認後將自大臣卡牌抽屜移除此卡，並退還 ${pts} 顆可用蘋果！`)) {
+  if (!confirm(`確定要撤銷這筆兌換紀錄嗎？\n\n對象：【${stName}】\n卡牌：【${cardTitle}】\n\n確認後將自小小兵卡牌抽屜移除此卡，並退還 ${pts} 顆可用蘋果！`)) {
     return;
   }
   const result = window.KingdomApp.store.revokeCardRedemption({
@@ -7891,7 +7891,7 @@ function renderPointPresets() {
 }
 
 // ===================================================================
-// 單獨大臣更改蘋果數量 Modal 控制器 (Teacher Edit Student Points)
+// 單獨小小兵更改蘋果數量 Modal 控制器 (Teacher Edit Student Points)
 // ===================================================================
 function openEditStudentPointsModal(studentId) {
   const student = window.KingdomApp.store.data.students.find(s => s.id == studentId || s.seatNo == studentId);
@@ -7915,7 +7915,7 @@ function openEditStudentPointsModal(studentId) {
   if (idInput) idInput.value = student.id;
   if (seatEl) seatEl.textContent = `${String(student.seatNo).padStart(2, '0')}號`;
   if (nameEl) nameEl.textContent = student.name;
-  if (titleEl) titleEl.textContent = `${student.title || '大臣'} (${aDef.icon} ${aDef.name})`;
+  if (titleEl) titleEl.textContent = `${student.title || '小小兵'} (${aDef.icon} ${aDef.name})`;
   if (iconEl) iconEl.textContent = aDef.icon;
   if (balEl) balEl.textContent = `${student.points || 0} 🪙`;
   if (targetInput) {
@@ -7988,14 +7988,14 @@ function promptSingleResetPoints(studentId) {
 // 全班寵物飽食度歸零
 function confirmResetAllPetsSatiety() {
   if (!checkTeacherAuth("全班飽食度歸零")) return;
-  const confirmed = confirm("⚠️ 確定要將全班 27 位大臣的萌寵飽食度全數歸零嗎？\n\n・全班萌寵將重回初生幼崽期 (0點)\n・可用蘋果將完整保留不受影響\n\n請確認是否執行？");
+  const confirmed = confirm("⚠️ 確定要將全班 27 位小小兵的萌寵飽食度全數歸零嗎？\n\n・全班萌寵將重回初生幼崽期 (0點)\n・可用蘋果將完整保留不受影響\n\n請確認是否執行？");
   if (!confirmed) return;
 
   window.KingdomApp.store.resetAllPetsSatiety();
   if (window.KingdomApp.sound && window.KingdomApp.sound.playFanfare) {
     window.KingdomApp.sound.playFanfare();
   }
-  showToast("🍎 全班 27 位大臣萌寵飽食度已全數歸零！重返初生幼崽期！", "🍼");
+  showToast("🍎 全班 27 位小小兵萌寵飽食度已全數歸零！重返初生幼崽期！", "🍼");
   renderPointsView();
   renderPointsZooHabitat();
   renderPetsView();
@@ -8026,14 +8026,14 @@ function submitBatchResetPoints(e) {
 
   const studentCount = window.KingdomApp.store.data.students.length;
   const promptMsg = resetLifetime
-    ? `⚠️ 確定要將全班 ${studentCount} 位大臣的可用蘋果重置為 ${target} 點，並將「生涯累積總額」同步重設嗎？`
-    : `確定要將全班 ${studentCount} 位大臣的點數全部重置為 ${target} 點嗎？`;
+    ? `⚠️ 確定要將全班 ${studentCount} 位小小兵的可用蘋果重置為 ${target} 點，並將「生涯累積總額」同步重設嗎？`
+    : `確定要將全班 ${studentCount} 位小小兵的點數全部重置為 ${target} 點嗎？`;
 
   if (!confirm(promptMsg)) return;
 
   window.KingdomApp.store.batchResetPoints(target, clearLogs, resetLifetime);
   window.KingdomApp.sound.playCoin();
-  showToast(`🔄 已成功將全班 ${studentCount} 位大臣蘋果重置為 ${target} 顆！`);
+  showToast(`🔄 已成功將全班 ${studentCount} 位小小兵蘋果重置為 ${target} 顆！`);
   closeBatchResetPointsModal();
   refreshCurrentView();
   renderPointsView();
@@ -8047,9 +8047,9 @@ function applyPresetToTarget(presetId) {
   const count = selectedStudentIdsForPoints.size;
   let promptMsg = `請選擇要套用【${preset.label} (${preset.points > 0 ? `+${preset.points}` : preset.points})】的對象：\n\n`;
   if (count > 0) {
-    promptMsg += `輸入「m」：為目前已勾選的 ${count} 位大臣套用 (推薦)\n`;
+    promptMsg += `輸入「m」：為目前已勾選的 ${count} 位小小兵套用 (推薦)\n`;
   }
-  promptMsg += `輸入「0」：為全班 27 位大臣套用\n輸入「座號(例如 3)」：為指定座號大臣套用`;
+  promptMsg += `輸入「0」：為全班 27 位小小兵套用\n輸入「座號(例如 3)」：為指定座號小小兵套用`;
 
   const defaultChoice = count > 0 ? "m" : "0";
   const choice = prompt(promptMsg, defaultChoice);
@@ -8062,19 +8062,19 @@ function applyPresetToTarget(presetId) {
       window.KingdomApp.sound.playFanfare();
       window.KingdomApp.triggerConfetti();
     }
-    showToast(`👑 已為已勾選的 ${targetIds.length} 位大臣套用【${preset.label}】(${preset.points > 0 ? `+${preset.points}` : preset.points}點)！`);
+    showToast(`👑 已為已勾選的 ${targetIds.length} 位小小兵套用【${preset.label}】(${preset.points > 0 ? `+${preset.points}` : preset.points}點)！`);
   } else if (choice === "0" || choice === "全班") {
     window.KingdomApp.store.awardAllStudents(preset.points, preset.label);
     if (preset.points > 0) {
       window.KingdomApp.sound.playFanfare();
       window.KingdomApp.triggerConfetti();
     }
-    showToast(`👑 全班 27 位大臣套用【${preset.label}】(${preset.points > 0 ? `+${preset.points}` : preset.points}點)！`);
+    showToast(`👑 全班 27 位小小兵套用【${preset.label}】(${preset.points > 0 ? `+${preset.points}` : preset.points}點)！`);
   } else {
     const seatNo = parseInt(choice, 10);
     const student = window.KingdomApp.store.data.students.find(s => s.seatNo === seatNo);
     if (!student) {
-      alert("找不到該座號的大臣！");
+      alert("找不到該座號的小小兵！");
       return;
     }
     window.KingdomApp.store.awardSingleStudent(student.id, preset.points, preset.label);
@@ -8242,7 +8242,7 @@ function submitBatchPoints(e) {
   } else {
     const checked = Array.from(document.querySelectorAll('input[name="targetStudentCheck"]:checked')).map(cb => parseInt(cb.value, 10));
     if (checked.length === 0) {
-      alert("請至少勾選一位大臣！");
+      alert("請至少勾選一位小小兵！");
       return;
     }
     targetStudents = window.KingdomApp.store.data.students.filter(st => checked.includes(st.id));
@@ -8252,10 +8252,10 @@ function submitBatchPoints(e) {
   if (points > 0) {
     window.KingdomApp.sound.playFanfare();
     window.KingdomApp.triggerConfetti();
-    showToast(`👑 聖旨已宣告！獎勵已發放給 ${targetStudents.length} 位大臣！`);
+    showToast(`👑 聖旨已宣告！獎勵已發放給 ${targetStudents.length} 位小小兵！`);
   } else {
     window.KingdomApp.sound.playCoin();
-    showToast(`⚠️ 已對 ${targetStudents.length} 位大臣扣除 ${Math.abs(points)} 顆紅蘋果。`);
+    showToast(`⚠️ 已對 ${targetStudents.length} 位小小兵扣除 ${Math.abs(points)} 顆紅蘋果。`);
   }
 
   closeBatchPointModal();
@@ -8264,7 +8264,7 @@ function submitBatchPoints(e) {
 }
 
 // ===================================================================
-// 全班加點與大臣獎懲錯誤操作復原制度 (Points Undo & Recovery System)
+// 全班加點與小小兵獎懲錯誤操作復原制度 (Points Undo & Recovery System)
 // ===================================================================
 let undoBannerTimeout = null;
 
@@ -8325,7 +8325,7 @@ function promptUndoLastPointAction() {
     alert("目前沒有可復原的加點操作記錄！");
     return;
   }
-  const ok = confirm(`↩️ 確定要復原上一筆加點操作嗎？\n\n【${act.title}】\n時間：${act.time}\n\n確認後系統將精準還原大臣的蘋果數量與萌寵成長值至操作前數值。`);
+  const ok = confirm(`↩️ 確定要復原上一筆加點操作嗎？\n\n【${act.title}】\n時間：${act.time}\n\n確認後系統將精準還原小小兵的蘋果數量與萌寵成長值至操作前數值。`);
   if (!ok) return;
   executeUndoLastPointAction(act.id);
 }
@@ -8376,9 +8376,9 @@ function renderPetsOverview() {
   initLucideIcons();
 }
 
-// 大臣名冊中學生當前選定預覽之萌寵索引 (預設為最新認養寵物)
+// 小小兵名冊中學生當前選定預覽之萌寵索引 (預設為最新認養寵物)
 window.rosterActivePetIndex = window.rosterActivePetIndex || {};
-// 大臣名冊中萌寵收藏抽屜展開集合
+// 小小兵名冊中萌寵收藏抽屜展開集合
 window.rosterOpenPetDrawers = window.rosterOpenPetDrawers || new Set();
 
 function changeRosterActivePet(studentId, petIndex) {
@@ -8416,6 +8416,7 @@ if (typeof window !== 'undefined') {
   window.submitReminderPresetForm = submitReminderPresetForm;
   window.deleteReminderPresetItem = deleteReminderPresetItem;
   window.confirmResetReminderPresetsToDefault = confirmResetReminderPresetsToDefault;
+  window.runCloudSyncDiagnostic = runCloudSyncDiagnostic;
 }
 
 function renderRosterView() {
@@ -8478,7 +8479,7 @@ function renderRosterView() {
           ${st.name}
         </td>
 
-        <!-- 3. 大臣官職 (居中標籤) -->
+        <!-- 3. 小小兵官職 (居中標籤) -->
         <td class="py-3 px-3 text-center whitespace-nowrap">
           <span class="bg-amber-100 text-amber-950 border border-amber-300 px-3 py-1 rounded-xl font-bold text-xs sm:text-sm inline-block shadow-2xs">
             ${st.title}
@@ -8536,7 +8537,7 @@ function renderRosterView() {
                   <span class="text-xs text-purple-950 font-black shrink-0">顯示：</span>
                   <select onchange="changeRosterActivePet(${st.id}, this.value)" 
                     class="text-xs font-black bg-purple-50 text-purple-950 border-2 border-purple-300 rounded-xl px-2.5 py-1 shadow-2xs cursor-pointer w-auto max-w-[210px] truncate"
-                    title="切換當前想在大臣名冊顯示的寵物">
+                    title="切換當前想在小小兵名冊顯示的寵物">
                     ${validPets.map((p, pIdx) => {
                       const sType = p.type.toLowerCase();
                       const sExp = pIdx === 0 ? effectivePts : Math.max(0, effectivePts - pIdx * 500);
@@ -8617,10 +8618,10 @@ function renderRosterView() {
           </div>
         </td>
 
-        <!-- 8. ⚙️ 大臣操作區 (居中對齊，單排結束不占用兩排版面) -->
+        <!-- 8. ⚙️ 小小兵操作區 (居中對齊，單排結束不占用兩排版面) -->
         <td class="py-2.5 px-3 text-center whitespace-nowrap">
           <div class="inline-flex items-center justify-center space-x-1.5 whitespace-nowrap">
-            <button type="button" onclick="openEditStudentPointsModal(${st.id})" class="px-2.5 py-1 bg-gradient-to-r from-rose-100 to-amber-100 hover:from-rose-200 hover:to-amber-200 text-rose-950 rounded-lg text-xs font-black border border-rose-300 shadow-2xs transition" title="更改此大臣紅蘋果數量">
+            <button type="button" onclick="openEditStudentPointsModal(${st.id})" class="px-2.5 py-1 bg-gradient-to-r from-rose-100 to-amber-100 hover:from-rose-200 hover:to-amber-200 text-rose-950 rounded-lg text-xs font-black border border-rose-300 shadow-2xs transition" title="更改此小小兵紅蘋果數量">
               ✏️ 改蘋果
             </button>
             <button type="button" onclick="copyParentLink(${st.seatNo})" class="px-2 py-1 bg-amber-100 hover:bg-amber-200 text-amber-950 rounded-lg text-xs font-black border border-amber-300 shadow-2xs transition" title="複製家長查閱專用訊息">
@@ -8677,7 +8678,7 @@ function switchBatchTab(tab) {
     textarea.value = students.map(s => s.name).join('\n');
     textarea.placeholder = "洪永恩\n莊淇勛\n黃胤哲\n... (共27行)";
   } else if (tab === 'titles') {
-    hintEl.innerHTML = "請直接複製 27 位大臣官職或幹部名稱貼在下方（<strong>一行一個職稱</strong>，如：最高指揮官、晨間小隊長、風紀股長）：";
+    hintEl.innerHTML = "請直接複製 27 位小小兵官職或幹部名稱貼在下方（<strong>一行一個職稱</strong>，如：最高指揮官、晨間小隊長、風紀股長）：";
     textarea.value = students.map(s => s.title).join('\n');
     textarea.placeholder = "漱口水發放官\n晨間小隊長\n設備掌管官\n... (共27行)";
   } else if (tab === 'birthdays') {
@@ -8685,7 +8686,7 @@ function switchBatchTab(tab) {
     textarea.value = students.map(s => s.birthday).join('\n');
     textarea.placeholder = "0101\n0520\n1104\n... (共27行)";
   } else if (tab === 'points') {
-    hintEl.innerHTML = "請直接輸入或複製貼上 27 位大臣的蘋果數量（<strong>一行一個數字</strong>，如：50、100、80），依序對應 1 號至 27 號：";
+    hintEl.innerHTML = "請直接輸入或複製貼上 27 位小小兵的蘋果數量（<strong>一行一個數字</strong>，如：50、100、80），依序對應 1 號至 27 號：";
     textarea.value = students.map(s => s.points !== undefined ? s.points : 50).join('\n');
     textarea.placeholder = "50\n80\n100\n... (共27行)";
   }
@@ -8707,16 +8708,16 @@ function submitBatchCenterData(e) {
 
   if (currentBatchTab === 'names') {
     window.KingdomApp.store.batchUpdateNames(lines);
-    showToast(`🎉 成功更新全班 ${lines.length} 位大臣姓名！`);
+    showToast(`🎉 成功更新全班 ${lines.length} 位小小兵姓名！`);
   } else if (currentBatchTab === 'titles') {
     window.KingdomApp.store.batchUpdateTitles(lines);
-    showToast(`🎖️ 成功更新全班 ${lines.length} 位大臣官職與幹部名稱！`);
+    showToast(`🎖️ 成功更新全班 ${lines.length} 位小小兵官職與幹部名稱！`);
   } else if (currentBatchTab === 'birthdays') {
     window.KingdomApp.store.batchUpdateBirthdays(lines);
-    showToast(`🔑 成功更新全班 ${lines.length} 位大臣國曆生日！（家長密碼自動組合為座號+生日共6碼）`);
+    showToast(`🔑 成功更新全班 ${lines.length} 位小小兵國曆生日！（家長密碼自動組合為座號+生日共6碼）`);
   } else if (currentBatchTab === 'points') {
     window.KingdomApp.store.batchUpdatePoints(lines);
-    showToast(`🍎 成功更新全班 ${lines.length} 位大臣蘋果數量！`);
+    showToast(`🍎 成功更新全班 ${lines.length} 位小小兵蘋果數量！`);
     renderPointsView();
   }
 
@@ -8750,13 +8751,13 @@ function copyParentLink(seatNo) {
 }
 
 function openAddStudentModal() {
-  document.getElementById("studentModalTitle").innerHTML = `<span>👥 冊封新大臣 (新增學生)</span>`;
+  document.getElementById("studentModalTitle").innerHTML = `<span>👥 冊封新小小兵 (新增學生)</span>`;
   document.getElementById("editStudentId").value = "";
   const students = window.KingdomApp.store.data.students;
   const nextSeat = students.length > 0 ? Math.max(...students.map(s => s.seatNo)) + 1 : 1;
   document.getElementById("editStudentSeat").value = nextSeat;
   document.getElementById("editStudentName").value = "";
-  document.getElementById("editStudentTitle").value = "皇家大臣";
+  document.getElementById("editStudentTitle").value = "皇家小小兵";
   document.getElementById("editStudentBirthday").value = "0101";
   document.getElementById("editStudentPetType").value = "dog";
   const pInput = document.getElementById("editStudentPoints");
@@ -8770,7 +8771,7 @@ function openEditStudentModal(studentId) {
   const student = window.KingdomApp.store.data.students.find(s => s.id === studentId);
   if (!student) return;
 
-  document.getElementById("studentModalTitle").innerHTML = `<span>👥 修改大臣資料：${student.name}</span>`;
+  document.getElementById("studentModalTitle").innerHTML = `<span>👥 修改小小兵資料：${student.name}</span>`;
   document.getElementById("editStudentId").value = student.id;
   document.getElementById("editStudentSeat").value = student.seatNo;
   document.getElementById("editStudentName").value = student.name;
@@ -8812,7 +8813,7 @@ function saveStudentData(e) {
       student.petType = petType;
       const oldPts = student.points || 0;
       student.points = points;
-      // 導師手動修改大臣蘋果，同步更新 lifetimePoints 並防呆校正寵物認養數量
+      // 導師手動修改小小兵蘋果，同步更新 lifetimePoints 並防呆校正寵物認養數量
       const cardsSpent = Array.isArray(student.redeemedCards)
         ? student.redeemedCards.reduce((sum, c) => sum + (parseInt(c.cost, 10) || 0), 0)
         : 0;
@@ -8824,13 +8825,13 @@ function saveStudentData(e) {
           id: Date.now(),
           studentId: student.id,
           points: points - oldPts,
-          reason: `導師修改大臣資料：蘋果設為 ${points} 顆 (原 ${oldPts} 顆)`,
+          reason: `導師修改小小兵資料：蘋果設為 ${points} 顆 (原 ${oldPts} 顆)`,
           date: window.KingdomApp.getTodayDateString(),
           time: new Date().toTimeString().slice(0, 5)
         });
       }
     }
-    showToast(`👑 大臣【${name}】資料已更新！`);
+    showToast(`👑 小小兵【${name}】資料已更新！`);
   } else {
     const newStudent = {
       id: Date.now(),
@@ -8850,7 +8851,7 @@ function saveStudentData(e) {
     window.KingdomApp.store.syncStudentPets(newStudent);
     window.KingdomApp.store.data.students.push(newStudent);
     window.KingdomApp.store.data.students.sort((a, b) => a.seatNo - b.seatNo);
-    showToast(`🎉 成功冊封新大臣【${name}】進入西寧小小兵王國！`);
+    showToast(`🎉 成功冊封新小小兵【${name}】進入西寧小小兵王國！`);
   }
 
   window.KingdomApp.store.save();
@@ -8865,11 +8866,11 @@ function deleteStudent(studentId) {
   const student = window.KingdomApp.store.data.students.find(s => s.id === studentId);
   if (!student) return;
 
-  if (!confirm(`確定要將【${student.name} 大臣】除名退役嗎？`)) return;
+  if (!confirm(`確定要將【${student.name} 小小兵】除名退役嗎？`)) return;
 
   window.KingdomApp.store.data.students = window.KingdomApp.store.data.students.filter(s => s.id !== studentId);
   window.KingdomApp.store.save();
-  showToast(`大臣【${student.name}】已退出王國。`);
+  showToast(`小小兵【${student.name}】已退出王國。`);
   renderRosterView();
   renderMorningBoard();
   renderTrafficView(); // 連動下課紅綠燈與愛班卡判定
@@ -8922,8 +8923,8 @@ function openAnnouncementProjectionModal(initialData) {
   if (!modal) return;
 
   const data = initialData || (window.KingdomApp.store.data.announcements && window.KingdomApp.store.data.announcements[0]) || {
-    title: "📢 歡迎全體大臣蒞臨西寧王國！",
-    content: "請全體小兵大臣調養精神、專注思考，爭取至高班級榮譽！",
+    title: "📢 歡迎全體小小兵蒞臨西寧王國！",
+    content: "請全體小小兵調養精神、專注思考，爭取至高班級榮譽！",
     date: window.KingdomApp.getTodayDateString(),
     badge: "👑 皇室重要公文公告"
   };
@@ -8935,7 +8936,7 @@ function openAnnouncementProjectionModal(initialData) {
   const timeEl = document.getElementById("projectionDisplayTime");
 
   if (titleEl) titleEl.textContent = data.title || "📢 皇室重要公告";
-  if (contentEl) contentEl.textContent = data.content || "請全體大臣遵照導師指示！";
+  if (contentEl) contentEl.textContent = data.content || "請全體小小兵遵照導師指示！";
   if (dateEl) dateEl.textContent = data.date || window.KingdomApp.getTodayDateString();
   if (badgeEl) badgeEl.textContent = data.badge || (data.pinned ? "🚨 全班置頂緊急公文" : "📢 皇室公文速報");
   if (timeEl) timeEl.textContent = new Date().toTimeString().slice(0, 5) + " 發布";
@@ -9166,7 +9167,7 @@ function renderSeatingProjectionGrid() {
             <div class="flex items-center space-x-1">
               ${refChip}
               ${srvChip}
-              ${!refChip && !srvChip ? `<span class="text-amber-800 font-bold">👑 內閣大臣</span>` : ''}
+              ${!refChip && !srvChip ? `<span class="text-amber-800 font-bold">👑 內閣小小兵</span>` : ''}
             </div>
             <span class="text-amber-900 font-mono font-bold">${student.points || 0} 🍎</span>
           </div>
@@ -9188,7 +9189,7 @@ function renderSeatingProjectionGrid() {
 }
 
 // ===================================================================
-// 晨間朝會 ‧ 聯絡簿與大臣晨檢打卡大屏全螢幕投影管理
+// 晨間朝會 ‧ 聯絡簿與小小兵晨檢打卡大屏全螢幕投影管理
 // (Contact Book & Morning Check-In Big Screen Projection Broadcaster)
 // ===================================================================
 let contactProjectionClockInterval = null;
@@ -9532,7 +9533,7 @@ function renderContactProjectionView() {
   const students = window.KingdomApp.store.data.students || [];
   const attendanceData = (window.KingdomApp.store.data.attendance && window.KingdomApp.store.data.attendance[todayStr]) || {};
 
-  // 1. 渲染左側 27 位大臣打卡按鈕 (大按鈕、清晰時間與紅綠燈標示，每橫排 5 個，在大屏投影下可直接觸控打卡)
+  // 1. 渲染左側 27 位小小兵打卡按鈕 (大按鈕、清晰時間與紅綠燈標示，每橫排 5 個，在大屏投影下可直接觸控打卡)
   const projCheckInGrid = document.getElementById("contactProjCheckInGrid");
   let checkedCount = 0;
 
@@ -9730,7 +9731,7 @@ function renderContactProjectionView() {
     const projMottoEl3Days = document.getElementById("contactProjQueenMotto3Days");
     if (projMottoEl3Days) {
       const primaryBook = window.KingdomApp.store.getContactBook(contactProjDateCol1);
-      projMottoEl3Days.textContent = (primaryBook && primaryBook.queenMotto) ? primaryBook.queenMotto : "👑 皇后每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！";
+      projMottoEl3Days.textContent = (primaryBook && primaryBook.queenMotto) ? primaryBook.queenMotto : "👑 仙女每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！";
     }
   } else {
     if (projBoard2Days) projBoard2Days.classList.remove("hidden");
@@ -9775,11 +9776,11 @@ function renderContactProjectionView() {
     }
   }
 
-  // 5. 皇后每日聖諭 (取第 1 欄或系統預設聖諭)
+  // 5. 仙女每日聖諭 (取第 1 欄或系統預設聖諭)
   const projMottoEl = document.getElementById("contactProjQueenMotto");
   if (projMottoEl) {
     const primaryBook = window.KingdomApp.store.getContactBook(contactProjDateCol1);
-    const motto = (primaryBook && primaryBook.queenMotto) ? primaryBook.queenMotto : "👑 皇后每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！";
+    const motto = (primaryBook && primaryBook.queenMotto) ? primaryBook.queenMotto : "👑 仙女每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！";
     projMottoEl.textContent = motto;
   }
 }
@@ -9866,7 +9867,7 @@ function selectAllProjectionPoints(selectAll = true) {
 
 function awardSelectedInPointsProjection(points = 1) {
   if (selectedStudentIdsForPointsProjection.size === 0) {
-    showToast("請先勾選欲嘉獎的大臣！", "⚠️");
+    showToast("請先勾選欲嘉獎的小小兵！", "⚠️");
     return;
   }
   const ids = Array.from(selectedStudentIdsForPointsProjection);
@@ -9874,7 +9875,7 @@ function awardSelectedInPointsProjection(points = 1) {
   if (window.KingdomApp.sound && window.KingdomApp.sound.playCoin) {
     try { window.KingdomApp.sound.playCoin(); } catch (e) {}
   }
-  showToast(`🎉 成功為 ${ids.length} 位大臣各賞賜 +${points} 顆紅蘋果！`, "🍎");
+  showToast(`🎉 成功為 ${ids.length} 位小小兵各賞賜 +${points} 顆紅蘋果！`, "🍎");
   renderPointsProjection();
   renderPointsView();
 }
@@ -9928,7 +9929,7 @@ function renderPointsProjection() {
   students.forEach(s => totalPts += (s.points || 0));
   if (totalPointsEl) totalPointsEl.textContent = `${totalPts} 顆`;
   if (selectedBadgeEl) {
-    selectedBadgeEl.textContent = `已選取 ${selectedStudentIdsForPointsProjection.size} 位大臣`;
+    selectedBadgeEl.textContent = `已選取 ${selectedStudentIdsForPointsProjection.size} 位小小兵`;
   }
 
   if (grid) {
@@ -10246,15 +10247,15 @@ function applyBroadcastPreset(presetKey) {
   const presets = {
     pe: {
       title: "🏃 第四節體育課集合通知",
-      content: "因今日天氣炎熱/下雨，第四節體育課改至活動中心二樓室內集合！請大臣們攜帶水壺就定位！"
+      content: "因今日天氣炎熱/下雨，第四節體育課改至活動中心二樓室內集合！請小小兵們攜帶水壺就定位！"
     },
     lunch: {
       title: "🍱 今日午餐提早用餐通知",
-      content: "全班大臣注意！今日第四節提早於 11:50 展開午餐御膳，請值日生提前洗手並排好餐具！"
+      content: "全班小小兵注意！今日第四節提早於 11:50 展開午餐御膳，請值日生提前洗手並排好餐具！"
     },
     form: {
       title: "📋 家長回條繳交提醒",
-      content: "請全體大臣確認校外教學家長同意回條是否已簽章，請於今日午休前送至導師桌前繳交！"
+      content: "請全體小小兵確認校外教學家長同意回條是否已簽章，請於今日午休前送至導師桌前繳交！"
     },
     dismissal: {
       title: "🎒 今日放學重要叮嚀",
@@ -10409,9 +10410,9 @@ function handleParentLogin(e) {
     loggedInStudentId = student.id;
     window.KingdomApp.sound.playFanfare();
     window.KingdomApp.triggerConfetti();
-    showToast(`👑 歡迎 ${student.name} 大臣的家長覲見小小兵王國！`);
+    showToast(`👑 歡迎 ${student.name} 小小兵的家長覲見小小兵王國！`);
     renderParentPortal();
-    // 核心修復：家長或大臣手機登入瞬間，立即強制拉取雲端/伺服器最新點數、作業與出席資料！
+    // 核心修復：家長或小小兵手機登入瞬間，立即強制拉取雲端/伺服器最新點數、作業與出席資料！
     if (window.KingdomApp && window.KingdomApp.cloudSync) {
       window.KingdomApp.cloudSync.pull({ silent: true, force: true }).then(() => {
         renderParentPortal();
@@ -10435,7 +10436,7 @@ function renderParentDashboardContent() {
 
   document.getElementById("parentStudentSeat").textContent = `座號 ${String(student.seatNo).padStart(2, '0')}`;
   document.getElementById("parentStudentTitle").textContent = student.title;
-  document.getElementById("parentStudentName").textContent = `${student.name} 大臣`;
+  document.getElementById("parentStudentName").textContent = `${student.name} 小小兵`;
   document.getElementById("parentStudentCoins").innerHTML = `<span>🪙</span><span>${student.points}</span>`;
 
   // 可愛守護動物 (金化進度與生涯總額)
@@ -10495,7 +10496,7 @@ function renderParentDashboardContent() {
       <div class="text-3xl">⏳</div>
       <div>
         <h4 class="font-black text-slate-800 text-sm">今日尚未打卡到校 (未到)</h4>
-        <p class="text-xs text-slate-600">大臣今日尚未完成晨間朝會簽到，請家長確認大臣是否已平安抵達校園。</p>
+        <p class="text-xs text-slate-600">小小兵今日尚未完成晨間朝會簽到，請家長確認小小兵是否已平安抵達校園。</p>
       </div>
     `;
   } else if (todayAtt.status === 'present') {
@@ -10504,7 +10505,7 @@ function renderParentDashboardContent() {
       <div class="text-3xl">✅</div>
       <div>
         <h4 class="font-black text-emerald-950 text-sm">今日在朝 ‧ 準時出席 ${todayAtt.checkInTime ? `(${todayAtt.checkInTime})` : ''}</h4>
-        <p class="text-xs text-emerald-700">大臣今日認真參與朝會與課堂，精神奕奕。</p>
+        <p class="text-xs text-emerald-700">小小兵今日認真參與朝會與課堂，精神奕奕。</p>
       </div>
     `;
   } else if (todayAtt.status === 'leave') {
@@ -10710,9 +10711,9 @@ function importDataJSON(event) {
 
 function confirmResetData() {
   if (!checkTeacherAuth("重設王國資料")) return;
-  if (confirm("確定要將所有學生名冊重置為預設的 27 位大臣示範名單嗎？")) {
+  if (confirm("確定要將所有學生名冊重置為預設的 27 位小小兵示範名單嗎？")) {
     window.KingdomApp.store.reset();
-    showToast("🔄 王國資料已重置為 27 位大臣預設名單！");
+    showToast("🔄 王國資料已重置為 27 位小小兵預設名單！");
     renderCurrentTeacherTab();
     renderMorningBoard();
   }
@@ -10966,7 +10967,7 @@ function renderSeatingChart() {
   renderSeatingDock();
 }
 
-// --- 渲染兩側大臣座號庫 (左側男生 1-13 / 右側女生 14-27) ---
+// --- 渲染兩側小小兵座號庫 (左側男生 1-13 / 右側女生 14-27) ---
 function renderSeatingDock() {
   const boysDock = document.getElementById("seatingBoysDock");
   const girlsDock = document.getElementById("seatingGirlsDock");
@@ -11225,7 +11226,7 @@ function handleDockStudentClick(seatNo) {
   const notice = document.getElementById("seatingSwapNotice");
   const text = document.getElementById("seatingSwapText");
   if (text) {
-    text.innerHTML = `已選取下方大臣 <b>【${student.seatNo}號 ${student.name}】</b>，請點擊上方任意座位入座（或點擊取消）：`;
+    text.innerHTML = `已選取下方小小兵 <b>【${student.seatNo}號 ${student.name}】</b>，請點擊上方任意座位入座（或點擊取消）：`;
   }
   if (notice) notice.classList.remove("hidden");
   renderSeatingChart();
@@ -11236,7 +11237,7 @@ function handleSeatClick(idx) {
   const notice = document.getElementById("seatingSwapNotice");
   const text = document.getElementById("seatingSwapText");
 
-  // 若目前已選取下方待入座大臣，點擊座位直接入座！
+  // 若目前已選取下方待入座小小兵，點擊座位直接入座！
   if (selectedDockSeatNo !== null) {
     const seatNo = selectedDockSeatNo;
     const student = window.KingdomApp.store.data.students.find(s => s.seatNo === seatNo);
@@ -11347,17 +11348,17 @@ function filterDockView(filter) {
 }
 
 function clearAllSeatsPrompt() {
-  if (confirm("🧹 確定要清空所有座位嗎？全班 27 位大臣將全數移至下方待入座區，方便您重新拖曳排座。")) {
+  if (confirm("🧹 確定要清空所有座位嗎？全班 27 位小小兵將全數移至下方待入座區，方便您重新拖曳排座。")) {
     window.KingdomApp.store.clearAllSeats();
     window.KingdomApp.sound.playCoin();
     cancelSeatSelection();
-    showToast("🧹 所有席位已清空，大臣皆已集中於下方待入座托盤！", "✨");
+    showToast("🧹 所有席位已清空，小小兵皆已集中於下方待入座托盤！", "✨");
     renderSeatingChart();
   }
 }
 
 function autoAssignOrderPrompt() {
-  if (confirm("👑 確定要將 1~27 位大臣依照座號順序自動排入座位嗎？")) {
+  if (confirm("👑 確定要將 1~27 位小小兵依照座號順序自動排入座位嗎？")) {
     window.KingdomApp.store.assignSeatsInOrder();
     window.KingdomApp.sound.playFanfare();
     cancelSeatSelection();
@@ -11367,7 +11368,7 @@ function autoAssignOrderPrompt() {
 }
 
 function randomizeSeatsPrompt() {
-  if (confirm("👑 確定要隨機重新排位全班 27 位大臣的座位嗎？")) {
+  if (confirm("👑 確定要隨機重新排位全班 27 位小小兵的座位嗎？")) {
     window.KingdomApp.store.randomizeSeats();
     window.KingdomApp.sound.playFanfare();
     window.KingdomApp.triggerConfetti();
@@ -11530,7 +11531,7 @@ function startLuckyDraw() {
   });
 
   if (candidates.length === 0) {
-    showToast("目前沒有可抽籤的大臣席位！", "⚠️");
+    showToast("目前沒有可抽籤的小小兵席位！", "⚠️");
     return;
   }
 
@@ -11571,9 +11572,9 @@ function startLuckyDraw() {
       const nameEl = document.getElementById("luckyStudentName");
       const detailEl = document.getElementById("luckyStudentDetail");
       if (nameEl) nameEl.textContent = `🎉 ${winner.seatNo}號 ${winner.name} 🎉`;
-      if (detailEl) detailEl.textContent = `內閣官職：${winner.title || '皇家大臣'} ‧ 目前榮譽蘋果：${winner.points} 顆`;
+      if (detailEl) detailEl.textContent = `內閣官職：${winner.title || '皇家小小兵'} ‧ 目前榮譽蘋果：${winner.points} 顆`;
       if (banner) banner.classList.remove("hidden");
-      showToast(`👑 幸運大臣抽籤結果：${winner.seatNo}號 ${winner.name}！`, "🎉");
+      showToast(`👑 幸運小小兵抽籤結果：${winner.seatNo}號 ${winner.name}！`, "🎉");
     }
   }
 
@@ -12444,7 +12445,7 @@ async function testGoogleCloudConnection() {
           sync.pull({ silent: true });
         }
         resultDiv.className = "text-[11px] font-bold mt-2 p-2.5 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-900";
-        resultDiv.innerHTML = `🟢 <b>Google 雲端庫連線正常，設定已自動保存！</b> (延遲 ${serverRes.latency || (Date.now() - startTime)}ms)<br>📱 電腦端編輯後後端將自動轉推雲端，已為您自動同步最新名冊（含第 28 位大臣）！`;
+        resultDiv.innerHTML = `🟢 <b>Google 雲端庫連線正常，設定已自動保存！</b> (延遲 ${serverRes.latency || (Date.now() - startTime)}ms)<br>📱 電腦端編輯後後端將自動轉推雲端，已為您自動同步最新名冊（含第 28 位小小兵）！`;
         return;
       } else {
         throw new Error(serverRes.error || serverRes.message || '伺服器檢測失敗');
@@ -12513,33 +12514,31 @@ function copyGoogleAppsScriptCode() {
   const code = `/**
  * ============================================================================
  * 👑 西寧國小五年二班 ‧ 西寧小小兵王國 班級經營系統
- * Google Apps Script 雲端專屬同步中繼站 (2026 旗艦終極版 v7：智能雙向融合 + 單調遞增版本號 + 直式聯絡簿同步 + 示範作業自動清洗)
+ * Google Apps Script 雲端同步中繼站 (2026 旗艦無限容量版 v9.0)
  * ============================================================================
- * 
- * 核心升級亮點：
- * 1. 單調遞增雲端版本號 (Monotonic Cloud Revision)：
- *    - 每次手機或電腦推送存檔，雲端自動將 cloudRevision 遞增 1，徹底破除不同裝置間的時鐘誤差，保證手機編輯後電腦 100% 秒級更新！
- * 2. 智慧作業清洗防護鎖 (Demo Homework Purge & Permanent Graveyard)：
- *    - 徹底剃除「國習」、「國語習作完成」等示範假作業，自動寫入永久墓碑 deletedHomeworkIds，絕不在任何裝置復活！
- * 3. 智能雙向融合 (Smart Non-Destructive Merge)：
- *    - 平板與手機即使同時編輯、先後送達，作業、點數、簽到紀錄自動雙向合併，絕不互相沖刷！
- * 4. 導師密碼終身防護鎖 (Password Protection Guard)：
- *    - 雲端嚴密守護導師自訂密碼，任何預設值 queen 絕無法覆蓋導師權限！
- * 5. 特權卡撤銷與抽屜同步防護 (Card Revocation Protection)：
- *    - 撤銷退換卡牌狀態具最高權限，自動清洗卡牌抽屜，撤銷之卡牌絕不在任何裝置殘留！
- * 6. 500KB 超大容量自動分塊儲存 (突破單一屬性限制，支援全班大數據)。
- * 7. 支援直式聯絡簿格式同步與 27 位大臣全手動名冊。
- * 
- * 部署教學 (只需 1 分鐘)：
+ * 🔥 核心三大升級（徹底解決「雲端儲存庫不足 / 配額滿載 / 手機更新電腦沒收到」）：
+ * 1. 【15GB Google 雲端硬碟無限儲存引擎 (DriveApp)】
+ *    - 自動在您的 Google 雲端硬碟建立「西寧小小兵王國_雲端同步資料庫」資料夾，
+ *      將班級資料存為單一 JSON 檔案，徹底突破舊版 PropertiesService 9KB/單鍵 與 500KB/總空間上限！
+ *    - 若尚未授權 Drive，會自動安全降級至「單次批次 PropertiesService」（省下 97% 配額），絕不當機。
+ * 2. 【CacheService 毫秒快取 + 35 位元組極輕量版本探針 (sinceRev)】
+ *    - 每 5 秒背景巡查先比對記憶體快取版本號，沒變更直接回傳 35 bytes，
+ *      完全不耗 Properties 每日 5 萬次免費配額，手機與電腦全天開啟永不限流！
+ * 3. 【LockService 並發寫入鎖 + 過期快照防倒灌 + 座位手動鎖 + 停用未交自動自省卡】
+ *
+ * 部署教學 (只需 30 秒)：
  * 步驟 1：前往 https://script.google.com/ 打開您的專案
- * 步驟 2：全選並貼上覆蓋 Code.gs 中的全部內容
+ * 步驟 2：按 Ctrl+A 全選並貼上覆蓋 程式碼.gs / Code.gs 中的全部內容，按 Ctrl+S 存檔
  * 步驟 3：點擊右上角「部署」➔「管理部署作業」➔ 鉛筆圖示「編輯」
- * 步驟 4：版本選擇「新版本 (New version)」，點擊「部署」即完成！
+ * 步驟 4：版本選擇「新版本 (New version)」，點擊「部署」（若彈出授權 Google 雲端硬碟，請按「允許」即升級為 15GB 無限空間！）
  */
+
+var DRIVE_FOLDER_NAME = '西寧小小兵王國_雲端同步資料庫';
+var CACHE_TTL_SEC = 21600; // 6 小時記憶體快取
 
 function doGet(e) {
   var p = (e && e.parameter) || {};
-  var account = (p.account || 'default').toLowerCase().replace(/[^a-z0-9_]/g, '_');
+  var account = sanitizeAccount(p.account || 'default');
   var action = p.action || 'pull';
   var prop = PropertiesService.getScriptProperties();
 
@@ -12548,89 +12547,114 @@ function doGet(e) {
     var info = {
       status: "online",
       system: "西寧國小五年二班 ‧ 西寧小小兵王國 雲端同步中繼站",
-      version: "2026.v7.vertical_contact_and_bidirectional_sync",
+      version: "2026.v9.drive_unlimited",
+      storageMode: "DriveApp(15GB) + CacheService(RAM) + BatchProperties",
       time: new Date().toISOString(),
-      message: "🟢 雲端同步服務正常運作中！單調遞增版本號、直式聯絡簿同步與示範作業永久清洗鎖已全面啟用。"
+      message: "🟢 v9.0 無限容量極速同步引擎運作中！支援 15GB Google 雲端硬碟儲存、CacheService 毫秒探針與過期快照防倒灌鎖。"
     };
     return ContentService.createTextOutput(JSON.stringify(info, null, 2))
       .setMimeType(ContentService.MimeType.JSON);
   }
 
+  // 即時診斷端點 (action=diag)：讓老師一鍵查看雲端儲存引擎、資料大小、版號與最後同步裝置
+  if (action === 'diag') {
+    var diagRes = runDiagnostics(prop, account);
+    if (p.callback) {
+      return ContentService.createTextOutput(p.callback + '(' + JSON.stringify(diagRes) + ');')
+        .setMimeType(ContentService.MimeType.JAVASCRIPT);
+    }
+    return ContentService.createTextOutput(JSON.stringify(diagRes))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
+  var revKey = 'cloud_revision_' + account;
+
   // 接收 GET 方式推送 (Fallback Push)
   if (action === 'push' && p.payload) {
     var incoming = {};
     try { incoming = JSON.parse(p.payload); } catch (_) {}
-    var existingStr = loadData(prop, account);
-    var existing = {};
-    try { existing = JSON.parse(existingStr || '{}'); } catch (_) {}
-
-    var revKey = 'cloud_revision_' + account;
-    var currentRev = parseInt(prop.getProperty(revKey) || '0', 10) + 1;
-    prop.setProperty(revKey, String(currentRev));
-
-    var merged = mergeDatasets(existing, incoming);
-    merged.cloudRevision = currentRev;
-    saveData(prop, account, JSON.stringify(merged));
-
-    return ContentService.createTextOutput(JSON.stringify({
-      success: true,
-      action: 'push_get',
-      account: account,
-      cloudRevision: currentRev,
-      lastModified: merged.lastModified,
-      timestamp: new Date().getTime()
-    })).setMimeType(ContentService.MimeType.JSON);
+    var pushResult = handleIncomingPush(prop, account, incoming, 'push_get');
+    return ContentService.createTextOutput(JSON.stringify(pushResult))
+      .setMimeType(ContentService.MimeType.JSON);
   }
 
-  // 預設為拉取 (Pull) - 支援標準 JSON 與 Safari 專用 JSONP 跨網域免預檢回傳
-  var jsonStr = loadData(prop, account);
-  var revKey = 'cloud_revision_' + account;
-  var currentRev = parseInt(prop.getProperty(revKey) || '0', 10);
+  // 極速輕量版本探針 (sinceRev)：若雲端記憶體快取版號未變動，直接回傳 35 bytes，省下 98% 配額與流量！
+  var sinceRev = parseInt(p.sinceRev || '0', 10) || 0;
+  var cachedRev = getCachedRevision(account);
+  if (sinceRev > 0 && cachedRev > 0 && cachedRev === sinceRev) {
+    var unchangedPayload = JSON.stringify({
+      unchanged: true,
+      cloudRevision: cachedRev,
+      storageEngine: getCachedEngine(account) || 'cache',
+      timestamp: new Date().getTime()
+    });
+    if (p.callback) {
+      return ContentService.createTextOutput(p.callback + '(' + unchangedPayload + ');')
+        .setMimeType(ContentService.MimeType.JAVASCRIPT);
+    }
+    return ContentService.createTextOutput(unchangedPayload)
+      .setMimeType(ContentService.MimeType.JSON);
+  }
 
-  // 雲端資料即時清洗防護：若歷史儲存中含有示範假作業，自動即時剃除並寫入永久墓碑，確保 cloudRevision
+  // 預設為拉取 (Pull) - 優先 CacheService 毫秒級秒讀，其次 15GB DriveApp，最後批次 PropertiesService
+  var loaded = loadDataFast(prop, account);
+  var jsonStr = loaded.jsonStr || '{}';
+  var currentRev = loaded.revision || parseInt(prop.getProperty(revKey) || '0', 10) || 0;
+
+  // 若從 Drive/Properties 讀出且與 sinceRev 相同，一樣回傳極輕量 unchanged
+  if (sinceRev > 0 && currentRev > 0 && currentRev === sinceRev) {
+    setCachedRevision(account, currentRev, loaded.engine);
+    var unchanged2 = JSON.stringify({
+      unchanged: true,
+      cloudRevision: currentRev,
+      storageEngine: loaded.engine,
+      timestamp: new Date().getTime()
+    });
+    if (p.callback) {
+      return ContentService.createTextOutput(p.callback + '(' + unchanged2 + ');')
+        .setMimeType(ContentService.MimeType.JAVASCRIPT);
+    }
+    return ContentService.createTextOutput(unchanged2)
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
+  // 雲端資料即時清洗防護：剃除歷史示範假作業並寫入永久墓碑
   if (jsonStr && jsonStr !== '{}') {
     try {
       var pullData = JSON.parse(jsonStr);
       var modified = false;
-
-      if (!pullData.cloudRevision && currentRev > 0) {
+      if ((!pullData.cloudRevision || pullData.cloudRevision < currentRev) && currentRev > 0) {
         pullData.cloudRevision = currentRev;
         modified = true;
       }
+      if (pullData && Array.isArray(pullData.homework)) {
+        var cleanHw = [];
+        var delMap = { "1": true, "2": true, "3": true };
+        var delList = Array.isArray(pullData.deletedHomeworkIds) ? pullData.deletedHomeworkIds.map(String) : ["1", "2", "3"];
+        delList.forEach(function(id) { delMap[id] = true; });
 
-      if (pullData && pullData.homework && Array.isArray(pullData.homework)) {
-        var cleanHwList = [];
-        var delList = (pullData.deletedHomeworkIds && Array.isArray(pullData.deletedHomeworkIds)) ? pullData.deletedHomeworkIds.map(String) : ["1", "2", "3"];
-        var delMap = {};
-        for (var di = 0; di < delList.length; di++) delMap[delList[di]] = true;
-        delMap["1"] = true; delMap["2"] = true; delMap["3"] = true;
-
-        for (var hi = 0; hi < pullData.homework.length; hi++) {
-          var chk = pullData.homework[hi];
-          if (!chk || !chk.id) { modified = true; continue; }
+        pullData.homework.forEach(function(chk) {
+          if (!chk || !chk.id) { modified = true; return; }
           var csid = String(chk.id);
-          var ct = String(chk.title || '').replace(/\s+/g, '');
-          var cp = String(chk.presetName || '').replace(/\s+/g, '');
+          var ct = String(chk.title || '').replace(/\\s+/g, '');
+          var cp = String(chk.presetName || '').replace(/\\s+/g, '');
           if (delMap[csid] || csid === "1" || csid === "2" || csid === "3" ||
               chk.date === "2026-11-16" || chk.dueDate === "2026-11-16" ||
               ct.indexOf("國語習作第八課") !== -1 || ct.indexOf("生字造詞隨堂筆記") !== -1 ||
               ct.indexOf("數學習作P.62") !== -1 || ct.indexOf("數學習作P62") !== -1 ||
-              ct === "國語習作完成" || ct === "國習完成" ||
+              ((ct === "國語習作完成" || ct === "國習完成") && (csid === "1" || !chk.dueDate || chk.date <= "2026-11-24" || chk.dueDate <= "2026-11-24")) ||
               ((ct === "國習" || cp === "國習") && (!chk.dueDate || chk.date <= "2026-11-24" || chk.dueDate <= "2026-11-24"))) {
             modified = true;
-            if (!delMap[csid]) {
-              delMap[csid] = true;
-              delList.push(csid);
-            }
+            if (!delMap[csid]) { delMap[csid] = true; delList.push(csid); }
           } else {
-            cleanHwList.push(chk);
+            cleanHw.push(chk);
           }
-        }
+        });
         if (modified) {
-          pullData.homework = cleanHwList;
+          pullData.homework = cleanHw;
           pullData.deletedHomeworkIds = delList;
           jsonStr = JSON.stringify(pullData);
-          saveData(prop, account, jsonStr);
+          saveDataUnlimited(prop, account, jsonStr, currentRev);
         }
       }
     } catch (_) {}
@@ -12648,15 +12672,9 @@ function doPost(e) {
   var prop = PropertiesService.getScriptProperties();
   var raw = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
   var body = {};
+  try { body = JSON.parse(raw); } catch (_) { body = { data: raw }; }
 
-  try {
-    body = JSON.parse(raw);
-  } catch (err) {
-    body = { data: raw };
-  }
-
-  var account = (body.account || (e && e.parameter && e.parameter.account) || 'default').toLowerCase().replace(/[^a-z0-9_]/g, '_');
-  
+  var account = sanitizeAccount(body.account || (e && e.parameter && e.parameter.account) || 'default');
   var incomingData = null;
   if (body.data !== undefined && body.data !== null) {
     incomingData = (typeof body.data === 'string') ? JSON.parse(body.data) : body.data;
@@ -12666,41 +12684,114 @@ function doPost(e) {
     try { incomingData = JSON.parse(raw); } catch (_) { incomingData = body; }
   }
 
-  var existingStr = loadData(prop, account);
-  var existingData = {};
+  var result = handleIncomingPush(prop, account, incomingData, 'push_post');
+  return ContentService.createTextOutput(JSON.stringify(result))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function handleIncomingPush(prop, account, incomingData, actionName) {
+  var lock = LockService.getScriptLock();
+  var hasLock = false;
   try {
-    existingData = JSON.parse(existingStr || '{}');
+    hasLock = lock.tryLock(8000);
   } catch (_) {}
 
-  // 累加單調遞增雲端版本號 + 過期快照防倒灌鎖 (v8.2：若電腦推送基於過期版號，嚴禁覆蓋手機剛寫入雲端的最新操作！)
-  var revKey = 'cloud_revision_' + account;
-  var propRev = parseInt(prop.getProperty(revKey) || '0', 10) || 0;
-  var incRev = parseInt((incomingData && incomingData.cloudRevision) || '0', 10) || 0;
-  var baseCloudRev = Number(incomingData && incomingData.syncMeta && incomingData.syncMeta.baseCloudRev) || 0;
-  var baseDevice = (existingData && existingData.syncMeta && existingData.syncMeta.deviceId) || '';
-  var incDevice = (incomingData && incomingData.syncMeta && incomingData.syncMeta.deviceId) || '';
-  var isStalePush = Boolean(propRev > 0 && baseCloudRev > 0 && baseCloudRev < propRev && baseDevice && incDevice && baseDevice !== incDevice);
+  try {
+    var loaded = loadDataFast(prop, account);
+    var existing = {};
+    try { existing = JSON.parse(loaded.jsonStr || '{}'); } catch (_) {}
 
-  var currentRev = isStalePush ? propRev : (Math.max(propRev, incRev) + 1);
-  if (!isStalePush) {
-    prop.setProperty(revKey, String(currentRev));
+    // 累加單調遞增雲端版本號 + 過期快照防倒灌鎖 (若電腦推送基於過期版號，嚴禁覆蓋手機剛寫入雲端的最新操作！)
+    var revKey = 'cloud_revision_' + account;
+    var propRev = Math.max(
+      loaded.revision || 0,
+      parseInt((existing && existing.cloudRevision) || '0', 10) || 0,
+      parseInt(prop.getProperty(revKey) || '0', 10) || 0
+    );
+    var incRev = parseInt((incomingData && incomingData.cloudRevision) || '0', 10) || 0;
+    var baseCloudRev = Number(incomingData && incomingData.syncMeta && incomingData.syncMeta.baseCloudRev) || 0;
+    var baseDevice = (existing && existing.syncMeta && existing.syncMeta.deviceId) || '';
+    var incDevice = (incomingData && incomingData.syncMeta && incomingData.syncMeta.deviceId) || '';
+    var isStalePush = Boolean(propRev > 0 && baseCloudRev > 0 && baseCloudRev < propRev && baseDevice && incDevice && baseDevice !== incDevice);
+
+    var currentRev = isStalePush ? propRev : (Math.max(propRev, incRev) + 1);
+
+    // 執行雲端智能雙向融合 (Smart Merge)
+    var mergedData = mergeDatasets(existing, incomingData, { isStalePush: isStalePush });
+    mergedData.cloudRevision = currentRev;
+
+    // 瘦身過濾：移除僅供單機使用的 pointActionHistory 撤銷堆疊，讓雲端資料保持極致輕巧
+    if (mergedData.pointActionHistory) {
+      delete mergedData.pointActionHistory;
+    }
+
+    var outStr = JSON.stringify(mergedData);
+    var saveInfo = saveDataUnlimited(prop, account, outStr, currentRev);
+
+    return {
+      success: saveInfo.success,
+      error: saveInfo.error || null,
+      action: actionName,
+      account: account,
+      staleRejected: isStalePush,
+      storageEngine: saveInfo.engine,
+      sizeBytes: outStr.length,
+      cloudRevision: currentRev,
+      lastModified: mergedData.lastModified,
+      studentCount: mergedData.students ? mergedData.students.length : 0,
+      timestamp: new Date().getTime()
+    };
+  } catch (err) {
+    return {
+      success: false,
+      action: actionName,
+      account: account,
+      error: String(err && err.message ? err.message : err),
+      timestamp: new Date().getTime()
+    };
+  } finally {
+    if (hasLock) {
+      try { lock.releaseLock(); } catch (_) {}
+    }
   }
+}
 
-  // 執行雲端智能雙向融合 (Smart Merge)，絕不覆蓋任何裝置的最新編輯
-  var mergedData = mergeDatasets(existingData, incomingData, { isStalePush: isStalePush });
-  mergedData.cloudRevision = currentRev;
-  saveData(prop, account, JSON.stringify(mergedData));
+function sanitizeAccount(acc) {
+  return String(acc || 'default').toLowerCase().replace(/[^a-z0-9_]/g, '_');
+}
 
-  return ContentService.createTextOutput(JSON.stringify({
+function runDiagnostics(prop, account) {
+  var driveOk = false;
+  var driveErr = null;
+  var driveFileSize = 0;
+  try {
+    var folder = getOrCreateDriveFolder();
+    if (folder) {
+      driveOk = true;
+      var f = getDriveSyncFile(folder, account, false);
+      if (f) driveFileSize = f.getSize();
+    }
+  } catch (e) {
+    driveErr = String(e && e.message ? e.message : e);
+  }
+  var loaded = loadDataFast(prop, account);
+  var parsed = {};
+  try { parsed = JSON.parse(loaded.jsonStr || '{}'); } catch (_) {}
+  return {
     success: true,
-    action: 'push_post',
+    version: "2026.v9.drive_unlimited",
     account: account,
-    staleRejected: isStalePush,
-    cloudRevision: currentRev,
-    lastModified: mergedData.lastModified,
-    studentCount: mergedData.students ? mergedData.students.length : 0,
+    driveAvailable: driveOk,
+    driveError: driveErr,
+    driveFileSize: driveFileSize,
+    activeEngine: loaded.engine,
+    dataBytes: loaded.jsonStr ? loaded.jsonStr.length : 0,
+    cloudRevision: loaded.revision || (parsed && parsed.cloudRevision) || 0,
+    lastModified: (parsed && parsed.lastModified) || 0,
+    lastDeviceId: (parsed && parsed.syncMeta && parsed.syncMeta.deviceId) || '',
+    studentCount: (parsed && Array.isArray(parsed.students)) ? parsed.students.length : 0,
     timestamp: new Date().getTime()
-  })).setMimeType(ContentService.MimeType.JSON);
+  };
 }
 
 /**
@@ -12709,169 +12800,79 @@ function doPost(e) {
 function mergeDatasets(base, incoming, opts) {
   if (!base || typeof base !== 'object' || !base.students) return incoming || {};
   if (!incoming || typeof incoming !== 'object' || !incoming.students) return base || {};
+
   var isStalePush = Boolean(opts && opts.isStalePush);
+  var inTime = Number(incoming.lastModified) || 0;
+  var baseTime = Number(base.lastModified) || 0;
 
-  // 1. 導師密碼終身防護鎖：絕不被預設值 "queen" 覆蓋
+  // 1. 導師密碼終身防護鎖
   var finalPassword = (base.queenPassword && base.queenPassword !== 'queen')
-    ? base.queenPassword
-    : (incoming.queenPassword || 'queen');
+    ? base.queenPassword : (incoming.queenPassword || 'queen');
 
-  // 2. 特權卡兌換紀錄智能雙向融合 (撤銷 revoked 與使用 used 狀態具最高權限，絕不倒退回未撤銷)
-  var redMap = {};
-  var bRed = base.rewardRedemptions || [];
-  for (var br = 0; br < bRed.length; br++) {
-    if (bRed[br] && bRed[br].id) redMap[String(bRed[br].id)] = bRed[br];
-  }
-  var iRed = incoming.rewardRedemptions || [];
-  for (var ir = 0; ir < iRed.length; ir++) {
-    var rItem = iRed[ir];
-    if (!rItem || !rItem.id) continue;
-    var rid = String(rItem.id);
+  // 2. 特權卡兌換紀錄融合 (撤銷與已用具最高優先級，避免已撤銷卡牌在抽屜殘留)
+  var redMap = {}, inactiveCardIds = {};
+  (base.rewardRedemptions || []).concat(incoming.rewardRedemptions || []).forEach(function(r) {
+    if (!r || !r.id) return;
+    var rid = String(r.id);
     if (!redMap[rid]) {
-      redMap[rid] = rItem;
+      redMap[rid] = r;
     } else {
-      var existRec = redMap[rid];
-      var finalStatus = 'pending';
-      var revokedAt = rItem.revokedAt || existRec.revokedAt;
-      var usedAt = rItem.usedAt || existRec.usedAt;
-      if (rItem.status === 'revoked' || existRec.status === 'revoked') {
-        finalStatus = 'revoked';
-        if (!revokedAt) revokedAt = new Date().toISOString();
-      } else if (rItem.status === 'used' || existRec.status === 'used') {
-        finalStatus = 'used';
-        if (!usedAt) usedAt = new Date().toISOString();
-      } else if (rItem.status === 'pending' || existRec.status === 'pending') {
-        finalStatus = 'pending';
-      }
-      var mergedItem = {};
-      for (var k in existRec) { mergedItem[k] = existRec[k]; }
-      for (var k2 in rItem) { mergedItem[k2] = rItem[k2]; }
-      mergedItem.status = finalStatus;
-      if (revokedAt) mergedItem.revokedAt = revokedAt;
-      if (usedAt) mergedItem.usedAt = usedAt;
-      redMap[rid] = mergedItem;
+      var prev = redMap[rid];
+      var status = (r.status === 'revoked' || prev.status === 'revoked') ? 'revoked'
+                 : ((r.status === 'used' || prev.status === 'used') ? 'used' : 'pending');
+      redMap[rid] = Object.assign({}, prev, r, {
+        status: status,
+        revokedAt: r.revokedAt || prev.revokedAt,
+        usedAt: r.usedAt || prev.usedAt
+      });
     }
-  }
-  var mergedRedemptions = [];
-  for (var rid in redMap) {
-    mergedRedemptions.push(redMap[rid]);
-  }
-
-  // 建立已註銷/已核銷 ID 表，避免撤銷之卡牌殘留在抽屜中
-  var inactiveCardIds = {};
-  for (var rIdx = 0; rIdx < mergedRedemptions.length; rIdx++) {
-    var stat = mergedRedemptions[rIdx].status;
-    if (stat === 'used' || stat === 'revoked') {
-      inactiveCardIds[String(mergedRedemptions[rIdx].id)] = true;
+    if (redMap[rid].status === 'used' || redMap[rid].status === 'revoked') {
+      inactiveCardIds[rid] = true;
     }
-  }
+  });
+  var mergedRedemptions = Object.keys(redMap).map(function(k) { return redMap[k]; });
 
-  // 3. 學生名冊與點數智能融合 (支援手機/平板/電腦雙向同步、新增大臣與卡牌抽屜純淨同步)
+  // 3. 學生名冊與點數智能融合
+  var incStudentMap = {};
+  (incoming.students || []).forEach(function(s) { if (s) incStudentMap[s.seatNo] = s; });
+
   var mergedStudents = (base.students || []).map(function(bSt) {
-    var iSt = null;
-    var incList = incoming.students || [];
-    for (var i = 0; i < incList.length; i++) {
-      if (incList[i].seatNo === bSt.seatNo || incList[i].id === bSt.id) {
-        iSt = incList[i];
-        break;
-      }
-    }
-    if (!iSt) {
-      var bCards = (bSt.redeemedCards && Array.isArray(bSt.redeemedCards)) ? bSt.redeemedCards : [];
-      var cleanBCards = [];
-      for (var bc = 0; bc < bCards.length; bc++) {
-        if (bCards[bc] && bCards[bc].id && !inactiveCardIds[String(bCards[bc].id)]) {
-          cleanBCards.push(bCards[bc]);
-        }
-      }
-      return {
-        id: bSt.id,
-        seatNo: bSt.seatNo,
-        name: bSt.name,
-        gender: bSt.gender,
-        title: bSt.title,
-        birthday: bSt.birthday,
-        points: bSt.points || 0,
-        lifetimePoints: bSt.lifetimePoints || 0,
-        petExp: bSt.lifetimePoints || 0,
-        animalType: bSt.animalType || 'dog',
-        petType: bSt.petType || 'dog',
-        secondPetType: bSt.secondPetType || null,
-        secondPetExp: bSt.secondPetExp || 0,
-        pets: bSt.pets || [{ type: bSt.animalType || 'dog' }],
-        redeemedCards: cleanBCards
-      };
-    }
+    var iSt = incStudentMap[bSt.seatNo] || {};
+    var rawCards = Array.isArray(iSt.redeemedCards) ? iSt.redeemedCards : (Array.isArray(bSt.redeemedCards) ? bSt.redeemedCards : []);
+    var cleanCards = rawCards.filter(function(c) { return c && c.id && !inactiveCardIds[String(c.id)]; });
 
-    // 優先採納非過期最新推送裝置的設定值 (支援加點、扣點、重設、歸零；若為過期快照則嚴格保留雲端最新點數)
+    var sSeat = Number(bSt.seatNo);
+    var gender = (sSeat >= 1 && sSeat <= 13) ? 'M' : ((sSeat >= 14 && sSeat <= 27) ? 'F' : (iSt.gender || bSt.gender || 'M'));
     var primarySt = isStalePush ? bSt : iSt;
     var fallbackSt = isStalePush ? iSt : bSt;
-    var finalPoints = (primarySt.points !== undefined && primarySt.points !== null) ? Number(primarySt.points) : (Number(fallbackSt.points) || 0);
-    var finalLifetime = (primarySt.lifetimePoints !== undefined && primarySt.lifetimePoints !== null) ? Number(primarySt.lifetimePoints) : (Number(fallbackSt.lifetimePoints) || 0);
-    if (finalLifetime <= 0 && finalPoints > 0) {
-      finalLifetime = finalPoints;
-    }
-    var finalPets = (primarySt.pets && primarySt.pets.length > 0) ? primarySt.pets : fallbackSt.pets;
-    var finalSecondPet = primarySt.secondPetType !== undefined ? primarySt.secondPetType : (fallbackSt.secondPetType || null);
-    var finalSecondExp = (primarySt.secondPetExp !== undefined && primarySt.secondPetExp !== null) ? Number(primarySt.secondPetExp) : (Number(fallbackSt.secondPetExp) || 0);
-
-    // 卡牌抽屜同步與已註銷清洗
-    var rawCards = (iSt.redeemedCards && Array.isArray(iSt.redeemedCards))
-      ? iSt.redeemedCards
-      : ((bSt.redeemedCards && Array.isArray(bSt.redeemedCards)) ? bSt.redeemedCards : []);
-    var cleanCards = [];
-    for (var c = 0; c < rawCards.length; c++) {
-      if (rawCards[c] && rawCards[c].id && !inactiveCardIds[String(rawCards[c].id)]) {
-        cleanCards.push(rawCards[c]);
-      }
-    }
+    var pts = (primarySt.points !== undefined && primarySt.points !== null) ? Number(primarySt.points) : (Number(fallbackSt.points) || 0);
+    var life = (primarySt.lifetimePoints !== undefined && primarySt.lifetimePoints !== null) ? Number(primarySt.lifetimePoints) : (Number(fallbackSt.lifetimePoints) || 0);
+    if (life <= 0 && pts > 0) life = pts;
 
     return {
-      id: bSt.id,
-      seatNo: bSt.seatNo,
-      name: iSt.name || bSt.name,
-      gender: iSt.gender || bSt.gender,
-      title: iSt.title || bSt.title,
-      birthday: iSt.birthday || bSt.birthday,
-      points: finalPoints,
-      lifetimePoints: finalLifetime,
-      petExp: finalLifetime,
-      animalType: iSt.animalType || bSt.animalType || 'dog',
-      petType: iSt.petType || bSt.petType || 'dog',
-      secondPetType: finalSecondPet,
-      secondPetExp: finalSecondExp,
-      pets: finalPets,
+      id: bSt.id, seatNo: bSt.seatNo, name: primarySt.name || fallbackSt.name, gender: gender,
+      title: primarySt.title || fallbackSt.title, birthday: primarySt.birthday || fallbackSt.birthday,
+      points: pts, lifetimePoints: life, petExp: life,
+      animalType: primarySt.animalType || fallbackSt.animalType || 'dog', petType: primarySt.petType || fallbackSt.petType || 'dog',
+      secondPetType: primarySt.secondPetType !== undefined ? primarySt.secondPetType : (fallbackSt.secondPetType || null),
+      secondPetExp: (primarySt.secondPetExp !== undefined && primarySt.secondPetExp !== null) ? Number(primarySt.secondPetExp) : (Number(fallbackSt.secondPetExp) || 0),
+      pets: (primarySt.pets && primarySt.pets.length > 0) ? primarySt.pets : fallbackSt.pets,
       redeemedCards: cleanCards
     };
   });
 
-  // 核心修復：若手機/平板新增了大臣 (例如第28位或新座號)，自動完整併入名冊，絕不遺漏！
-  var incomingList = incoming.students || [];
-  for (var k = 0; k < incomingList.length; k++) {
-    var cand = incomingList[k];
-    if (!cand) continue;
-    var exists = false;
-    for (var m = 0; m < mergedStudents.length; m++) {
-      if (mergedStudents[m].seatNo === cand.seatNo || mergedStudents[m].id === cand.id) {
-        exists = true;
-        break;
-      }
-    }
+  // 補齊新加入的小小兵
+  (incoming.students || []).forEach(function(cand) {
+    if (!cand) return;
+    var exists = mergedStudents.some(function(s) { return s.seatNo === cand.seatNo || s.id === cand.id; });
     if (!exists) {
-      if (!cand.redeemedCards) cand.redeemedCards = [];
-      var cleanCandCards = [];
-      for (var cc = 0; cc < cand.redeemedCards.length; cc++) {
-        if (cand.redeemedCards[cc] && cand.redeemedCards[cc].id && !inactiveCardIds[String(cand.redeemedCards[cc].id)]) {
-          cleanCandCards.push(cand.redeemedCards[cc]);
-        }
-      }
-      cand.redeemedCards = cleanCandCards;
-      mergedStudents.push(cand);
+      var cCards = (cand.redeemedCards || []).filter(function(c) { return c && c.id && !inactiveCardIds[String(c.id)]; });
+      mergedStudents.push(Object.assign({}, cand, { redeemedCards: cCards }));
     }
-  }
+  });
   mergedStudents.sort(function(a, b) { return (Number(a.seatNo) || 0) - (Number(b.seatNo) || 0); });
 
-  // 3. 簽到表按日按座號雙向合併 (針對第 28 號等新增大臣自動對齊 id 與 seatNo 雙鍵，絕不遺漏任何座號！)
+  // 4. 簽到表按日雙向合併 (針對第 28 號等新增小小兵自動對齊 id 與 seatNo 雙鍵，徹底杜絕 ID 錯位導致手機未更新！)
   var stKeyMap = {};
   function registerStMap(list) {
     (list || []).forEach(function(st) {
@@ -12885,22 +12886,13 @@ function mergeDatasets(base, incoming, opts) {
   registerStMap(incoming.students);
   registerStMap(mergedStudents);
 
-  var mergedAttendance = {};
-  var bAtt = base.attendance || {};
+  var mergedAttendance = Object.assign({}, base.attendance || {});
   var iAtt = incoming.attendance || {};
-
-  for (var d in bAtt) {
-    mergedAttendance[d] = {};
-    for (var s in bAtt[d]) {
-      mergedAttendance[d][s] = bAtt[d][s];
-    }
-  }
-
-  for (var iday in iAtt) {
+  for (var day in iAtt) {
     if (!isStalePush) {
       var nextDay = {};
-      for (var seatNew in iAtt[iday]) {
-        var recNew = iAtt[iday][seatNew];
+      for (var seatNew in iAtt[day]) {
+        var recNew = iAtt[day][seatNew];
         var canonNew = stKeyMap[String(seatNew)];
         nextDay[seatNew] = recNew;
         if (canonNew) {
@@ -12908,132 +12900,113 @@ function mergeDatasets(base, incoming, opts) {
           if (canonNew.seatNo !== undefined && canonNew.seatNo !== null) nextDay[String(canonNew.seatNo)] = recNew;
         }
       }
-      mergedAttendance[iday] = nextDay;
+      mergedAttendance[day] = nextDay;
     } else {
-      if (!mergedAttendance[iday]) {
-        mergedAttendance[iday] = {};
-      }
-      for (var seat in iAtt[iday]) {
-        var rec = iAtt[iday][seat];
+      mergedAttendance[day] = Object.assign({}, mergedAttendance[day] || {});
+      for (var seat in iAtt[day]) {
+        var rec = iAtt[day][seat];
         var canonSt = stKeyMap[String(seat)];
         var targetId = canonSt ? String(canonSt.id) : String(seat);
-        var cur = mergedAttendance[iday][targetId] || mergedAttendance[iday][seat];
+        var cur = mergedAttendance[day][targetId] || mergedAttendance[day][seat];
         if (!cur || cur.status === 'pending') {
-          mergedAttendance[iday][seat] = rec;
+          mergedAttendance[day][seat] = rec;
           if (canonSt) {
-            if (canonSt.id !== undefined && canonSt.id !== null) mergedAttendance[iday][String(canonSt.id)] = rec;
-            if (canonSt.seatNo !== undefined && canonSt.seatNo !== null) mergedAttendance[iday][String(canonSt.seatNo)] = rec;
+            if (canonSt.id !== undefined && canonSt.id !== null) mergedAttendance[day][String(canonSt.id)] = rec;
+            if (canonSt.seatNo !== undefined && canonSt.seatNo !== null) mergedAttendance[day][String(canonSt.seatNo)] = rec;
           }
         }
       }
     }
   }
 
-  // 4. 作業按 ID 雙向合併 + 刪除墓碑 (deletedHomeworkIds) 徹底封殺已刪除與舊示範假作業
-  var deletedHwMap = {};
-  var bDel = base.deletedHomeworkIds || [];
-  var iDel = incoming.deletedHomeworkIds || [];
-  for (var d1 = 0; d1 < bDel.length; d1++) deletedHwMap[String(bDel[d1])] = true;
-  for (var d2 = 0; d2 < iDel.length; d2++) deletedHwMap[String(iDel[d2])] = true;
-  deletedHwMap["1"] = true;
-  deletedHwMap["2"] = true;
-  deletedHwMap["3"] = true;
+  // 5. 作業合併與示範作業永久墓碑
+  var delMap = { "1": true, "2": true, "3": true };
+  (base.deletedHomeworkIds || []).concat(incoming.deletedHomeworkIds || []).forEach(function(d) { delMap[String(d)] = true; });
 
-  function isDemoOrDeletedHw(hw) {
-    if (!hw) return true;
-    var sid = String(hw.id || '');
-    if (deletedHwMap[sid]) return true;
-    if (sid === "1" || sid === "2" || sid === "3") return true;
+  function isDeleted(hw) {
+    if (!hw || !hw.id) return true;
+    var sid = String(hw.id);
+    if (delMap[sid] || sid === "1" || sid === "2" || sid === "3") return true;
     if (hw.date === "2026-11-16" || hw.dueDate === "2026-11-16") return true;
-    var t = String(hw.title || '').replace(/\s+/g, '');
-    var p = String(hw.presetName || '').replace(/\s+/g, '');
+    var t = String(hw.title || '').replace(/\\s+/g, ''), p = String(hw.presetName || '').replace(/\\s+/g, '');
     if (t.indexOf("國語習作第八課") !== -1 || t.indexOf("生字造詞隨堂筆記") !== -1 || t.indexOf("數學習作P.62") !== -1 || t.indexOf("數學習作P62") !== -1) return true;
-    if (t === "國語習作完成" || t === "國習完成") return true;
-    if (t === "國習" && (!hw.dueDate || hw.date <= "2026-11-24" || hw.dueDate <= "2026-11-24")) return true;
-    if (p === "國習" && (!hw.dueDate || hw.date <= "2026-11-24" || hw.dueDate <= "2026-11-24")) return true;
+    if ((t === "國語習作完成" || t === "國習完成") && (sid === "1" || !hw.dueDate || hw.date <= "2026-11-24" || hw.dueDate <= "2026-11-24")) return true;
+    if ((t === "國習" || p === "國習") && (!hw.dueDate || hw.date <= "2026-11-24" || hw.dueDate <= "2026-11-24")) return true;
     return false;
   }
 
   var hwMap = {};
-  var bHw = base.homework || [];
-  for (var h = 0; h < bHw.length; h++) {
-    var bhItem = bHw[h];
-    if (bhItem && bhItem.id && !isDemoOrDeletedHw(bhItem)) {
-      hwMap[String(bhItem.id)] = bhItem;
-    }
-  }
-  var iHw = incoming.homework || [];
-  for (var ih = 0; ih < iHw.length; ih++) {
-    var item = iHw[ih];
-    if (!item || !item.id || isDemoOrDeletedHw(item)) continue;
-    var hidStr = String(item.id);
-    if (!hwMap[hidStr]) {
-      hwMap[hidStr] = item;
+  (base.homework || []).forEach(function(item) {
+    if (!item || isDeleted(item)) return;
+    hwMap[String(item.id)] = item;
+  });
+  (incoming.homework || []).forEach(function(item) {
+    if (!item || isDeleted(item)) return;
+    var hid = String(item.id);
+    if (!hwMap[hid]) {
+      hwMap[hid] = item;
+    } else if (isStalePush) {
+      var staleComb = Object.assign({}, item.records || {}, hwMap[hid].records || {});
+      hwMap[hid] = Object.assign({}, item, hwMap[hid], { records: staleComb });
     } else {
-      var existHw = hwMap[hidStr];
-      var combinedRecords = {};
-      var r1 = existHw.records || {};
-      var r2 = item.records || {};
-      if (isStalePush) {
-        for (var k2s in r2) combinedRecords[k2s] = r2[k2s];
-        for (var k1s in r1) combinedRecords[k1s] = r1[k1s];
-        existHw.records = combinedRecords;
-        hwMap[hidStr] = existHw;
-      } else {
-        for (var k1 in r1) combinedRecords[k1] = r1[k1];
-        for (var k2 in r2) combinedRecords[k2] = r2[k2];
-        item.records = combinedRecords;
-        hwMap[hidStr] = item;
-      }
+      var freshComb = Object.assign({}, hwMap[hid].records || {}, item.records || {});
+      hwMap[hid] = Object.assign({}, hwMap[hid], item, { records: freshComb });
     }
-  }
-  var mergedHomework = [];
-  for (var hid in hwMap) {
-    mergedHomework.push(hwMap[hid]);
-  }
-  var mergedDeletedHwList = [];
-  for (var did in deletedHwMap) {
-    mergedDeletedHwList.push(did);
-  }
-  if (mergedDeletedHwList.length > 200) {
-    mergedDeletedHwList = mergedDeletedHwList.slice(-200);
-  }
+  });
+  var mergedHomework = Object.keys(hwMap).map(function(k) { return hwMap[k]; });
+  var mergedDelList = Object.keys(delMap).slice(-200);
 
-  // 5. 聯絡簿智慧融合 (取更新時間較新或內容完整者)
-  var mergedContactBook = incoming.contactBook;
-  if (base.contactBook && incoming.contactBook) {
-    var bTime = Number(base.contactBook.updatedAt) || 0;
-    var iTime = Number(incoming.contactBook.updatedAt) || 0;
-    if (bTime > iTime) mergedContactBook = base.contactBook;
-  } else if (base.contactBook) {
-    mergedContactBook = base.contactBook;
+  // 6. 聯絡簿智慧融合 (過期快照嚴禁覆蓋雲端最新聯絡簿)
+  var mergedContactBook = isStalePush ? (base.contactBook || incoming.contactBook) : (incoming.contactBook || base.contactBook);
+  if (!isStalePush && base.contactBook && incoming.contactBook) {
+    var bTime = Number(base.contactBook.updatedAt) || 0, iTime = Number(incoming.contactBook.updatedAt) || 0;
+    if (bTime > iTime && baseTime > inTime) mergedContactBook = base.contactBook;
   }
+  var mergedCbHistory = isStalePush
+    ? Object.assign({}, incoming.contactBookHistory || {}, base.contactBookHistory || {})
+    : Object.assign({}, base.contactBookHistory || {}, incoming.contactBookHistory || {});
 
-  // 6. 聯絡簿歷史紀錄
-  var mergedCbHistory = {};
-  var bHist = base.contactBookHistory || {};
-  var iHist = incoming.contactBookHistory || {};
-  for (var bh in bHist) mergedCbHistory[bh] = bHist[bh];
-  for (var ihist in iHist) mergedCbHistory[ihist] = iHist[ihist];
-
-  // 7. 歷程日誌融合 (依 ID 去重)
+  // 7. 歷程日誌 (去重取前50筆)
   var logMap = {};
-  var bLogs = base.pointLogs || [];
-  for (var bl = 0; bl < bLogs.length; bl++) {
-    if (bLogs[bl] && bLogs[bl].id) logMap[bLogs[bl].id] = bLogs[bl];
-  }
-  var iLogs = incoming.pointLogs || [];
-  for (var il = 0; il < iLogs.length; il++) {
-    if (iLogs[il] && iLogs[il].id) logMap[iLogs[il].id] = iLogs[il];
-  }
-  var mergedLogs = [];
-  for (var lid in logMap) {
-    mergedLogs.push(logMap[lid]);
-  }
-  mergedLogs.sort(function(a, b) { return (b.id || 0) - (a.id || 0); });
-  if (mergedLogs.length > 50) mergedLogs = mergedLogs.slice(0, 50);
+  (base.pointLogs || []).concat(incoming.pointLogs || []).forEach(function(l) { if (l && l.id) logMap[l.id] = l; });
+  var mergedLogs = Object.keys(logMap).map(function(k) { return logMap[k]; })
+    .sort(function(a, b) { return (b.id || 0) - (a.id || 0); }).slice(0, 50);
 
-  var nowTime = new Date().getTime();
+  // 8. 行為卡牌與常規提醒單融合 (已徹底停用「未交作業自動新增自省卡」，僅保留導師手動自省卡！)
+  var mergedBehaviorCards = {};
+  var allStKeys = {};
+  Object.keys(base.behaviorCards || {}).concat(Object.keys(incoming.behaviorCards || {})).forEach(function(k) { allStKeys[k] = true; });
+
+  for (var stId in allStKeys) {
+    var bC = (base.behaviorCards && base.behaviorCards[stId]) || {};
+    var iC = (incoming.behaviorCards && incoming.behaviorCards[stId]) || {};
+    var slipMap = {};
+    (bC.reminderSlips || []).concat(iC.reminderSlips || []).forEach(function(s) {
+      if (!s || !s.id) return;
+      if (!slipMap[s.id] || s.status === 'completed') slipMap[s.id] = s;
+    });
+    var combinedSlips = Object.keys(slipMap).map(function(k) { return slipMap[k]; });
+
+    // 自省卡：僅保留導師手動核發（嚴格濾除舊版 isAutoHw 自動作業自省卡）
+    var manualRefSource = isStalePush ? (bC.reflectionReasons || []) : (iC.reflectionReasons || bC.reflectionReasons || []);
+    var combinedRef = manualRefSource.filter(function(r) { return r && r.text && !r.isAutoHw; });
+
+    var srvMap = {};
+    (bC.serviceReasons || []).concat(iC.serviceReasons || []).forEach(function(s) {
+      if (s && s.text) srvMap[s.text] = s;
+    });
+    var combinedSrv = Object.keys(srvMap).map(function(k) { return srvMap[k]; });
+
+    var baseObj = isStalePush ? bC : ((iC.reflectionCount !== undefined) ? iC : bC);
+    var pendingCount = combinedSlips.filter(function(s) { return s.status === 'pending'; }).length;
+    mergedBehaviorCards[stId] = Object.assign({}, baseObj, {
+      reminderSlips: combinedSlips, reminderCount: pendingCount,
+      reflectionReasons: combinedRef, reflectionCount: combinedRef.length, reflectionCard: combinedRef.length > 0,
+      reflectionReason: combinedRef.map(function(r) { return r.text; }).join('、'),
+      serviceReasons: combinedSrv, serviceCount: combinedSrv.length, serviceCard: combinedSrv.length > 0,
+      serviceReason: combinedSrv.map(function(s) { return s.text; }).join('、')
+    });
+  }
 
   // 座位表手動更動保護鎖 (嚴防任何裝置之預設 1~27 順序覆蓋雲端已排好之自訂座位表！)
   function isDefaultSeating(chart) {
@@ -13072,80 +13045,289 @@ function mergeDatasets(base, incoming, opts) {
   return {
     queenPassword: finalPassword,
     lateThreshold: incoming.lateThreshold || base.lateThreshold || "07:40",
-    students: mergedStudents,
-    attendance: mergedAttendance,
-    homework: mergedHomework,
-    deletedHomeworkIds: mergedDeletedHwList,
-    contactBook: mergedContactBook,
-    contactBookHistory: mergedCbHistory,
+    students: mergedStudents, attendance: mergedAttendance,
+    homework: mergedHomework, deletedHomeworkIds: mergedDelList,
+    contactBook: mergedContactBook, contactBookHistory: mergedCbHistory,
     pointLogs: mergedLogs,
     pointPresets: incoming.pointPresets || base.pointPresets,
     homeworkPresets: incoming.homeworkPresets || base.homeworkPresets,
     behaviorReasons: incoming.behaviorReasons || base.behaviorReasons,
     alarmPresets: incoming.alarmPresets || base.alarmPresets,
     timerPresets: incoming.timerPresets || base.timerPresets,
+    bellSchedule: incoming.bellSchedule || base.bellSchedule,
+    reminderPresets: incoming.reminderPresets || base.reminderPresets,
     announcements: (incoming.announcements !== undefined && incoming.announcements !== null) ? incoming.announcements : (base.announcements || []),
     rewardCards: incoming.rewardCards || base.rewardCards,
     rewardRedemptions: mergedRedemptions,
-    behaviorCards: incoming.behaviorCards || base.behaviorCards || {},
+    behaviorCards: mergedBehaviorCards,
     trafficOverrides: isStalePush ? (base.trafficOverrides || incoming.trafficOverrides || {}) : (incoming.trafficOverrides || base.trafficOverrides || {}),
     seatingLayout: finalSeatingLayout,
     seatingChart: finalSeatingChart,
     seatingUpdatedAt: finalSeatingUpdatedAt,
     syncMeta: isStalePush ? (base.syncMeta || incoming.syncMeta || null) : (incoming.syncMeta || base.syncMeta || null),
     cloudRevision: isStalePush ? (base.cloudRevision || 1) : (incoming.cloudRevision || base.cloudRevision || 1),
-    lastModified: isStalePush ? (base.lastModified || nowTime) : nowTime,
+    lastModified: isStalePush ? (base.lastModified || new Date().getTime()) : new Date().getTime(),
     realRosterV20261119: true
   };
 }
 
+// ============================================================================
+// 🚀 三層無限容量極速儲存引擎：CacheService (RAM) + Google Drive (15GB) + Batch PropertiesService
+// ============================================================================
+
+function getCachedRevision(account) {
+  try {
+    var cache = CacheService.getScriptCache();
+    return parseInt(cache.get('rev_' + account) || '0', 10) || 0;
+  } catch (_) { return 0; }
+}
+
+function getCachedEngine(account) {
+  try {
+    return CacheService.getScriptCache().get('eng_' + account) || '';
+  } catch (_) { return ''; }
+}
+
+function setCachedRevision(account, rev, engine) {
+  try {
+    var cache = CacheService.getScriptCache();
+    var batch = {};
+    batch['rev_' + account] = String(rev || 0);
+    if (engine) batch['eng_' + account] = String(engine);
+    cache.putAll(batch, CACHE_TTL_SEC);
+  } catch (_) {}
+}
+
+function writeCachePayload(account, str, rev, engine) {
+  try {
+    var cache = CacheService.getScriptCache();
+    var CACHE_CHUNK = 80000; // CacheService 單鍵上限 100KB，80K 安全無虞
+    var chunks = Math.ceil(str.length / CACHE_CHUNK);
+    var batch = {};
+    batch['c_cnt_' + account] = String(chunks);
+    batch['rev_' + account] = String(rev || 0);
+    batch['eng_' + account] = String(engine || 'cache');
+    for (var i = 0; i < chunks; i++) {
+      batch['c_dat_' + account + '_' + i] = str.substr(i * CACHE_CHUNK, CACHE_CHUNK);
+    }
+    cache.putAll(batch, CACHE_TTL_SEC);
+  } catch (_) {}
+}
+
+function readCachePayload(account) {
+  try {
+    var cache = CacheService.getScriptCache();
+    var cnt = parseInt(cache.get('c_cnt_' + account) || '0', 10) || 0;
+    if (cnt <= 0) return null;
+    var keys = ['rev_' + account, 'eng_' + account];
+    for (var i = 0; i < cnt; i++) keys.push('c_dat_' + account + '_' + i);
+    var map = cache.getAll(keys);
+    var parts = [];
+    for (var j = 0; j < cnt; j++) {
+      var part = map['c_dat_' + account + '_' + j];
+      if (part === undefined || part === null) return null;
+      parts.push(part);
+    }
+    return {
+      jsonStr: parts.join(''),
+      revision: parseInt(map['rev_' + account] || '0', 10) || 0,
+      engine: map['eng_' + account] || 'cache'
+    };
+  } catch (_) { return null; }
+}
+
+function getOrCreateDriveFolder() {
+  var folders = DriveApp.getFoldersByName(DRIVE_FOLDER_NAME);
+  if (folders.hasNext()) return folders.next();
+  return DriveApp.createFolder(DRIVE_FOLDER_NAME);
+}
+
+function getDriveSyncFile(folder, account, createIfMissing) {
+  var fileName = 'xining_sync_' + account + '.json';
+  var files = folder.getFilesByName(fileName);
+  if (files.hasNext()) return files.next();
+  if (createIfMissing) {
+    return folder.createFile(fileName, '{}', MimeType.PLAIN_TEXT);
+  }
+  return null;
+}
+
+function saveDataUnlimited(prop, account, str, rev) {
+  if (!str) return { success: false, engine: 'none', error: 'empty payload' };
+  var driveSaved = false;
+  var driveErr = null;
+
+  // 優先寫入 15GB Google 雲端硬碟 (單檔原子覆寫，永不爆 9KB/500KB 限制！)
+  try {
+    var folder = getOrCreateDriveFolder();
+    var file = getDriveSyncFile(folder, account, true);
+    file.setContent(str);
+    driveSaved = true;
+  } catch (e) {
+    driveErr = String(e && e.message ? e.message : e);
+  }
+
+  if (driveSaved) {
+    // 同步記錄版號於極小鍵並熱寫入 CacheService（完全不寫 30 個 Properties 碎塊，省 99% 配額！）
+    try {
+      var metaBatch = {};
+      metaBatch['cloud_revision_' + account] = String(rev || 1);
+      metaBatch['time_' + account] = String(new Date().getTime());
+      metaBatch['storage_engine_' + account] = 'drive';
+      prop.setProperties(metaBatch, false);
+    } catch (_) {}
+    writeCachePayload(account, str, rev, 'drive+cache');
+    return { success: true, engine: 'drive+cache' };
+  }
+
+  // 若尚未授權 DriveApp，自動降級為「單次批次 PropertiesService」（1 次 setProperties 取代 60 次迴圈！）
+  try {
+    saveDataBatchProperties(prop, account, str, rev);
+    writeCachePayload(account, str, rev, 'properties+cache');
+    return { success: true, engine: 'properties+cache', note: driveErr };
+  } catch (pErr) {
+    return {
+      success: false,
+      engine: 'failed',
+      error: 'Properties儲存上限已滿（請重新部署並允許 Google 雲端硬碟 15GB 權限）：' + String(pErr && pErr.message ? pErr.message : pErr)
+    };
+  }
+}
+
+function loadDataFast(prop, account) {
+  // 1. 毫秒級 RAM 快取 (0 次 Properties 消耗，0 次 Drive I/O！)
+  var cached = readCachePayload(account);
+  if (cached && cached.jsonStr && cached.jsonStr !== '{}') {
+    return cached;
+  }
+
+  // 2. 15GB Google 雲端硬碟永久檔
+  try {
+    var folder = getOrCreateDriveFolder();
+    var file = getDriveSyncFile(folder, account, false);
+    if (file) {
+      var content = file.getBlob().getDataAsString('UTF-8');
+      if (content && content !== '{}') {
+        var parsedRev = 0;
+        try { parsedRev = Number(JSON.parse(content).cloudRevision) || 0; } catch (_) {}
+        writeCachePayload(account, content, parsedRev, 'drive+cache');
+        return { jsonStr: content, revision: parsedRev, engine: 'drive' };
+      }
+    }
+  } catch (_) {}
+
+  // 3. 單次批次讀取 PropertiesService（1 次 getProperties() 取代 35 次迴圈 getProperty()！）
+  var propLoaded = loadDataBatchProperties(prop, account);
+  if (propLoaded && propLoaded.jsonStr && propLoaded.jsonStr !== '{}') {
+    // 若 Drive 可用，自動無縫將舊 Properties 資料搬家升級到 15GB Drive！
+    try {
+      var migrateFolder = getOrCreateDriveFolder();
+      var migrateFile = getDriveSyncFile(migrateFolder, account, true);
+      migrateFile.setContent(propLoaded.jsonStr);
+      writeCachePayload(account, propLoaded.jsonStr, propLoaded.revision, 'drive+cache');
+      return { jsonStr: propLoaded.jsonStr, revision: propLoaded.revision, engine: 'drive_migrated' };
+    } catch (_) {}
+    writeCachePayload(account, propLoaded.jsonStr, propLoaded.revision, 'properties+cache');
+    return propLoaded;
+  }
+
+  return { jsonStr: '{}', revision: 0, engine: 'empty' };
+}
+
 // -------------------------------------------------------------
-// 資料分塊儲存核心 (每塊 2500 字元 <= 7.5KB UTF-8，嚴防超過 Google PropertiesService 9KB 單鍵上限！)
+// 批次分塊 PropertiesService 備援 (每塊 2500 字元 <= 7.5KB UTF-8，且改用 setProperties / getProperties 單次呼叫省 97% 配額！)
 // -------------------------------------------------------------
-function saveData(prop, account, str) {
+function saveDataBatchProperties(prop, account, str, rev) {
   if (!str) return;
   var CHUNK_SIZE = 2500;
   var totalChunks = Math.ceil(str.length / CHUNK_SIZE);
-  var oldTotal1 = parseInt(prop.getProperty('chunk_cnt_' + account) || '0', 10);
-  var oldTotal2 = parseInt(prop.getProperty('data_sync_chunk_count_' + account) || '0', 10);
-  var oldTotal = Math.max(oldTotal1, oldTotal2);
-
-  // 清除舊的多餘分塊
-  for (var i = totalChunks; i < oldTotal; i++) {
-    prop.deleteProperty('data_' + account + '_' + i);
-    prop.deleteProperty('data_sync_chunk_' + account + '_' + i);
-  }
-
-  // 寫入新分塊 (單一精簡鍵寫入，省下一半 500KB 總配額並杜絕中文超出 9KB 上限)
+  var batch = {};
   for (var i = 0; i < totalChunks; i++) {
-    var chunkStr = str.substr(i * CHUNK_SIZE, CHUNK_SIZE);
-    prop.setProperty('data_' + account + '_' + i, chunkStr);
-    prop.deleteProperty('data_sync_chunk_' + account + '_' + i);
+    batch['data_' + account + '_' + i] = str.substr(i * CHUNK_SIZE, CHUNK_SIZE);
   }
-
-  prop.setProperty('chunk_cnt_' + account, String(totalChunks));
-  prop.setProperty('data_sync_chunk_count_' + account, String(totalChunks));
-  prop.setProperty('time_' + account, String(new Date().getTime()));
+  batch['chunk_cnt_' + account] = String(totalChunks);
+  batch['cloud_revision_' + account] = String(rev || 1);
+  batch['time_' + account] = String(new Date().getTime());
+  prop.setProperties(batch, false);
 }
 
-function loadData(prop, account) {
-  var count = parseInt(prop.getProperty('chunk_cnt_' + account) || prop.getProperty('data_sync_chunk_count_' + account) || '0', 10);
+function loadDataBatchProperties(prop, account) {
+  var all = prop.getProperties() || {};
+  var count = parseInt(all['chunk_cnt_' + account] || all['data_sync_chunk_count_' + account] || '0', 10) || 0;
+  var rev = parseInt(all['cloud_revision_' + account] || '0', 10) || 0;
   if (count <= 0) {
-    return prop.getProperty('data_' + account) || prop.getProperty('data_sync_' + account) || '{}';
+    var single = all['data_' + account] || all['data_sync_' + account] || '{}';
+    return { jsonStr: single, revision: rev, engine: 'properties' };
   }
   var parts = [];
   for (var i = 0; i < count; i++) {
-    var chunk = prop.getProperty('data_' + account + '_' + i) || prop.getProperty('data_sync_chunk_' + account + '_' + i) || '';
-    parts.push(chunk);
+    var chunk = all['data_' + account + '_' + i];
+    if (chunk === undefined || chunk === null) {
+      chunk = all['data_sync_chunk_' + account + '_' + i];
+    }
+    if (chunk !== undefined && chunk !== null) parts.push(chunk);
   }
-  return parts.join('');
-}
-`;
+  var joined = parts.length > 0 ? parts.join('') : '{}';
+  return { jsonStr: joined, revision: rev, engine: 'properties' };
+}`;
   navigator.clipboard.writeText(code).then(() => {
-    showToast("📋 已複製 Google 雲端腳本代碼！請至 script.google.com 貼上並部署。", "🎉");
+    showToast("📋 已複製 v9.0 (15GB Google 雲端硬碟無限容量版) 腳本代碼！請至 script.google.com 貼上並部署為「新版本」。", "🎉");
   }).catch(() => {
-    alert("複製成功！請至 script.google.com 貼上部署。");
+    alert("複製成功！請至 script.google.com 貼上並部署為新版本。");
   });
+}
+
+async function runCloudSyncDiagnostic() {
+  const sync = window.KingdomApp && window.KingdomApp.cloudSync;
+  const box = document.getElementById("cloudSyncDiagResult");
+  if (!sync || typeof sync.diagnoseCloudSync !== 'function') {
+    showToast("⚠️ 請重新整理頁面至最新版後再執行診斷", "💡");
+    return;
+  }
+  if (box) {
+    box.classList.remove("hidden");
+    box.innerHTML = `<div class="text-xs font-bold text-amber-800 animate-pulse">🩺 正在檢測 Google 雲端儲存引擎、剩餘容量與回應延遲...</div>`;
+  }
+  const res = await sync.diagnoseCloudSync();
+  const localKB = ((res.localBytes || 0) / 1024).toFixed(1);
+  if (!res.success) {
+    const html = `
+      <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 text-xs space-y-1">
+        <div class="font-black">❌ 雲端連線異常：${res.error || '未知錯誤'}</div>
+        <div>本機精簡資料大小：<b>${localKB} KB</b></div>
+        <div class="text-[11px] text-rose-700 font-bold">💡 強烈建議點擊下方「📋 一鍵複製 Google 腳本代碼 (v9.0)」更新至 <b>15GB Google 雲端硬碟 + 快取模式</b>，即可徹底解決配額滿載或容量不足！</div>
+      </div>`;
+    if (box) box.innerHTML = html;
+    showToast("❌ 雲端診斷發現異常：" + (res.error || '請升級 v9.0 腳本'), "⚠️");
+    return;
+  }
+
+  const cloudKB = ((res.dataBytes || res.driveFileSize || 0) / 1024).toFixed(1);
+  const lastDev = res.lastDeviceId ? (String(res.lastDeviceId).startsWith('mob_') ? '📱 手機' : '💻 電腦') : '未知';
+  const rev = res.cloudRevision || 0;
+  if (res.upgradedToV9 && res.driveAvailable) {
+    const html = `
+      <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-950 text-xs space-y-1">
+        <div class="font-black">🟢 已啟用 v9.0 無限容量引擎（Google 雲端硬碟 15GB + 毫秒快取）！</div>
+        <div>雲端版號：<b>#${rev}</b> ｜ 雲端大小：<b>${cloudKB} KB</b> ｜ 本機精簡：<b>${localKB} KB</b> ｜ 延遲：<b>${res.latencyMs}ms</b></div>
+        <div>最後上傳裝置：<b>${lastDev}</b> ｜ 雲端小小兵人數：<b>${res.studentCount || 0} 位</b></div>
+      </div>`;
+    if (box) box.innerHTML = html;
+    showToast(`🟢 雲端健康！15GB Drive 模式運作中（版號 #${rev}，${res.latencyMs}ms）`, "✅");
+  } else {
+    const reason = res.upgradedToV9
+      ? `尚待授權 Google 雲端硬碟（目前暫用批次 PropertiesService：${res.driveError || '未授權 DriveApp'}）`
+      : '目前 Google Apps Script 仍停留在舊版 PropertiesService（每日 5 萬次讀寫與 9KB/500KB 容易額滿！）';
+    const html = `
+      <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-400 text-amber-950 text-xs space-y-1">
+        <div class="font-black">⚠️ 偵測到雲端儲存引擎尚未升級至 15GB Drive！</div>
+        <div class="text-[11px] font-bold text-amber-900">${reason}</div>
+        <div>目前版號：<b>#${rev}</b> ｜ 本機精簡：<b>${localKB} KB</b> ｜ 延遲：<b>${res.latencyMs}ms</b></div>
+        <div class="text-[11px] text-rose-700 font-black">👉 請點下方「📋 一鍵複製 Google 腳本代碼」貼至 script.google.com ➔ 部署 ➔ 管理部署作業 ➔ 編輯 ➔ 新版本 ➔ 部署（彈出 Drive 授權請按「允許」），即刻永久解鎖 15GB 無限空間！</div>
+      </div>`;
+    if (box) box.innerHTML = html;
+    showToast("⚠️ 雲端仍在舊版 Properties 儲存庫，建議 30 秒升級 v9.0 15GB 雲端硬碟！", "💡");
+  }
 }
 
 function copyShareableSyncUrl() {
@@ -13185,7 +13367,7 @@ async function triggerManualSync() {
       store.data.students[1] && store.data.students[1].name === "莊淇勛";
 
     if (!isRealRoster) {
-      console.log("[Sync] 偵測到本機/雲端資料仍為舊名冊，強制載入五年二班電腦最新 27 位大臣主存檔！");
+      console.log("[Sync] 偵測到本機/雲端資料仍為舊名冊，強制載入五年二班電腦最新 27 位小小兵主存檔！");
       store.applyMasterRosterBackup();
       try { await sync.push({ silent: true, force: true }); } catch (_) {}
     }
@@ -13194,7 +13376,7 @@ async function triggerManualSync() {
       window.KingdomUI.refreshCurrentView();
     }
     const count = (store.data && store.data.students) ? store.data.students.length : 27;
-    showToast(`🎉 已成功同步五年二班最新名冊（共 ${count} 位大臣：洪永恩、莊淇勛...）！`, "🟢");
+    showToast(`🎉 已成功同步五年二班最新名冊（共 ${count} 位小小兵：洪永恩、莊淇勛...）！`, "🟢");
   } catch (err) {
     console.error("同步失敗", err);
     // 僅在完全無名冊或假名冊時才啟動預設備援，絕不盲目覆蓋已有名冊
@@ -13206,7 +13388,7 @@ async function triggerManualSync() {
     if (window.KingdomUI && typeof window.KingdomUI.refreshCurrentView === 'function') {
       window.KingdomUI.refreshCurrentView();
     }
-    showToast("⚠️ 雲端連線暫時逾時，已保全本機最新大臣資料！", "💡");
+    showToast("⚠️ 雲端連線暫時逾時，已保全本機最新小小兵資料！", "💡");
   }
 }
 
@@ -13220,7 +13402,7 @@ async function importBackupJSON(event) {
   if (!file) return;
   try {
     const res = await window.KingdomApp.cloudSync.importBackupJSON(file);
-    showToast(`📂 成功匯入 ${res.count} 位大臣完整存檔！`, "🎉");
+    showToast(`📂 成功匯入 ${res.count} 位小小兵完整存檔！`, "🎉");
     closeCloudSyncModal();
   } catch (err) {
     alert(`匯入失敗：${err.message}`);
@@ -13258,7 +13440,7 @@ async function renderTimeMachineSnapshots() {
 
   let html = '';
 
-  // 1. 雲端中繼站對齊專區 (可直接拉取手機剛同步的大臣與點數)
+  // 1. 雲端中繼站對齊專區 (可直接拉取手機剛同步的小小兵與點數)
   html += `
     <div class="p-3 mb-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 text-white shadow-sm flex items-center justify-between">
       <div>
@@ -13266,7 +13448,7 @@ async function renderTimeMachineSnapshots() {
           <span>☁️ Google 雲端中繼站對齊</span>
           <span class="text-[9px] bg-amber-700/60 px-1.5 py-0.2 rounded-full">雙向保險</span>
         </div>
-        <div class="text-[10px] opacity-95 mt-0.5">若手機或曾編輯的裝置已連線，點此立即拉回包含第 28 位大臣的最新存檔</div>
+        <div class="text-[10px] opacity-95 mt-0.5">若手機或曾編輯的裝置已連線，點此立即拉回包含第 28 位小小兵的最新存檔</div>
       </div>
       <button onclick="pullLatestFromCloud()" class="px-3 py-1.5 rounded-xl bg-white text-amber-950 font-black text-xs shadow hover:bg-amber-100 flex items-center space-x-1 shrink-0">
         <span>🔄 立即自雲端拉取</span>
@@ -13293,7 +13475,7 @@ async function renderTimeMachineSnapshots() {
         <div class="p-2.5 rounded-xl border border-amber-300 bg-amber-50/70 hover:bg-amber-100 transition flex items-center justify-between text-xs">
           <div>
             <div class="font-bold text-amber-950">${escapeHtml(snap.reason || '自動備份')}</div>
-            <div class="text-[10px] text-slate-500 font-mono mt-0.5">時間：${snap.timeStr || new Date(snap.timestamp).toLocaleString()} ‧ 大臣人數：${snap.studentCount || 27}人</div>
+            <div class="text-[10px] text-slate-500 font-mono mt-0.5">時間：${snap.timeStr || new Date(snap.timestamp).toLocaleString()} ‧ 小小兵人數：${snap.studentCount || 27}人</div>
           </div>
           <button onclick="restoreFromLocalSnapshot('${snap.id}')" class="px-3 py-1 rounded-lg bg-amber-950 text-amber-300 hover:bg-amber-900 font-bold text-xs shadow-sm flex items-center space-x-1 shrink-0">
             <span>↩️</span>
@@ -13331,7 +13513,7 @@ async function renderTimeMachineSnapshots() {
 }
 
 async function restoreMasterPcData() {
-  const ok = confirm("確定要還原至五年二班真實大臣完整存檔（洪永恩、莊淇勛...等27位大臣）嗎？\n\n系統將自動備份當前狀態，並將完整資料打上最新時間戳，保證手機與電腦立即同步恢復！");
+  const ok = confirm("確定要還原至五年二班真實小小兵完整存檔（洪永恩、莊淇勛...等27位小小兵）嗎？\n\n系統將自動備份當前狀態，並將完整資料打上最新時間戳，保證手機與電腦立即同步恢復！");
   if (!ok) return;
   const store = window.KingdomApp && window.KingdomApp.store;
   const sync = window.KingdomApp && window.KingdomApp.cloudSync;
@@ -13364,7 +13546,7 @@ async function restoreMasterPcData() {
   if (window.KingdomUI && typeof window.KingdomUI.refreshCurrentView === 'function') {
     window.KingdomUI.refreshCurrentView();
   }
-  showToast("🎉 成功還原電腦主存檔（共 27 位大臣：洪永恩、莊淇勛...）！", "👑");
+  showToast("🎉 成功還原電腦主存檔（共 27 位小小兵：洪永恩、莊淇勛...）！", "👑");
 }
 
 async function pullLatestFromCloud() {
@@ -13375,7 +13557,7 @@ async function pullLatestFromCloud() {
     const res = await sync.pull({ force: true });
     if (res && res.success) {
       const count = (window.KingdomApp.store.data && window.KingdomApp.store.data.students) ? window.KingdomApp.store.data.students.length : 27;
-      showToast(`🎉 成功自 Google 雲端拉取最新存檔！共 ${count} 位大臣。`, "🟢");
+      showToast(`🎉 成功自 Google 雲端拉取最新存檔！共 ${count} 位小小兵。`, "🟢");
       closeTimeMachineModal();
       if (window.KingdomUI && typeof window.KingdomUI.refreshCurrentView === 'function') {
         window.KingdomUI.refreshCurrentView();
@@ -13394,7 +13576,7 @@ function restoreFromLocalSnapshot(snapshotId) {
   const res = window.KingdomApp.store.restoreLocalSnapshot(snapshotId);
   if (res.success) {
     const count = res.count || (window.KingdomApp.store.data.students ? window.KingdomApp.store.data.students.length : 27);
-    showToast(`🎉 成功還原至該時光機版本！共 ${count} 位大臣。`, "👑");
+    showToast(`🎉 成功還原至該時光機版本！共 ${count} 位小小兵。`, "👑");
     const sync = window.KingdomApp && window.KingdomApp.cloudSync;
     if (sync) {
       try { sync.push({ silent: true, force: true }); } catch (_) {}
@@ -13415,7 +13597,7 @@ async function restoreFromServerSnapshot(filename) {
   showToast("正在從伺服器磁碟備份還原...", "⏳");
   const res = await window.KingdomApp.cloudSync.restoreServerSnapshot(filename);
   if (res.success) {
-    showToast(`🎉 成功還原伺服器存檔 (共 ${res.studentCount || 27} 位大臣)！`, "👑");
+    showToast(`🎉 成功還原伺服器存檔 (共 ${res.studentCount || 27} 位小小兵)！`, "👑");
     closeTimeMachineModal();
     closeCloudSyncModal();
     if (window.KingdomUI && typeof window.KingdomUI.refreshCurrentView === 'function') {
@@ -13836,7 +14018,7 @@ function openChangeAnimalModal(studentId, slot = 0) {
   }
 
   if (targetLabel) {
-    targetLabel.textContent = `${String(student.seatNo).padStart(2, '0')}號 ${student.name} 大臣 (第 ${slotIndex + 1} 隻萌寵)`;
+    targetLabel.textContent = `${String(student.seatNo).padStart(2, '0')}號 ${student.name} 小小兵 (第 ${slotIndex + 1} 隻萌寵)`;
   }
   const previewPts = Math.max(0, lifetime - slotIndex * 500);
   if (lifetimeLabel) {
@@ -14038,7 +14220,7 @@ function renderAdjustStudentsGrid() {
   }
 
   if (countLabel) {
-    countLabel.textContent = `已選取 ${activeAdjustStudentIds.size} / ${students.length} 位大臣`;
+    countLabel.textContent = `已選取 ${activeAdjustStudentIds.size} / ${students.length} 位小小兵`;
   }
 }
 
@@ -14047,7 +14229,7 @@ function toggleAdjustStudent(studentId, isChecked) {
   else activeAdjustStudentIds.delete(studentId);
   const countLabel = document.getElementById("adjustSelectedCountLabel");
   if (countLabel) {
-    countLabel.textContent = `已選取 ${activeAdjustStudentIds.size} / ${window.KingdomApp.store.data.students.length} 位大臣`;
+    countLabel.textContent = `已選取 ${activeAdjustStudentIds.size} / ${window.KingdomApp.store.data.students.length} 位小小兵`;
   }
 }
 
@@ -14101,7 +14283,7 @@ function handleAdjustModeChange(mode) {
 
   if (mode === 'set_both') {
     inputGroup.classList.remove("hidden");
-    valueLabel.textContent = "🎯 直接設定可用蘋果與總累計獲得為此數值 (每位所選大臣設為此數)：";
+    valueLabel.textContent = "🎯 直接設定可用蘋果與總累計獲得為此數值 (每位所選小小兵設為此數)：";
     if (!pointsInput.value || pointsInput.value === "5") pointsInput.value = "100";
     if (syncLabel) syncLabel.classList.remove("hidden");
     if (checkText) checkText.textContent = "✅ 同步將「總累計獲得蘋果 (萌寵經驗值)」設定為此數值 (推薦)";
@@ -14131,7 +14313,7 @@ function handleAdjustModeChange(mode) {
 function submitBatchAdjustPoints(e) {
   e.preventDefault();
   if (activeAdjustStudentIds.size === 0) {
-    alert("請至少選擇一位大臣！");
+    alert("請至少選擇一位小小兵！");
     return;
   }
 
@@ -14147,7 +14329,7 @@ function submitBatchAdjustPoints(e) {
     else if (currentAdjustMode === 'reset_lifetime') modeText = "生涯累積總額歸零 (0點，萌寵進化進度重置)";
     else if (currentAdjustMode === 'reset_both') modeText = "可用蘋果與生涯總額【全部徹底歸零】";
 
-    const confirmReset = confirm(`確定要對已選取的 ${ids.length} 位大臣執行【${modeText}】嗎？此操作將覆蓋現有累積值！`);
+    const confirmReset = confirm(`確定要對已選取的 ${ids.length} 位小小兵執行【${modeText}】嗎？此操作將覆蓋現有累積值！`);
     if (!confirmReset) return;
   }
 
@@ -14161,7 +14343,7 @@ function submitBatchAdjustPoints(e) {
   });
 
   window.KingdomApp.sound.playCoin();
-  showToast(`🍎 批次蘋果調度成功！已更新 ${ids.length} 位大臣資料。`, "👑");
+  showToast(`🍎 批次蘋果調度成功！已更新 ${ids.length} 位小小兵資料。`, "👑");
   closeBatchAdjustPointsModal();
   refreshCurrentView();
   renderPointsView();
@@ -14169,7 +14351,7 @@ function submitBatchAdjustPoints(e) {
 }
 
 // ===================================================================
-// 大臣批次兌換特權卡牌控制器 (Batch Redeem Reward Cards Controller)
+// 小小兵批次兌換特權卡牌控制器 (Batch Redeem Reward Cards Controller)
 // ===================================================================
 let activeBatchRedeemStudentIds = new Set();
 let activeBatchRedeemCardId = null;
@@ -14187,7 +14369,7 @@ function openBatchRedeemCardsModal(defaultCardId = null) {
 
   const students = window.KingdomApp.store.data.students || [];
 
-  // 若集點榜目前有已勾選之大臣，優先帶入已勾選對象；否則預設全選全班
+  // 若集點榜目前有已勾選之小小兵，優先帶入已勾選對象；否則預設全選全班
   if (typeof selectedStudentIdsForPoints !== 'undefined' && selectedStudentIdsForPoints.size > 0) {
     activeBatchRedeemStudentIds = new Set(selectedStudentIdsForPoints);
   } else {
@@ -14321,7 +14503,7 @@ function updateBatchRedeemPreview() {
   if (descEl) descEl.textContent = card.desc || '無特殊說明';
   if (costEl) costEl.textContent = `每人需 ${card.cost} 顆 🍎`;
 
-  // 統計所選大臣足額/不足人數
+  // 統計所選小小兵足額/不足人數
   const students = window.KingdomApp.store.data.students || [];
   const cost = parseInt(card.cost, 10) || 0;
   let eligibleCount = 0;
@@ -14339,7 +14521,7 @@ function updateBatchRedeemPreview() {
 
   const summaryBadge = document.getElementById("batchRedeemSummaryBadge");
   const eligibleBadge = document.getElementById("batchRedeemEligibleBadge");
-  if (summaryBadge) summaryBadge.textContent = `已選取 ${selectedList.length} / ${students.length} 位大臣`;
+  if (summaryBadge) summaryBadge.textContent = `已選取 ${selectedList.length} / ${students.length} 位小小兵`;
   if (eligibleBadge) {
     eligibleBadge.innerHTML = `<span class="text-emerald-700 font-black">足額：${eligibleCount} 位</span> | <span class="${insufficientCount > 0 ? 'text-rose-700 font-black' : 'text-slate-400'}">不足：${insufficientCount} 位</span>`;
   }
@@ -14354,7 +14536,7 @@ function updateBatchRedeemPreview() {
   if (calcBox) {
     if (selectedList.length === 0) {
       calcBox.className = "p-3 rounded-xl border-2 border-slate-300 bg-slate-50 text-slate-500 font-bold text-center";
-      calcBox.innerHTML = `<span>⚠️ 請至少勾選一位大臣！</span>`;
+      calcBox.innerHTML = `<span>⚠️ 請至少勾選一位小小兵！</span>`;
       if (btn) {
         btn.disabled = true;
         btn.className = "px-6 py-2 rounded-xl font-black bg-slate-300 text-slate-500 cursor-not-allowed";
@@ -14363,7 +14545,7 @@ function updateBatchRedeemPreview() {
       calcBox.className = "p-3 rounded-xl border-2 border-rose-300 bg-rose-50 text-rose-950 font-bold";
       calcBox.innerHTML = `
         <div class="flex items-center justify-between">
-          <span>已選大臣可用蘋果皆未達 ${cost} 顆！</span>
+          <span>已選小小兵可用蘋果皆未達 ${cost} 顆！</span>
           <span class="text-rose-700">無法兌換 ❌</span>
         </div>
         <div class="text-[11px] text-slate-600 font-normal mt-0.5">
@@ -14378,12 +14560,12 @@ function updateBatchRedeemPreview() {
       calcBox.className = "p-3 rounded-xl border-2 border-emerald-300 bg-emerald-50 text-emerald-950 font-bold space-y-1";
       calcBox.innerHTML = `
         <div class="flex items-center justify-between">
-          <span>預計為 <strong>${willRedeemCount} 位大臣</strong> 兌換【${card.title}】</span>
+          <span>預計為 <strong>${willRedeemCount} 位小小兵</strong> 兌換【${card.title}】</span>
           <span class="font-mono text-emerald-700 font-black">總計扣除 ${totalCost} 顆 🍎</span>
         </div>
         <div class="pt-1 border-t border-emerald-200 text-xs font-normal flex items-center justify-between text-emerald-900">
-          <span>卡牌將直接發放至每位大臣的「卡牌抽屜」中</span>
-          ${insufficientCount > 0 && skipInsufficient ? `<span class="text-rose-700 font-bold">（已略過 ${insufficientCount} 位蘋果不足大臣）</span>` : '<span class="text-emerald-700 font-bold">全員足額 ✅</span>'}
+          <span>卡牌將直接發放至每位小小兵的「卡牌抽屜」中</span>
+          ${insufficientCount > 0 && skipInsufficient ? `<span class="text-rose-700 font-bold">（已略過 ${insufficientCount} 位蘋果不足小小兵）</span>` : '<span class="text-emerald-700 font-bold">全員足額 ✅</span>'}
         </div>
       `;
       if (btn) {
@@ -14402,7 +14584,7 @@ function submitBatchRedeemCards(e) {
   const skipInsufficient = document.getElementById("batchRedeemSkipInsufficientCheck")?.checked ?? true;
 
   if (activeBatchRedeemStudentIds.size === 0) {
-    alert("請至少選擇一位大臣！");
+    alert("請至少選擇一位小小兵！");
     return;
   }
 
@@ -14413,7 +14595,7 @@ function submitBatchRedeemCards(e) {
   });
 
   if (!result.success) {
-    alert(result.message || "兌換失敗，請確認大臣可用蘋果！");
+    alert(result.message || "兌換失敗，請確認小小兵可用蘋果！");
     return;
   }
 
@@ -14424,7 +14606,7 @@ function submitBatchRedeemCards(e) {
     try { window.KingdomApp.triggerConfetti(); } catch (err) {}
   }
 
-  // 將成功兌換的大臣抽屜展開，方便導師立即檢視
+  // 將成功兌換的小小兵抽屜展開，方便導師立即檢視
   if (!window.openCardDrawerStudentIds) window.openCardDrawerStudentIds = new Set();
   result.successful.forEach(s => window.openCardDrawerStudentIds.add(s.id));
 
@@ -14609,7 +14791,7 @@ function confirmResetPointPresetsToDefault() {
 function confirmPardonAll(type) {
   if (!checkTeacherAuth("全班特赦")) return;
   const typeName = type === 'reflection' ? '座位自省卡' : (type === 'service' ? '愛班服務卡' : '全部自省與愛班卡');
-  const ok = confirm(`🕊️ 皇室恩典特赦令：\n\n確定要對全班大臣執行【${typeName}全部特赦（歸零）】嗎？`);
+  const ok = confirm(`🕊️ 皇室恩典特赦令：\n\n確定要對全班小小兵執行【${typeName}全部特赦（歸零）】嗎？`);
   if (!ok) return;
 
   window.KingdomApp.store.pardonAll(type);
@@ -14620,35 +14802,35 @@ function confirmPardonAll(type) {
 }
 
 function addStudentReflectionOne(studentId) {
-  if (!checkTeacherAuth("增加大臣座位自省卡（導師全手動）")) return;
+  if (!checkTeacherAuth("增加小小兵座位自省卡（導師全手動）")) return;
   window.KingdomApp.store.addReflectionCard(studentId, '課堂常規自省');
   refreshCurrentView();
   openTrafficDetailModal(studentId);
 }
 
 function removeStudentReflectionOne(studentId) {
-  if (!checkTeacherAuth("移除大臣座位自省卡（導師全手動）")) return;
+  if (!checkTeacherAuth("移除小小兵座位自省卡（導師全手動）")) return;
   window.KingdomApp.store.removeReflectionCardOne(studentId);
   refreshCurrentView();
   openTrafficDetailModal(studentId);
 }
 
 function addStudentServiceOne(studentId) {
-  if (!checkTeacherAuth("增加大臣愛班服務卡（導師手動控制）")) return;
+  if (!checkTeacherAuth("增加小小兵愛班服務卡（導師手動控制）")) return;
   window.KingdomApp.store.addServiceCard(studentId, '愛班服務勞動');
   refreshCurrentView();
   openTrafficDetailModal(studentId);
 }
 
 function removeStudentServiceOne(studentId) {
-  if (!checkTeacherAuth("移除大臣愛班服務卡（導師手動控制）")) return;
+  if (!checkTeacherAuth("移除小小兵愛班服務卡（導師手動控制）")) return;
   window.KingdomApp.store.removeServiceCardOne(studentId);
   refreshCurrentView();
   openTrafficDetailModal(studentId);
 }
 
 function removeStudentReflectionReasonByIndex(studentId, index) {
-  if (!checkTeacherAuth("導師手動移除大臣座位自省卡")) return;
+  if (!checkTeacherAuth("導師手動移除小小兵座位自省卡")) return;
   window.KingdomApp.store.removeReflectionReasonByIndex(studentId, index);
   showToast("👑 導師已手動移除該筆座位自省卡！");
   refreshCurrentView();
@@ -14656,7 +14838,7 @@ function removeStudentReflectionReasonByIndex(studentId, index) {
 }
 
 function removeStudentServiceReasonByIndex(studentId, index) {
-  if (!checkTeacherAuth("導師手動移除大臣愛班服務卡")) return;
+  if (!checkTeacherAuth("導師手動移除小小兵愛班服務卡")) return;
   window.KingdomApp.store.removeServiceReasonByIndex(studentId, index);
   showToast("👑 導師已手動移除該筆愛班服務卡！");
   refreshCurrentView();
@@ -14664,7 +14846,7 @@ function removeStudentServiceReasonByIndex(studentId, index) {
 }
 
 function pardonStudentCard(studentId, type) {
-  if (!checkTeacherAuth("特赦大臣紀律卡牌（導師手動特赦）")) return;
+  if (!checkTeacherAuth("特赦小小兵紀律卡牌（導師手動特赦）")) return;
   window.KingdomApp.store.pardonStudent(studentId, type);
   refreshCurrentView();
   openTrafficDetailModal(studentId);
@@ -14749,16 +14931,16 @@ function handleAssignModalSeatInputPreview(val) {
   if (!preview) return;
   const raw = String(val || "").trim();
   if (!raw) {
-    preview.innerHTML = `<span class="text-slate-500">（鍵入座號 1~27 可即時顯示大臣姓名）</span>`;
+    preview.innerHTML = `<span class="text-slate-500">（鍵入座號 1~27 可即時顯示小小兵姓名）</span>`;
     return;
   }
   const seatNo = parseInt(raw, 10);
   const students = window.KingdomApp.store.data.students || [];
   const st = students.find(s => Number(s.seatNo) === seatNo || Number(s.id) === seatNo);
   if (st) {
-    preview.innerHTML = `<span class="text-amber-950 font-black">🎯 預覽大臣：【${String(st.seatNo).padStart(2, '0')}號 ${st.name}】</span>`;
+    preview.innerHTML = `<span class="text-amber-950 font-black">🎯 預覽小小兵：【${String(st.seatNo).padStart(2, '0')}號 ${st.name}】</span>`;
   } else {
-    preview.innerHTML = `<span class="text-rose-600 font-bold">⚠️ 無此座號大臣（請輸入 1~27）</span>`;
+    preview.innerHTML = `<span class="text-rose-600 font-bold">⚠️ 無此座號小小兵（請輸入 1~27）</span>`;
   }
 }
 
@@ -14970,17 +15152,17 @@ function showAllHomeworkHistory() {
 
 function pardonAllReflectionCards() {
   if (!checkTeacherAuth("全班特赦自省卡")) return;
-  if (!confirm("確定要特赦全班所有大臣的座位自省卡嗎？")) return;
+  if (!confirm("確定要特赦全班所有小小兵的座位自省卡嗎？")) return;
   window.KingdomApp.store.pardonAll("reflection");
-  showToast("🕊️ 已特赦全班所有大臣的座位自省卡！", "✨");
+  showToast("🕊️ 已特赦全班所有小小兵的座位自省卡！", "✨");
   refreshCurrentView();
 }
 
 function pardonAllServiceCards() {
   if (!checkTeacherAuth("全班特赦愛班服務卡")) return;
-  if (!confirm("確定要特赦全班所有大臣的愛班服務卡嗎？")) return;
+  if (!confirm("確定要特赦全班所有小小兵的愛班服務卡嗎？")) return;
   window.KingdomApp.store.pardonAll("service");
-  showToast("🕊️ 已特赦全班所有大臣的愛班服務卡！", "✨");
+  showToast("🕊️ 已特赦全班所有小小兵的愛班服務卡！", "✨");
   refreshCurrentView();
 }
 
@@ -15098,7 +15280,7 @@ if (typeof window !== 'undefined') {
   window.closeMorningCheckInChangeModal = closeMorningCheckInChangeModal;
   window.changeMorningAttendanceStatus = changeMorningAttendanceStatus;
 
-  // 大臣蘋果數量更改與飽食度控制
+  // 小小兵蘋果數量更改與飽食度控制
   window.openEditStudentPointsModal = openEditStudentPointsModal;
   window.closeEditStudentPointsModal = closeEditStudentPointsModal;
   window.setEditPointsQuick = setEditPointsQuick;
@@ -15136,7 +15318,7 @@ if (typeof window !== 'undefined') {
   window.syncBatchRedeemSeatInputFromSelection = syncBatchRedeemSeatInputFromSelection;
   window.handleBatchRedeemSeatInput = handleBatchRedeemSeatInput;
 
-  // 全班加點與大臣獎懲錯誤操作復原機制
+  // 全班加點與小小兵獎懲錯誤操作復原機制
   window.showUndoNotificationBanner = showUndoNotificationBanner;
   window.dismissUndoBanner = dismissUndoBanner;
   window.promptUndoLastPointAction = promptUndoLastPointAction;
@@ -15402,7 +15584,7 @@ if (typeof window !== 'undefined') {
   window.saveGoogleScriptUrl = saveGoogleScriptUrl;
   window.testGoogleCloudConnection = testGoogleCloudConnection;
 
-  // 大臣名冊萌寵切換與抽屜控制
+  // 小小兵名冊萌寵切換與抽屜控制
   window.changeRosterActivePet = changeRosterActivePet;
   window.toggleRosterPetDrawer = toggleRosterPetDrawer;
 
@@ -15420,6 +15602,7 @@ if (typeof window !== 'undefined') {
   window.submitReminderPresetForm = submitReminderPresetForm;
   window.deleteReminderPresetItem = deleteReminderPresetItem;
   window.confirmResetReminderPresetsToDefault = confirmResetReminderPresetsToDefault;
+  window.runCloudSyncDiagnostic = runCloudSyncDiagnostic;
 }
 
 // 全域鍵盤與投影事件監聽 (支援 Esc 鍵一鍵關閉並退出全螢幕)

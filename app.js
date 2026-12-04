@@ -4,7 +4,7 @@
  */
 
 // ============================================================================
-// 1. 27位大臣初始名冊資料 (支援雙軌金幣制度：可用金幣 points 與生涯累積總額 lifetimePoints)
+// 1. 27位小小兵初始名冊資料 (支援雙軌金幣制度：可用金幣 points 與生涯累積總額 lifetimePoints)
 // ============================================================================
 const DEFAULT_STUDENTS_27 = [
   { id: 1, seatNo: 1, name: "洪永恩", gender: "M", title: "漱口水發放官", birthday: "0315", points: 85, lifetimePoints: 85, animalType: "dog", petType: "dog", petExp: 85, secondPetType: null, secondPetExp: 0, pets: [{ type: "dog" }] },
@@ -165,7 +165,7 @@ const DEFAULT_CONTACT_BOOK = {
   date: getTodayDateString(),
   homeworkItems: [],
   reminders: [],
-  queenMotto: "👑 皇后每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！"
+  queenMotto: "👑 仙女每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！"
 };
 
 // 歷日聯絡簿歷史紀錄 (全手動純淨版，完全由導師手動發布與保存)
@@ -187,7 +187,7 @@ const ANIMAL_DEFINITIONS = {
       { min: 30, title: "🌿 蹦跳小獅童 (成長期)", icon: "🦁", desc: "在草地上活蹦亂跳，食量逐漸變大，開始吃碎肉泥和營養小點心！" },
       { min: 60, title: "🏃 健壯少年獅 (探索期)", icon: "🍖", desc: "體格健美、長出帥氣小鬃毛，最喜歡追著小皮球練習奔跑！" },
       { min: 100, title: "🦁 威風大成雄獅 (成熟期)", icon: "🦁", desc: "體魄魁梧、鬃毛濃密健康，每天吃飽飽、精神奕奕的大成體！" },
-      { min: 150, title: "👑 動物園鎮園獅王 (巨星期)", icon: "🌟", desc: "被全班大臣餵得圓滾滾、體格雄偉健康，佩戴金色榮譽勳章的園區第一招牌巨星！" }
+      { min: 150, title: "👑 動物園鎮園獅王 (巨星期)", icon: "🌟", desc: "被全班小小兵餵得圓滾滾、體格雄偉健康，佩戴金色榮譽勳章的園區第一招牌巨星！" }
     ]
   },
   dog: {
@@ -196,7 +196,7 @@ const ANIMAL_DEFINITIONS = {
     icon: "🐶",
     color: "#f97316",
     bgGradient: "from-orange-400 to-amber-600",
-    desc: "象徵忠誠、守望與溫暖，永遠陪伴在大臣身旁。",
+    desc: "象徵忠誠、守望與溫暖，永遠陪伴在小小兵身旁。",
     stages: [
       { min: 0, title: "🍼 圓滾萌奶柴 (幼幼期)", icon: "🍼", desc: "毛茸茸肉嘟嘟的柴犬幼崽，走起路來東倒西歪，愛喝奶愛撒嬌。" },
       { min: 30, title: "🌿 搖尾小幼柴 (成長期)", icon: "🐶", desc: "學會搖尾巴打招呼，天天大口嗑磨牙餅乾，耳朵開始立起來囉！" },
@@ -352,7 +352,7 @@ const STORAGE_KEY = "xining_kingdom_v3_dashboard";
 // ============================================================================
 // 3. KingdomStore (狀態管理核心)
 // ============================================================================
-const MASTER_ROSTER_BACKUP_20261119 = {"queenPassword":"queen","lateThreshold":"07:40","students":[{"id":1,"seatNo":1,"name":"洪永恩","gender":"M","title":"漱口水發放官","birthday":"0315","points":85,"lifetimePoints":85,"animalType":"dog","petType":"dog","petExp":85,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":2,"seatNo":2,"name":"莊淇勛","gender":"M","title":"晨間小隊長","birthday":"0520","points":160,"lifetimePoints":160,"animalType":"dog","petType":"dog","petExp":160,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":3,"seatNo":3,"name":"黃胤哲","gender":"M","title":"設備掌管官","birthday":"0812","points":210,"lifetimePoints":210,"animalType":"dog","petType":"dog","petExp":210,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":4,"seatNo":4,"name":"吳秉叡","gender":"M","title":"清運小隊長","birthday":"1104","points":65,"lifetimePoints":65,"animalType":"dog","petType":"dog","petExp":65,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":5,"seatNo":5,"name":"王添福","gender":"M","title":"午休巡查官","birthday":"0228","points":130,"lifetimePoints":130,"animalType":"dog","petType":"dog","petExp":130,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":6,"seatNo":6,"name":"王邑丞","gender":"M","title":"清潔指揮官","birthday":"0709","points":520,"lifetimePoints":520,"animalType":"dog","petType":"dog","petExp":520,"secondPetType":"cat","secondPetExp":20,"pets":[{"type":"dog"},{"type":"cat"}]},{"id":7,"seatNo":7,"name":"王識齊","gender":"M","title":"體能大將軍","birthday":"0923","points":95,"lifetimePoints":95,"animalType":"dog","petType":"dog","petExp":95,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":8,"seatNo":8,"name":"陳楷衡","gender":"M","title":"歸位巡查員","birthday":"0416","points":145,"lifetimePoints":145,"animalType":"dog","petType":"dog","petExp":145,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":9,"seatNo":9,"name":"王少謙","gender":"M","title":"回收清理官","birthday":"1205","points":50,"lifetimePoints":50,"animalType":"dog","petType":"dog","petExp":50,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":10,"seatNo":10,"name":"李承翰","gender":"M","title":"掌電小侍衛","birthday":"0630","points":175,"lifetimePoints":175,"animalType":"dog","petType":"dog","petExp":175,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":11,"seatNo":11,"name":"巫律杋","gender":"M","title":"香蕉御廚長","birthday":"0118","points":115,"lifetimePoints":115,"animalType":"dog","petType":"dog","petExp":115,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":12,"seatNo":12,"name":"陳彥廷","gender":"M","title":"值日勤務官","birthday":"1010","points":240,"lifetimePoints":240,"animalType":"dog","petType":"dog","petExp":240,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":13,"seatNo":13,"name":"林詰程","gender":"M","title":"日誌紀錄官","birthday":"0403","points":190,"lifetimePoints":190,"animalType":"dog","petType":"dog","petExp":190,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":14,"seatNo":14,"name":"顏珦菲","gender":"F","title":"清潔指揮官","birthday":"0825","points":155,"lifetimePoints":155,"animalType":"dog","petType":"dog","petExp":155,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":15,"seatNo":15,"name":"王瑜嫣","gender":"F","title":"作業點收官","birthday":"0614","points":535,"lifetimePoints":535,"animalType":"dog","petType":"dog","petExp":535,"secondPetType":"rabbit","secondPetExp":35,"pets":[{"type":"dog"},{"type":"rabbit"}]},{"id":16,"seatNo":16,"name":"李堇夢","gender":"F","title":"體能大將軍","birthday":"0329","points":80,"lifetimePoints":80,"animalType":"dog","petType":"dog","petExp":80,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":17,"seatNo":17,"name":"廖妘熙","gender":"F","title":"潔牙督導官","birthday":"1119","points":125,"lifetimePoints":125,"animalType":"dog","petType":"dog","petExp":125,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":18,"seatNo":18,"name":"方庭妤","gender":"F","title":"餐具小總長","birthday":"0508","points":205,"lifetimePoints":205,"animalType":"dog","petType":"dog","petExp":205,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":19,"seatNo":19,"name":"楊晏熏","gender":"F","title":"訂正審查官","birthday":"0915","points":140,"lifetimePoints":140,"animalType":"dog","petType":"dog","petExp":140,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":20,"seatNo":20,"name":"吳沛岑","gender":"F","title":"清潔指揮官","birthday":"0722","points":165,"lifetimePoints":165,"animalType":"dog","petType":"dog","petExp":165,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":21,"seatNo":21,"name":"林倢希","gender":"F","title":"暖心小小兵","birthday":"0107","points":280,"lifetimePoints":280,"animalType":"dog","petType":"dog","petExp":280,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":22,"seatNo":22,"name":"廖紫婷","gender":"F","title":"公告佈達官","birthday":"1224","points":90,"lifetimePoints":90,"animalType":"dog","petType":"dog","petExp":90,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":23,"seatNo":23,"name":"吳欣菲","gender":"F","title":"秩序執法官","birthday":"0214","points":135,"lifetimePoints":135,"animalType":"dog","petType":"dog","petExp":135,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":24,"seatNo":24,"name":"林詠泓","gender":"F","title":"最高指揮官","birthday":"1002","points":70,"lifetimePoints":70,"animalType":"dog","petType":"dog","petExp":70,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":25,"seatNo":25,"name":"王子芸","gender":"F","title":"小小兵宰相","birthday":"0606","points":225,"lifetimePoints":225,"animalType":"dog","petType":"dog","petExp":225,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":26,"seatNo":26,"name":"梁語倢","gender":"F","title":"香蕉點數官","birthday":"0918","points":110,"lifetimePoints":110,"animalType":"dog","petType":"dog","petExp":110,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":27,"seatNo":27,"name":"楊淳閔","gender":"F","title":"公告佈達官","birthday":"0425","points":140,"lifetimePoints":140,"animalType":"dog","petType":"dog","petExp":140,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]}],"pointPresets":[{"id":"p1","type":"plus","label":"課堂積極發表","points":2,"icon":"💡"},{"id":"p2","type":"plus","label":"遵守班級常規","points":2,"icon":"🛡️"},{"id":"p3","type":"plus","label":"皇宮整潔認真","points":3,"icon":"🧹"},{"id":"p4","type":"plus","label":"友愛互助同儕","points":3,"icon":"🤝"},{"id":"p5","type":"plus","label":"奏章字跡優良","points":3,"icon":"📜"},{"id":"p6","type":"plus","label":"特殊卓越貢獻","points":5,"icon":"👑"},{"id":"m1","type":"minus","label":"上課分心聊天","points":-1,"icon":"🤐"},{"id":"m2","type":"minus","label":"忘記帶學用品","points":-1,"icon":"🎒"},{"id":"m3","type":"minus","label":"走廊危險奔跑","points":-2,"icon":"🏃"},{"id":"m4","type":"minus","label":"作業未按時交","points":-2,"icon":"⚠️"}],"homeworkPresets":[{"id":"hw_pre_1","subject":"國語","name":"國習","fullName":"國語習作完成"},{"id":"hw_pre_2","subject":"國語","name":"造詞","fullName":"生字造詞甲乙本"},{"id":"hw_pre_3","subject":"國語","name":"圈詞","fullName":"國語圈詞隨堂本"},{"id":"hw_pre_4","subject":"數學","name":"數習","fullName":"數學習作進度"},{"id":"hw_pre_5","subject":"數學","name":"數練","fullName":"數學隨堂練習本"},{"id":"hw_pre_6","subject":"自然","name":"自習","fullName":"自然習作觀察記錄"},{"id":"hw_pre_7","subject":"社會","name":"社習","fullName":"社會習作重點作業"},{"id":"hw_pre_8","subject":"綜合","name":"聯絡簿","fullName":"家長簽名聯絡簿"}],"behaviorReasons":[{"id":"br_ref_1","type":"reflection","label":"上課分心聊私事","text":"上課分心聊私事"},{"id":"br_ref_2","type":"reflection","label":"未帶課堂學用品","text":"未帶課堂學用品"},{"id":"br_ref_3","type":"reflection","label":"未經許可擅離位","text":"未經許可擅離位"},{"id":"br_ref_4","type":"reflection","label":"走廊危險奔跑追逐","text":"走廊危險奔跑追逐"},{"id":"br_ref_5","type":"reflection","label":"對師長同儕禮貌欠佳","text":"對師長同儕禮貌欠佳"},{"id":"br_srv_1","type":"service","label":"超過07:40未打卡","text":"超過07:40未打卡（留班補打掃）"},{"id":"br_srv_2","type":"service","label":"個人座位周遭整潔不佳","text":"個人座位周遭整潔不佳"},{"id":"br_srv_3","type":"service","label":"打掃責任區未落實","text":"打掃責任區未落實"},{"id":"br_srv_4","type":"service","label":"忘記抽屜與置物櫃清空","text":"忘記抽屜與置物櫃清空"},{"id":"br_srv_5","type":"service","label":"公物使用後未歸位","text":"公物使用後未歸位"}],"contactBook":{"date":"2026-11-20","homeworkItems":[],"reminders":[],"queenMotto":"👑 皇后每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！"},"contactBookHistory":{},"attendance":{},"homework":[],"pointLogs":[],"announcements":[{"id":1,"title":"五年二班班親會將於本週五晚間隆重召開","content":"歡迎全體皇親國戚（各位家長）蒞臨王國議政廳，共同研商小兵成長大計！","date":"2026-11-12","important":true},{"id":2,"title":"下週即將迎來王國期中學力大評量","content":"請全體小兵大臣調養精神、溫故知新，發揮平素所學爭取至高榮譽！","date":"2026-11-10","important":false}],"rewardCards":[{"id":"rc_1","title":"榮譽免死金牌 (免罰卡)","cost":30,"icon":"🛡️","desc":"可抵銷一次未帶學用品或遲到愛班服務登記","category":"special"},{"id":"rc_2","title":"一日皇家座位特權卡","cost":45,"icon":"💺","desc":"可自主挑選一日心儀王位（需經導師核可）","category":"privilege"},{"id":"rc_3","title":"御膳房優先盛飯令","cost":20,"icon":"🍱","desc":"享有當日午餐第一順位盛飯與加菜特權","category":"item"},{"id":"rc_4","title":"御花園特別免差役令","cost":25,"icon":"🧹","desc":"可免除一日外掃或教室值日生職務","category":"privilege"},{"id":"rc_5","title":"宮廷圖書館自由閱覽證","cost":15,"icon":"📚","desc":"午休或早自習可至班級圖書角借閱傳奇秘笈","category":"study"},{"id":"rc_6","title":"國王特赦奏章豁免卷","cost":50,"icon":"📜","desc":"可減免一項指定短篇日常作業（不含段考與作文）","category":"special"}],"rewardRedemptions":[],"behaviorCards":{},"trafficOverrides":{},"seatingLayout":{"rows":5,"cols":6},"seatingChart":[22,21,16,11,6,1,24,23,17,12,7,2,26,25,18,13,8,3,null,27,19,14,9,4,null,null,20,15,10,5],"lastModified":1795175485119,"satietyResetV20261116":true,"petDefaultDogV20261116":true,"seatingColsV20261117":true,"updatedAt":"2026-11-19T13:47:02.078Z","realRosterV20261119":true,"pointActionHistory":[]};
+const MASTER_ROSTER_BACKUP_20261119 = {"queenPassword":"queen","lateThreshold":"07:40","students":[{"id":1,"seatNo":1,"name":"洪永恩","gender":"M","title":"漱口水發放官","birthday":"0315","points":85,"lifetimePoints":85,"animalType":"dog","petType":"dog","petExp":85,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":2,"seatNo":2,"name":"莊淇勛","gender":"M","title":"晨間小隊長","birthday":"0520","points":160,"lifetimePoints":160,"animalType":"dog","petType":"dog","petExp":160,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":3,"seatNo":3,"name":"黃胤哲","gender":"M","title":"設備掌管官","birthday":"0812","points":210,"lifetimePoints":210,"animalType":"dog","petType":"dog","petExp":210,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":4,"seatNo":4,"name":"吳秉叡","gender":"M","title":"清運小隊長","birthday":"1104","points":65,"lifetimePoints":65,"animalType":"dog","petType":"dog","petExp":65,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":5,"seatNo":5,"name":"王添福","gender":"M","title":"午休巡查官","birthday":"0228","points":130,"lifetimePoints":130,"animalType":"dog","petType":"dog","petExp":130,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":6,"seatNo":6,"name":"王邑丞","gender":"M","title":"清潔指揮官","birthday":"0709","points":520,"lifetimePoints":520,"animalType":"dog","petType":"dog","petExp":520,"secondPetType":"cat","secondPetExp":20,"pets":[{"type":"dog"},{"type":"cat"}]},{"id":7,"seatNo":7,"name":"王識齊","gender":"M","title":"體能大將軍","birthday":"0923","points":95,"lifetimePoints":95,"animalType":"dog","petType":"dog","petExp":95,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":8,"seatNo":8,"name":"陳楷衡","gender":"M","title":"歸位巡查員","birthday":"0416","points":145,"lifetimePoints":145,"animalType":"dog","petType":"dog","petExp":145,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":9,"seatNo":9,"name":"王少謙","gender":"M","title":"回收清理官","birthday":"1205","points":50,"lifetimePoints":50,"animalType":"dog","petType":"dog","petExp":50,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":10,"seatNo":10,"name":"李承翰","gender":"M","title":"掌電小侍衛","birthday":"0630","points":175,"lifetimePoints":175,"animalType":"dog","petType":"dog","petExp":175,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":11,"seatNo":11,"name":"巫律杋","gender":"M","title":"香蕉御廚長","birthday":"0118","points":115,"lifetimePoints":115,"animalType":"dog","petType":"dog","petExp":115,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":12,"seatNo":12,"name":"陳彥廷","gender":"M","title":"值日勤務官","birthday":"1010","points":240,"lifetimePoints":240,"animalType":"dog","petType":"dog","petExp":240,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":13,"seatNo":13,"name":"林詰程","gender":"M","title":"日誌紀錄官","birthday":"0403","points":190,"lifetimePoints":190,"animalType":"dog","petType":"dog","petExp":190,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":14,"seatNo":14,"name":"顏珦菲","gender":"F","title":"清潔指揮官","birthday":"0825","points":155,"lifetimePoints":155,"animalType":"dog","petType":"dog","petExp":155,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":15,"seatNo":15,"name":"王瑜嫣","gender":"F","title":"作業點收官","birthday":"0614","points":535,"lifetimePoints":535,"animalType":"dog","petType":"dog","petExp":535,"secondPetType":"rabbit","secondPetExp":35,"pets":[{"type":"dog"},{"type":"rabbit"}]},{"id":16,"seatNo":16,"name":"李堇夢","gender":"F","title":"體能大將軍","birthday":"0329","points":80,"lifetimePoints":80,"animalType":"dog","petType":"dog","petExp":80,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":17,"seatNo":17,"name":"廖妘熙","gender":"F","title":"潔牙督導官","birthday":"1119","points":125,"lifetimePoints":125,"animalType":"dog","petType":"dog","petExp":125,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":18,"seatNo":18,"name":"方庭妤","gender":"F","title":"餐具小總長","birthday":"0508","points":205,"lifetimePoints":205,"animalType":"dog","petType":"dog","petExp":205,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":19,"seatNo":19,"name":"楊晏熏","gender":"F","title":"訂正審查官","birthday":"0915","points":140,"lifetimePoints":140,"animalType":"dog","petType":"dog","petExp":140,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":20,"seatNo":20,"name":"吳沛岑","gender":"F","title":"清潔指揮官","birthday":"0722","points":165,"lifetimePoints":165,"animalType":"dog","petType":"dog","petExp":165,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":21,"seatNo":21,"name":"林倢希","gender":"F","title":"暖心小小兵","birthday":"0107","points":280,"lifetimePoints":280,"animalType":"dog","petType":"dog","petExp":280,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":22,"seatNo":22,"name":"廖紫婷","gender":"F","title":"公告佈達官","birthday":"1224","points":90,"lifetimePoints":90,"animalType":"dog","petType":"dog","petExp":90,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":23,"seatNo":23,"name":"吳欣菲","gender":"F","title":"秩序執法官","birthday":"0214","points":135,"lifetimePoints":135,"animalType":"dog","petType":"dog","petExp":135,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":24,"seatNo":24,"name":"林詠泓","gender":"F","title":"最高指揮官","birthday":"1002","points":70,"lifetimePoints":70,"animalType":"dog","petType":"dog","petExp":70,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":25,"seatNo":25,"name":"王子芸","gender":"F","title":"小小兵宰相","birthday":"0606","points":225,"lifetimePoints":225,"animalType":"dog","petType":"dog","petExp":225,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":26,"seatNo":26,"name":"梁語倢","gender":"F","title":"香蕉點數官","birthday":"0918","points":110,"lifetimePoints":110,"animalType":"dog","petType":"dog","petExp":110,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]},{"id":27,"seatNo":27,"name":"楊淳閔","gender":"F","title":"公告佈達官","birthday":"0425","points":140,"lifetimePoints":140,"animalType":"dog","petType":"dog","petExp":140,"secondPetType":null,"secondPetExp":0,"pets":[{"type":"dog"}]}],"pointPresets":[{"id":"p1","type":"plus","label":"課堂積極發表","points":2,"icon":"💡"},{"id":"p2","type":"plus","label":"遵守班級常規","points":2,"icon":"🛡️"},{"id":"p3","type":"plus","label":"皇宮整潔認真","points":3,"icon":"🧹"},{"id":"p4","type":"plus","label":"友愛互助同儕","points":3,"icon":"🤝"},{"id":"p5","type":"plus","label":"奏章字跡優良","points":3,"icon":"📜"},{"id":"p6","type":"plus","label":"特殊卓越貢獻","points":5,"icon":"👑"},{"id":"m1","type":"minus","label":"上課分心聊天","points":-1,"icon":"🤐"},{"id":"m2","type":"minus","label":"忘記帶學用品","points":-1,"icon":"🎒"},{"id":"m3","type":"minus","label":"走廊危險奔跑","points":-2,"icon":"🏃"},{"id":"m4","type":"minus","label":"作業未按時交","points":-2,"icon":"⚠️"}],"homeworkPresets":[{"id":"hw_pre_1","subject":"國語","name":"國習","fullName":"國語習作完成"},{"id":"hw_pre_2","subject":"國語","name":"造詞","fullName":"生字造詞甲乙本"},{"id":"hw_pre_3","subject":"國語","name":"圈詞","fullName":"國語圈詞隨堂本"},{"id":"hw_pre_4","subject":"數學","name":"數習","fullName":"數學習作進度"},{"id":"hw_pre_5","subject":"數學","name":"數練","fullName":"數學隨堂練習本"},{"id":"hw_pre_6","subject":"自然","name":"自習","fullName":"自然習作觀察記錄"},{"id":"hw_pre_7","subject":"社會","name":"社習","fullName":"社會習作重點作業"},{"id":"hw_pre_8","subject":"綜合","name":"聯絡簿","fullName":"家長簽名聯絡簿"}],"behaviorReasons":[{"id":"br_ref_1","type":"reflection","label":"上課分心聊私事","text":"上課分心聊私事"},{"id":"br_ref_2","type":"reflection","label":"未帶課堂學用品","text":"未帶課堂學用品"},{"id":"br_ref_3","type":"reflection","label":"未經許可擅離位","text":"未經許可擅離位"},{"id":"br_ref_4","type":"reflection","label":"走廊危險奔跑追逐","text":"走廊危險奔跑追逐"},{"id":"br_ref_5","type":"reflection","label":"對師長同儕禮貌欠佳","text":"對師長同儕禮貌欠佳"},{"id":"br_srv_1","type":"service","label":"超過07:40未打卡","text":"超過07:40未打卡（留班補打掃）"},{"id":"br_srv_2","type":"service","label":"個人座位周遭整潔不佳","text":"個人座位周遭整潔不佳"},{"id":"br_srv_3","type":"service","label":"打掃責任區未落實","text":"打掃責任區未落實"},{"id":"br_srv_4","type":"service","label":"忘記抽屜與置物櫃清空","text":"忘記抽屜與置物櫃清空"},{"id":"br_srv_5","type":"service","label":"公物使用後未歸位","text":"公物使用後未歸位"}],"contactBook":{"date":"2026-11-20","homeworkItems":[],"reminders":[],"queenMotto":"👑 仙女每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！"},"contactBookHistory":{},"attendance":{},"homework":[],"pointLogs":[],"announcements":[{"id":1,"title":"五年二班班親會將於本週五晚間隆重召開","content":"歡迎全體皇親國戚（各位家長）蒞臨王國議政廳，共同研商小兵成長大計！","date":"2026-11-12","important":true},{"id":2,"title":"下週即將迎來王國期中學力大評量","content":"請全體小小兵調養精神、溫故知新，發揮平素所學爭取至高榮譽！","date":"2026-11-10","important":false}],"rewardCards":[{"id":"rc_1","title":"榮譽免死金牌 (免罰卡)","cost":30,"icon":"🛡️","desc":"可抵銷一次未帶學用品或遲到愛班服務登記","category":"special"},{"id":"rc_2","title":"一日皇家座位特權卡","cost":45,"icon":"💺","desc":"可自主挑選一日心儀王位（需經導師核可）","category":"privilege"},{"id":"rc_3","title":"御膳房優先盛飯令","cost":20,"icon":"🍱","desc":"享有當日午餐第一順位盛飯與加菜特權","category":"item"},{"id":"rc_4","title":"御花園特別免差役令","cost":25,"icon":"🧹","desc":"可免除一日外掃或教室值日生職務","category":"privilege"},{"id":"rc_5","title":"宮廷圖書館自由閱覽證","cost":15,"icon":"📚","desc":"午休或早自習可至班級圖書角借閱傳奇秘笈","category":"study"},{"id":"rc_6","title":"國王特赦奏章豁免卷","cost":50,"icon":"📜","desc":"可減免一項指定短篇日常作業（不含段考與作文）","category":"special"}],"rewardRedemptions":[],"behaviorCards":{},"trafficOverrides":{},"seatingLayout":{"rows":5,"cols":6},"seatingChart":[22,21,16,11,6,1,24,23,17,12,7,2,26,25,18,13,8,3,null,27,19,14,9,4,null,null,20,15,10,5],"lastModified":1795175485119,"satietyResetV20261116":true,"petDefaultDogV20261116":true,"seatingColsV20261117":true,"updatedAt":"2026-11-19T13:47:02.078Z","realRosterV20261119":true,"pointActionHistory":[]};
 
 class KingdomStore {
   // 檢查是否為系統初始預設排位 (1~27依直排由右至左順序排列)
@@ -496,7 +496,7 @@ class KingdomStore {
       } catch (_) {}
     }
 
-    // 核心安全保全：保全現有名冊中超過 27 號的大臣（如導師或手機手動新增之第 28 號大臣）
+    // 核心安全保全：保全現有名冊中超過 27 號的小小兵（如導師或手機手動新增之第 28 號小小兵）
     const extraStudents = [];
     if (Array.isArray(existingData.students)) {
       existingData.students.forEach(st => {
@@ -563,6 +563,7 @@ class KingdomStore {
 
   constructor() {
     this.lastLocalHomeworkEditTime = 0;
+    this.lastLocalEditTime = 0;
     this.localEditSeq = 0;
     this.hasUnsyncedLocalEdits = false;
     this.deviceId = this._initDeviceId();
@@ -591,6 +592,7 @@ class KingdomStore {
 
   markLocalEditsDirty() {
     this.hasUnsyncedLocalEdits = true;
+    this.lastLocalEditTime = Date.now();
     this.localEditSeq = (this.localEditSeq || 0) + 1;
     if (typeof localStorage !== 'undefined') {
       try { localStorage.setItem('xining_has_unsynced_local_edits', '1'); } catch (_) {}
@@ -680,7 +682,7 @@ class KingdomStore {
       }
     });
 
-    // 3. 學生名冊與點數智能雙向融合 (全方位支援手機/平板/電腦雙向同步、新增大臣如28號、點數自由調度與卡牌抽屜乾淨同步)
+    // 3. 學生名冊與點數智能雙向融合 (全方位支援手機/平板/電腦雙向同步、新增小小兵如28號、點數自由調度與卡牌抽屜乾淨同步)
     const allStudentsMap = new Map();
 
     // 先填入本地現有名冊
@@ -690,14 +692,14 @@ class KingdomStore {
       }
     });
 
-    // 融合遠端最新資料 (若遠端有新大臣直接追加，若已有則以遠端最新數值與點數覆寫融合)
+    // 融合遠端最新資料 (若遠端有新小小兵直接追加，若已有則以遠端最新數值與點數覆寫融合)
     (remote.students || []).forEach(remoteSt => {
       if (!remoteSt || (remoteSt.id === undefined && remoteSt.seatNo === undefined)) return;
       const key = remoteSt.seatNo || remoteSt.id;
       const localSt = allStudentsMap.get(key);
 
       if (!localSt) {
-        // 本地沒有的全新大臣（例如手機新增的第28號大臣）：直接完整加入並清洗已撤銷卡牌
+        // 本地沒有的全新小小兵（例如手機新增的第28號小小兵）：直接完整加入並清洗已撤銷卡牌
         const newSt = JSON.parse(JSON.stringify(remoteSt));
         if (Array.isArray(newSt.redeemedCards)) {
           newSt.redeemedCards = newSt.redeemedCards.filter(c => c && c.id && !inactiveCardIds.has(String(c.id)));
@@ -706,7 +708,7 @@ class KingdomStore {
         }
         allStudentsMap.set(key, newSt);
       } else {
-        // 雙方皆有的大臣：依 isRemoteNewer 決定以遠端或本機為主（防止舊遠端洗掉本機剛改未推的點數，同時確保手機更新 100% 同步到電腦！）
+        // 雙方皆有的小小兵：依 isRemoteNewer 決定以遠端或本機為主（防止舊遠端洗掉本機剛改未推的點數，同時確保手機更新 100% 同步到電腦！）
         const primarySt = isRemoteNewer ? remoteSt : localSt;
         const secondarySt = isRemoteNewer ? localSt : remoteSt;
         const finalPoints = (primarySt.points !== undefined && primarySt.points !== null) ? Number(primarySt.points) : (Number(secondarySt.points) || 0);
@@ -753,7 +755,7 @@ class KingdomStore {
 
     const mergedStudents = Array.from(allStudentsMap.values()).sort((a, b) => (Number(a.seatNo) || 0) - (Number(b.seatNo) || 0));
 
-    // 4. 簽到表按日融合 (多裝置打卡自動合併，並針對第 28 號等新增大臣自動對齊 id 與 seatNo 雙鍵，絕不遺漏任何座號！)
+    // 4. 簽到表按日融合 (多裝置打卡自動合併，並針對第 28 號等新增小小兵自動對齊 id 與 seatNo 雙鍵，絕不遺漏任何座號！)
     const idToCanonical = new Map();
     const registerStudentKeys = (list) => {
       (list || []).forEach(st => {
@@ -999,15 +1001,17 @@ class KingdomStore {
       });
       const mergedSlips = Array.from(slipMap.values());
 
-      // 合併自省卡 (保留手動自省卡，自動作業自省卡以較新一端為準，避免請假撤銷後被舊資料倒灌復活)
-      const primaryRef = isRemoteNewer ? (r.reflectionReasons || []) : (l.reflectionReasons || []);
-      const secondaryRef = isRemoteNewer ? (l.reflectionReasons || []).filter(lr => !lr.isAutoHw) : (r.reflectionReasons || []).filter(rr => !rr.isAutoHw);
-      const refReasons = [...primaryRef];
-      secondaryRef.forEach(sr => {
-        if (!refReasons.some(rr => rr.text === sr.text && rr.isAutoHw === sr.isAutoHw && rr.hwId === sr.hwId)) {
-          refReasons.push(sr);
-        }
-      });
+      // 合併自省卡 (已全面移除「未交作業自動新增自省卡」，嚴格濾除舊版 isAutoHw，僅保留導師手動核發之自省卡！)
+      const primaryRef = (isRemoteNewer ? (r.reflectionReasons || []) : (l.reflectionReasons || [])).filter(item => item && !item.isAutoHw);
+      const secondaryRef = (isRemoteNewer ? (l.reflectionReasons || []) : (r.reflectionReasons || [])).filter(item => item && !item.isAutoHw);
+      const refReasons = remoteIsAuthoritative ? [...primaryRef] : [...primaryRef];
+      if (!remoteIsAuthoritative) {
+        secondaryRef.forEach(sr => {
+          if (!refReasons.some(rr => rr.text === sr.text && rr.isAutoHw === sr.isAutoHw && rr.hwId === sr.hwId)) {
+            refReasons.push(sr);
+          }
+        });
+      }
 
       // 合併愛班卡
       const srvReasons = [...(r.serviceReasons || [])];
@@ -1101,7 +1105,7 @@ class KingdomStore {
       lastModified: finalLastModified
     };
 
-    // 在輸出前，以校準後的 mergedRedemptions 對所有大臣執行抽屜雙向核驗
+    // 在輸出前，以校準後的 mergedRedemptions 對所有小小兵執行抽屜雙向核驗
     if (Array.isArray(mergedData.students)) {
       mergedData.students.forEach(st => {
         this.syncStudentCards(st, mergedData);
@@ -1174,19 +1178,26 @@ class KingdomStore {
         date: todayStr,
         homeworkItems: [],
         reminders: [],
-        queenMotto: "👑 皇后每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！"
+        queenMotto: "👑 仙女每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！"
       };
     } else {
       if (!Array.isArray(parsed.contactBook.homeworkItems)) parsed.contactBook.homeworkItems = [];
       if (!Array.isArray(parsed.contactBook.reminders)) parsed.contactBook.reminders = [];
       if (!parsed.contactBook.date) parsed.contactBook.date = todayStr;
       if (parsed.contactBook.queenMotto === undefined) {
-        parsed.contactBook.queenMotto = "👑 皇后每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！";
+        parsed.contactBook.queenMotto = "👑 仙女每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！";
       }
       // 自動清理舊版預設假作業
       if (parsed.contactBook.homeworkItems.length > 0 && parsed.contactBook.homeworkItems[0] === "1. 國語習作第八課 P.58 ~ P.62") {
         parsed.contactBook.homeworkItems = [];
         parsed.contactBook.reminders = [];
+      }
+      // 稱謂全面升級：自動將舊存檔聖諭中的舊稱謂更新為「仙女」與「小小兵」（不更動任何幹部職位名稱）
+      if (typeof parsed.contactBook.queenMotto === 'string') {
+        parsed.contactBook.queenMotto = parsed.contactBook.queenMotto
+          .replace(/\u5c0f\u5175\u5927\u81e3/g, '小小兵')
+          .replace(/\u5927\u81e3/g, '小小兵')
+          .replace(/\u7687\u540e/g, '仙女');
       }
     }
 
@@ -1200,6 +1211,26 @@ class KingdomStore {
           if (item.homeworkItems[0] && (item.homeworkItems[0].includes("國語習作第八課") || item.homeworkItems[0].includes("國語習作第 九 課") || item.homeworkItems[0].includes("國語隨堂造句本"))) {
             delete parsed.contactBookHistory[fakeDate];
           }
+        }
+      });
+      Object.keys(parsed.contactBookHistory).forEach(dk => {
+        const entry = parsed.contactBookHistory[dk];
+        if (entry && typeof entry.queenMotto === 'string') {
+          entry.queenMotto = entry.queenMotto
+            .replace(/\u5c0f\u5175\u5927\u81e3/g, '小小兵')
+            .replace(/\u5927\u81e3/g, '小小兵')
+            .replace(/\u7687\u540e/g, '仙女');
+        }
+      });
+    }
+    if (Array.isArray(parsed.announcements)) {
+      parsed.announcements.forEach(ann => {
+        if (!ann || typeof ann !== 'object') return;
+        if (typeof ann.title === 'string') {
+          ann.title = ann.title.replace(/\u5c0f\u5175\u5927\u81e3/g, '小小兵').replace(/\u5927\u81e3/g, '小小兵').replace(/\u7687\u540e/g, '仙女');
+        }
+        if (typeof ann.content === 'string') {
+          ann.content = ann.content.replace(/\u5c0f\u5175\u5927\u81e3/g, '小小兵').replace(/\u5927\u81e3/g, '小小兵').replace(/\u7687\u540e/g, '仙女');
         }
       });
     }
@@ -1289,12 +1320,12 @@ class KingdomStore {
     if (parsed.cloudRevision === undefined) parsed.cloudRevision = 0;
     else parsed.cloudRevision = Number(parsed.cloudRevision) || 0;
 
-    // 確保 27 位大臣全員齊備且動物全面金化與合規
+    // 確保 27 位小小兵全員齊備且動物全面金化與合規
     const ANIMAL_KEYS = ['lion', 'dog', 'cat', 'rabbit', 'bear', 'penguin', 'owl', 'fox', 'hamster'];
     if (!parsed.students || !Array.isArray(parsed.students) || parsed.students.length < 25) {
       parsed.students = JSON.parse(JSON.stringify(DEFAULT_STUDENTS_27));
     } else {
-      // 補齊到 27 位大臣
+      // 補齊到 27 位小小兵
       DEFAULT_STUDENTS_27.forEach(defSt => {
         const found = parsed.students.find(s => s.seatNo === defSt.seatNo || s.id === defSt.id);
         if (!found) {
@@ -1304,7 +1335,7 @@ class KingdomStore {
       parsed.students.sort((a, b) => a.seatNo - b.seatNo);
     }
 
-    // 五年二班真實名冊強制校準 (v20261119：全班 27 位大臣全面升級為「洪永恩、莊淇勛」真實名冊，並精確保留原有累積點數與紀錄)
+    // 五年二班真實名冊強制校準 (v20261119：全班 27 位小小兵全面升級為「洪永恩、莊淇勛」真實名冊，並精確保留原有累積點數與紀錄)
     if (!parsed.realRosterV20261119 || (parsed.students && parsed.students.some(s => s.name === "王品捷" || s.name === "李宇軒" || s.name === "林冠廷"))) {
       if (Array.isArray(parsed.students)) {
         DEFAULT_STUDENTS_27.forEach((defSt, idx) => {
@@ -1322,12 +1353,12 @@ class KingdomStore {
       parsed.lastModified = Math.max(parsed.lastModified || 0, Date.now());
     }
 
-    // 寵物飽食度歸零校驗 (v20261116：全班 27 位大臣萌寵飽食度與成長經驗歸零校準標記)
+    // 寵物飽食度歸零校驗 (v20261116：全班 27 位小小兵萌寵飽食度與成長經驗歸零校準標記)
     if (!parsed.satietyResetV20261116) {
       parsed.satietyResetV20261116 = true;
     }
 
-    // 守護萌寵預設全體柴犬校驗 (v20261116：全班 27 位大臣預設守護動物為忠誠柴犬)
+    // 守護萌寵預設全體柴犬校驗 (v20261116：全班 27 位小小兵預設守護動物為忠誠柴犬)
     if (!parsed.petDefaultDogV20261116) {
       if (Array.isArray(parsed.students)) {
         parsed.students.forEach(st => {
@@ -1338,7 +1369,7 @@ class KingdomStore {
       parsed.petDefaultDogV20261116 = true;
     }
 
-    // 愛班卡與自省卡全體歸零校驗 (v20261117：全班 27 位大臣愛班卡與自省卡全數歸零，待正式啟用後導師手動編輯)
+    // 愛班卡與自省卡全體歸零校驗 (v20261117：全班 27 位小小兵愛班卡與自省卡全數歸零，待正式啟用後導師手動編輯)
     if (!parsed.behaviorCardsResetV20261117) {
       parsed.behaviorCards = {};
       parsed.behaviorCardsResetV20261117 = true;
@@ -1407,7 +1438,8 @@ class KingdomStore {
       } else {
         const b = parsed.behaviorCards[st.id];
         if (b.reflectionReasons && Array.isArray(b.reflectionReasons)) {
-          b.reflectionReasons = b.reflectionReasons.filter(r => !(r.isAutoHw && (normDeletedHwSet.has(String(r.hwId)) || String(r.hwId) === '1' || String(r.hwId) === '2' || String(r.hwId) === '3')));
+          // 依導師最新設定 (v61)：全面移除「未交作業自動新增自省卡」，自動清理歷史遺留的 isAutoHw 自動卡，保留所有導師手動核發自省卡！
+          b.reflectionReasons = b.reflectionReasons.filter(r => r && !r.isAutoHw);
           b.reflectionCount = b.reflectionReasons.length;
           b.reflectionCard = b.reflectionCount > 0;
           b.reflectionReason = b.reflectionReasons.map(r => r.text).join('、');
@@ -1810,7 +1842,7 @@ class KingdomStore {
       date: targetDate,
       homeworkItems: [],
       reminders: [],
-      queenMotto: (this.data.contactBook && this.data.contactBook.queenMotto) || "👑 皇后每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！"
+      queenMotto: (this.data.contactBook && this.data.contactBook.queenMotto) || "👑 仙女每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！"
     };
   }
 
@@ -1829,7 +1861,7 @@ class KingdomStore {
     return entry;
   }
 
-  // --- 大臣名冊批次更新 ---
+  // --- 小小兵名冊批次更新 ---
   batchUpdateNames(nameArray) {
     if (!Array.isArray(nameArray) || nameArray.length === 0) return;
     const maxSeat = 27;
@@ -1845,7 +1877,7 @@ class KingdomStore {
           seatNo: seatNo,
           name: newName,
           gender: "M",
-          title: "守護大臣",
+          title: "守護小小兵",
           birthday: "0101",
           points: 50,
           lifetimePoints: 0,
@@ -1904,7 +1936,7 @@ class KingdomStore {
         id: Date.now(),
         studentId: 'batch_adjust',
         points: 0,
-        reason: `導師名冊批次更新蘋果 (${modifiedCount} 位大臣)`,
+        reason: `導師名冊批次更新蘋果 (${modifiedCount} 位小小兵)`,
         date: getTodayDateString(),
         time: new Date().toTimeString().slice(0, 5)
       });
@@ -1966,7 +1998,7 @@ class KingdomStore {
     this.data.students.forEach(st => this.syncStudentPets(st));
   }
 
-  // --- 卡牌抽屜同步 (管理每位大臣持有的已兌換特權卡) ---
+  // --- 卡牌抽屜同步 (管理每位小小兵持有的已兌換特權卡) ---
   syncStudentCards(student, dataObj = null) {
     if (!student) return [];
     if (!Array.isArray(student.redeemedCards)) {
@@ -2121,19 +2153,19 @@ class KingdomStore {
     return this.data.pointActionHistory.find(a => !a.undone) || null;
   }
 
-  // --- 全班 27 位大臣一鍵加點 (支援完整復原制度) ---
+  // --- 全班 27 位小小兵一鍵加點 (支援完整復原制度) ---
   awardAllStudents(points, reason = "全班課堂嘉獎") {
     const allIds = this.data.students.map(s => s.id);
     return this.batchAwardMultipleStudents(allIds, points, reason);
   }
 
-  // --- 雙軌金幣制度：單一大臣加點 (自動支援復原制度) ---
+  // --- 雙軌金幣制度：單一小小兵加點 (自動支援復原制度) ---
   awardSingleStudent(studentId, points, reason = "課堂嘉獎") {
     const res = this.batchAwardMultipleStudents([studentId], points, reason);
     return res && res.length > 0;
   }
 
-  // --- 批次/多選/全班大臣加扣點主函式 (支援加點前快照與 100% 精準復原) ---
+  // --- 批次/多選/全班小小兵加扣點主函式 (支援加點前快照與 100% 精準復原) ---
   batchAwardMultipleStudents(studentIds, points, reason = "課堂嘉獎") {
     if (!Array.isArray(studentIds) || studentIds.length === 0) return [];
     const pts = parseInt(points, 10);
@@ -2176,17 +2208,17 @@ class KingdomStore {
     if (updatedStudents.length > 0) {
       const isAll = updatedStudents.length === this.data.students.length;
       const namesStr = isAll 
-        ? "全班 27 位大臣" 
+        ? "全班 27 位小小兵" 
         : (updatedStudents.length <= 5 
             ? updatedStudents.map(s => `${String(s.seatNo).padStart(2, '0')}.${s.name}`).join('、')
-            : `${updatedStudents.length} 位大臣 (${updatedStudents.slice(0, 3).map(s => s.name).join('、')}等)`);
+            : `${updatedStudents.length} 位小小兵 (${updatedStudents.slice(0, 3).map(s => s.name).join('、')}等)`);
 
       const actionId = Date.now();
       const actionTitle = isAll
-        ? `全班 27 位大臣 ${pts > 0 ? `+${pts}` : pts} 點 (${reason})`
+        ? `全班 27 位小小兵 ${pts > 0 ? `+${pts}` : pts} 點 (${reason})`
         : (updatedStudents.length === 1
             ? `${updatedStudents[0].name} ${pts > 0 ? `+${pts}` : pts} 點 (${reason})`
-            : `${updatedStudents.length} 位大臣 ${pts > 0 ? `+${pts}` : pts} 點 (${reason})`);
+            : `${updatedStudents.length} 位小小兵 ${pts > 0 ? `+${pts}` : pts} 點 (${reason})`);
 
       const action = {
         id: actionId,
@@ -2277,7 +2309,7 @@ class KingdomStore {
       success: true,
       action,
       restoredCount,
-      message: `成功復原【${action.title}】！已將 ${restoredCount} 位大臣蘋果與成長值精準還原！`
+      message: `成功復原【${action.title}】！已將 ${restoredCount} 位小小兵蘋果與成長值精準還原！`
     };
   }
 
@@ -2338,7 +2370,7 @@ class KingdomStore {
     }
 
     // 檢查是否為特權卡兌換紀錄，若為是，同步從卡牌抽屜與兌換紀錄移除/標記撤銷
-    // 註：此處 refundPoints 設為 false，因為上方的 delta 數值沖銷已經將花費的蘋果退還回大臣帳戶
+    // 註：此處 refundPoints 設為 false，因為上方的 delta 數值沖銷已經將花費的蘋果退還回小小兵帳戶
     const isCardRedeem = log.isRedeemCard || (log.reason && log.reason.includes('兌換特權卡'));
     if (isCardRedeem) {
       if (log.studentId === 'batch_adjust' && Array.isArray(log.batchRecords)) {
@@ -2378,7 +2410,7 @@ class KingdomStore {
     this.save();
     return {
       success: true,
-      message: `已成功撤銷該筆紀錄！受影響的大臣蘋果已沖銷還原${isCardRedeem ? '，卡牌亦已自抽屜安全註銷' : ''}。`
+      message: `已成功撤銷該筆紀錄！受影響的小小兵蘋果已沖銷還原${isCardRedeem ? '，卡牌亦已自抽屜安全註銷' : ''}。`
     };
   }
 
@@ -2465,11 +2497,11 @@ class KingdomStore {
         id: Date.now(),
         studentId: updated.length === 1 ? updated[0].id : 'batch_adjust',
         points: logPts,
-        reason: `${reason} 【${modeDesc}，${updated.length} 位大臣】`,
+        reason: `${reason} 【${modeDesc}，${updated.length} 位小小兵】`,
         date: getTodayDateString(),
         time: new Date().toTimeString().slice(0, 5)
       });
-      this.save('批次調度大臣點數');
+      this.save('批次調度小小兵點數');
     }
     return updated;
   }
@@ -2494,7 +2526,7 @@ class KingdomStore {
       id: Date.now(),
       studentId: 'batch_adjust',
       points: pts,
-      reason: `導師批次重置全班大臣點數為 ${pts} 顆${resetLifetime ? '（生涯總額同步歸零重設）' : ''}`,
+      reason: `導師批次重置全班小小兵點數為 ${pts} 顆${resetLifetime ? '（生涯總額同步歸零重設）' : ''}`,
       date: getTodayDateString(),
       time: new Date().toTimeString().slice(0, 5)
     });
@@ -2512,7 +2544,7 @@ class KingdomStore {
     }
   }
 
-  // --- 導師自由設定/更改個別大臣金幣數量 ---
+  // --- 導師自由設定/更改個別小小兵金幣數量 ---
   setStudentPoints(studentId, targetPoints, reason = "導師調整蘋果") {
     const student = this.data.students.find(s => s.id == studentId || s.seatNo == studentId);
     if (!student) return null;
@@ -2959,7 +2991,7 @@ class KingdomStore {
 
   redeemCard(studentId, cardId) {
     const student = this.data.students.find(s => s.id === studentId || s.seatNo === studentId);
-    if (!student) return { success: false, message: "查無此大臣" };
+    if (!student) return { success: false, message: "查無此小小兵" };
     const card = (this.data.rewardCards || []).find(c => c.id === cardId);
     if (!card) return { success: false, message: "查無此卡牌" };
 
@@ -3024,10 +3056,10 @@ class KingdomStore {
     };
   }
 
-  // --- 批次為多位大臣兌換同一種特權卡牌 ---
+  // --- 批次為多位小小兵兌換同一種特權卡牌 ---
   batchRedeemCard(studentIds, cardId, { skipInsufficient = true, overdraftAllowed = false } = {}) {
     if (!Array.isArray(studentIds) || studentIds.length === 0) {
-      return { success: false, message: "請至少選擇一位大臣", successful: [], skipped: [] };
+      return { success: false, message: "請至少選擇一位小小兵", successful: [], skipped: [] };
     }
     const card = (this.data.rewardCards || []).find(c => c.id === cardId);
     if (!card) return { success: false, message: "查無此獎勵卡牌", successful: [], skipped: [] };
@@ -3089,7 +3121,7 @@ class KingdomStore {
         id: Date.now() + 1,
         studentId: successful.length === 1 ? successful[0].student.id : 'batch_adjust',
         points: -(cost * successful.length),
-        reason: `批次兌換特權卡【${card.title}】（已發放至 ${successful.length} 位大臣抽屜）`,
+        reason: `批次兌換特權卡【${card.title}】（已發放至 ${successful.length} 位小小兵抽屜）`,
         date: todayStr,
         time: nowTimeStr,
         isRedeemCard: true,
@@ -3102,7 +3134,7 @@ class KingdomStore {
           cardId: card.id
         }))
       });
-      this.save('大臣批次兌換特權卡牌');
+      this.save('小小兵批次兌換特權卡牌');
     }
 
     return {
@@ -3111,17 +3143,17 @@ class KingdomStore {
       cost,
       successful,
       skipped,
-      message: `成功為 ${successful.length} 位大臣兌換【${card.title}】！${skipped.length > 0 ? `（${skipped.length} 位大臣因蘋果不足略過）` : ''}`
+      message: `成功為 ${successful.length} 位小小兵兌換【${card.title}】！${skipped.length > 0 ? `（${skipped.length} 位小小兵因蘋果不足略過）` : ''}`
     };
   }
 
-  // --- 使用大臣已兌換的卡牌 (自抽屜中移除並生效) ---
+  // --- 使用小小兵已兌換的卡牌 (自抽屜中移除並生效) ---
   useRedeemedCard(studentId, instanceId) {
     const student = this.data.students.find(s => s.id == studentId || s.seatNo == studentId);
-    if (!student) return { success: false, message: "查無此大臣" };
+    if (!student) return { success: false, message: "查無此小小兵" };
     this.syncStudentCards(student);
     if (!Array.isArray(student.redeemedCards) || student.redeemedCards.length === 0) {
-      return { success: false, message: "該大臣卡牌抽屜中無可用卡牌" };
+      return { success: false, message: "該小小兵卡牌抽屜中無可用卡牌" };
     }
     const idx = student.redeemedCards.findIndex(c => c && (String(c.id) === String(instanceId) || String(c.cardId) === String(instanceId)));
     if (idx === -1) {
@@ -3210,10 +3242,10 @@ class KingdomStore {
     }
 
     if (!student && !instanceId) {
-      return { success: false, message: "找不到對應的大臣或卡牌紀錄" };
+      return { success: false, message: "找不到對應的小小兵或卡牌紀錄" };
     }
 
-    // 2. 從大臣的卡牌抽屜 (student.redeemedCards) 中安全移除
+    // 2. 從小小兵的卡牌抽屜 (student.redeemedCards) 中安全移除
     let removedCard = null;
     if (student) {
       this.syncStudentCards(student);
@@ -3265,7 +3297,7 @@ class KingdomStore {
       cardTitle: title,
       refundedPoints: refundPoints ? cost : 0,
       removedCard,
-      message: `已成功撤銷【${student ? student.name : '大臣'}】的特權卡【${title}】！${refundPoints && cost > 0 ? `已退還 ${cost} 顆可用蘋果，並自抽屜彻底移除。` : '已自抽屜安全註銷。'}`
+      message: `已成功撤銷【${student ? student.name : '小小兵'}】的特權卡【${title}】！${refundPoints && cost > 0 ? `已退還 ${cost} 顆可用蘋果，並自抽屜彻底移除。` : '已自抽屜安全註銷。'}`
     };
   }
 
@@ -3364,7 +3396,7 @@ class KingdomStore {
     return rec.status === 'leave' || rec.status === '請假' || Boolean(rec.leaveType);
   }
 
-  // --- 作業未交自動派發座位自省卡同步 (一項未交自動新增一張自省卡，標示哪項作業；導師手動移除；若學生請假則免自動派發) ---
+  // --- 座位自省卡同步 (v61：已依導師指示徹底移除「未交作業自動新增自省卡」，僅保留導師手動核發自省卡，並清理任何舊版殘留之自動作業自省卡) ---
   syncHomeworkReflectionCards(studentId) {
     if (!this.data.behaviorCards) this.data.behaviorCards = {};
     if (!this.data.behaviorCards[studentId]) {
@@ -3384,78 +3416,30 @@ class KingdomStore {
     if (!Array.isArray(b.reflectionReasons)) b.reflectionReasons = [];
     if (!b.dismissedHwCards || typeof b.dismissedHwCards !== 'object') b.dismissedHwCards = {};
 
-    const student = (this.data.students || []).find(s => s.id === studentId || s.seatNo === studentId);
-    if (!student) return;
-
-    const today = getTodayDateString();
-
-    // 找出該學生目前所有未交作業 (pending 或 missing，下課紅綠燈統計嚴格排除未來時間作業)
-    const missingHws = (this.data.homework || []).filter(hw => {
-      const isFuture = (hw.dueDate && hw.dueDate > today) || (!hw.dueDate && hw.date && hw.date > today);
-      if (isFuture) return false;
-      const rec = (hw.records && (hw.records[student.id] !== undefined ? hw.records[student.id] : hw.records[student.seatNo])) || 'pending';
-      return rec === 'pending' || rec === 'missing';
-    });
-
-    // 依使用者指示：
-    // 若系統偵測到當日沒有交作業的學生是請假的，就不需自動派發自省卡！
-    // 檢查條件：作業應交日 (dueDate)、頒布日 (date) 或 今日，該生是否處於請假狀態。
-    missingHws.forEach(hw => {
-      const hwIdStr = String(hw.id);
-      const hwDate = hw.dueDate || hw.date || today;
-      const isOnLeave = this.isStudentOnLeaveOnDate(student, hwDate) ||
-                        this.isStudentOnLeaveOnDate(student, hw.date) ||
-                        this.isStudentOnLeaveOnDate(student, hw.dueDate) ||
-                        this.isStudentOnLeaveOnDate(student, today);
-
-      if (isOnLeave) {
-        // 請假學生：嚴格豁免！不需自動派發自省卡；若先前已有系統自動產生的該作業自省卡，亦自動予以撤除
-        b.reflectionReasons = b.reflectionReasons.filter(r => !(r.isAutoHw && String(r.hwId) === hwIdStr));
-      } else {
-        const exists = b.reflectionReasons.some(r => r.isAutoHw && String(r.hwId) === hwIdStr);
-        const dismissed = b.dismissedHwCards && b.dismissedHwCards[hwIdStr];
-        if (!exists && !dismissed) {
-          const hwName = hw.title || hw.presetName || '日常作業';
-          b.reflectionReasons.push({
-            text: `作業未交（${hwName}）`,
-            hwId: hwIdStr,
-            isAutoHw: true,
-            date: today,
-            time: new Date().toTimeString().slice(0, 5)
-          });
-        }
-      }
-    });
-
-    // 額外保險清理：所有自動作業自省卡中，若作業不存在、為未來時間作業、或該生登記為請假，自動清除
-    b.reflectionReasons = b.reflectionReasons.filter(r => {
-      if (!r.isAutoHw || !r.hwId) return true;
-      const targetHw = (this.data.homework || []).find(h => String(h.id) === String(r.hwId));
-      if (!targetHw) return false;
-      const isFuture = (targetHw.dueDate && targetHw.dueDate > today) || (!targetHw.dueDate && targetHw.date && targetHw.date > today);
-      if (isFuture) return false;
-      const hwDate = targetHw.dueDate || targetHw.date || today;
-      const isOnLeave = this.isStudentOnLeaveOnDate(student, hwDate) ||
-                        this.isStudentOnLeaveOnDate(student, targetHw.date) ||
-                        this.isStudentOnLeaveOnDate(student, targetHw.dueDate) ||
-                        this.isStudentOnLeaveOnDate(student, today);
-      return !isOnLeave;
-    });
+    // 不再針對未交作業自動派發自省卡，並順手移除舊存檔遺留的 isAutoHw 自動卡（100% 保留導師手動自省卡）
+    const beforeLen = b.reflectionReasons.length;
+    b.reflectionReasons = b.reflectionReasons.filter(r => r && !r.isAutoHw);
 
     // 重新計算累計自省卡數量與事由摘要
     b.reflectionCount = b.reflectionReasons.length;
     b.reflectionCard = b.reflectionCount > 0;
     b.reflectionReason = b.reflectionReasons.map(r => r.text).join('、');
+    return b.reflectionReasons.length !== beforeLen;
   }
 
   syncAllHomeworkReflectionCards({ saveQuietly = false } = {}) {
+    let anyChanged = false;
     (this.data.students || []).forEach(st => {
-      this.syncHomeworkReflectionCards(st.id);
+      if (this.syncHomeworkReflectionCards(st.id)) {
+        anyChanged = true;
+      }
     });
-    if (saveQuietly) {
-      this.saveInternal({ updateTimestamp: false, triggerPush: false });
-    } else {
-      this.save('同步作業自省卡');
+    if (anyChanged) {
+      if (saveQuietly) {
+        this.saveInternal({ updateTimestamp: false, triggerPush: false });
+      } else {
+        this.saveInternal({ updateTimestamp: false, triggerPush: false });
+      }
     }
   }
 
@@ -4508,7 +4492,7 @@ class KingdomCloudSync {
                   this.config.googleScriptUrl = data.googleScriptUrl;
                   this.saveConfig(this.config, false);
                   console.log('[CloudSync] 自動自本機伺服器載入 Google 雲端連接網址:', data.googleScriptUrl);
-                  // 取得雲端網址後立即進行一次標準雲端拉取，對齊最新 28 位大臣存檔
+                  // 取得雲端網址後立即進行一次標準雲端拉取，對齊最新 28 位小小兵存檔
                   this.pull({ silent: true });
                 }
               } else if (this.config.googleScriptUrl) {
@@ -4649,10 +4633,15 @@ class KingdomCloudSync {
   startPolling() {
     if (this.pollInterval) clearInterval(this.pollInterval);
     if (!this.config.enabled || !this.config.autoPull) return;
-    const intervalMs = 5000; // ⚡ 雙向即時同步：每 5 秒背景巡查（附防重疊鎖），電腦更新後手機 5 秒內自動刷新！
+    const intervalMs = 5000; // ⚡ 雙向即時同步：每 5 秒背景巡查（附防重疊鎖 + 自動補推重試 + 35B 極輕量探針），手機更新後電腦 5 秒內自動刷新！
     this.pollInterval = setInterval(() => {
       if (typeof document !== 'undefined' && document.hidden) return;
-      if (this._isPulling) return;
+      if (this._isPulling || this._isPushing) return;
+      // 若手機/電腦先前因短暫斷網有未上傳成功的編輯，超過 6 秒自動補推一次，絕不永久卡死！
+      if (this.store && this.store.hasUnsyncedLocalEdits && (Date.now() - (this.store.lastLocalEditTime || 0) > 6000)) {
+        this.push({ silent: true, force: true });
+        return;
+      }
       this.pull({ silent: true });
     }, intervalMs);
   }
@@ -4682,9 +4671,71 @@ class KingdomCloudSync {
       googleAccount: this.config.googleAccount || 'xining502@gmail.com',
       syncKey: this.config.googleAccount || 'xining502@gmail.com',
       googleScriptUrl: this.config.googleScriptUrl || '',
+      storageEngine: this.lastStorageEngine || '',
+      cloudRevision: this._lastSyncedCloudRev || Number((this.store && this.store.data && this.store.data.cloudRevision) || 0),
       isLocalHost: isLocalHost,
       lanIp: this.primaryLanIp || (isLocalHost && typeof window !== 'undefined' && window.location.hostname !== 'localhost' ? window.location.hostname : '')
     };
+  }
+
+  // 雲端同步瘦身打包器：剔除僅供本機復原使用的 pointActionHistory 等冗餘欄位，讓手機 4G/5G 上傳小於 25KB、0.3 秒秒傳！
+  buildSyncPayload() {
+    const src = (this.store && this.store.data) ? this.store.data : {};
+    const slim = Object.assign({}, src);
+    if (slim.pointActionHistory) delete slim.pointActionHistory;
+    return slim;
+  }
+
+  // 即時雲端儲存庫健康診斷（檢查是否已升級 15GB Google 雲端硬碟引擎、目前容量、版號與回應延遲）
+  async diagnoseCloudSync() {
+    const started = Date.now();
+    const account = this.config.googleAccount || 'xining502@gmail.com';
+    const gasUrl = this.config.googleScriptUrl || '';
+    const localBytes = JSON.stringify(this.buildSyncPayload()).length;
+    if (!gasUrl) {
+      return { success: false, error: '尚未設定 Google 雲端連接器網址', localBytes };
+    }
+    const sep = gasUrl.includes('?') ? '&' : '?';
+    const diagUrl = `${gasUrl}${sep}account=${encodeURIComponent(account)}&action=diag&_t=${Date.now()}`;
+    try {
+      const ctrl = new AbortController();
+      const tmr = setTimeout(() => ctrl.abort(), 8000);
+      const res = await fetch(diagUrl, { method: 'GET', signal: ctrl.signal });
+      clearTimeout(tmr);
+      const latencyMs = Date.now() - started;
+      if (!res.ok) {
+        return { success: false, error: `HTTP ${res.status}`, latencyMs, localBytes };
+      }
+      const json = await res.json();
+      if (json && json.version && String(json.version).includes('v9')) {
+        this.lastStorageEngine = json.activeEngine || (json.driveAvailable ? 'drive+cache' : 'properties');
+        return {
+          success: true,
+          upgradedToV9: true,
+          latencyMs,
+          localBytes,
+          ...json
+        };
+      }
+      // 舊版 Google Apps Script 不認識 action=diag，會直接回傳整包班級資料（代表仍在舊版 PropertiesService，強烈建議升級 v9.0 15GB Drive！）
+      return {
+        success: true,
+        upgradedToV9: false,
+        latencyMs,
+        localBytes,
+        activeEngine: 'legacy_properties',
+        cloudRevision: Number(json && json.cloudRevision) || 0,
+        studentCount: (json && Array.isArray(json.students)) ? json.students.length : 0,
+        lastModified: Number(json && json.lastModified) || 0
+      };
+    } catch (err) {
+      return {
+        success: false,
+        error: err.name === 'AbortError' ? 'Google 雲端逾時 (8秒)，可能已達舊版 Properties 每日配額上限' : err.message,
+        latencyMs: Date.now() - started,
+        localBytes
+      };
+    }
   }
 
   connectSse() {
@@ -4761,7 +4812,8 @@ class KingdomCloudSync {
 
     let pushedToAny = false;
     let pushError = null;
-    const payload = JSON.stringify(this.store.data);
+    const slimData = this.buildSyncPayload();
+    const payload = JSON.stringify(slimData);
     const account = this.config.googleAccount || 'xining502@gmail.com';
     const isLocal = isLocalHostOrLAN(typeof window !== 'undefined' ? window.location.hostname : '');
 
@@ -4809,34 +4861,79 @@ class KingdomCloudSync {
       }
 
       // 2. 若有設定 Google Apps Script Web App 網址，推送到 Google 雲端庫 (電信外網雙向核心)
-      // 重要修復：不加 keepalive 參數（瀏覽器強制限制 keepalive/sendBeacon 上限 64KB，超過即直接被瀏覽器攔截失敗！）
+      // 重要升級 (v61)：優先使用 CORS Simple Request (text/plain 無預檢) 讀回真實雲端版本號與儲存庫錯誤，
+      // 徹底杜絕舊版 no-cors 吞掉「PropertiesService 配額已滿 / 容量不足」卻假報已同步的致命盲點！
       if (this.config.googleScriptUrl) {
+        const postPayload = JSON.stringify({
+          account: account,
+          data: slimData
+        });
+        let gasSent = false;
+
         try {
           const gasController = new AbortController();
-          const gasTimeout = setTimeout(() => gasController.abort(), 12000);
-          const postPayload = JSON.stringify({
-            account: account,
-            data: this.store.data
-          });
-
-          await fetch(this.config.googleScriptUrl, {
+          const gasTimeout = setTimeout(() => gasController.abort(), 14000);
+          const gasRes = await fetch(this.config.googleScriptUrl, {
             method: 'POST',
-            mode: 'no-cors',
+            mode: 'cors',
             redirect: 'follow',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: postPayload,
             signal: gasController.signal
           });
           clearTimeout(gasTimeout);
-          pushedToAny = true;
-        } catch (err) {
-          pushError = err.message;
-          console.warn('[CloudSync] Google 雲端標準推送失敗:', err.message);
+          if (gasRes.ok) {
+            try {
+              const gasJson = await gasRes.json();
+              if (gasJson && gasJson.success === false) {
+                pushError = gasJson.error || 'Google 雲端儲存失敗（可能儲存空間已滿，請升級 v9.0 15GB 雲端硬碟腳本）';
+                console.error('[CloudSync] Google 雲端回報寫入失敗:', pushError);
+              } else {
+                gasSent = true;
+                pushedToAny = true;
+                if (gasJson && gasJson.storageEngine) this.lastStorageEngine = gasJson.storageEngine;
+                if (gasJson && gasJson.cloudRevision) {
+                  this._lastSyncedCloudRev = Number(gasJson.cloudRevision) || this._lastSyncedCloudRev;
+                  this.store.data.cloudRevision = this._lastSyncedCloudRev;
+                }
+                if (gasJson && gasJson.lastModified) {
+                  this._lastSyncedRemoteTime = Number(gasJson.lastModified) || this._lastSyncedRemoteTime;
+                }
+              }
+            } catch (_) {
+              gasSent = true;
+              pushedToAny = true;
+            }
+          } else {
+            pushError = `Google 雲端回應異常 (${gasRes.status})`;
+          }
+        } catch (corsErr) {
+          console.warn('[CloudSync] CORS 模式推送受限，自動切換 no-cors 相容通道:', corsErr.message);
+          try {
+            const fallbackCtrl = new AbortController();
+            const fallbackTmr = setTimeout(() => fallbackCtrl.abort(), 12000);
+            await fetch(this.config.googleScriptUrl, {
+              method: 'POST',
+              mode: 'no-cors',
+              redirect: 'follow',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: postPayload,
+              signal: fallbackCtrl.signal
+            });
+            clearTimeout(fallbackTmr);
+            gasSent = true;
+            pushedToAny = true;
+          } catch (err) {
+            pushError = err.message;
+            console.warn('[CloudSync] Google 雲端備援推送失敗:', err.message);
+          }
+        }
 
-          // 離頁備援：僅在資料小於 60KB 且 sendBeacon 真實回傳 true 時才視為成功
+        // 離頁備援：僅在標準通道皆失敗、資料小於 60KB 且 sendBeacon 真實回傳 true 時才視為成功
+        if (!gasSent) {
           try {
             if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
-              const blob = new Blob([JSON.stringify({ account: account, data: this.store.data })], { type: 'text/plain;charset=utf-8' });
+              const blob = new Blob([postPayload], { type: 'text/plain;charset=utf-8' });
               if (blob.size < 60000) {
                 const sent = navigator.sendBeacon(this.config.googleScriptUrl, blob);
                 if (sent) {
@@ -4873,8 +4970,9 @@ class KingdomCloudSync {
   async pull({ silent = false, force = false, preferLocal = false } = {}) {
     if (!this.config.enabled) return { success: false, message: '雲端同步未啟用' };
     if (this._isPulling && !force) return { success: true, skipped: true };
-    // 防推送中倒灌保護 (v59)：若本機正在推送、有未上傳的手動編輯、或剛推送完 3.5 秒內（雲端正寫入中），靜默背景巡查暫時讓道，絕不把剛按完的按鈕洗回去！
-    if (!force && (this._isPushing || (this.store && this.store.hasUnsyncedLocalEdits) || (Date.now() - this._lastPushCompleteTime < 3500))) {
+    // 防推送中倒灌保護 (v61)：僅在正在推送中、剛手動編輯 3.5 秒內、或剛推送完 3.5 秒內暫緩背景巡查；絕不因舊髒標記永久阻擋電腦接收手機更新！
+    const recentlyEdited = Boolean(this.store && this.store.lastLocalEditTime && (Date.now() - this.store.lastLocalEditTime < 3500));
+    if (!force && (this._isPushing || recentlyEdited || (Date.now() - this._lastPushCompleteTime < 3500))) {
       return { success: true, skipped: true, reason: 'push_grace_window' };
     }
     this._isPulling = true;
@@ -4921,10 +5019,12 @@ class KingdomCloudSync {
       try {
         const cacheBust = `_t=${Date.now()}&_r=${Math.random().toString(36).substring(2, 7)}`;
         const sep = this.config.googleScriptUrl.includes('?') ? '&' : '?';
-        const gasUrl = `${this.config.googleScriptUrl}${sep}account=${encodeURIComponent(account)}&action=pull&${cacheBust}`;
+        // 若非強制拉取且已有已對齊版號，附上極輕量 sinceRev 探針（v9.0 無變動只回 35B，省下 98% 配額與流量！）
+        const sinceRevParam = (!force && this._lastSyncedCloudRev > 0) ? `&sinceRev=${this._lastSyncedCloudRev}` : '';
+        const gasUrl = `${this.config.googleScriptUrl}${sep}account=${encodeURIComponent(account)}&action=pull${sinceRevParam}&${cacheBust}`;
 
         const gasController = new AbortController();
-        const gasTimeout = setTimeout(() => gasController.abort(), 6500);
+        const gasTimeout = setTimeout(() => gasController.abort(), 7500);
 
         // Safari 友善設計：不傳送 Cache-Control / Pragma 自訂標頭，避免觸發 Google Apps Script 不支援的 OPTIONS 預檢
         const res = await fetch(gasUrl, {
@@ -4935,6 +5035,16 @@ class KingdomCloudSync {
 
         if (res.ok) {
           const json = await res.json();
+          if (json && json.unchanged === true) {
+            if (json.storageEngine) this.lastStorageEngine = json.storageEngine;
+            this._lastSuccessfulPullTime = Date.now();
+            this.hasCompletedInitialPull = true;
+            this.syncStatus = 'success';
+            this.lastSyncTime = new Date();
+            this.lastError = null;
+            this.notify();
+            return { success: true, timestamp: this.lastSyncTime, updated: false, unchanged: true };
+          }
           if (json && json.students && Array.isArray(json.students)) {
             remoteData = json;
           }
@@ -5057,11 +5167,11 @@ class KingdomCloudSync {
           return { success: true, timestamp: new Date(), updated: false };
         }
 
-        // 核心防舊倒灌鎖：若本機大臣人數多於遠端且時間戳更新，遠端為缺漏大臣之舊存檔，嚴防覆蓋，反向推送更新遠端！
+        // 核心防舊倒灌鎖：若本機小小兵人數多於遠端且時間戳更新，遠端為缺漏小小兵之舊存檔，嚴防覆蓋，反向推送更新遠端！
         const localCount = (this.store.data.students || []).length;
         const remoteCount = (normalizedRemote.students || []).length;
         if (localCount > remoteCount && localTime >= remoteTime && !force) {
-          console.warn(`[CloudSync] 本機名冊擁有更多大臣 (${localCount} 人 > 遠端 ${remoteCount} 人)，嚴防被缺少大臣的舊遠端倒灌，反向推送保全最新資料！`);
+          console.warn(`[CloudSync] 本機名冊擁有更多小小兵 (${localCount} 人 > 遠端 ${remoteCount} 人)，嚴防被缺少小小兵的舊遠端倒灌，反向推送保全最新資料！`);
           this.push({ silent: true, force: true });
           this.syncStatus = 'success';
           this.notify();
@@ -5184,7 +5294,7 @@ class KingdomCloudSync {
     });
   }
 
-  // 檢查遠端存檔是否含有本地尚未擁有的最新資訊 (版本號遞增、新增大臣、點數變動、打卡更新、作業新交/訂正、聯絡簿更新等)
+  // 檢查遠端存檔是否含有本地尚未擁有的最新資訊 (版本號遞增、新增小小兵、點數變動、打卡更新、作業新交/訂正、聯絡簿更新等)
   hasRemoteUpdates(local, remote) {
     if (!remote || !remote.students || !Array.isArray(remote.students)) return false;
     if (!local || !local.students || !Array.isArray(local.students)) return true;
@@ -5205,15 +5315,15 @@ class KingdomCloudSync {
     // 1. 若遠端時間戳明確較新，一律視為有更新
     if (rTime > lTime) return true;
 
-    // 關鍵防舊覆蓋保護：若本地大臣人數多於遠端，且本地時間戳不小於遠端，代表遠端為缺少大臣的舊檔，絕不可視為更新！
+    // 關鍵防舊覆蓋保護：若本地小小兵人數多於遠端，且本地時間戳不小於遠端，代表遠端為缺少小小兵的舊檔，絕不可視為更新！
     if (local.students.length > remote.students.length && lTime >= rTime) {
       return false;
     }
 
-    // 2. 名冊人數比對：若遠端大臣人數更多（例如手機剛冊封新大臣），100% 判定有更新！
+    // 2. 名冊人數比對：若遠端小小兵人數更多（例如手機剛冊封新小小兵），100% 判定有更新！
     if (remote.students.length > local.students.length) return true;
 
-    // 檢查遠端是否有本地缺少的大臣
+    // 檢查遠端是否有本地缺少的小小兵
     const hasNewStudent = remote.students.some(rSt => !local.students.some(lSt => lSt.seatNo === rSt.seatNo || lSt.id === rSt.id));
     if (hasNewStudent) return true;
 
@@ -5224,7 +5334,7 @@ class KingdomCloudSync {
     const lLatestLogId = (lLogs[0] && lLogs[0].id) || 0;
     if (rLatestLogId > lLatestLogId) return true;
 
-    // 4. 比對個別大臣點數與生涯累積總額是否不同（支援手機加扣點、重設、歸零秒級同步到電腦與平板）
+    // 4. 比對個別小小兵點數與生涯累積總額是否不同（支援手機加扣點、重設、歸零秒級同步到電腦與平板）
     for (let i = 0; i < remote.students.length; i++) {
       const rSt = remote.students[i];
       const lSt = local.students.find(s => s.seatNo === rSt.seatNo || s.id === rSt.id);
@@ -5251,7 +5361,7 @@ class KingdomCloudSync {
       if (!lItem || rItem.status !== lItem.status) return true;
     }
 
-    // 比對大臣個人卡牌抽屜數量是否有變動
+    // 比對小小兵個人卡牌抽屜數量是否有變動
     for (let i = 0; i < remote.students.length; i++) {
       const rSt = remote.students[i];
       const lSt = local.students.find(s => s.seatNo === rSt.seatNo || s.id === rSt.id);

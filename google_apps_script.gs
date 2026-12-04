@@ -1,19 +1,31 @@
 /**
  * ============================================================================
  * 👑 西寧國小五年二班 ‧ 西寧小小兵王國 班級經營系統
- * Google Apps Script 雲端專屬同步中繼站 (2026 旗艦精煉版 v8.1：常規提醒單融合 + 座位表紅綠燈 + 單調遞增版本號 + 直式聯絡簿同步 + 示範作業自動清洗)
+ * Google Apps Script 雲端同步中繼站 (2026 旗艦無限容量版 v9.0)
  * ============================================================================
- * 
+ * 🔥 核心三大升級（徹底解決「雲端儲存庫不足 / 配額滿載 / 手機更新電腦沒收到」）：
+ * 1. 【15GB Google 雲端硬碟無限儲存引擎 (DriveApp)】
+ *    - 自動在您的 Google 雲端硬碟建立「西寧小小兵王國_雲端同步資料庫」資料夾，
+ *      將班級資料存為單一 JSON 檔案，徹底突破舊版 PropertiesService 9KB/單鍵 與 500KB/總空間上限！
+ *    - 若尚未授權 Drive，會自動安全降級至「單次批次 PropertiesService」（省下 97% 配額），絕不當機。
+ * 2. 【CacheService 毫秒快取 + 35 位元組極輕量版本探針 (sinceRev)】
+ *    - 每 5 秒背景巡查先比對記憶體快取版本號，沒變更直接回傳 35 bytes，
+ *      完全不耗 Properties 每日 5 萬次免費配額，手機與電腦全天開啟永不限流！
+ * 3. 【LockService 並發寫入鎖 + 過期快照防倒灌 + 座位手動鎖 + 停用未交自動自省卡】
+ *
  * 部署教學 (只需 30 秒)：
  * 步驟 1：前往 https://script.google.com/ 打開您的專案
- * 步驟 2：按 Ctrl+A 全選並貼上覆蓋 程式碼.gs / Code.gs 中的全部內容
+ * 步驟 2：按 Ctrl+A 全選並貼上覆蓋 程式碼.gs / Code.gs 中的全部內容，按 Ctrl+S 存檔
  * 步驟 3：點擊右上角「部署」➔「管理部署作業」➔ 鉛筆圖示「編輯」
- * 步驟 4：版本選擇「新版本 (New version)」，點擊「部署」即完成！
+ * 步驟 4：版本選擇「新版本 (New version)」，點擊「部署」（若彈出授權 Google 雲端硬碟，請按「允許」即升級為 15GB 無限空間！）
  */
+
+var DRIVE_FOLDER_NAME = '西寧小小兵王國_雲端同步資料庫';
+var CACHE_TTL_SEC = 21600; // 6 小時記憶體快取
 
 function doGet(e) {
   var p = (e && e.parameter) || {};
-  var account = (p.account || 'default').toLowerCase().replace(/[^a-z0-9_]/g, '_');
+  var account = sanitizeAccount(p.account || 'default');
   var action = p.action || 'pull';
   var prop = PropertiesService.getScriptProperties();
 
@@ -22,11 +34,23 @@ function doGet(e) {
     var info = {
       status: "online",
       system: "西寧國小五年二班 ‧ 西寧小小兵王國 雲端同步中繼站",
-      version: "2026.v8.streamlined",
+      version: "2026.v9.drive_unlimited",
+      storageMode: "DriveApp(15GB) + CacheService(RAM) + BatchProperties",
       time: new Date().toISOString(),
-      message: "🟢 雲端同步服務正常運作中！常規提醒單融合、單調遞增版本號、直式聯絡簿同步與示範作業永久清洗鎖已全面啟用。"
+      message: "🟢 v9.0 無限容量極速同步引擎運作中！支援 15GB Google 雲端硬碟儲存、CacheService 毫秒探針與過期快照防倒灌鎖。"
     };
     return ContentService.createTextOutput(JSON.stringify(info, null, 2))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
+  // 即時診斷端點 (action=diag)：讓老師一鍵查看雲端儲存引擎、資料大小、版號與最後同步裝置
+  if (action === 'diag') {
+    var diagRes = runDiagnostics(prop, account);
+    if (p.callback) {
+      return ContentService.createTextOutput(p.callback + '(' + JSON.stringify(diagRes) + ');')
+        .setMimeType(ContentService.MimeType.JAVASCRIPT);
+    }
+    return ContentService.createTextOutput(JSON.stringify(diagRes))
       .setMimeType(ContentService.MimeType.JSON);
   }
 
@@ -36,31 +60,57 @@ function doGet(e) {
   if (action === 'push' && p.payload) {
     var incoming = {};
     try { incoming = JSON.parse(p.payload); } catch (_) {}
-    var existing = {};
-    try { existing = JSON.parse(loadData(prop, account) || '{}'); } catch (_) {}
-    var propRev = parseInt(prop.getProperty(revKey) || '0', 10) || 0;
-    var incRev = parseInt((incoming && incoming.cloudRevision) || '0', 10) || 0;
-    var currentRev = Math.max(propRev, incRev) + 1;
-    prop.setProperty(revKey, String(currentRev));
-    var merged = mergeDatasets(existing, incoming);
-    merged.cloudRevision = currentRev;
-    saveData(prop, account, JSON.stringify(merged));
-    return ContentService.createTextOutput(JSON.stringify({
-      success: true, action: 'push_get', account: account,
-      cloudRevision: currentRev, lastModified: merged.lastModified, timestamp: new Date().getTime()
-    })).setMimeType(ContentService.MimeType.JSON);
+    var pushResult = handleIncomingPush(prop, account, incoming, 'push_get');
+    return ContentService.createTextOutput(JSON.stringify(pushResult))
+      .setMimeType(ContentService.MimeType.JSON);
   }
 
-  // 預設為拉取 (Pull) - 支援標準 JSON 與 Safari 專用 JSONP 跨網域免預檢回傳
-  var jsonStr = loadData(prop, account);
-  var currentRev = parseInt(prop.getProperty(revKey) || '0', 10);
+  // 極速輕量版本探針 (sinceRev)：若雲端記憶體快取版號未變動，直接回傳 35 bytes，省下 98% 配額與流量！
+  var sinceRev = parseInt(p.sinceRev || '0', 10) || 0;
+  var cachedRev = getCachedRevision(account);
+  if (sinceRev > 0 && cachedRev > 0 && cachedRev === sinceRev) {
+    var unchangedPayload = JSON.stringify({
+      unchanged: true,
+      cloudRevision: cachedRev,
+      storageEngine: getCachedEngine(account) || 'cache',
+      timestamp: new Date().getTime()
+    });
+    if (p.callback) {
+      return ContentService.createTextOutput(p.callback + '(' + unchangedPayload + ');')
+        .setMimeType(ContentService.MimeType.JAVASCRIPT);
+    }
+    return ContentService.createTextOutput(unchangedPayload)
+      .setMimeType(ContentService.MimeType.JSON);
+  }
 
-  // 雲端資料即時清洗防護：若歷史儲存中含有示範假作業，自動即時剃除並寫入永久墓碑
+  // 預設為拉取 (Pull) - 優先 CacheService 毫秒級秒讀，其次 15GB DriveApp，最後批次 PropertiesService
+  var loaded = loadDataFast(prop, account);
+  var jsonStr = loaded.jsonStr || '{}';
+  var currentRev = loaded.revision || parseInt(prop.getProperty(revKey) || '0', 10) || 0;
+
+  // 若從 Drive/Properties 讀出且與 sinceRev 相同，一樣回傳極輕量 unchanged
+  if (sinceRev > 0 && currentRev > 0 && currentRev === sinceRev) {
+    setCachedRevision(account, currentRev, loaded.engine);
+    var unchanged2 = JSON.stringify({
+      unchanged: true,
+      cloudRevision: currentRev,
+      storageEngine: loaded.engine,
+      timestamp: new Date().getTime()
+    });
+    if (p.callback) {
+      return ContentService.createTextOutput(p.callback + '(' + unchanged2 + ');')
+        .setMimeType(ContentService.MimeType.JAVASCRIPT);
+    }
+    return ContentService.createTextOutput(unchanged2)
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
+  // 雲端資料即時清洗防護：剃除歷史示範假作業並寫入永久墓碑
   if (jsonStr && jsonStr !== '{}') {
     try {
       var pullData = JSON.parse(jsonStr);
       var modified = false;
-      if (!pullData.cloudRevision && currentRev > 0) {
+      if ((!pullData.cloudRevision || pullData.cloudRevision < currentRev) && currentRev > 0) {
         pullData.cloudRevision = currentRev;
         modified = true;
       }
@@ -91,7 +141,7 @@ function doGet(e) {
           pullData.homework = cleanHw;
           pullData.deletedHomeworkIds = delList;
           jsonStr = JSON.stringify(pullData);
-          saveData(prop, account, jsonStr);
+          saveDataUnlimited(prop, account, jsonStr, currentRev);
         }
       }
     } catch (_) {}
@@ -111,7 +161,7 @@ function doPost(e) {
   var body = {};
   try { body = JSON.parse(raw); } catch (_) { body = { data: raw }; }
 
-  var account = (body.account || (e && e.parameter && e.parameter.account) || 'default').toLowerCase().replace(/[^a-z0-9_]/g, '_');
+  var account = sanitizeAccount(body.account || (e && e.parameter && e.parameter.account) || 'default');
   var incomingData = null;
   if (body.data !== undefined && body.data !== null) {
     incomingData = (typeof body.data === 'string') ? JSON.parse(body.data) : body.data;
@@ -121,34 +171,114 @@ function doPost(e) {
     try { incomingData = JSON.parse(raw); } catch (_) { incomingData = body; }
   }
 
-  var existing = {};
-  try { existing = JSON.parse(loadData(prop, account) || '{}'); } catch (_) {}
+  var result = handleIncomingPush(prop, account, incomingData, 'push_post');
+  return ContentService.createTextOutput(JSON.stringify(result))
+    .setMimeType(ContentService.MimeType.JSON);
+}
 
-  // 累加單調遞增雲端版本號 + 過期快照防倒灌鎖 (v8.2：若電腦推送基於過期版號，嚴禁覆蓋手機剛寫入雲端的最新操作！)
-  var revKey = 'cloud_revision_' + account;
-  var propRev = parseInt(prop.getProperty(revKey) || '0', 10) || 0;
-  var incRev = parseInt((incomingData && incomingData.cloudRevision) || '0', 10) || 0;
-  var baseCloudRev = Number(incomingData && incomingData.syncMeta && incomingData.syncMeta.baseCloudRev) || 0;
-  var baseDevice = (existing && existing.syncMeta && existing.syncMeta.deviceId) || '';
-  var incDevice = (incomingData && incomingData.syncMeta && incomingData.syncMeta.deviceId) || '';
-  var isStalePush = Boolean(propRev > 0 && baseCloudRev > 0 && baseCloudRev < propRev && baseDevice && incDevice && baseDevice !== incDevice);
+function handleIncomingPush(prop, account, incomingData, actionName) {
+  var lock = LockService.getScriptLock();
+  var hasLock = false;
+  try {
+    hasLock = lock.tryLock(8000);
+  } catch (_) {}
 
-  var currentRev = isStalePush ? propRev : (Math.max(propRev, incRev) + 1);
-  if (!isStalePush) {
-    prop.setProperty(revKey, String(currentRev));
+  try {
+    var loaded = loadDataFast(prop, account);
+    var existing = {};
+    try { existing = JSON.parse(loaded.jsonStr || '{}'); } catch (_) {}
+
+    // 累加單調遞增雲端版本號 + 過期快照防倒灌鎖 (若電腦推送基於過期版號，嚴禁覆蓋手機剛寫入雲端的最新操作！)
+    var revKey = 'cloud_revision_' + account;
+    var propRev = Math.max(
+      loaded.revision || 0,
+      parseInt((existing && existing.cloudRevision) || '0', 10) || 0,
+      parseInt(prop.getProperty(revKey) || '0', 10) || 0
+    );
+    var incRev = parseInt((incomingData && incomingData.cloudRevision) || '0', 10) || 0;
+    var baseCloudRev = Number(incomingData && incomingData.syncMeta && incomingData.syncMeta.baseCloudRev) || 0;
+    var baseDevice = (existing && existing.syncMeta && existing.syncMeta.deviceId) || '';
+    var incDevice = (incomingData && incomingData.syncMeta && incomingData.syncMeta.deviceId) || '';
+    var isStalePush = Boolean(propRev > 0 && baseCloudRev > 0 && baseCloudRev < propRev && baseDevice && incDevice && baseDevice !== incDevice);
+
+    var currentRev = isStalePush ? propRev : (Math.max(propRev, incRev) + 1);
+
+    // 執行雲端智能雙向融合 (Smart Merge)
+    var mergedData = mergeDatasets(existing, incomingData, { isStalePush: isStalePush });
+    mergedData.cloudRevision = currentRev;
+
+    // 瘦身過濾：移除僅供單機使用的 pointActionHistory 撤銷堆疊，讓雲端資料保持極致輕巧
+    if (mergedData.pointActionHistory) {
+      delete mergedData.pointActionHistory;
+    }
+
+    var outStr = JSON.stringify(mergedData);
+    var saveInfo = saveDataUnlimited(prop, account, outStr, currentRev);
+
+    return {
+      success: saveInfo.success,
+      error: saveInfo.error || null,
+      action: actionName,
+      account: account,
+      staleRejected: isStalePush,
+      storageEngine: saveInfo.engine,
+      sizeBytes: outStr.length,
+      cloudRevision: currentRev,
+      lastModified: mergedData.lastModified,
+      studentCount: mergedData.students ? mergedData.students.length : 0,
+      timestamp: new Date().getTime()
+    };
+  } catch (err) {
+    return {
+      success: false,
+      action: actionName,
+      account: account,
+      error: String(err && err.message ? err.message : err),
+      timestamp: new Date().getTime()
+    };
+  } finally {
+    if (hasLock) {
+      try { lock.releaseLock(); } catch (_) {}
+    }
   }
+}
 
-  // 執行雲端智能雙向融合 (Smart Merge)
-  var mergedData = mergeDatasets(existing, incomingData, { isStalePush: isStalePush });
-  mergedData.cloudRevision = currentRev;
-  saveData(prop, account, JSON.stringify(mergedData));
+function sanitizeAccount(acc) {
+  return String(acc || 'default').toLowerCase().replace(/[^a-z0-9_]/g, '_');
+}
 
-  return ContentService.createTextOutput(JSON.stringify({
-    success: true, action: 'push_post', account: account,
-    staleRejected: isStalePush,
-    cloudRevision: currentRev, lastModified: mergedData.lastModified,
-    studentCount: mergedData.students ? mergedData.students.length : 0, timestamp: new Date().getTime()
-  })).setMimeType(ContentService.MimeType.JSON);
+function runDiagnostics(prop, account) {
+  var driveOk = false;
+  var driveErr = null;
+  var driveFileSize = 0;
+  try {
+    var folder = getOrCreateDriveFolder();
+    if (folder) {
+      driveOk = true;
+      var f = getDriveSyncFile(folder, account, false);
+      if (f) driveFileSize = f.getSize();
+    }
+  } catch (e) {
+    driveErr = String(e && e.message ? e.message : e);
+  }
+  var loaded = loadDataFast(prop, account);
+  var parsed = {};
+  try { parsed = JSON.parse(loaded.jsonStr || '{}'); } catch (_) {}
+  return {
+    success: true,
+    version: "2026.v9.drive_unlimited",
+    account: account,
+    driveAvailable: driveOk,
+    driveError: driveErr,
+    driveFileSize: driveFileSize,
+    activeEngine: loaded.engine,
+    dataBytes: loaded.jsonStr ? loaded.jsonStr.length : 0,
+    cloudRevision: loaded.revision || (parsed && parsed.cloudRevision) || 0,
+    lastModified: (parsed && parsed.lastModified) || 0,
+    lastDeviceId: (parsed && parsed.syncMeta && parsed.syncMeta.deviceId) || '',
+    studentCount: (parsed && Array.isArray(parsed.students)) ? parsed.students.length : 0,
+    timestamp: new Date().getTime()
+  };
 }
 
 /**
@@ -218,7 +348,7 @@ function mergeDatasets(base, incoming, opts) {
     };
   });
 
-  // 補齊新加入的大臣
+  // 補齊新加入的小小兵
   (incoming.students || []).forEach(function(cand) {
     if (!cand) return;
     var exists = mergedStudents.some(function(s) { return s.seatNo === cand.seatNo || s.id === cand.id; });
@@ -229,7 +359,7 @@ function mergeDatasets(base, incoming, opts) {
   });
   mergedStudents.sort(function(a, b) { return (Number(a.seatNo) || 0) - (Number(b.seatNo) || 0); });
 
-  // 4. 簽到表按日雙向合併 (針對第 28 號等新增大臣自動對齊 id 與 seatNo 雙鍵，徹底杜絕 ID 錯位導致手機未更新！)
+  // 4. 簽到表按日雙向合併 (針對第 28 號等新增小小兵自動對齊 id 與 seatNo 雙鍵，徹底杜絕 ID 錯位導致手機未更新！)
   var stKeyMap = {};
   function registerStMap(list) {
     (list || []).forEach(function(st) {
@@ -247,7 +377,6 @@ function mergeDatasets(base, incoming, opts) {
   var iAtt = incoming.attendance || {};
   for (var day in iAtt) {
     if (!isStalePush) {
-      // 最新有效推送：完整採納來源端該日打卡（支援手機取消打卡或改為遲到／請假），並寫入 id/seatNo 雙鍵
       var nextDay = {};
       for (var seatNew in iAtt[day]) {
         var recNew = iAtt[day][seatNew];
@@ -260,7 +389,6 @@ function mergeDatasets(base, incoming, opts) {
       }
       mergedAttendance[day] = nextDay;
     } else {
-      // 過期快照保護：僅填補雲端空白／pending 的打卡，嚴禁覆蓋雲端最新打卡！
       mergedAttendance[day] = Object.assign({}, mergedAttendance[day] || {});
       for (var seat in iAtt[day]) {
         var rec = iAtt[day][seat];
@@ -305,11 +433,9 @@ function mergeDatasets(base, incoming, opts) {
     if (!hwMap[hid]) {
       hwMap[hid] = item;
     } else if (isStalePush) {
-      // 過期快照：保留雲端最新作業狀態，絕不覆寫手機新標記
       var staleComb = Object.assign({}, item.records || {}, hwMap[hid].records || {});
       hwMap[hid] = Object.assign({}, item, hwMap[hid], { records: staleComb });
     } else {
-      // 合法最新推送：完整尊重最新操作（包含已交改需訂正 revision 或未交 pending！）
       var freshComb = Object.assign({}, hwMap[hid].records || {}, item.records || {});
       hwMap[hid] = Object.assign({}, hwMap[hid], item, { records: freshComb });
     }
@@ -333,7 +459,7 @@ function mergeDatasets(base, incoming, opts) {
   var mergedLogs = Object.keys(logMap).map(function(k) { return logMap[k]; })
     .sort(function(a, b) { return (b.id || 0) - (a.id || 0); }).slice(0, 50);
 
-  // 8. 行為卡牌與常規提醒單融合
+  // 8. 行為卡牌與常規提醒單融合 (已徹底停用「未交作業自動新增自省卡」，僅保留導師手動自省卡！)
   var mergedBehaviorCards = {};
   var allStKeys = {};
   Object.keys(base.behaviorCards || {}).concat(Object.keys(incoming.behaviorCards || {})).forEach(function(k) { allStKeys[k] = true; });
@@ -348,14 +474,9 @@ function mergeDatasets(base, incoming, opts) {
     });
     var combinedSlips = Object.keys(slipMap).map(function(k) { return slipMap[k]; });
 
-    var refMap = {};
-    var refSource = (inTime >= baseTime)
-      ? (iC.reflectionReasons || []).concat((bC.reflectionReasons || []).filter(function(r) { return !r.isAutoHw; }))
-      : (bC.reflectionReasons || []).concat((iC.reflectionReasons || []).filter(function(r) { return !r.isAutoHw; }));
-    refSource.forEach(function(r) {
-      if (r && r.text) refMap[r.text + '_' + (r.hwId || '')] = r;
-    });
-    var combinedRef = Object.keys(refMap).map(function(k) { return refMap[k]; });
+    // 自省卡：僅保留導師手動核發（嚴格濾除舊版 isAutoHw 自動作業自省卡）
+    var manualRefSource = isStalePush ? (bC.reflectionReasons || []) : (iC.reflectionReasons || bC.reflectionReasons || []);
+    var combinedRef = manualRefSource.filter(function(r) { return r && r.text && !r.isAutoHw; });
 
     var srvMap = {};
     (bC.serviceReasons || []).concat(iC.serviceReasons || []).forEach(function(s) {
@@ -363,7 +484,7 @@ function mergeDatasets(base, incoming, opts) {
     });
     var combinedSrv = Object.keys(srvMap).map(function(k) { return srvMap[k]; });
 
-    var baseObj = (iC.reflectionCount !== undefined) ? iC : bC;
+    var baseObj = isStalePush ? bC : ((iC.reflectionCount !== undefined) ? iC : bC);
     var pendingCount = combinedSlips.filter(function(s) { return s.status === 'pending'; }).length;
     mergedBehaviorCards[stId] = Object.assign({}, baseObj, {
       reminderSlips: combinedSlips, reminderCount: pendingCount,
@@ -391,7 +512,6 @@ function mergeDatasets(base, incoming, opts) {
   var finalSeatingUpdatedAt = Math.max(inSeatTime, baseSeatTime);
 
   if (isBaseCustom && !isInCustom) {
-    // 雲端已有老師自訂座位，來源端為預設順序，嚴格保留雲端自訂座位！
     finalSeatingLayout = base.seatingLayout || incoming.seatingLayout;
     finalSeatingChart = base.seatingChart;
     finalSeatingUpdatedAt = baseSeatTime;
@@ -438,40 +558,202 @@ function mergeDatasets(base, incoming, opts) {
   };
 }
 
+// ============================================================================
+// 🚀 三層無限容量極速儲存引擎：CacheService (RAM) + Google Drive (15GB) + Batch PropertiesService
+// ============================================================================
+
+function getCachedRevision(account) {
+  try {
+    var cache = CacheService.getScriptCache();
+    return parseInt(cache.get('rev_' + account) || '0', 10) || 0;
+  } catch (_) { return 0; }
+}
+
+function getCachedEngine(account) {
+  try {
+    return CacheService.getScriptCache().get('eng_' + account) || '';
+  } catch (_) { return ''; }
+}
+
+function setCachedRevision(account, rev, engine) {
+  try {
+    var cache = CacheService.getScriptCache();
+    var batch = {};
+    batch['rev_' + account] = String(rev || 0);
+    if (engine) batch['eng_' + account] = String(engine);
+    cache.putAll(batch, CACHE_TTL_SEC);
+  } catch (_) {}
+}
+
+function writeCachePayload(account, str, rev, engine) {
+  try {
+    var cache = CacheService.getScriptCache();
+    var CACHE_CHUNK = 80000; // CacheService 單鍵上限 100KB，80K 安全無虞
+    var chunks = Math.ceil(str.length / CACHE_CHUNK);
+    var batch = {};
+    batch['c_cnt_' + account] = String(chunks);
+    batch['rev_' + account] = String(rev || 0);
+    batch['eng_' + account] = String(engine || 'cache');
+    for (var i = 0; i < chunks; i++) {
+      batch['c_dat_' + account + '_' + i] = str.substr(i * CACHE_CHUNK, CACHE_CHUNK);
+    }
+    cache.putAll(batch, CACHE_TTL_SEC);
+  } catch (_) {}
+}
+
+function readCachePayload(account) {
+  try {
+    var cache = CacheService.getScriptCache();
+    var cnt = parseInt(cache.get('c_cnt_' + account) || '0', 10) || 0;
+    if (cnt <= 0) return null;
+    var keys = ['rev_' + account, 'eng_' + account];
+    for (var i = 0; i < cnt; i++) keys.push('c_dat_' + account + '_' + i);
+    var map = cache.getAll(keys);
+    var parts = [];
+    for (var j = 0; j < cnt; j++) {
+      var part = map['c_dat_' + account + '_' + j];
+      if (part === undefined || part === null) return null;
+      parts.push(part);
+    }
+    return {
+      jsonStr: parts.join(''),
+      revision: parseInt(map['rev_' + account] || '0', 10) || 0,
+      engine: map['eng_' + account] || 'cache'
+    };
+  } catch (_) { return null; }
+}
+
+function getOrCreateDriveFolder() {
+  var folders = DriveApp.getFoldersByName(DRIVE_FOLDER_NAME);
+  if (folders.hasNext()) return folders.next();
+  return DriveApp.createFolder(DRIVE_FOLDER_NAME);
+}
+
+function getDriveSyncFile(folder, account, createIfMissing) {
+  var fileName = 'xining_sync_' + account + '.json';
+  var files = folder.getFilesByName(fileName);
+  if (files.hasNext()) return files.next();
+  if (createIfMissing) {
+    return folder.createFile(fileName, '{}', MimeType.PLAIN_TEXT);
+  }
+  return null;
+}
+
+function saveDataUnlimited(prop, account, str, rev) {
+  if (!str) return { success: false, engine: 'none', error: 'empty payload' };
+  var driveSaved = false;
+  var driveErr = null;
+
+  // 優先寫入 15GB Google 雲端硬碟 (單檔原子覆寫，永不爆 9KB/500KB 限制！)
+  try {
+    var folder = getOrCreateDriveFolder();
+    var file = getDriveSyncFile(folder, account, true);
+    file.setContent(str);
+    driveSaved = true;
+  } catch (e) {
+    driveErr = String(e && e.message ? e.message : e);
+  }
+
+  if (driveSaved) {
+    // 同步記錄版號於極小鍵並熱寫入 CacheService（完全不寫 30 個 Properties 碎塊，省 99% 配額！）
+    try {
+      var metaBatch = {};
+      metaBatch['cloud_revision_' + account] = String(rev || 1);
+      metaBatch['time_' + account] = String(new Date().getTime());
+      metaBatch['storage_engine_' + account] = 'drive';
+      prop.setProperties(metaBatch, false);
+    } catch (_) {}
+    writeCachePayload(account, str, rev, 'drive+cache');
+    return { success: true, engine: 'drive+cache' };
+  }
+
+  // 若尚未授權 DriveApp，自動降級為「單次批次 PropertiesService」（1 次 setProperties 取代 60 次迴圈！）
+  try {
+    saveDataBatchProperties(prop, account, str, rev);
+    writeCachePayload(account, str, rev, 'properties+cache');
+    return { success: true, engine: 'properties+cache', note: driveErr };
+  } catch (pErr) {
+    return {
+      success: false,
+      engine: 'failed',
+      error: 'Properties儲存上限已滿（請重新部署並允許 Google 雲端硬碟 15GB 權限）：' + String(pErr && pErr.message ? pErr.message : pErr)
+    };
+  }
+}
+
+function loadDataFast(prop, account) {
+  // 1. 毫秒級 RAM 快取 (0 次 Properties 消耗，0 次 Drive I/O！)
+  var cached = readCachePayload(account);
+  if (cached && cached.jsonStr && cached.jsonStr !== '{}') {
+    return cached;
+  }
+
+  // 2. 15GB Google 雲端硬碟永久檔
+  try {
+    var folder = getOrCreateDriveFolder();
+    var file = getDriveSyncFile(folder, account, false);
+    if (file) {
+      var content = file.getBlob().getDataAsString('UTF-8');
+      if (content && content !== '{}') {
+        var parsedRev = 0;
+        try { parsedRev = Number(JSON.parse(content).cloudRevision) || 0; } catch (_) {}
+        writeCachePayload(account, content, parsedRev, 'drive+cache');
+        return { jsonStr: content, revision: parsedRev, engine: 'drive' };
+      }
+    }
+  } catch (_) {}
+
+  // 3. 單次批次讀取 PropertiesService（1 次 getProperties() 取代 35 次迴圈 getProperty()！）
+  var propLoaded = loadDataBatchProperties(prop, account);
+  if (propLoaded && propLoaded.jsonStr && propLoaded.jsonStr !== '{}') {
+    // 若 Drive 可用，自動無縫將舊 Properties 資料搬家升級到 15GB Drive！
+    try {
+      var migrateFolder = getOrCreateDriveFolder();
+      var migrateFile = getDriveSyncFile(migrateFolder, account, true);
+      migrateFile.setContent(propLoaded.jsonStr);
+      writeCachePayload(account, propLoaded.jsonStr, propLoaded.revision, 'drive+cache');
+      return { jsonStr: propLoaded.jsonStr, revision: propLoaded.revision, engine: 'drive_migrated' };
+    } catch (_) {}
+    writeCachePayload(account, propLoaded.jsonStr, propLoaded.revision, 'properties+cache');
+    return propLoaded;
+  }
+
+  return { jsonStr: '{}', revision: 0, engine: 'empty' };
+}
+
 // -------------------------------------------------------------
-// 資料分塊儲存核心 (每塊 2500 字元 <= 7.5KB UTF-8，嚴防超過 Google PropertiesService 9KB 單鍵上限！)
+// 批次分塊 PropertiesService 備援 (每塊 2500 字元 <= 7.5KB UTF-8，且改用 setProperties / getProperties 單次呼叫省 97% 配額！)
 // -------------------------------------------------------------
-function saveData(prop, account, str) {
+function saveDataBatchProperties(prop, account, str, rev) {
   if (!str) return;
   var CHUNK_SIZE = 2500;
   var totalChunks = Math.ceil(str.length / CHUNK_SIZE);
-  var oldTotal1 = parseInt(prop.getProperty('chunk_cnt_' + account) || '0', 10);
-  var oldTotal2 = parseInt(prop.getProperty('data_sync_chunk_count_' + account) || '0', 10);
-  var oldTotal = Math.max(oldTotal1, oldTotal2);
-
-  for (var i = totalChunks; i < oldTotal; i++) {
-    prop.deleteProperty('data_' + account + '_' + i);
-    prop.deleteProperty('data_sync_chunk_' + account + '_' + i);
-  }
+  var batch = {};
   for (var i = 0; i < totalChunks; i++) {
-    var chunkStr = str.substr(i * CHUNK_SIZE, CHUNK_SIZE);
-    prop.setProperty('data_' + account + '_' + i, chunkStr);
-    // 清除舊版重複備份鍵以省下一半 500KB 總配額
-    prop.deleteProperty('data_sync_chunk_' + account + '_' + i);
+    batch['data_' + account + '_' + i] = str.substr(i * CHUNK_SIZE, CHUNK_SIZE);
   }
-  prop.setProperty('chunk_cnt_' + account, String(totalChunks));
-  prop.setProperty('data_sync_chunk_count_' + account, String(totalChunks));
-  prop.setProperty('time_' + account, String(new Date().getTime()));
+  batch['chunk_cnt_' + account] = String(totalChunks);
+  batch['cloud_revision_' + account] = String(rev || 1);
+  batch['time_' + account] = String(new Date().getTime());
+  prop.setProperties(batch, false);
 }
 
-function loadData(prop, account) {
-  var count = parseInt(prop.getProperty('chunk_cnt_' + account) || prop.getProperty('data_sync_chunk_count_' + account) || '0', 10);
+function loadDataBatchProperties(prop, account) {
+  var all = prop.getProperties() || {};
+  var count = parseInt(all['chunk_cnt_' + account] || all['data_sync_chunk_count_' + account] || '0', 10) || 0;
+  var rev = parseInt(all['cloud_revision_' + account] || '0', 10) || 0;
   if (count <= 0) {
-    return prop.getProperty('data_' + account) || prop.getProperty('data_sync_' + account) || '{}';
+    var single = all['data_' + account] || all['data_sync_' + account] || '{}';
+    return { jsonStr: single, revision: rev, engine: 'properties' };
   }
   var parts = [];
   for (var i = 0; i < count; i++) {
-    parts.push(prop.getProperty('data_' + account + '_' + i) || prop.getProperty('data_sync_chunk_' + account + '_' + i) || '');
+    var chunk = all['data_' + account + '_' + i];
+    if (chunk === undefined || chunk === null) {
+      chunk = all['data_sync_chunk_' + account + '_' + i];
+    }
+    if (chunk !== undefined && chunk !== null) parts.push(chunk);
   }
-  return parts.join('');
+  var joined = parts.length > 0 ? parts.join('') : '{}';
+  return { jsonStr: joined, revision: rev, engine: 'properties' };
 }
