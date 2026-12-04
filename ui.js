@@ -4197,17 +4197,22 @@ function autoSyncHomeworkFromPreviousContactBook(options = {}) {
 
 async function triggerManualCloudSync() {
   if (!window.KingdomApp || !window.KingdomApp.cloudSync) return;
-  showToast("☁️ 正在與雲端執行雙向即時同步...", "🔄");
-  try {
-    await window.KingdomApp.cloudSync.push({ silent: true, force: true });
-  } catch (_) {}
-  const res = await window.KingdomApp.cloudSync.pull({ silent: false, force: true });
+  const sync = window.KingdomApp.cloudSync;
+  const store = window.KingdomApp.store;
+  const hasDirty = Boolean(store && store.hasUnsyncedLocalEdits);
+  showToast(hasDirty ? "☁️ 正在上傳本機最新編輯並拉取雲端進度..." : "☁️ 正在從雲端拉取最新進度（絕不覆蓋他端最新操作）...", "🔄");
+  if (hasDirty) {
+    try {
+      await sync.push({ silent: true, force: true });
+    } catch (_) {}
+  }
+  const res = await sync.pull({ silent: false, force: true });
   if (res && res.success) {
     renderHomeworkSummaryBoard();
     if (window.KingdomUI && typeof window.KingdomUI.refreshCurrentView === 'function') {
       window.KingdomUI.refreshCurrentView();
     }
-    showToast("✅ 雲端雙向同步完成（已推送本機變動並接收最新進度）！", "☁️");
+    showToast(hasDirty ? "✅ 已上傳本機編輯並對齊雲端最新進度！" : "✅ 已自雲端拉取最新進度（未動用本機舊快取覆蓋）！", "☁️");
   } else {
     showToast("⚠️ 雲端連線失敗，請檢查網路或稍後重試", "❌");
   }
@@ -12055,10 +12060,15 @@ function openCloudSyncModal() {
 
   updateCloudSyncModalStatus(sync.getStatus());
 
-  // 打開掃碼視窗瞬間，立即強制推送電腦最新資料至本機伺服器／Google 雲端，確保手機一掃就能收到剛剛的最新編輯！
+  // 防覆蓋鎖 (v59)：打開掃碼視窗時，僅在本機確實有未上傳編輯時才推送；若本機沒改過，改為拉取雲端最新，絕不用電腦舊快取洗掉手機新操作！
   const statusNow = sync.getStatus();
+  const storeNow = window.KingdomApp && window.KingdomApp.store;
   if (statusNow.isLocalHost || statusNow.googleScriptUrl) {
-    sync.push({ silent: true, force: true }).catch(() => {});
+    if (storeNow && storeNow.hasUnsyncedLocalEdits) {
+      sync.push({ silent: true, force: true }).catch(() => {});
+    } else {
+      sync.pull({ silent: true, force: false }).catch(() => {});
+    }
   }
 }
 
@@ -12662,15 +12672,22 @@ function doPost(e) {
     existingData = JSON.parse(existingStr || '{}');
   } catch (_) {}
 
-  // 累加單調遞增雲端版本號 (取雲端與來源端最大值再 +1，徹底防止手機本地舊版號高於雲端而拒收電腦更新！)
+  // 累加單調遞增雲端版本號 + 過期快照防倒灌鎖 (v8.2：若電腦推送基於過期版號，嚴禁覆蓋手機剛寫入雲端的最新操作！)
   var revKey = 'cloud_revision_' + account;
   var propRev = parseInt(prop.getProperty(revKey) || '0', 10) || 0;
   var incRev = parseInt((incomingData && incomingData.cloudRevision) || '0', 10) || 0;
-  var currentRev = Math.max(propRev, incRev) + 1;
-  prop.setProperty(revKey, String(currentRev));
+  var baseCloudRev = Number(incomingData && incomingData.syncMeta && incomingData.syncMeta.baseCloudRev) || 0;
+  var baseDevice = (existingData && existingData.syncMeta && existingData.syncMeta.deviceId) || '';
+  var incDevice = (incomingData && incomingData.syncMeta && incomingData.syncMeta.deviceId) || '';
+  var isStalePush = Boolean(propRev > 0 && baseCloudRev > 0 && baseCloudRev < propRev && baseDevice && incDevice && baseDevice !== incDevice);
+
+  var currentRev = isStalePush ? propRev : (Math.max(propRev, incRev) + 1);
+  if (!isStalePush) {
+    prop.setProperty(revKey, String(currentRev));
+  }
 
   // 執行雲端智能雙向融合 (Smart Merge)，絕不覆蓋任何裝置的最新編輯
-  var mergedData = mergeDatasets(existingData, incomingData);
+  var mergedData = mergeDatasets(existingData, incomingData, { isStalePush: isStalePush });
   mergedData.cloudRevision = currentRev;
   saveData(prop, account, JSON.stringify(mergedData));
 
@@ -12678,6 +12695,7 @@ function doPost(e) {
     success: true,
     action: 'push_post',
     account: account,
+    staleRejected: isStalePush,
     cloudRevision: currentRev,
     lastModified: mergedData.lastModified,
     studentCount: mergedData.students ? mergedData.students.length : 0,
@@ -12688,9 +12706,10 @@ function doPost(e) {
 /**
  * 雲端核心智能雙向融合邏輯 (Smart Non-Destructive Merge)
  */
-function mergeDatasets(base, incoming) {
+function mergeDatasets(base, incoming, opts) {
   if (!base || typeof base !== 'object' || !base.students) return incoming || {};
   if (!incoming || typeof incoming !== 'object' || !incoming.students) return base || {};
+  var isStalePush = Boolean(opts && opts.isStalePush);
 
   // 1. 導師密碼終身防護鎖：絕不被預設值 "queen" 覆蓋
   var finalPassword = (base.queenPassword && base.queenPassword !== 'queen')
@@ -12784,15 +12803,17 @@ function mergeDatasets(base, incoming) {
       };
     }
 
-    // 優先採納最新推送裝置的設定值 (支援加點、扣點、重設、歸零)
-    var finalPoints = (iSt.points !== undefined && iSt.points !== null) ? Number(iSt.points) : (Number(bSt.points) || 0);
-    var finalLifetime = (iSt.lifetimePoints !== undefined && iSt.lifetimePoints !== null) ? Number(iSt.lifetimePoints) : (Number(bSt.lifetimePoints) || 0);
+    // 優先採納非過期最新推送裝置的設定值 (支援加點、扣點、重設、歸零；若為過期快照則嚴格保留雲端最新點數)
+    var primarySt = isStalePush ? bSt : iSt;
+    var fallbackSt = isStalePush ? iSt : bSt;
+    var finalPoints = (primarySt.points !== undefined && primarySt.points !== null) ? Number(primarySt.points) : (Number(fallbackSt.points) || 0);
+    var finalLifetime = (primarySt.lifetimePoints !== undefined && primarySt.lifetimePoints !== null) ? Number(primarySt.lifetimePoints) : (Number(fallbackSt.lifetimePoints) || 0);
     if (finalLifetime <= 0 && finalPoints > 0) {
       finalLifetime = finalPoints;
     }
-    var finalPets = (iSt.pets && iSt.pets.length > 0) ? iSt.pets : bSt.pets;
-    var finalSecondPet = iSt.secondPetType !== undefined ? iSt.secondPetType : (bSt.secondPetType || null);
-    var finalSecondExp = (iSt.secondPetExp !== undefined && iSt.secondPetExp !== null) ? Number(iSt.secondPetExp) : (Number(bSt.secondPetExp) || 0);
+    var finalPets = (primarySt.pets && primarySt.pets.length > 0) ? primarySt.pets : fallbackSt.pets;
+    var finalSecondPet = primarySt.secondPetType !== undefined ? primarySt.secondPetType : (fallbackSt.secondPetType || null);
+    var finalSecondExp = (primarySt.secondPetExp !== undefined && primarySt.secondPetExp !== null) ? Number(primarySt.secondPetExp) : (Number(fallbackSt.secondPetExp) || 0);
 
     // 卡牌抽屜同步與已註銷清洗
     var rawCards = (iSt.redeemedCards && Array.isArray(iSt.redeemedCards))
@@ -12876,19 +12897,33 @@ function mergeDatasets(base, incoming) {
   }
 
   for (var iday in iAtt) {
-    if (!mergedAttendance[iday]) {
-      mergedAttendance[iday] = {};
-    }
-    for (var seat in iAtt[iday]) {
-      var rec = iAtt[iday][seat];
-      var canonSt = stKeyMap[String(seat)];
-      var targetId = canonSt ? String(canonSt.id) : String(seat);
-      var cur = mergedAttendance[iday][targetId] || mergedAttendance[iday][seat];
-      if (!cur || cur.status === 'pending' || (rec && rec.status !== 'pending')) {
-        mergedAttendance[iday][seat] = rec;
-        if (canonSt) {
-          if (canonSt.id !== undefined && canonSt.id !== null) mergedAttendance[iday][String(canonSt.id)] = rec;
-          if (canonSt.seatNo !== undefined && canonSt.seatNo !== null) mergedAttendance[iday][String(canonSt.seatNo)] = rec;
+    if (!isStalePush) {
+      var nextDay = {};
+      for (var seatNew in iAtt[iday]) {
+        var recNew = iAtt[iday][seatNew];
+        var canonNew = stKeyMap[String(seatNew)];
+        nextDay[seatNew] = recNew;
+        if (canonNew) {
+          if (canonNew.id !== undefined && canonNew.id !== null) nextDay[String(canonNew.id)] = recNew;
+          if (canonNew.seatNo !== undefined && canonNew.seatNo !== null) nextDay[String(canonNew.seatNo)] = recNew;
+        }
+      }
+      mergedAttendance[iday] = nextDay;
+    } else {
+      if (!mergedAttendance[iday]) {
+        mergedAttendance[iday] = {};
+      }
+      for (var seat in iAtt[iday]) {
+        var rec = iAtt[iday][seat];
+        var canonSt = stKeyMap[String(seat)];
+        var targetId = canonSt ? String(canonSt.id) : String(seat);
+        var cur = mergedAttendance[iday][targetId] || mergedAttendance[iday][seat];
+        if (!cur || cur.status === 'pending') {
+          mergedAttendance[iday][seat] = rec;
+          if (canonSt) {
+            if (canonSt.id !== undefined && canonSt.id !== null) mergedAttendance[iday][String(canonSt.id)] = rec;
+            if (canonSt.seatNo !== undefined && canonSt.seatNo !== null) mergedAttendance[iday][String(canonSt.seatNo)] = rec;
+          }
         }
       }
     }
@@ -12939,10 +12974,17 @@ function mergeDatasets(base, incoming) {
       var combinedRecords = {};
       var r1 = existHw.records || {};
       var r2 = item.records || {};
-      for (var k1 in r1) combinedRecords[k1] = r1[k1];
-      for (var k2 in r2) combinedRecords[k2] = r2[k2];
-      item.records = combinedRecords;
-      hwMap[hidStr] = item;
+      if (isStalePush) {
+        for (var k2s in r2) combinedRecords[k2s] = r2[k2s];
+        for (var k1s in r1) combinedRecords[k1s] = r1[k1s];
+        existHw.records = combinedRecords;
+        hwMap[hidStr] = existHw;
+      } else {
+        for (var k1 in r1) combinedRecords[k1] = r1[k1];
+        for (var k2 in r2) combinedRecords[k2] = r2[k2];
+        item.records = combinedRecords;
+        hwMap[hidStr] = item;
+      }
     }
   }
   var mergedHomework = [];
@@ -13046,12 +13088,13 @@ function mergeDatasets(base, incoming) {
     rewardCards: incoming.rewardCards || base.rewardCards,
     rewardRedemptions: mergedRedemptions,
     behaviorCards: incoming.behaviorCards || base.behaviorCards || {},
-    trafficOverrides: incoming.trafficOverrides || base.trafficOverrides || {},
+    trafficOverrides: isStalePush ? (base.trafficOverrides || incoming.trafficOverrides || {}) : (incoming.trafficOverrides || base.trafficOverrides || {}),
     seatingLayout: finalSeatingLayout,
     seatingChart: finalSeatingChart,
     seatingUpdatedAt: finalSeatingUpdatedAt,
-    cloudRevision: incoming.cloudRevision || base.cloudRevision || 1,
-    lastModified: nowTime,
+    syncMeta: isStalePush ? (base.syncMeta || incoming.syncMeta || null) : (incoming.syncMeta || base.syncMeta || null),
+    cloudRevision: isStalePush ? (base.cloudRevision || 1) : (incoming.cloudRevision || base.cloudRevision || 1),
+    lastModified: isStalePush ? (base.lastModified || nowTime) : nowTime,
     realRosterV20261119: true
   };
 }
@@ -13126,11 +13169,14 @@ async function triggerManualSync() {
   const sync = window.KingdomApp && window.KingdomApp.cloudSync;
   const store = window.KingdomApp && window.KingdomApp.store;
   if (!sync || !store) return;
-  showToast("正在與雲端雙向同步資料（先推送再拉取）...", "🔄");
+  const hasDirty = Boolean(store.hasUnsyncedLocalEdits);
+  showToast(hasDirty ? "正在上傳本機最新編輯並與雲端對齊..." : "正在從雲端拉取最新資料（絕不覆蓋手機最新操作）...", "🔄");
   
   try {
-    // 雙向同步：先將本機最新編輯推送至雲端，再拉取他端最新資料融合
-    try { await sync.push({ silent: true, force: true }); } catch (_) {}
+    // 防覆蓋同步鐵律 (v59)：僅當本機確實有未上傳的手動編輯時才推送；若本機未改過，嚴格只拉取雲端最新，絕不先推舊檔洗掉手機！
+    if (hasDirty) {
+      try { await sync.push({ silent: true, force: true }); } catch (_) {}
+    }
     const pullRes = await sync.pull({ force: true });
     
     // 檢查當前名冊是否已是真實名冊 (1號洪永恩、2號莊淇勛)

@@ -124,20 +124,28 @@ function doPost(e) {
   var existing = {};
   try { existing = JSON.parse(loadData(prop, account) || '{}'); } catch (_) {}
 
-  // 累加單調遞增雲端版本號 (取雲端與來源端最大值再 +1，徹底防止手機本地舊版號高於雲端而拒收電腦更新！)
+  // 累加單調遞增雲端版本號 + 過期快照防倒灌鎖 (v8.2：若電腦推送基於過期版號，嚴禁覆蓋手機剛寫入雲端的最新操作！)
   var revKey = 'cloud_revision_' + account;
   var propRev = parseInt(prop.getProperty(revKey) || '0', 10) || 0;
   var incRev = parseInt((incomingData && incomingData.cloudRevision) || '0', 10) || 0;
-  var currentRev = Math.max(propRev, incRev) + 1;
-  prop.setProperty(revKey, String(currentRev));
+  var baseCloudRev = Number(incomingData && incomingData.syncMeta && incomingData.syncMeta.baseCloudRev) || 0;
+  var baseDevice = (existing && existing.syncMeta && existing.syncMeta.deviceId) || '';
+  var incDevice = (incomingData && incomingData.syncMeta && incomingData.syncMeta.deviceId) || '';
+  var isStalePush = Boolean(propRev > 0 && baseCloudRev > 0 && baseCloudRev < propRev && baseDevice && incDevice && baseDevice !== incDevice);
+
+  var currentRev = isStalePush ? propRev : (Math.max(propRev, incRev) + 1);
+  if (!isStalePush) {
+    prop.setProperty(revKey, String(currentRev));
+  }
 
   // 執行雲端智能雙向融合 (Smart Merge)
-  var mergedData = mergeDatasets(existing, incomingData);
+  var mergedData = mergeDatasets(existing, incomingData, { isStalePush: isStalePush });
   mergedData.cloudRevision = currentRev;
   saveData(prop, account, JSON.stringify(mergedData));
 
   return ContentService.createTextOutput(JSON.stringify({
     success: true, action: 'push_post', account: account,
+    staleRejected: isStalePush,
     cloudRevision: currentRev, lastModified: mergedData.lastModified,
     studentCount: mergedData.students ? mergedData.students.length : 0, timestamp: new Date().getTime()
   })).setMimeType(ContentService.MimeType.JSON);
@@ -146,10 +154,11 @@ function doPost(e) {
 /**
  * 雲端核心智能雙向融合邏輯 (Smart Non-Destructive Merge)
  */
-function mergeDatasets(base, incoming) {
+function mergeDatasets(base, incoming, opts) {
   if (!base || typeof base !== 'object' || !base.students) return incoming || {};
   if (!incoming || typeof incoming !== 'object' || !incoming.students) return base || {};
 
+  var isStalePush = Boolean(opts && opts.isStalePush);
   var inTime = Number(incoming.lastModified) || 0;
   var baseTime = Number(base.lastModified) || 0;
 
@@ -191,18 +200,20 @@ function mergeDatasets(base, incoming) {
 
     var sSeat = Number(bSt.seatNo);
     var gender = (sSeat >= 1 && sSeat <= 13) ? 'M' : ((sSeat >= 14 && sSeat <= 27) ? 'F' : (iSt.gender || bSt.gender || 'M'));
-    var pts = (iSt.points !== undefined && iSt.points !== null) ? Number(iSt.points) : (Number(bSt.points) || 0);
-    var life = (iSt.lifetimePoints !== undefined && iSt.lifetimePoints !== null) ? Number(iSt.lifetimePoints) : (Number(bSt.lifetimePoints) || 0);
+    var primarySt = isStalePush ? bSt : iSt;
+    var fallbackSt = isStalePush ? iSt : bSt;
+    var pts = (primarySt.points !== undefined && primarySt.points !== null) ? Number(primarySt.points) : (Number(fallbackSt.points) || 0);
+    var life = (primarySt.lifetimePoints !== undefined && primarySt.lifetimePoints !== null) ? Number(primarySt.lifetimePoints) : (Number(fallbackSt.lifetimePoints) || 0);
     if (life <= 0 && pts > 0) life = pts;
 
     return {
-      id: bSt.id, seatNo: bSt.seatNo, name: iSt.name || bSt.name, gender: gender,
-      title: iSt.title || bSt.title, birthday: iSt.birthday || bSt.birthday,
+      id: bSt.id, seatNo: bSt.seatNo, name: primarySt.name || fallbackSt.name, gender: gender,
+      title: primarySt.title || fallbackSt.title, birthday: primarySt.birthday || fallbackSt.birthday,
       points: pts, lifetimePoints: life, petExp: life,
-      animalType: iSt.animalType || bSt.animalType || 'dog', petType: iSt.petType || bSt.petType || 'dog',
-      secondPetType: iSt.secondPetType !== undefined ? iSt.secondPetType : (bSt.secondPetType || null),
-      secondPetExp: (iSt.secondPetExp !== undefined && iSt.secondPetExp !== null) ? Number(iSt.secondPetExp) : (Number(bSt.secondPetExp) || 0),
-      pets: (iSt.pets && iSt.pets.length > 0) ? iSt.pets : bSt.pets,
+      animalType: primarySt.animalType || fallbackSt.animalType || 'dog', petType: primarySt.petType || fallbackSt.petType || 'dog',
+      secondPetType: primarySt.secondPetType !== undefined ? primarySt.secondPetType : (fallbackSt.secondPetType || null),
+      secondPetExp: (primarySt.secondPetExp !== undefined && primarySt.secondPetExp !== null) ? Number(primarySt.secondPetExp) : (Number(fallbackSt.secondPetExp) || 0),
+      pets: (primarySt.pets && primarySt.pets.length > 0) ? primarySt.pets : fallbackSt.pets,
       redeemedCards: cleanCards
     };
   });
@@ -235,17 +246,33 @@ function mergeDatasets(base, incoming) {
   var mergedAttendance = Object.assign({}, base.attendance || {});
   var iAtt = incoming.attendance || {};
   for (var day in iAtt) {
-    mergedAttendance[day] = Object.assign({}, mergedAttendance[day] || {});
-    for (var seat in iAtt[day]) {
-      var rec = iAtt[day][seat];
-      var canonSt = stKeyMap[String(seat)];
-      var targetId = canonSt ? String(canonSt.id) : String(seat);
-      var cur = mergedAttendance[day][targetId] || mergedAttendance[day][seat];
-      if (!cur || cur.status === 'pending' || (rec && rec.status !== 'pending') || inTime >= baseTime) {
-        mergedAttendance[day][seat] = rec;
-        if (canonSt) {
-          if (canonSt.id !== undefined && canonSt.id !== null) mergedAttendance[day][String(canonSt.id)] = rec;
-          if (canonSt.seatNo !== undefined && canonSt.seatNo !== null) mergedAttendance[day][String(canonSt.seatNo)] = rec;
+    if (!isStalePush) {
+      // 最新有效推送：完整採納來源端該日打卡（支援手機取消打卡或改為遲到／請假），並寫入 id/seatNo 雙鍵
+      var nextDay = {};
+      for (var seatNew in iAtt[day]) {
+        var recNew = iAtt[day][seatNew];
+        var canonNew = stKeyMap[String(seatNew)];
+        nextDay[seatNew] = recNew;
+        if (canonNew) {
+          if (canonNew.id !== undefined && canonNew.id !== null) nextDay[String(canonNew.id)] = recNew;
+          if (canonNew.seatNo !== undefined && canonNew.seatNo !== null) nextDay[String(canonNew.seatNo)] = recNew;
+        }
+      }
+      mergedAttendance[day] = nextDay;
+    } else {
+      // 過期快照保護：僅填補雲端空白／pending 的打卡，嚴禁覆蓋雲端最新打卡！
+      mergedAttendance[day] = Object.assign({}, mergedAttendance[day] || {});
+      for (var seat in iAtt[day]) {
+        var rec = iAtt[day][seat];
+        var canonSt = stKeyMap[String(seat)];
+        var targetId = canonSt ? String(canonSt.id) : String(seat);
+        var cur = mergedAttendance[day][targetId] || mergedAttendance[day][seat];
+        if (!cur || cur.status === 'pending') {
+          mergedAttendance[day][seat] = rec;
+          if (canonSt) {
+            if (canonSt.id !== undefined && canonSt.id !== null) mergedAttendance[day][String(canonSt.id)] = rec;
+            if (canonSt.seatNo !== undefined && canonSt.seatNo !== null) mergedAttendance[day][String(canonSt.seatNo)] = rec;
+          }
         }
       }
     }
@@ -268,35 +295,37 @@ function mergeDatasets(base, incoming) {
   }
 
   var hwMap = {};
-  (base.homework || []).concat(incoming.homework || []).forEach(function(item) {
+  (base.homework || []).forEach(function(item) {
+    if (!item || isDeleted(item)) return;
+    hwMap[String(item.id)] = item;
+  });
+  (incoming.homework || []).forEach(function(item) {
     if (!item || isDeleted(item)) return;
     var hid = String(item.id);
     if (!hwMap[hid]) {
       hwMap[hid] = item;
+    } else if (isStalePush) {
+      // 過期快照：保留雲端最新作業狀態，絕不覆寫手機新標記
+      var staleComb = Object.assign({}, item.records || {}, hwMap[hid].records || {});
+      hwMap[hid] = Object.assign({}, item, hwMap[hid], { records: staleComb });
     } else {
-      var comb = Object.assign({}, hwMap[hid].records || {}, item.records || {});
-      // 已完成防倒灌
-      var rBase = hwMap[hid].records || {}, rIn = item.records || {};
-      for (var k in comb) {
-        if ((rBase[k] === 'submitted' || rBase[k] === 'excellent') && (rIn[k] === 'pending' || rIn[k] === 'revision')) {
-          comb[k] = rBase[k];
-        }
-      }
-      hwMap[hid] = Object.assign({}, hwMap[hid], item, { records: comb });
+      // 合法最新推送：完整尊重最新操作（包含已交改需訂正 revision 或未交 pending！）
+      var freshComb = Object.assign({}, hwMap[hid].records || {}, item.records || {});
+      hwMap[hid] = Object.assign({}, hwMap[hid], item, { records: freshComb });
     }
   });
   var mergedHomework = Object.keys(hwMap).map(function(k) { return hwMap[k]; });
   var mergedDelList = Object.keys(delMap).slice(-200);
 
-  // 6. 聯絡簿智慧融合
-  var mergedContactBook = incoming.contactBook;
-  if (base.contactBook && incoming.contactBook) {
+  // 6. 聯絡簿智慧融合 (過期快照嚴禁覆蓋雲端最新聯絡簿)
+  var mergedContactBook = isStalePush ? (base.contactBook || incoming.contactBook) : (incoming.contactBook || base.contactBook);
+  if (!isStalePush && base.contactBook && incoming.contactBook) {
     var bTime = Number(base.contactBook.updatedAt) || 0, iTime = Number(incoming.contactBook.updatedAt) || 0;
-    if (bTime > iTime) mergedContactBook = base.contactBook;
-  } else if (base.contactBook) {
-    mergedContactBook = base.contactBook;
+    if (bTime > iTime && baseTime > inTime) mergedContactBook = base.contactBook;
   }
-  var mergedCbHistory = Object.assign({}, base.contactBookHistory || {}, incoming.contactBookHistory || {});
+  var mergedCbHistory = isStalePush
+    ? Object.assign({}, incoming.contactBookHistory || {}, base.contactBookHistory || {})
+    : Object.assign({}, base.contactBookHistory || {}, incoming.contactBookHistory || {});
 
   // 7. 歷程日誌 (去重取前50筆)
   var logMap = {};
@@ -398,12 +427,13 @@ function mergeDatasets(base, incoming) {
     rewardCards: incoming.rewardCards || base.rewardCards,
     rewardRedemptions: mergedRedemptions,
     behaviorCards: mergedBehaviorCards,
-    trafficOverrides: incoming.trafficOverrides || base.trafficOverrides || {},
+    trafficOverrides: isStalePush ? (base.trafficOverrides || incoming.trafficOverrides || {}) : (incoming.trafficOverrides || base.trafficOverrides || {}),
     seatingLayout: finalSeatingLayout,
     seatingChart: finalSeatingChart,
     seatingUpdatedAt: finalSeatingUpdatedAt,
-    cloudRevision: incoming.cloudRevision || base.cloudRevision || 1,
-    lastModified: new Date().getTime(),
+    syncMeta: isStalePush ? (base.syncMeta || incoming.syncMeta || null) : (incoming.syncMeta || base.syncMeta || null),
+    cloudRevision: isStalePush ? (base.cloudRevision || 1) : (incoming.cloudRevision || base.cloudRevision || 1),
+    lastModified: isStalePush ? (base.lastModified || new Date().getTime()) : new Date().getTime(),
     realRosterV20261119: true
   };
 }

@@ -563,8 +563,46 @@ class KingdomStore {
 
   constructor() {
     this.lastLocalHomeworkEditTime = 0;
+    this.localEditSeq = 0;
+    this.hasUnsyncedLocalEdits = false;
+    this.deviceId = this._initDeviceId();
+    if (typeof localStorage !== 'undefined') {
+      try {
+        this.hasUnsyncedLocalEdits = localStorage.getItem('xining_has_unsynced_local_edits') === '1';
+      } catch (_) {}
+    }
     this.data = this.load();
     this.syncAllHomeworkReflectionCards({ saveQuietly: true });
+  }
+
+  _initDeviceId() {
+    if (typeof localStorage !== 'undefined') {
+      try {
+        let id = localStorage.getItem('xining_device_id');
+        if (id && id.length >= 6) return id;
+        const isMobile = (typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || ''));
+        id = (isMobile ? 'mob_' : 'pc_') + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36);
+        localStorage.setItem('xining_device_id', id);
+        return id;
+      } catch (_) {}
+    }
+    return 'dev_' + Math.random().toString(36).slice(2, 10);
+  }
+
+  markLocalEditsDirty() {
+    this.hasUnsyncedLocalEdits = true;
+    this.localEditSeq = (this.localEditSeq || 0) + 1;
+    if (typeof localStorage !== 'undefined') {
+      try { localStorage.setItem('xining_has_unsynced_local_edits', '1'); } catch (_) {}
+    }
+  }
+
+  clearLocalEditsDirty(expectedSeq = null) {
+    if (expectedSeq !== null && (this.localEditSeq || 0) !== expectedSeq) return;
+    this.hasUnsyncedLocalEdits = false;
+    if (typeof localStorage !== 'undefined') {
+      try { localStorage.removeItem('xining_has_unsynced_local_edits'); } catch (_) {}
+    }
   }
 
   /**
@@ -577,6 +615,11 @@ class KingdomStore {
     const remote = this.normalizeData(remoteData);
     if (!remote) return local;
     const forceRemoteWin = Boolean(options && options.forceRemoteWin);
+    const remoteIsAuthoritative = Boolean(
+      forceRemoteWin ||
+      (options && options.remoteIsAuthoritative) ||
+      !this.hasUnsyncedLocalEdits
+    );
 
     // 1. 密碼保護鎖：永遠尊重自訂密碼
     const localPass = (typeof localStorage !== 'undefined' && localStorage.getItem('xining_custom_queen_password')) || local.queenPassword;
@@ -586,8 +629,9 @@ class KingdomStore {
     const lTime = Number(local.lastModified) || 0;
     const rRev = Number(remote.cloudRevision) || 0;
     const lRev = Number(local.cloudRevision) || 0;
-    // 只要遠端版本號遞增 OR 遠端時間戳明確較新，皆認定遠端為最新（徹底解決手機本地 cloudRevision 膨脹阻擋電腦更新的 Bug！）
-    const isRemoteNewer = forceRemoteWin || (rRev > lRev) || (rTime > lTime) || (rRev === lRev && rTime >= lTime);
+    // 核心同步鐵律 (v59)：只要本機沒有未上傳的手動編輯 (remoteIsAuthoritative)、或遠端版號遞增/時間較新，一律認定遠端為最新權威！
+    // 徹底免疫「電腦與手機系統時鐘誤差」及「電腦殘留舊版高 cloudRevision」阻擋手機更新的致命 Bug！
+    const isRemoteNewer = remoteIsAuthoritative || (rRev > lRev) || (rTime > lTime) || (rRev === lRev && rTime >= lTime);
 
     // 2. 獎勵卡兌換紀錄智能雙向融合 (撤銷 revoked 與使用 used 狀態具絕對最高不可逆權限，絕不倒退回 pending！)
     const redMap = new Map();
@@ -662,15 +706,17 @@ class KingdomStore {
         }
         allStudentsMap.set(key, newSt);
       } else {
-        // 雙方皆有的大臣：優先採納 remote 的點數、生涯累積總額與萌寵設定
-        const finalPoints = (remoteSt.points !== undefined && remoteSt.points !== null) ? Number(remoteSt.points) : (Number(localSt.points) || 0);
-        let finalLifetime = (remoteSt.lifetimePoints !== undefined && remoteSt.lifetimePoints !== null) ? Number(remoteSt.lifetimePoints) : (Number(localSt.lifetimePoints) || 0);
+        // 雙方皆有的大臣：依 isRemoteNewer 決定以遠端或本機為主（防止舊遠端洗掉本機剛改未推的點數，同時確保手機更新 100% 同步到電腦！）
+        const primarySt = isRemoteNewer ? remoteSt : localSt;
+        const secondarySt = isRemoteNewer ? localSt : remoteSt;
+        const finalPoints = (primarySt.points !== undefined && primarySt.points !== null) ? Number(primarySt.points) : (Number(secondarySt.points) || 0);
+        let finalLifetime = (primarySt.lifetimePoints !== undefined && primarySt.lifetimePoints !== null) ? Number(primarySt.lifetimePoints) : (Number(secondarySt.lifetimePoints) || 0);
         if (finalLifetime <= 0 && finalPoints > 0) {
           finalLifetime = finalPoints;
         }
-        const finalPets = (remoteSt.pets && remoteSt.pets.length > 0) ? remoteSt.pets : (localSt.pets || [{ type: remoteSt.animalType || localSt.animalType || 'dog' }]);
-        const finalSecondPet = remoteSt.secondPetType !== undefined ? remoteSt.secondPetType : localSt.secondPetType;
-        const finalSecondExp = (remoteSt.secondPetExp !== undefined && remoteSt.secondPetExp !== null) ? Number(remoteSt.secondPetExp) : (Number(localSt.secondPetExp) || 0);
+        const finalPets = (primarySt.pets && primarySt.pets.length > 0) ? primarySt.pets : (secondarySt.pets || [{ type: primarySt.animalType || secondarySt.animalType || 'dog' }]);
+        const finalSecondPet = primarySt.secondPetType !== undefined ? primarySt.secondPetType : secondarySt.secondPetType;
+        const finalSecondExp = (primarySt.secondPetExp !== undefined && primarySt.secondPetExp !== null) ? Number(primarySt.secondPetExp) : (Number(secondarySt.secondPetExp) || 0);
 
         // 卡牌抽屜清洗：採用較新端抽屜或本地抽屜，並徹底移除已核銷與已撤銷卡牌
         let baseCards = [];
@@ -684,19 +730,19 @@ class KingdomStore {
         const cleanCards = baseCards.filter(c => c && c.id && !inactiveCardIds.has(String(c.id)));
 
         allStudentsMap.set(key, {
-          ...localSt,
-          ...remoteSt,
+          ...secondarySt,
+          ...primarySt,
           id: remoteSt.id || localSt.id,
           seatNo: remoteSt.seatNo || localSt.seatNo,
-          name: remoteSt.name || localSt.name,
-          title: remoteSt.title || localSt.title,
-          birthday: remoteSt.birthday || localSt.birthday,
-          gender: remoteSt.gender || localSt.gender,
+          name: primarySt.name || secondarySt.name,
+          title: primarySt.title || secondarySt.title,
+          birthday: primarySt.birthday || secondarySt.birthday,
+          gender: primarySt.gender || secondarySt.gender,
           points: finalPoints,
           lifetimePoints: finalLifetime,
           petExp: finalLifetime,
-          animalType: remoteSt.animalType || localSt.animalType || 'dog',
-          petType: remoteSt.petType || localSt.petType || 'dog',
+          animalType: primarySt.animalType || secondarySt.animalType || 'dog',
+          petType: primarySt.petType || secondarySt.petType || 'dog',
           secondPetType: finalSecondPet,
           secondPetExp: finalSecondExp,
           pets: finalPets,
@@ -739,23 +785,31 @@ class KingdomStore {
     allAttDates.forEach(dateKey => {
       const localDay = (local.attendance && local.attendance[dateKey]) || {};
       const remoteDay = (remote.attendance && remote.attendance[dateKey]) || {};
+      const hasRemoteDay = Boolean(remote.attendance && Object.prototype.hasOwnProperty.call(remote.attendance, dateKey));
       const combinedDay = {};
 
-      // 先填入本地打卡並映射至雙鍵
-      Object.keys(localDay).forEach(stKey => {
-        writeAttDualKey(combinedDay, stKey, localDay[stKey]);
-      });
+      if (remoteIsAuthoritative && hasRemoteDay) {
+        // 遠端為權威（本機未編輯或強制拉取）：該日打卡完整對齊遠端（含手機剛新增或剛取消的打卡），並寫入 id/seatNo 雙鍵
+        Object.keys(remoteDay).forEach(stKey => {
+          writeAttDualKey(combinedDay, stKey, remoteDay[stKey]);
+        });
+      } else {
+        // 先填入本地打卡並映射至雙鍵
+        Object.keys(localDay).forEach(stKey => {
+          writeAttDualKey(combinedDay, stKey, localDay[stKey]);
+        });
 
-      // 再融合遠端打卡：若本地無紀錄、或遠端為有效狀態 (present/late/leave)、或遠端明確較新，即刻更新並同步寫入 id 與 seatNo 雙鍵
-      Object.keys(remoteDay).forEach(stKey => {
-        const rRec = remoteDay[stKey];
-        const st = idToCanonical.get(String(stKey));
-        const lookupId = st ? String(st.id) : String(stKey);
-        const curRec = combinedDay[lookupId] || combinedDay[stKey];
-        if (!curRec || curRec.status === 'pending' || (rRec && rRec.status !== 'pending') || isRemoteNewer) {
-          writeAttDualKey(combinedDay, stKey, rRec);
-        }
-      });
+        // 再融合遠端打卡：若本地無紀錄、或遠端為有效狀態 (present/late/leave)、或遠端明確較新，即刻更新並同步寫入 id 與 seatNo 雙鍵
+        Object.keys(remoteDay).forEach(stKey => {
+          const rRec = remoteDay[stKey];
+          const st = idToCanonical.get(String(stKey));
+          const lookupId = st ? String(st.id) : String(stKey);
+          const curRec = combinedDay[lookupId] || combinedDay[stKey];
+          if (!curRec || curRec.status === 'pending' || (rRec && rRec.status !== 'pending') || isRemoteNewer) {
+            writeAttDualKey(combinedDay, stKey, rRec);
+          }
+        });
+      }
 
       mergedAttendance[dateKey] = combinedDay;
     });
@@ -793,14 +847,17 @@ class KingdomStore {
       } else {
         const lHw = hwMap.get(key);
         // 核心作業防倒灌鎖：
-        // 若本地剛在 6 秒內被手動編輯過，或者本地時間戳較新 (!isRemoteNewer)，本地紀錄具最高優先權！
-        const isRecentLocalHwEdit = (this.lastLocalHomeworkEditTime && (Date.now() - this.lastLocalHomeworkEditTime < 6000));
+        // 若本地確實有未上傳的近期作業手動編輯，或者本地時間戳較新 (!isRemoteNewer)，本地紀錄具最高優先權！
+        const isRecentLocalHwEdit = (this.hasUnsyncedLocalEdits && this.lastLocalHomeworkEditTime && (Date.now() - this.lastLocalHomeworkEditTime < 6000));
         let combinedRecords = {};
         if (isRecentLocalHwEdit || !isRemoteNewer) {
           // 本地優先：遠端為基底，本地紀錄覆寫遠端紀錄，絕不被舊狀態覆蓋倒灌
           combinedRecords = { ...(rHw.records || {}), ...(lHw.records || {}) };
+        } else if (remoteIsAuthoritative) {
+          // 遠端為權威（本機未編輯）：完整採納遠端最新狀態（包含手機標記的「需訂正 / 未交 / 補交 / 已交 / 取消」）
+          combinedRecords = { ...(rHw.records || {}) };
         } else {
-          // 遠端較新（或掃碼強制同步）：完整採納遠端最新狀態（包含老師在電腦端標記的「需訂正 / 未交 / 補交 / 已交」）
+          // 遠端較新（或掃碼強制同步）：完整採納遠端最新狀態（包含老師在電腦或手機端標記的「需訂正 / 未交 / 補交 / 已交」）
           combinedRecords = { ...(lHw.records || {}), ...(rHw.records || {}) };
         }
         const mergedSingleHw = (isRecentLocalHwEdit || !isRemoteNewer)
@@ -838,7 +895,7 @@ class KingdomStore {
       } else if (rEntry && lEntry) {
         const lUpd = Number(lEntry.updatedAt) || 0;
         const rUpd = Number(rEntry.updatedAt) || 0;
-        if (forceRemoteWin || rUpd > lUpd || (rUpd === lUpd && isRemoteNewer)) {
+        if (remoteIsAuthoritative || forceRemoteWin || rUpd > lUpd || (rUpd === lUpd && isRemoteNewer)) {
           mergedCbHistory[dateKey] = rEntry;
         } else {
           mergedCbHistory[dateKey] = lEntry;
@@ -1011,13 +1068,18 @@ class KingdomStore {
     let mergedPointPresets = local.pointPresets || remote.pointPresets || DEFAULT_POINT_PRESETS;
     let mergedBehaviorReasons = local.behaviorReasons || remote.behaviorReasons || DEFAULT_BEHAVIOR_REASONS;
 
-    // 絕不在拉取融合時用本機 Date.now() 虛增時間戳，避免手機時鐘快於電腦或拉取後把自己的時間戳墊高，進而擋住電腦後續的新編輯！
-    const finalLastModified = Math.max(localTime, remoteTime);
+    // 絕不在拉取融合時用本機 Date.now() 虛增時間戳；且當遠端為權威時直接對齊雲端真實版號與時間戳，徹底治癒電腦時鐘快於手機或舊版 cloudRevision 膨脹的歷史問題！
+    const finalLastModified = (remoteIsAuthoritative && remoteTime > 0)
+      ? remoteTime
+      : Math.max(localTime, remoteTime);
+    const finalCloudRevision = (remoteIsAuthoritative && rRev > 0)
+      ? rRev
+      : Math.max(Number(remote.cloudRevision) || 0, Number(local.cloudRevision) || 0);
 
     const mergedData = {
       ...(isRemoteNewer ? local : remote),
       ...(isRemoteNewer ? remote : local),
-      cloudRevision: Math.max(Number(remote.cloudRevision) || 0, Number(local.cloudRevision) || 0),
+      cloudRevision: finalCloudRevision,
       queenPassword: finalPassword,
       students: mergedStudents,
       attendance: mergedAttendance,
@@ -1455,6 +1517,16 @@ class KingdomStore {
       if (updateTimestamp) {
         this.data.lastModified = Date.now();
         // 注意：cloudRevision 專責作為雲端伺服器單調遞增版號，不在本地端自行膨脹，避免雙端版本號脫鉤導致電腦更新被手機拒收！
+      }
+      if (updateTimestamp && triggerPush) {
+        // 只有真實使用者手動編輯（非背景拉取寫入）才標記本機有未上傳變動，並附帶裝置與基底版號指紋！
+        this.markLocalEditsDirty();
+        const syncObj = (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync) ? window.KingdomApp.cloudSync : null;
+        this.data.syncMeta = {
+          deviceId: this.deviceId,
+          editedAt: this.data.lastModified || Date.now(),
+          baseCloudRev: (syncObj && syncObj._lastSyncedCloudRev) ? syncObj._lastSyncedCloudRev : (Number(this.data.cloudRevision) || 0)
+        };
       }
       this._persistSeatingVault();
       this._persistHomeworkPresetsVault();
@@ -4334,6 +4406,12 @@ class KingdomCloudSync {
     this.pushTimeout = null;
     this.pollInterval = null;
     this.hasCompletedInitialPull = false;
+    this._isPushing = false;
+    this._isPulling = false;
+    this._lastPushCompleteTime = 0;
+    this._lastSuccessfulPullTime = 0;
+    this._lastSyncedCloudRev = Number((store && store.data && store.data.cloudRevision) || 0);
+    this._lastSyncedRemoteTime = Number((store && store.data && store.data.lastModified) || 0);
     // 預設本機目前 Wi-Fi IP (提供斷網或伺服器啟動中瞬間之 QR 碼安全降級)
     this.primaryLanIp = (typeof window !== 'undefined' && window.location && window.location.hostname && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1' && !window.location.hostname.includes('file'))
       ? window.location.hostname
@@ -4344,10 +4422,10 @@ class KingdomCloudSync {
     if (typeof window !== 'undefined') {
       this.checkUrlParams();
 
-      // 1. 視窗焦點與分頁切換 (聚焦立即拉取最新，電信網路 4G/5G 秒級喚醒對齊)
+      // 1. 視窗焦點與分頁切換 (聚焦溫和拉取最新，絕不使用 force:true 以免在 confirm/prompt 關閉瞬間蓋掉剛做好的本機編輯！)
       window.addEventListener('focus', () => {
         if (this.config.autoPull && this.config.enabled) {
-          this.pull({ silent: true, force: true }).then(() => {
+          this.pull({ silent: true, force: false }).then(() => {
             if (typeof renderHomeworkSummaryBoard === 'function') renderHomeworkSummaryBoard();
           });
         }
@@ -4356,12 +4434,12 @@ class KingdomCloudSync {
       // 2. 手機/平板休眠防護與喚醒對齊 (visibilitychange)
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') {
-          // 螢幕關閉或切換 APP 瞬間，立即衝刺推送本地所有變動，嚴防休眠漏推
+          // 螢幕關閉或切換 APP 瞬間，僅在有待推送的本機變動時才衝刺推送，絕不把舊快取推去蓋掉他端！
           this.flushPush();
         } else if (document.visibilityState === 'visible') {
-          // 喚醒瞬間立即強制拉取遠端最新變動並更新作業與看板
+          // 喚醒瞬間拉取遠端最新變動並更新作業與看板（安全尊重進行中的推送）
           if (this.config.autoPull && this.config.enabled) {
-            this.pull({ silent: true, force: true }).then(() => {
+            this.pull({ silent: true, force: false }).then(() => {
               if (typeof renderHomeworkSummaryBoard === 'function') renderHomeworkSummaryBoard();
             });
           }
@@ -4377,8 +4455,11 @@ class KingdomCloudSync {
         this.lanTemporarilyDisabled = false;
         this.lanFailCount = 0;
         if (this.config.enabled) {
-          this.pull({ silent: true });
-          this.flushPush();
+          if (this.store && this.store.hasUnsyncedLocalEdits) {
+            this.flushPush();
+          } else {
+            this.pull({ silent: true, force: false });
+          }
         }
       });
 
@@ -4618,8 +4699,8 @@ class KingdomCloudSync {
         try {
           const data = JSON.parse(e.data);
           if (data && data.type === 'sync_update') {
-            // 只要收到伺服器推播廣播，立即秒級拉取刷新！
-            this.pull({ silent: true });
+            // 只要收到同 Wi-Fi 本機伺服器推播廣播，立即優先從本機伺服器秒級拉取刷新！
+            this.pull({ silent: true, preferLocal: true });
           }
         } catch (_) {}
       };
@@ -4633,6 +4714,10 @@ class KingdomCloudSync {
     if (this.pushTimeout) {
       clearTimeout(this.pushTimeout);
       this.pushTimeout = null;
+      if (this.store && this.store.hasUnsyncedLocalEdits) {
+        this.push({ silent: true, force: true });
+      }
+    } else if (this.store && this.store.hasUnsyncedLocalEdits && !this._isPushing) {
       this.push({ silent: true, force: true });
     }
   }
@@ -4642,6 +4727,7 @@ class KingdomCloudSync {
     if (this.pushTimeout) clearTimeout(this.pushTimeout);
     // 防抖大幅縮短至 150ms，實現幾乎零延遲的極速推送！
     this.pushTimeout = setTimeout(() => {
+      this.pushTimeout = null;
       this.push({ silent: true, force });
     }, 150);
   }
@@ -4649,142 +4735,189 @@ class KingdomCloudSync {
   async push({ silent = false, force = false } = {}) {
     if (!this.config.enabled) return { success: false, message: '雲端同步未啟用' };
 
+    // 終極防覆蓋鎖 (v59)：如果本機完全沒有未上傳的手動編輯，且非明確要求強制上傳，直接略過推送，徹底杜絕電腦舊快取無端覆蓋手機新操作！
+    if (this.store && !this.store.hasUnsyncedLocalEdits && !force) {
+      return { success: true, skipped: true, reason: 'no_unsynced_local_edits' };
+    }
+
     // 關鍵防舊覆蓋新保護：若裝置剛開機/喚醒且尚未完成首次 Pull，且非使用者直接觸發的操作，優先拉取遠端最新！
     if (!this.hasCompletedInitialPull && !force) {
       await this.pull({ silent: true });
     }
 
+    const editSeqAtStart = (this.store && this.store.localEditSeq) || 0;
+    this._isPushing = true;
     this.syncStatus = 'syncing';
     this.notify();
+
+    // 確保每筆推送皆附帶最新裝置來源與基底雲端版號指紋，供雲端防過期倒灌鎖精準判別
+    if (this.store && this.store.data) {
+      this.store.data.syncMeta = {
+        deviceId: this.store.deviceId || 'unknown',
+        editedAt: this.store.data.lastModified || Date.now(),
+        baseCloudRev: this._lastSyncedCloudRev || Number(this.store.data.cloudRevision) || 0
+      };
+    }
 
     let pushedToAny = false;
     let pushError = null;
     const payload = JSON.stringify(this.store.data);
     const account = this.config.googleAccount || 'xining502@gmail.com';
-
-    // 1. 若運行於本機伺服器、區網或 file:// 模式，推送到 local /api/sync
     const isLocal = isLocalHostOrLAN(typeof window !== 'undefined' ? window.location.hostname : '');
-    
-    if (isLocal && !this.lanTemporarilyDisabled) {
-      try {
-        const localController = new AbortController();
-        const localTimeout = setTimeout(() => localController.abort(), 3500);
-        const localUrl = this.getLocalApiUrl(force ? '/api/sync?force=1' : '/api/sync');
-        const localRes = await fetch(localUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: payload,
-          signal: localController.signal
-        });
-        clearTimeout(localTimeout);
 
-        if (localRes.ok) {
-          pushedToAny = true;
-          this.lanFailCount = 0;
-          this.lanTemporarilyDisabled = false;
-          try {
-            const resJson = await localRes.json();
-            if (resJson && resJson.lastModified) {
-              this.store.data.lastModified = resJson.lastModified;
-              if (resJson.data) {
-                // 接收伺服器智能融合後的最全能版本
+    try {
+      // 1. 若運行於本機伺服器、區網或 file:// 模式，推送到 local /api/sync
+      if (isLocal && !this.lanTemporarilyDisabled) {
+        try {
+          const localController = new AbortController();
+          const localTimeout = setTimeout(() => localController.abort(), 3500);
+          const localUrl = this.getLocalApiUrl(force ? '/api/sync?force=1' : '/api/sync');
+          const localRes = await fetch(localUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: payload,
+            signal: localController.signal
+          });
+          clearTimeout(localTimeout);
+
+          if (localRes.ok) {
+            pushedToAny = true;
+            this.lanFailCount = 0;
+            this.lanTemporarilyDisabled = false;
+            try {
+              const resJson = await localRes.json();
+              if (resJson && resJson.data) {
+                // 僅在伺服器回傳真實融合資料時更新，絕不用電腦本機系統時鐘墊高 lastModified 擋住手機更新
                 this.store.data = this.store.normalizeData(resJson.data);
+                this.store.saveInternal({ updateTimestamp: false, triggerPush: false });
               }
-              this.store.saveInternal({ updateTimestamp: false, triggerPush: false });
+            } catch (_) {}
+          } else if (localRes.status === 409) {
+            const conflictJson = await localRes.json();
+            console.warn('[CloudSync] 伺服器有更新版本，主動觸發 Pull 拉取最新資料！', conflictJson);
+            this.syncStatus = 'error';
+            this.lastError = conflictJson.message || '伺服器已有更新版本';
+            this.notify();
+            await this.pull({ silent: false });
+            return { success: false, conflict: true, message: this.lastError };
+          } else {
+            pushError = `伺服器回應狀態 ${localRes.status}`;
+          }
+        } catch (err) {
+          console.warn('[CloudSync] 本地區網推送失敗:', err.message);
+        }
+      }
+
+      // 2. 若有設定 Google Apps Script Web App 網址，推送到 Google 雲端庫 (電信外網雙向核心)
+      // 重要修復：不加 keepalive 參數（瀏覽器強制限制 keepalive/sendBeacon 上限 64KB，超過即直接被瀏覽器攔截失敗！）
+      if (this.config.googleScriptUrl) {
+        try {
+          const gasController = new AbortController();
+          const gasTimeout = setTimeout(() => gasController.abort(), 12000);
+          const postPayload = JSON.stringify({
+            account: account,
+            data: this.store.data
+          });
+
+          await fetch(this.config.googleScriptUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: postPayload,
+            signal: gasController.signal
+          });
+          clearTimeout(gasTimeout);
+          pushedToAny = true;
+        } catch (err) {
+          pushError = err.message;
+          console.warn('[CloudSync] Google 雲端標準推送失敗:', err.message);
+
+          // 離頁備援：僅在資料小於 60KB 且 sendBeacon 真實回傳 true 時才視為成功
+          try {
+            if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+              const blob = new Blob([JSON.stringify({ account: account, data: this.store.data })], { type: 'text/plain;charset=utf-8' });
+              if (blob.size < 60000) {
+                const sent = navigator.sendBeacon(this.config.googleScriptUrl, blob);
+                if (sent) {
+                  pushedToAny = true;
+                  pushError = null;
+                }
+              }
             }
           } catch (_) {}
-        } else if (localRes.status === 409) {
-          const conflictJson = await localRes.json();
-          console.warn('[CloudSync] 伺服器有更新版本，主動觸發 Pull 拉取最新資料！', conflictJson);
-          this.syncStatus = 'error';
-          this.lastError = conflictJson.message || '伺服器已有更新版本';
-          this.notify();
-          await this.pull({ silent: false });
-          return { success: false, conflict: true, message: this.lastError };
-        } else {
-          pushError = `伺服器回應狀態 ${localRes.status}`;
         }
-      } catch (err) {
-        console.warn('[CloudSync] 本地區網推送失敗:', err.message);
       }
-    }
 
-    // 2. 若有設定 Google Apps Script Web App 網址，推送到 Google 雲端庫 (電信外網雙向核心)
-    // 重要修復：不加 keepalive 參數（瀏覽器強制限制 keepalive/sendBeacon 上限 64KB，超過即直接被瀏覽器攔截失敗！）
-    if (this.config.googleScriptUrl) {
-      try {
-        const gasController = new AbortController();
-        const gasTimeout = setTimeout(() => gasController.abort(), 12000);
-        const postPayload = JSON.stringify({
-          account: account,
-          data: this.store.data
-        });
-
-        await fetch(this.config.googleScriptUrl, {
-          method: 'POST',
-          mode: 'no-cors',
-          redirect: 'follow',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: postPayload,
-          signal: gasController.signal
-        });
-        clearTimeout(gasTimeout);
-        pushedToAny = true;
-      } catch (err) {
-        pushError = err.message;
-        console.warn('[CloudSync] Google 雲端標準推送失敗:', err.message);
-
-        // 離頁備援：僅在資料小於 60KB 且 sendBeacon 真實回傳 true 時才視為成功
-        try {
-          if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
-            const blob = new Blob([JSON.stringify({ account: account, data: this.store.data })], { type: 'text/plain;charset=utf-8' });
-            if (blob.size < 60000) {
-              const sent = navigator.sendBeacon(this.config.googleScriptUrl, blob);
-              if (sent) {
-                pushedToAny = true;
-                pushError = null;
-              }
-            }
-          }
-        } catch (_) {}
+      if (pushedToAny) {
+        this._lastPushCompleteTime = Date.now();
+        if (this.store && typeof this.store.clearLocalEditsDirty === 'function') {
+          this.store.clearLocalEditsDirty(editSeqAtStart);
+        }
+        this.syncStatus = 'success';
+        this.lastSyncTime = new Date();
+        this.lastError = null;
+        this.notify();
+        return { success: true, timestamp: this.lastSyncTime };
+      } else {
+        this.syncStatus = 'error';
+        this.lastError = pushError || (isLocal ? '無法連線至本機伺服器 (請確認已開啟啟動批次檔)' : '尚未設定 Google 雲端連接器，資料僅存於本裝置瀏覽器');
+        this.notify();
+        return { success: false, error: this.lastError };
       }
-    }
-
-    if (pushedToAny) {
-      this.syncStatus = 'success';
-      this.lastSyncTime = new Date();
-      this.lastError = null;
-      this.notify();
-      return { success: true, timestamp: this.lastSyncTime };
-    } else {
-      this.syncStatus = 'error';
-      this.lastError = pushError || (isLocal ? '無法連線至本機伺服器 (請確認已開啟啟動批次檔)' : '尚未設定 Google 雲端連接器，資料僅存於本裝置瀏覽器');
-      this.notify();
-      return { success: false, error: this.lastError };
+    } finally {
+      this._isPushing = false;
     }
   }
 
-  async pull({ silent = false, force = false } = {}) {
+  async pull({ silent = false, force = false, preferLocal = false } = {}) {
     if (!this.config.enabled) return { success: false, message: '雲端同步未啟用' };
     if (this._isPulling && !force) return { success: true, skipped: true };
+    // 防推送中倒灌保護 (v59)：若本機正在推送、有未上傳的手動編輯、或剛推送完 3.5 秒內（雲端正寫入中），靜默背景巡查暫時讓道，絕不把剛按完的按鈕洗回去！
+    if (!force && (this._isPushing || (this.store && this.store.hasUnsyncedLocalEdits) || (Date.now() - this._lastPushCompleteTime < 3500))) {
+      return { success: true, skipped: true, reason: 'push_grace_window' };
+    }
     this._isPulling = true;
     this.syncStatus = 'syncing';
     this.notify();
     try {
-      return await this._executePull({ silent, force });
+      return await this._executePull({ silent, force, preferLocal });
     } finally {
       this._isPulling = false;
     }
   }
 
-  async _executePull({ silent = false, force = false } = {}) {
+  async _executePull({ silent = false, force = false, preferLocal = false } = {}) {
 
     const account = this.config.googleAccount || 'xining502@gmail.com';
     let remoteData = null;
     let pullError = null;
+    const isLocal = isLocalHostOrLAN(typeof window !== 'undefined' ? window.location.hostname : '');
+
+    // 0. 若由同 Wi-Fi 本機伺服器 SSE 推播觸發，優先從本機伺服器秒級拉取最新（0.05秒）
+    if (preferLocal && isLocal && !this.lanTemporarilyDisabled) {
+      try {
+        const localController = new AbortController();
+        const localTimeout = setTimeout(() => localController.abort(), 2000);
+        const localRes = await fetch(this.getLocalApiUrl(), {
+          cache: 'no-store',
+          headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate', 'Pragma': 'no-cache' },
+          signal: localController.signal
+        });
+        clearTimeout(localTimeout);
+        if (localRes.ok) {
+          const json = await localRes.json();
+          if (json && json.students && Array.isArray(json.students)) {
+            remoteData = json;
+            this.lanFailCount = 0;
+            this.lanTemporarilyDisabled = false;
+          }
+        }
+      } catch (_) {}
+    }
 
     // 1. 優先嘗試 Google Apps Script Web App (跨裝置、跨電信外網 4G/5G 最佳且唯一雙向中繼站)
-    if (this.config.googleScriptUrl) {
+    if (!remoteData && this.config.googleScriptUrl) {
       try {
         const cacheBust = `_t=${Date.now()}&_r=${Math.random().toString(36).substring(2, 7)}`;
         const sep = this.config.googleScriptUrl.includes('?') ? '&' : '?';
@@ -4825,8 +4958,6 @@ class KingdomCloudSync {
     }
 
     // 2. 若在本地區網或 file:// 環境且尚未取得遠端資料，從本地 /api/sync 讀取
-    const isLocal = isLocalHostOrLAN(typeof window !== 'undefined' ? window.location.hostname : '');
-
     // 注意：若手機切換至 4G/5G 電信網路，連線 192.168.x.x 會卡死，因此本地拉取設定 2.5 秒嚴格超時
     if (!remoteData && isLocal && !this.lanTemporarilyDisabled) {
       try {
@@ -4937,15 +5068,30 @@ class KingdomCloudSync {
           return { success: true, timestamp: new Date(), updated: false };
         }
 
-        // 智慧比對：若遠端時間戳較新、或遠端有新增點數/打卡紀錄、或掃碼強制同步，立即進行雙向融合
+        const remoteRev = Number(normalizedRemote.cloudRevision) || 0;
+        const remoteChanged = (remoteRev > 0 && remoteRev !== this._lastSyncedCloudRev) ||
+                              (remoteTime > 0 && remoteTime !== this._lastSyncedRemoteTime);
+        const fromOtherDevice = Boolean(
+          normalizedRemote.syncMeta &&
+          normalizedRemote.syncMeta.deviceId &&
+          this.store &&
+          normalizedRemote.syncMeta.deviceId !== this.store.deviceId
+        );
+        const noLocalUnsyncedEdits = Boolean(this.store && !this.store.hasUnsyncedLocalEdits);
+
+        // 智慧比對：若遠端時間戳較新、遠端有實質變更、遠端版號已推進（來自手機或其他裝置）、或掃碼強制同步，立即進行雙向融合
         const hasUpdates = this.hasRemoteUpdates(this.store.data, normalizedRemote);
 
-        if (force || this.justScannedQr || remoteTime > localTime || hasUpdates || (!localIsReal && remoteIsReal)) {
+        if (force || this.justScannedQr || remoteTime > localTime || hasUpdates || (!localIsReal && remoteIsReal) || (noLocalUnsyncedEdits && (remoteChanged || fromOtherDevice))) {
           const shouldForceRemote = Boolean(force || this.justScannedQr);
+          const remoteIsAuthoritative = Boolean(shouldForceRemote || noLocalUnsyncedEdits);
           this.justScannedQr = false;
           this.store.recordLocalSnapshot(`雲端拉取前備份 (遠端: ${remoteTime ? new Date(remoteTime).toLocaleTimeString() : '無時間戳'})`);
-          // 核心修復：使用「智能融合」取代盲目整包覆蓋，掃碼進入時優先採納遠端最新聯絡簿與作業狀態！
-          this.store.data = this.store.mergeRemoteData(normalizedRemote, { forceRemoteWin: shouldForceRemote });
+          // 核心修復 (v59)：本機無未上傳編輯時，雲端即為唯一權威（徹底免疫電腦時鐘快於手機與舊版 cloudRevision 膨脹問題！）
+          this.store.data = this.store.mergeRemoteData(normalizedRemote, {
+            forceRemoteWin: shouldForceRemote,
+            remoteIsAuthoritative: remoteIsAuthoritative
+          });
           this.store.saveInternal({ updateTimestamp: false, triggerPush: false });
           if (typeof window !== 'undefined') {
             if (this.store && typeof this.store.syncAllStudentsCards === 'function') {
@@ -4974,18 +5120,15 @@ class KingdomCloudSync {
           }
           // 徹底移除背景自動同步時彈出的右下角 Toast，保持大螢幕與操作介面極致純淨，不再干擾導師
           isUpdated = true;
-          // 若本地剛在 3.5 秒內編輯過作業，排程推送以確保雲端即時同步，嚴防背景拉取延遲
-          if (this.store.lastLocalHomeworkEditTime && (Date.now() - this.store.lastLocalHomeworkEditTime < 3500)) {
+          // 僅當本機確實有未上傳的近期作業手動編輯時才排程推送，絕不把舊快取推去覆蓋他端
+          if (this.store.hasUnsyncedLocalEdits && this.store.lastLocalHomeworkEditTime && (Date.now() - this.store.lastLocalHomeworkEditTime < 3500)) {
             this.schedulePush();
           }
-        } else if (localIsReal && localTime > remoteTime && (isLocal || this.config.googleScriptUrl) && this._lastAutoPushedRemoteTime !== remoteTime) {
-          // 若電腦本地資料明顯新於伺服器舊存檔 (例如 data_sync.json 停在舊日期)，單次主動補推更新伺服器，確保手機掃碼立即收到最新資料！
-          this._lastAutoPushedRemoteTime = remoteTime;
-          console.log('[CloudSync] 偵測到本機存檔新於伺服器，主動補推最新資料至伺服器供手機同步...');
-          setTimeout(() => {
-            this.push({ silent: true, force: true });
-          }, 200);
         }
+        // 核心校準 (v59)：徹底移除「localTime > remoteTime 就背景亂推覆蓋雲端」的危險行為，並即時記錄已對齊的雲端版號與時間戳！
+        if (remoteRev > 0) this._lastSyncedCloudRev = remoteRev;
+        if (remoteTime > 0) this._lastSyncedRemoteTime = remoteTime;
+        this._lastSuccessfulPullTime = Date.now();
       }
 
       this.hasCompletedInitialPull = true;
@@ -5046,10 +5189,15 @@ class KingdomCloudSync {
     if (!remote || !remote.students || !Array.isArray(remote.students)) return false;
     if (!local || !local.students || !Array.isArray(local.students)) return true;
 
-    // 0. 單調遞增雲端版本號 (cloudRevision)：若遠端版本號大於本地，100% 判定有更新！
+    // 0. 單調遞增雲端版本號 (cloudRevision) 與跨裝置指紋比對：只要雲端版號推進或來自他端最新推送，100% 判定有更新！
     const rRev = Number(remote.cloudRevision) || 0;
     const lRev = Number(local.cloudRevision) || 0;
     if (rRev > lRev) return true;
+    if (rRev > 0 && this._lastSyncedCloudRev > 0 && rRev !== this._lastSyncedCloudRev) return true;
+    if (remote.syncMeta && remote.syncMeta.deviceId && this.store && remote.syncMeta.deviceId !== this.store.deviceId) {
+      const rEdited = Number(remote.syncMeta.editedAt) || Number(remote.lastModified) || 0;
+      if (rEdited > 0 && rEdited !== this._lastSyncedRemoteTime) return true;
+    }
 
     const rTime = Number(remote.lastModified) || 0;
     const lTime = Number(local.lastModified) || 0;
@@ -5114,15 +5262,18 @@ class KingdomCloudSync {
       }
     }
 
-    // 5. 簽到表比對 (支援 id / seatNo 雙鍵比對，任何狀態不同、時間戳不同或新增第 28 號打卡即時觸發更新)
+    // 5. 簽到表雙向比對 (支援 id / seatNo 雙鍵與取消打卡比對，任何狀態不同、時間戳不同或新增第 28 號打卡即時觸發更新)
     const rAtt = remote.attendance || {};
     const lAtt = local.attendance || {};
-    for (const d in rAtt) {
-      if (!lAtt[d]) return true;
-      if (Object.keys(rAtt[d]).length !== Object.keys(lAtt[d]).length) return true;
-      for (const seat in rAtt[d]) {
-        const rRec = rAtt[d][seat];
-        const lRec = lAtt[d][seat];
+    const allAttCheckDates = new Set([...Object.keys(rAtt), ...Object.keys(lAtt)]);
+    for (const d of allAttCheckDates) {
+      const rDay = rAtt[d] || {};
+      const lDay = lAtt[d] || {};
+      if (Object.keys(rDay).length !== Object.keys(lDay).length) return true;
+      const allSeats = new Set([...Object.keys(rDay), ...Object.keys(lDay)]);
+      for (const seat of allSeats) {
+        const rRec = rDay[seat];
+        const lRec = lDay[seat];
         const rStat = (rRec && rRec.status) || 'pending';
         const lStat = (lRec && lRec.status) || 'pending';
         if (rStat !== lStat) return true;
@@ -5215,9 +5366,12 @@ class KingdomCloudSync {
       if (JSON.stringify(remote.announcements) !== JSON.stringify(local.announcements)) return true;
     }
 
-    // 10. 行為卡牌與常規提醒單比對 (自省卡、愛班卡、常規提醒單跨裝置即時秒同步)
+    // 10. 行為卡牌與常規提醒單比對 (自省卡、愛班卡、常規提醒單與紅綠燈覆寫跨裝置即時秒同步)
     if (remote.behaviorCards || local.behaviorCards) {
       if (JSON.stringify(remote.behaviorCards || {}) !== JSON.stringify(local.behaviorCards || {})) return true;
+    }
+    if (remote.trafficOverrides || local.trafficOverrides) {
+      if (JSON.stringify(remote.trafficOverrides || {}) !== JSON.stringify(local.trafficOverrides || {})) return true;
     }
 
     // 11. 座位表採「教師手動更動為主」原則：背景自動巡查不再因遠端座位差異觸發自動覆蓋，防止座位表被自動重排！

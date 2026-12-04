@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261202_v58">
+  <link rel="stylesheet" href="styles.css?v=20261202_v59">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v58 (更新確認標籤)">v58</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v59 (更新確認標籤)">v59</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -4951,8 +4951,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261202_v58"></script>
-  <script src="ui.js?v=20261202_v58"></script>
+  <script src="app.js?v=20261202_v59"></script>
+  <script src="ui.js?v=20261202_v59"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {
@@ -6961,7 +6961,22 @@
             };
           }
 
-          // 雙向極速巡查守護：確保手機與電腦端每 5 秒自動接收他端最新更新，並自動校準舊版虛高之 cloudRevision
+          // 防舊覆蓋雙向同步守護 (v59)：本機沒有手動編輯時絕不亂推覆蓋手機最新操作，並讓背景巡查尊重推送保護窗
+          if (sync && storeObj && !sync._antiOverwriteGuardPatched) {
+            sync._antiOverwriteGuardPatched = true;
+            var _origSyncPush = typeof sync.push === 'function' ? sync.push.bind(sync) : null;
+            if (_origSyncPush) {
+              sync.push = function(opts) {
+                var o = opts || {};
+                if (!storeObj.hasUnsyncedLocalEdits && !o.force) {
+                  return Promise.resolve({ success: true, skipped: true, reason: 'no_unsynced_local_edits' });
+                }
+                return _origSyncPush(o);
+              };
+            }
+          }
+
+          // 雙向極速巡查守護：確保手機與電腦端每 5 秒自動接收他端最新更新，並尊重推送中／未上傳編輯保護窗
           if (!window._fastPoll5sStarted && typeof sync.pull === 'function') {
             window._fastPoll5sStarted = true;
             if (sync.pollInterval) {
@@ -6969,7 +6984,8 @@
             }
             sync.pollInterval = setInterval(function() {
               if (typeof document !== 'undefined' && document.hidden) return;
-              if (sync._isPulling) return;
+              if (sync._isPulling || sync._isPushing) return;
+              if (storeObj && storeObj.hasUnsyncedLocalEdits) return;
               sync.pull({ silent: true });
             }, 5000);
           }
