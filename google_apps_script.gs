@@ -635,6 +635,7 @@ function mergeDatasets(base, incoming, opts) {
     timerPresets: fieldIncomingWins('timerPresets') ? (incoming.timerPresets || base.timerPresets) : (base.timerPresets || incoming.timerPresets),
     bellSchedule: fieldIncomingWins('bellSchedule') ? (incoming.bellSchedule || base.bellSchedule) : (base.bellSchedule || incoming.bellSchedule),
     reminderPresets: fieldIncomingWins('reminderPresets') ? (incoming.reminderPresets || base.reminderPresets) : (base.reminderPresets || incoming.reminderPresets),
+    breakBellConfig: fieldIncomingWins('breakBellConfig') ? (incoming.breakBellConfig || base.breakBellConfig) : (base.breakBellConfig || incoming.breakBellConfig),
     announcements: fieldIncomingWins('announcements') ? ((incoming.announcements !== undefined && incoming.announcements !== null) ? incoming.announcements : (base.announcements || [])) : (base.announcements || incoming.announcements || []),
     rewardCards: fieldIncomingWins('rewardCards') ? (incoming.rewardCards || base.rewardCards) : (base.rewardCards || incoming.rewardCards),
     rewardRedemptions: mergedRedemptions,

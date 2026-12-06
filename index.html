@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261205_v63">
+  <link rel="stylesheet" href="styles.css?v=20261206_v68">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v63 (更新確認標籤)">v63</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v68 (更新確認標籤)">v68</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -134,58 +134,36 @@
           <button onclick="toggleSystemMenu()" class="p-2 rounded-xl bg-white/80 border border-amber-500 text-amber-900 hover:bg-white transition shadow-sm shrink-0" title="系統備份與名冊設定">
             <i data-lucide="settings" class="w-5 h-5"></i>
           </button>
-          <div id="systemDropdown" class="hidden absolute right-0 mt-2 w-60 bg-white border-2 border-amber-400 rounded-2xl shadow-2xl py-2 z-50 text-sm font-bold">
+          <div id="systemDropdown" class="hidden absolute right-0 mt-2 w-64 bg-white border-2 border-amber-400 rounded-2xl shadow-2xl py-2 z-50 text-sm font-bold">
+            <div class="px-4 py-1 text-[10px] font-black text-amber-700 uppercase tracking-wider">名冊與集點維護</div>
             <button onclick="openBatchCenterModal('names')" class="w-full text-left px-4 py-2 hover:bg-amber-100 text-amber-950 flex items-center space-x-2">
               <i data-lucide="edit-3" class="w-4 h-4 text-amber-600"></i>
-              <span>批次貼上 27 位姓名</span>
+              <span>📋 批次維護中心 (姓名/幹部/生日/蘋果)</span>
             </button>
-            <button onclick="openBatchCenterModal('titles')" class="w-full text-left px-4 py-2 hover:bg-amber-100 text-amber-950 flex items-center space-x-2">
-              <i data-lucide="award" class="w-4 h-4 text-amber-600"></i>
-              <span>批次輸入幹部名稱/職稱</span>
-            </button>
-            <button onclick="openBatchCenterModal('birthdays')" class="w-full text-left px-4 py-2 hover:bg-amber-100 text-amber-950 flex items-center space-x-2">
-              <i data-lucide="key" class="w-4 h-4 text-amber-600"></i>
-              <span>批次輸入學生密碼(生日)</span>
-            </button>
-            <button onclick="openBatchCenterModal('points')" class="w-full text-left px-4 py-2 hover:bg-amber-100 text-amber-950 flex items-center space-x-2">
-              <i data-lucide="coins" class="w-4 h-4 text-amber-600"></i>
-              <span>批次輸入學生蘋果數量</span>
-            </button>
-            <div class="border-t border-amber-200 my-1"></div>
             <button onclick="openBatchResetPointsModal()" class="w-full text-left px-4 py-2 hover:bg-amber-100 text-amber-950 flex items-center space-x-2">
               <i data-lucide="rotate-ccw" class="w-4 h-4 text-amber-600"></i>
               <span>批次重置全班蘋果數量</span>
             </button>
-            <button onclick="exportDataJSON()" class="w-full text-left px-4 py-2 hover:bg-amber-100 text-amber-950 flex items-center space-x-2">
-              <i data-lucide="download" class="w-4 h-4 text-amber-600"></i>
-              <span>導出王國備份檔 (JSON)</span>
-            </button>
-            <label class="w-full text-left px-4 py-2 hover:bg-amber-100 text-amber-950 flex items-center space-x-2 cursor-pointer">
-              <i data-lucide="upload" class="w-4 h-4 text-amber-600"></i>
-              <span>導入王國備份檔</span>
-              <input type="file" id="importFileInput" onchange="importDataJSON(event)" class="hidden" accept=".json">
-            </label>
-            <button onclick="openChangePasswordModal()" class="w-full text-left px-4 py-2 hover:bg-amber-100 text-amber-950 flex items-center space-x-2">
-              <i data-lucide="key" class="w-4 h-4 text-amber-600"></i>
-              <span>🔑 更改導師專屬通行密碼</span>
-            </button>
-            <button onclick="lockTeacherSession()" class="w-full text-left px-4 py-2 hover:bg-amber-100 text-slate-700 flex items-center space-x-2">
-              <i data-lucide="lock" class="w-4 h-4 text-slate-500"></i>
-              <span>🔒 鎖定導師權限 (登出)</span>
-            </button>
-            <div class="border-t border-amber-200 my-1"></div>
+            <div class="border-t border-amber-200 my-1.5"></div>
+            <div class="px-4 py-1 text-[10px] font-black text-amber-700 uppercase tracking-wider">備份、還原與列印</div>
             <button onclick="openTimeMachineModal()" class="w-full text-left px-4 py-2 hover:bg-amber-100 text-amber-950 flex items-center space-x-2 font-black">
               <i data-lucide="history" class="w-4 h-4 text-amber-600"></i>
               <span>🕰️ 時光機 ‧ 歷史存檔救援</span>
             </button>
-            <button onclick="openCloudSyncModal()" class="w-full text-left px-4 py-2 hover:bg-amber-100 text-amber-950 flex items-center space-x-2">
-              <i data-lucide="cloud" class="w-4 h-4 text-amber-600"></i>
-              <span>☁️ 跨裝置雲端同步設定</span>
+            <button onclick="exportDataJSON()" class="w-full text-left px-4 py-2 hover:bg-amber-100 text-amber-950 flex items-center space-x-2">
+              <i data-lucide="download" class="w-4 h-4 text-amber-600"></i>
+              <span>💾 導出王國備份檔 (JSON)</span>
             </button>
+            <label class="w-full text-left px-4 py-2 hover:bg-amber-100 text-amber-950 flex items-center space-x-2 cursor-pointer">
+              <i data-lucide="upload" class="w-4 h-4 text-amber-600"></i>
+              <span>📂 導入王國備份檔</span>
+              <input type="file" id="importFileInput" onchange="importDataJSON(event)" class="hidden" accept=".json">
+            </label>
             <button onclick="window.print()" class="w-full text-left px-4 py-2 hover:bg-amber-100 text-slate-700 flex items-center space-x-2 font-normal">
               <i data-lucide="printer" class="w-4 h-4"></i>
               <span>友善列印本頁</span>
             </button>
+            <div class="border-t border-amber-200 my-1.5"></div>
             <button onclick="confirmResetData()" class="w-full text-left px-4 py-2 hover:bg-rose-50 text-rose-600 flex items-center space-x-2 font-black">
               <i data-lucide="refresh-cw" class="w-4 h-4"></i>
               <span>重置為原廠27位示範名冊</span>
@@ -239,75 +217,69 @@
           </button>
         </div>
       </div>
-      <!-- 📜 聯絡簿看板控制橫幅 (選取日期、模式、格式以全寬橫幅顯示) -->
-      <div class="bg-gradient-to-r from-amber-100 via-amber-200 to-yellow-100 border-2 border-amber-400 p-2.5 sm:p-3 sm:px-4 rounded-2xl shadow-sm flex flex-wrap items-center justify-between gap-2.5 w-full">
-        <!-- 左側/中段：標籤、模式、格式、快捷切換與選取日期 -->
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="bg-amber-950 text-amber-200 text-xs px-2.5 py-1 rounded-full font-black tracking-wider flex items-center space-x-1 shrink-0">
-            <span>📜</span>
-            <span>聯絡簿看板</span>
-          </span>
-          <!-- 雙天並排 vs 三天並排 vs 單天六行模式切換 -->
-          <div class="flex items-center space-x-1 bg-amber-300/80 p-0.5 sm:p-1 rounded-xl border border-amber-400 shadow-2xs">
-            <button type="button" id="btnMorningMode2Days" onclick="setMorningContactDaysMode('2days')" class="btn-royal-gold px-2.5 py-1 rounded-lg text-xs font-black shadow-2xs transition" title="一次顯示兩天（各完整六行對照）">
-              📅 雙天並排
+      <!-- 📜 聯絡簿看板控制橫幅 (分兩行清晰排列：第一行「單日/雙日/三日模式」，第二行「橫式/直式排版」) -->
+      <div class="bg-gradient-to-r from-amber-100 via-amber-200 to-yellow-100 border-2 border-amber-400 p-2.5 sm:p-3 sm:px-4 rounded-2xl shadow-sm flex flex-col gap-2 w-full">
+        <!-- 第一行：單日模式、雙日模式、三日模式 ＋ 顯示日期 ＋ 右側編輯按鈕 -->
+        <div id="morningContactDaysRow" class="flex flex-wrap items-center justify-between gap-2 w-full">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="bg-amber-950 text-amber-200 text-xs px-2.5 py-1 rounded-full font-black tracking-wider flex items-center space-x-1 shrink-0">
+              <span>📜</span>
+              <span>聯絡簿模式</span>
+            </span>
+            <!-- 單日模式 / 雙日模式 / 三日模式 (獨立一行，由小至大清晰排列) -->
+            <div class="flex items-center space-x-1 bg-amber-300/80 p-0.5 sm:p-1 rounded-xl border border-amber-400 shadow-2xs">
+              <button type="button" id="btnMorningMode1Day" onclick="setMorningContactDaysMode('1day')" class="bg-white/80 hover:bg-white text-amber-950 px-3 py-1 rounded-lg text-xs font-bold transition" title="單日作業六行">
+                📄 單日模式
+              </button>
+              <button type="button" id="btnMorningMode2Days" onclick="setMorningContactDaysMode('2days')" class="btn-royal-gold px-3 py-1 rounded-lg text-xs font-black shadow-2xs transition" title="一次顯示兩日（各完整六行對照）">
+                📅 雙日模式
+              </button>
+              <button type="button" id="btnMorningMode3Days" onclick="setMorningContactDaysMode('3days')" class="bg-white/80 hover:bg-white text-amber-950 px-3 py-1 rounded-lg text-xs font-bold transition" title="三日並排模式（上欄三日作業全寬，下欄打卡時鐘與提醒，一眼全覽免滾輪）">
+                📅 三日模式
+              </button>
+            </div>
+            <!-- 單日模式專用日期選擇器 -->
+            <div id="morningSingleDatePickerGroup" class="hidden flex items-center space-x-1 bg-white/90 p-0.5 rounded-xl border border-amber-300 shadow-sm text-xs font-bold">
+              <button type="button" onclick="changeContactDateDelta(-1)" class="px-2 py-1 hover:bg-amber-100 rounded-lg text-amber-900 transition" title="前一天">⬅ 前一天</button>
+              <input type="date" id="contactBookDatePicker" onchange="handleContactDatePickerChange(this.value)" class="px-2 py-0.5 text-xs bg-amber-50 border border-amber-200 rounded-lg text-amber-900 font-bold cursor-pointer">
+              <button type="button" onclick="changeContactDateToToday()" class="px-2 py-1 hover:bg-amber-100 rounded-lg text-amber-900 transition" title="回到今日">今日</button>
+              <button type="button" onclick="changeContactDateDelta(1)" class="px-2 py-1 hover:bg-amber-100 rounded-lg text-amber-900 transition" title="後一天">後一天 ➡</button>
+            </div>
+            <!-- 📅 顯示日期標籤 (字體放大加粗) -->
+            <span class="text-sm sm:text-base font-black bg-amber-200 text-amber-950 px-3 py-1 rounded-xl border border-amber-300 shadow-xs flex items-center space-x-1.5 shrink-0">
+              <span>📅 顯示日期：</span>
+              <span id="contactBookDateDisplay" class="font-mono tracking-wide"></span>
+            </span>
+          </div>
+          <!-- 右側操作按鈕：編輯早自修提醒 與 編輯聯絡簿作業 -->
+          <div class="flex items-center space-x-2 shrink-0 flex-wrap gap-y-1">
+            <button type="button" onclick="openEditRemindersModal()" id="btnOpenEditRemindersNav" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 border-2 border-amber-500 font-black text-xs sm:text-sm shadow-sm flex items-center space-x-1.5 transition transform hover:scale-105 active:scale-95" title="獨立編輯早自修與重要提醒">
+              <span>🔔 編輯早自修與提醒</span>
             </button>
-            <button type="button" id="btnMorningMode3Days" onclick="setMorningContactDaysMode('3days')" class="bg-white/80 hover:bg-white text-amber-950 px-2.5 py-1 rounded-lg text-xs font-bold transition" title="三天並排模式（分成上下兩欄，上欄三天作業全寬，下欄打卡時鐘與提醒，一眼全覽免滾輪）">
-              📅 三天並排
-            </button>
-            <button type="button" id="btnMorningMode1Day" onclick="setMorningContactDaysMode('1day')" class="bg-white/80 hover:bg-white text-amber-950 px-2.5 py-1 rounded-lg text-xs font-bold transition" title="單天作業六行">
-              📄 單天模式
+            <button type="button" onclick="openEditContactModal()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-amber-100 text-amber-950 border-2 border-amber-400 font-black text-xs sm:text-sm shadow-sm flex items-center space-x-1.5 transition">
+              <i data-lucide="edit-3" class="w-4 h-4 text-amber-700"></i>
+              <span>✏️ 編輯作業</span>
             </button>
           </div>
-          <!-- 📜 配合學生聯絡簿格式：直式 (由右至左 / 由左至右) 與橫式卡片切換 -->
+        </div>
+        <!-- 第二行：橫式、直式聯絡簿排版獨立一行 -->
+        <div id="morningContactFormatRow" class="flex flex-wrap items-center gap-2 pt-1.5 border-t border-amber-400/50 w-full">
+          <span class="bg-amber-900/90 text-amber-100 text-xs px-2.5 py-1 rounded-full font-black tracking-wider flex items-center space-x-1 shrink-0">
+            <span>📐</span>
+            <span>排版格式</span>
+          </span>
           <div class="flex items-center space-x-1 bg-amber-300/80 p-0.5 sm:p-1 rounded-xl border border-amber-400 shadow-2xs">
-            <button type="button" id="btnContactFormatVerticalRtl" onclick="setMorningContactFormat('vertical-rtl')" class="btn-royal-gold px-2.5 py-1 rounded-lg text-xs font-black shadow-2xs transition" title="配合學生真實聯絡簿格式（由右至左 1~6 直行，完全對照學生手邊聯絡簿）">
-              📜 直式 (右至左)
-            </button>
-            <button type="button" id="btnContactFormatVerticalLtr" onclick="setMorningContactFormat('vertical-ltr')" class="bg-white/80 hover:bg-white text-amber-950 px-2.5 py-1 rounded-lg text-xs font-bold transition" title="直式聯絡簿格式（由左至右 1~6 直行）">
-              📜 直式 (左至右)
-            </button>
-            <button type="button" id="btnContactFormatHorizontal" onclick="setMorningContactFormat('horizontal')" class="bg-white/80 hover:bg-white text-amber-950 px-2.5 py-1 rounded-lg text-xs font-bold transition" title="橫向長條卡片模式">
+            <button type="button" id="btnContactFormatHorizontal" onclick="setMorningContactFormat('horizontal')" class="bg-white/80 hover:bg-white text-amber-950 px-3 py-1 rounded-lg text-xs font-bold transition" title="橫向長條卡片模式">
               📄 橫式卡片
             </button>
-          </div>
-          <!-- 雙天與三天模式快捷組合 -->
-          <div id="morningPresetsGroup" class="flex items-center space-x-1">
-            <button type="button" onclick="setMorningContactPreset('today_tomorrow')" class="px-2.5 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-black border border-amber-300 shadow-2xs transition" title="快捷切換：今日與明日兩天作業">
-              👑 今日 ＆ 明日
+            <button type="button" id="btnContactFormatVerticalRtl" onclick="setMorningContactFormat('vertical-rtl')" class="btn-royal-gold px-3 py-1 rounded-lg text-xs font-black shadow-2xs transition" title="配合學生真實聯絡簿格式（由右至左 1~6 直行，完全對照學生手邊聯絡簿）">
+              📜 直式 (右至左)
             </button>
-            <button type="button" onclick="setMorningContactPreset('yesterday_today')" class="px-2.5 py-1 rounded-xl bg-white/90 hover:bg-amber-100 text-amber-950 text-xs font-bold border border-amber-300 shadow-2xs transition" title="快捷切換：昨日與今日兩天作業">
-              📜 昨日 ＆ 今日
-            </button>
-            <button type="button" onclick="setMorningContactPreset('three_days')" class="px-2.5 py-1 rounded-xl bg-white/90 hover:bg-amber-100 text-amber-950 text-xs font-bold border border-amber-300 shadow-2xs transition" title="快捷切換：連續三天作業">
-              ⚡ 連續三天
+            <button type="button" id="btnContactFormatVerticalLtr" onclick="setMorningContactFormat('vertical-ltr')" class="bg-white/80 hover:bg-white text-amber-950 px-3 py-1 rounded-lg text-xs font-bold transition" title="直式聯絡簿格式（由左至右 1~6 直行）">
+              📜 直式 (左至右)
             </button>
           </div>
-          <!-- 單天模式專用日期選擇器 -->
-          <div id="morningSingleDatePickerGroup" class="hidden flex items-center space-x-1 bg-white/90 p-0.5 rounded-xl border border-amber-300 shadow-sm text-xs font-bold">
-            <button type="button" onclick="changeContactDateDelta(-1)" class="px-2 py-1 hover:bg-amber-100 rounded-lg text-amber-900 transition" title="前一天">⬅ 前一天</button>
-            <input type="date" id="contactBookDatePicker" onchange="handleContactDatePickerChange(this.value)" class="px-2 py-0.5 text-xs bg-amber-50 border border-amber-200 rounded-lg text-amber-900 font-bold cursor-pointer">
-            <button type="button" onclick="changeContactDateToToday()" class="px-2 py-1 hover:bg-amber-100 rounded-lg text-amber-900 transition" title="回到今日">今日</button>
-            <button type="button" onclick="changeContactDateDelta(1)" class="px-2 py-1 hover:bg-amber-100 rounded-lg text-amber-900 transition" title="後一天">後一天 ➡</button>
-          </div>
-          <!-- 📅 顯示日期標籤 (字體放大加粗) -->
-          <span class="text-sm sm:text-base font-black bg-amber-200 text-amber-950 px-3 py-1 rounded-xl border border-amber-300 shadow-xs flex items-center space-x-1.5 shrink-0">
-            <span>📅 顯示日期：</span>
-            <span id="contactBookDateDisplay" class="font-mono tracking-wide"></span>
-          </span>
-        </div>
-        <!-- 右側操作按鈕：獨立編輯早自修提醒、編輯聯絡簿作業 與 大屏投影 -->
-        <div class="flex items-center space-x-2 shrink-0 flex-wrap gap-y-1">
-          <button type="button" onclick="openContactProjectionModal()" class="btn-royal-gold px-3 py-1.5 rounded-xl text-xs sm:text-sm font-black flex items-center space-x-1.5 shadow-sm transform hover:scale-105 active:scale-95 transition" title="全螢幕大屏投影聯絡簿（保留到校打卡功能）">
-            <span>🖥️ 大屏投影</span>
-          </button>
-          <button type="button" onclick="openEditRemindersModal()" id="btnOpenEditRemindersNav" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 border-2 border-amber-500 font-black text-xs sm:text-sm shadow-sm flex items-center space-x-1.5 transition transform hover:scale-105 active:scale-95" title="獨立編輯早自修與重要提醒">
-            <span>🔔 獨立編輯早自修與提醒</span>
-          </button>
-          <button type="button" onclick="openEditContactModal()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-amber-100 text-amber-950 border-2 border-amber-400 font-black text-xs sm:text-sm shadow-sm flex items-center space-x-1.5 transition">
-            <i data-lucide="edit-3" class="w-4 h-4 text-amber-700"></i>
-            <span>✏️ 編輯作業</span>
-          </button>
+          <span class="text-[11px] font-bold text-amber-900/80 hidden sm:inline">💡 雙日／三日模式可直接點擊各欄標題之日期選擇器自由調整日期</span>
         </div>
       </div>
       <!-- ★ 核心版面容器 (支援雙天/單天模式與三天並排上下兩欄全覽模式) ★ -->
@@ -656,10 +628,13 @@
                 <span>⚙️ 編輯作息</span>
               </button>
             </div>
-            <!-- 下課鐘聲與全螢幕 -->
+            <!-- 下課鐘聲、自訂鐘聲音樂與全螢幕 -->
             <div class="flex items-center space-x-1.5 shrink-0">
-              <button type="button" onclick="ringBreakBell()" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-black shadow flex items-center space-x-1 whitespace-nowrap active:scale-95" title="響起鐘聲提醒全班">
+              <button type="button" onclick="ringBreakBell()" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-black shadow flex items-center space-x-1 whitespace-nowrap active:scale-95" title="播放目前設定的下課鐘聲（支援自訂音檔或 YouTube 音樂）">
                 <span>🔔 下課鐘聲</span>
+              </button>
+              <button type="button" onclick="openBreakBellManagerModal()" class="px-2.5 py-1.5 rounded-xl bg-amber-100/95 hover:bg-white text-amber-950 border border-amber-400 text-xs font-black shadow flex items-center space-x-1 whitespace-nowrap active:scale-95" title="自行新增音檔或 YouTube 連結作為下課鐘聲音樂">
+                <span>🎵 自訂音樂</span>
               </button>
               <button type="button" onclick="toggleFullscreen()" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 text-xs font-black shadow active:scale-95" title="投影全螢幕">
                 <span>⛶</span>
@@ -867,10 +842,6 @@
             <span>☁️</span>
             <span>手動載入雲端座位</span>
           </button>
-          <button onclick="resetSeatingPrompt()" class="px-3 py-2 rounded-xl bg-white hover:bg-amber-50 border border-amber-300 text-amber-950 font-bold text-xs sm:text-sm shadow-sm transition flex items-center space-x-1">
-            <span>🔄</span>
-            <span>重置座號順序</span>
-          </button>
           <button onclick="printSeatingChart()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs sm:text-sm shadow-sm transition flex items-center space-x-1">
             <span>🖨️</span>
             <span>列印 A4 座位表</span>
@@ -1027,41 +998,15 @@
       <!-- TAB 1: 皇室點名簿 (Attendance & Leave System) -->
       <!-- ------------------------------------------------------------- -->
       <section id="teacherTab-attendance" class="space-y-5">
-        <!-- 導師通行卡牌與特赦快捷操作列 (由原下課紅綠燈大看板整合至導師後台) -->
-        <div class="bg-gradient-to-r from-amber-100 via-yellow-100 to-amber-200 p-3 rounded-2xl border-2 border-amber-300 shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div class="flex items-center space-x-2">
-            <span class="text-xl">🚦</span>
-            <div>
-              <h4 class="font-black text-amber-950">下課通行與懲戒卡牌管理</h4>
-              <span class="text-[11px] text-amber-800 font-bold">導師可在此直接進行全班特赦、派發自省卡、愛班卡或常規提醒單</span>
-            </div>
+        <!-- 下課通行卡牌管理快捷跳轉列 (已統一整合至「🚦 下課紅綠燈」主視角，避免重複雜亂) -->
+        <div class="bg-amber-100/80 px-4 py-2.5 rounded-2xl border border-amber-300 shadow-2xs flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center space-x-2 text-amber-950 font-bold">
+            <span>🚦</span>
+            <span>派發自省卡、愛班卡、提醒單與全班特赦功能已整合至「<strong>下課紅綠燈</strong>」專區</span>
           </div>
-          <div class="flex flex-wrap items-center gap-1.5 font-bold">
-            <!-- 派發功能組 -->
-            <button onclick="openBehaviorCardModal('reflection')" class="px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white shadow-2xs flex items-center space-x-1 font-black" title="為小小兵派發座位自省卡">
-              <span>🪑 派發自省卡</span>
-            </button>
-            <button onclick="openBehaviorCardModal('service')" class="px-2.5 py-1.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white shadow-2xs flex items-center space-x-1 font-black" title="為小小兵指派愛班服務卡">
-              <span>🧹 派發愛班卡</span>
-            </button>
-            <button onclick="openBehaviorCardModal('reminder')" class="px-2.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white shadow-2xs flex items-center space-x-1 font-black" title="為小小兵派發常規提醒單">
-              <span>📝 派發提醒單</span>
-            </button>
-            <span class="text-amber-400 font-bold mx-0.5">|</span>
-            <!-- 特赦清除組 -->
-            <button onclick="confirmPardonAll('reflection')" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-800 border border-rose-300 shadow-2xs flex items-center space-x-1" title="全班自省卡全部歸零清除">
-              <span>🕊️ 全班自省特赦</span>
-            </button>
-            <button onclick="confirmPardonAll('service')" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-orange-50 text-orange-800 border border-orange-300 shadow-2xs flex items-center space-x-1" title="全班愛班服務卡全部歸零清除">
-              <span>🧹 全班愛班特赦</span>
-            </button>
-            <button onclick="confirmPardonAll('reminder')" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-yellow-50 text-yellow-800 border border-yellow-300 shadow-2xs flex items-center space-x-1" title="全班常規提醒單全部特赦結清">
-              <span>📝 全班提醒特赦</span>
-            </button>
-            <button onclick="confirmPardonAll('all')" class="px-2.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white shadow-2xs flex items-center space-x-1 font-black" title="自省、愛班與提醒單完全特赦">
-              <span>✨ 完全特赦</span>
-            </button>
-          </div>
+          <button onclick="switchMainView('traffic')" class="px-3 py-1.5 rounded-xl bg-amber-950 hover:bg-amber-900 text-amber-300 font-black shadow-2xs flex items-center space-x-1 transition">
+            <span>🚦 前往下課紅綠燈管理</span>
+          </button>
         </div>
         <!-- 今日缺席／告假與遲到小小兵專用【最醒目頂部看板】 -->
         <div id="topAbsenteeAlertBoard" class="transition-all duration-300">
@@ -1275,12 +1220,6 @@
                 導師每天發布的回家作業、重要提醒與仙女聖諭皆會自動按日永久存檔，點選「📺 展示」可載入大螢幕，或點「✏️ 編輯」直接修改！
               </p>
             </div>
-            <div class="flex items-center space-x-2">
-              <button onclick="openEditContactModal()" class="px-4 py-2 rounded-xl btn-royal-gold text-xs sm:text-sm font-black shadow flex items-center space-x-1.5">
-                <i data-lucide="edit-3" class="w-4 h-4"></i>
-                <span>✏️ 編輯今日聯絡簿</span>
-              </button>
-            </div>
           </div>
           <!-- 聯絡簿歷史卡片清單網格 -->
           <div id="teacherContactHistoryList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -1402,14 +1341,8 @@
                 小小兵榮譽紅蘋果 ‧ 快速嘉獎與換卡
               </h3>
             </div>
-            <!-- 多選批次操作工具列 -->
+            <!-- 多選批次操作工具列 (大屏模式與批次換卡已整合於本頁上方主工具列) -->
             <div class="flex items-center space-x-2 text-xs flex-wrap gap-y-1">
-              <button type="button" onclick="openPointsProjectionModal()" class="btn-royal-gold px-2.5 py-1 rounded-lg font-black shadow-2xs transition flex items-center space-x-1" title="開啟紅蘋果集點榜大屏模式">
-                <span>🖥️ 大屏模式</span>
-              </button>
-              <button type="button" onclick="openBatchRedeemCardsModal()" class="px-2.5 py-1 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-black rounded-lg shadow-2xs transition flex items-center space-x-1" title="為勾選的小小兵批次兌換同一種皇家特權卡牌">
-                <span>🎁 批次換卡</span>
-              </button>
               <span id="multiSelectedCountBadge" class="font-bold text-amber-900 bg-amber-100 border border-amber-300 px-2.5 py-1 rounded-lg">
                 已選取 0 位
               </span>
@@ -1539,20 +1472,8 @@
               </h2>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <button onclick="openBatchCenterModal('names')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 flex items-center space-x-1">
-                <span>📋 批次姓名</span>
-              </button>
-              <button onclick="openBatchCenterModal('titles')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 flex items-center space-x-1">
-                <span>🎖️ 批次幹部</span>
-              </button>
-              <button onclick="openBatchCenterModal('birthdays')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 flex items-center space-x-1">
-                <span>🔑 批次密碼(生日)</span>
-              </button>
-              <button onclick="openBatchCenterModal('points')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-200 hover:bg-amber-300 text-amber-950 border border-amber-500 shadow-sm flex items-center space-x-1 font-black" title="批次貼上或輸入 27 位小小兵蘋果數量">
-                <span>🍎 批次蘋果</span>
-              </button>
-              <button onclick="openChangePasswordModal()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 flex items-center space-x-1" title="更改導師專屬通行密碼">
-                <span>👑 導師密碼</span>
+              <button onclick="openBatchCenterModal('names')" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-black bg-amber-100 hover:bg-amber-200 text-amber-950 border-2 border-amber-400 shadow-sm flex items-center space-x-1.5 transition" title="一次開啟 4 合 1 批次維護中心：批次貼上 27 位姓名、幹部職稱、密碼(生日)與蘋果數量">
+                <span>📋 批次維護中心 (姓名／幹部／生日／蘋果)</span>
               </button>
               <button onclick="openAddStudentModal()" class="btn-royal-gold px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-black flex items-center space-x-1.5">
                 <i data-lucide="user-plus" class="w-4 h-4"></i>
@@ -1564,7 +1485,7 @@
             <i data-lucide="info" class="w-5 h-5 text-amber-700 flex-shrink-0 mt-0.5"></i>
             <div>
               <strong>名冊管理技巧：</strong>
-              您可以隨時點擊上方「<strong>批次姓名</strong>」、「<strong>批次幹部</strong>」、「<strong>批次密碼(生日)</strong>」或「<strong>批次蘋果</strong>」，直接整欄複製貼上更新！家長端通行密碼將自動組合為「座號(2碼)+國曆生日(4碼)」（例：1號 1月1日為 010101）。點擊「📋 家長連結」可一鍵複製專屬查閱訊息至 LINE。也可以在個別小小兵操作欄直接點擊「✏️ 改蘋果」為單一學生自訂修改蘋果。
+              點擊上方「<strong>📋 批次維護中心</strong>」即可於分頁內一次整欄複製貼上更新「姓名」、「幹部職稱」、「密碼(生日)」與「蘋果數量」！家長端通行密碼將自動組合為「座號(2碼)+國曆生日(4碼)」（例：1號 1月1日為 010101）。點擊「📋 家長連結」可一鍵複製專屬查閱訊息至 LINE。
             </div>
           </div>
           <!-- 小小兵名冊表格 (字體放大、全欄置中、獨立累計蘋果欄、萌寵抽屜加大方框適配) -->
@@ -2787,57 +2708,46 @@
         </button>
       </div>
     </div>
-    <!-- 🖥️ 大屏控制工具列 (模式切換、快速切換、直式/橫式排版、朝會日期集中於頂部，讓下方內容完全以「第一欄、第二欄」與左側時鐘頂部切齊) -->
-    <div class="flex flex-wrap items-center justify-between gap-2.5 bg-slate-900/80 border-2 border-amber-500/50 p-2.5 sm:p-3 rounded-2xl shadow-xl w-full max-w-[1600px] mx-auto backdrop-blur-md flex-shrink-0 mt-2">
-      <!-- 顯示模式 -->
-      <div class="flex items-center space-x-1.5 flex-wrap">
-        <span class="text-xs font-black text-amber-300 flex items-center space-x-1">
-          <span>🖥️ 顯示模式：</span>
-        </span>
-        <button type="button" id="btnProjMode2Days" onclick="setContactProjDaysMode('2days')" class="px-3 py-1.5 rounded-xl font-black text-xs sm:text-sm shadow-xs transition bg-amber-500 text-amber-950 border-2 border-amber-600" title="對照兩天份聯絡簿（各完整六行大字）">
-          👥 雙天對照
-        </button>
-        <button type="button" id="btnProjMode3Days" onclick="setContactProjDaysMode('3days')" class="px-3 py-1.5 rounded-xl font-black text-xs sm:text-sm shadow-xs transition bg-white/95 text-amber-950 hover:bg-amber-100 border border-amber-300" title="三欄並排顯示三天聯絡簿（例如昨日＋今日＋明日）">
-          📅 三天並排
-        </button>
-        <button type="button" id="btnProjMode1Day" onclick="setContactProjDaysMode('1day')" class="px-3 py-1.5 rounded-xl font-black text-xs sm:text-sm shadow-xs transition bg-white/95 text-amber-950 hover:bg-amber-100 border border-amber-300" title="單天超大字全版顯示">
-          📄 單天大字
-        </button>
+    <!-- 🖥️ 大屏控制工具列 (分兩行清晰排列：第一行「單日/雙日/三日模式」，第二行「橫式/直式排版」) -->
+    <div class="flex flex-col gap-2 bg-slate-900/80 border-2 border-amber-500/50 p-2.5 sm:p-3 rounded-2xl shadow-xl w-full max-w-[1600px] mx-auto backdrop-blur-md flex-shrink-0 mt-2">
+      <!-- 第一行：單日模式、雙日模式、三日模式 ＋ 朝會日期標籤 -->
+      <div id="contactProjDaysRow" class="flex flex-wrap items-center justify-between gap-2 w-full">
+        <div class="flex items-center space-x-1.5 flex-wrap">
+          <span class="text-xs font-black text-amber-300 flex items-center space-x-1">
+            <span>🖥️ 顯示模式：</span>
+          </span>
+          <button type="button" id="btnProjMode1Day" onclick="setContactProjDaysMode('1day')" class="px-3 py-1.5 rounded-xl font-black text-xs sm:text-sm shadow-xs transition bg-white/95 text-amber-950 hover:bg-amber-100 border border-amber-300" title="單日超大字全版顯示">
+            📄 單日模式
+          </button>
+          <button type="button" id="btnProjMode2Days" onclick="setContactProjDaysMode('2days')" class="px-3 py-1.5 rounded-xl font-black text-xs sm:text-sm shadow-xs transition bg-amber-500 text-amber-950 border-2 border-amber-600" title="對照兩日份聯絡簿（各完整六行大字）">
+            📅 雙日模式
+          </button>
+          <button type="button" id="btnProjMode3Days" onclick="setContactProjDaysMode('3days')" class="px-3 py-1.5 rounded-xl font-black text-xs sm:text-sm shadow-xs transition bg-white/95 text-amber-950 hover:bg-amber-100 border border-amber-300" title="三欄並排顯示三日聯絡簿">
+            📅 三日模式
+          </button>
+        </div>
+        <!-- 朝會日期與格式標籤 -->
+        <div class="flex items-center space-x-2 shrink-0">
+          <span class="text-xs font-black text-amber-950 bg-amber-300 px-2.5 py-1 rounded-xl border border-amber-400 shadow-2xs">
+            📅 <span id="contactProjDateDisplay">載入中</span>
+          </span>
+          <span id="contactProjModeBadge" class="text-xs font-black text-amber-200 bg-amber-950/60 px-2.5 py-1 rounded-xl border border-amber-500/40 shadow-2xs hidden sm:inline">
+            雙日模式 ‧ 每天六行大字格式
+          </span>
+        </div>
       </div>
-      <!-- 快速切換 -->
-      <div class="flex items-center space-x-1.5 flex-wrap">
-        <span class="text-xs font-black text-amber-200">快速切換：</span>
-        <button type="button" onclick="setContactProjPreset('today_tomorrow')" class="px-2.5 py-1 rounded-xl bg-white hover:bg-amber-100 text-amber-950 text-xs font-black border border-amber-300 shadow-2xs transition hover:scale-105 active:scale-95" title="第1欄今日、第2欄明日">
-          ⚡ 今日＋明日
-        </button>
-        <button type="button" onclick="setContactProjPreset('yesterday_today')" class="px-2.5 py-1 rounded-xl bg-white hover:bg-amber-100 text-amber-950 text-xs font-black border border-amber-300 shadow-2xs transition hover:scale-105 active:scale-95" title="第1欄昨日、第2欄今日">
-          ⚡ 昨日＋今日
-        </button>
-        <button type="button" onclick="setContactProjPreset('three_days')" class="px-2.5 py-1 rounded-xl bg-white hover:bg-amber-100 text-amber-950 text-xs font-black border border-amber-300 shadow-2xs transition hover:scale-105 active:scale-95" title="今、明、後三天並排">
-          ⚡ 連續三天
-        </button>
-      </div>
-      <!-- 📜 配合學生聯絡簿格式：直式 (右至左 / 左至右) 與橫式卡片切換 -->
-      <div class="flex items-center space-x-1.5 flex-wrap">
-        <span class="text-xs font-black text-amber-300">聯絡簿排版：</span>
-        <button type="button" id="btnProjFormatVerticalRtl" onclick="setMorningContactFormat('vertical-rtl')" class="px-2.5 py-1 rounded-xl font-black text-xs shadow-2xs transition bg-amber-500 text-amber-950 border-2 border-amber-600" title="配合學生真實聯絡簿格式（由右至左 1~6 直行，完全對照學生手邊聯絡簿）">
-          📜 直式 (右至左)
-        </button>
-        <button type="button" id="btnProjFormatVerticalLtr" onclick="setMorningContactFormat('vertical-ltr')" class="px-2.5 py-1 rounded-xl font-bold text-xs shadow-2xs transition bg-white/95 text-amber-950 hover:bg-amber-100 border border-amber-300" title="直式聯絡簿格式（由左至右 1~6 直行）">
-          📜 直式 (左至右)
-        </button>
-        <button type="button" id="btnProjFormatHorizontal" onclick="setMorningContactFormat('horizontal')" class="px-2.5 py-1 rounded-xl font-bold text-xs shadow-2xs transition bg-white/95 text-amber-950 hover:bg-amber-100 border border-amber-300" title="橫向長條卡片模式">
+      <!-- 第二行：橫式、直式聯絡簿排版獨立一行 -->
+      <div id="contactProjFormatRow" class="flex items-center space-x-1.5 flex-wrap pt-1.5 border-t border-amber-500/30 w-full">
+        <span class="text-xs font-black text-amber-300">📐 排版格式：</span>
+        <button type="button" id="btnProjFormatHorizontal" onclick="setMorningContactFormat('horizontal')" class="px-3 py-1 rounded-xl font-bold text-xs shadow-2xs transition bg-white/95 text-amber-950 hover:bg-amber-100 border border-amber-300" title="橫向長條卡片模式">
           📄 橫式卡片
         </button>
-      </div>
-      <!-- 朝會日期與格式標籤 -->
-      <div class="flex items-center space-x-2 shrink-0">
-        <span class="text-xs font-black text-amber-950 bg-amber-300 px-2.5 py-1 rounded-xl border border-amber-400 shadow-2xs">
-          📅 <span id="contactProjDateDisplay">載入中</span>
-        </span>
-        <span id="contactProjModeBadge" class="text-xs font-black text-amber-200 bg-amber-950/60 px-2.5 py-1 rounded-xl border border-amber-500/40 shadow-2xs hidden sm:inline">
-          雙天對照 ‧ 每天六行大字格式
-        </span>
+        <button type="button" id="btnProjFormatVerticalRtl" onclick="setMorningContactFormat('vertical-rtl')" class="px-3 py-1 rounded-xl font-black text-xs shadow-2xs transition bg-amber-500 text-amber-950 border-2 border-amber-600" title="配合學生真實聯絡簿格式（由右至左 1~6 直行，完全對照學生手邊聯絡簿）">
+          📜 直式 (右至左)
+        </button>
+        <button type="button" id="btnProjFormatVerticalLtr" onclick="setMorningContactFormat('vertical-ltr')" class="px-3 py-1 rounded-xl font-bold text-xs shadow-2xs transition bg-white/95 text-amber-950 hover:bg-amber-100 border border-amber-300" title="直式聯絡簿格式（由左至右 1~6 直行）">
+          📜 直式 (左至右)
+        </button>
       </div>
     </div>
     <!-- 中央核心區：支援雙天/單天模式與三天並排上下兩欄全覽模式 -->
@@ -3814,14 +3724,14 @@
       </form>
     </div>
   </div>
-  <!-- MODAL: 自訂課堂活動倒數快捷 -->
-  <div id="manageTimerPresetModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+  <!-- MODAL: 自訂課堂活動倒數快捷 (v67：升級 z-[70] 確保恆浮於倒數計時彈窗之上可順利編輯) -->
+  <div id="manageTimerPresetModal" class="hidden fixed inset-0 z-[70] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="parchment-card max-w-sm w-full p-5 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between border-b border-amber-300 pb-2">
         <h3 id="timerPresetModalTitle" class="text-base font-black text-amber-950 flex items-center space-x-1.5">
           <span>⏱️ 自訂活動計時快捷</span>
         </h3>
-        <button onclick="closeTimerPresetModal()" class="text-slate-500 hover:text-slate-800">
+        <button type="button" onclick="closeTimerPresetModal()" class="text-slate-500 hover:text-slate-800 p-1 rounded-lg">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
@@ -3836,7 +3746,7 @@
           <input type="text" id="timerPresetLabel" required placeholder="例如：抄寫家庭聯絡簿" class="w-full px-3 py-2 rounded-lg border border-amber-300 bg-white font-medium">
         </div>
         <div>
-          <label class="block text-amber-950 mb-1">計時時間：</label>
+          <label class="block text-amber-950 mb-1">計時時間（分鐘）：</label>
           <input type="number" id="timerPresetMinutes" required min="1" max="180" value="5" class="w-full px-3 py-2 rounded-lg border border-amber-300 bg-white font-bold text-center">
         </div>
         <div class="flex items-center justify-between pt-2 border-t border-amber-200">
@@ -3960,10 +3870,20 @@
             <!-- 動態渲染鬧鐘作息快捷按鈕 -->
           </div>
         </div>
-        <!-- 鬧鐘啟用開關與鐘聲試聽 -->
+        <!-- 鬧鐘啟用開關與鐘聲試聽（支援自訂音檔與 YouTube 音樂） -->
+        <div class="bg-amber-50 border border-amber-300 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center space-x-1.5 font-bold text-amber-950 min-w-0">
+            <span>🎵</span>
+            <span class="shrink-0">目前鐘聲：</span>
+            <span id="alarmCurrentBellLabel" class="font-black text-amber-800 truncate">🔔 預設西敏寺鐘聲</span>
+          </div>
+          <button type="button" onclick="openBreakBellManagerModal()" class="px-2.5 py-1 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 border border-amber-400 font-black text-xs shadow-2xs shrink-0">
+            🎵 自訂音檔 / YouTube
+          </button>
+        </div>
         <div class="flex items-center justify-between pt-2 border-t border-amber-200">
           <div class="flex items-center space-x-2">
-            <button type="button" onclick="sound.playBreakBell()" class="px-3 py-1.5 rounded-xl bg-white border border-amber-300 hover:bg-amber-50 text-amber-950 text-xs font-bold shadow-xs flex items-center space-x-1">
+            <button type="button" onclick="ringBreakBell()" class="px-3 py-1.5 rounded-xl bg-white border border-amber-300 hover:bg-amber-50 text-amber-950 text-xs font-bold shadow-xs flex items-center space-x-1">
               <span>🔔</span>
               <span>試聽下課鐘</span>
             </button>
@@ -3977,6 +3897,131 @@
           </button>
         </div>
       </div> <!-- 結束 panelAlarm -->
+    </div>
+  </div>
+  <!-- MODAL: 下課鐘聲自訂音檔與 YouTube 音樂管理中心 (v67) -->
+  <div id="breakBellManagerModal" class="hidden fixed inset-0 z-[75] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="parchment-card max-w-lg w-full p-6 space-y-4 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-amber-300 pb-3">
+        <h3 class="text-lg font-black text-amber-950 flex items-center space-x-2">
+          <span>🎵</span>
+          <span>下課鐘聲 ‧ 自訂音檔與 YouTube 音樂</span>
+        </h3>
+        <button type="button" onclick="closeBreakBellManagerModal()" class="text-slate-500 hover:text-slate-800 p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <!-- 目前選用狀態列 -->
+      <div class="bg-gradient-to-r from-amber-100 to-yellow-100 border-2 border-amber-400 p-3.5 rounded-2xl flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="min-w-0">
+          <div class="text-[11px] font-bold text-amber-800">目前下課鐘聲／鬧鐘播放來源：</div>
+          <div id="breakBellActiveTitle" class="text-sm font-black text-amber-950 truncate mt-0.5">🔔 預設西敏寺經典下課鐘聲</div>
+        </div>
+        <div class="flex items-center space-x-1.5 shrink-0">
+          <button type="button" onclick="playActiveBreakBell()" class="px-3 py-1.5 rounded-xl bg-amber-950 hover:bg-amber-900 text-amber-300 font-black shadow-sm">
+            ▶️ 試聽播放
+          </button>
+          <button type="button" onclick="stopBreakBellMusic()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black shadow-sm">
+            ⏹️ 停止
+          </button>
+        </div>
+      </div>
+      <!-- 1. 內建預設鐘聲 -->
+      <div class="bg-white border-2 border-amber-200 rounded-2xl p-3 flex items-center justify-between text-xs">
+        <div class="flex items-center space-x-2">
+          <span class="text-xl">🔔</span>
+          <div>
+            <div class="font-black text-amber-950">預設西敏寺經典下課鐘聲</div>
+            <div class="text-[11px] text-slate-500">系統內建清脆旋律，免網路即時響起</div>
+          </div>
+        </div>
+        <button type="button" id="btnSelectDefaultBell" onclick="selectBreakBellTrack('default', 'default')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black shadow-2xs">
+          設為鐘聲
+        </button>
+      </div>
+      <!-- 2. 自行新增本機音檔 (MP3 / WAV / M4A / OGG) -->
+      <div class="bg-white border-2 border-amber-300 rounded-2xl p-4 space-y-3 text-xs shadow-sm">
+        <div class="flex items-center justify-between border-b border-amber-100 pb-2">
+          <div class="font-black text-sm text-amber-950 flex items-center space-x-1.5">
+            <span>📁</span>
+            <span>自行新增音檔 (MP3 / WAV / M4A / OGG)</span>
+          </div>
+          <span class="text-[10px] font-bold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">永久存於本機瀏覽器</span>
+        </div>
+        <div class="space-y-2">
+          <input type="text" id="breakBellAudioNameInput" placeholder="選填：輸入鐘聲名稱（留白則自動使用檔名）" class="w-full px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50/50 font-bold text-amber-950">
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="flex-1 min-w-[180px] px-3 py-2 rounded-xl border-2 border-dashed border-amber-400 bg-amber-50 hover:bg-amber-100 text-amber-950 font-black cursor-pointer text-center transition">
+              <span>📂 選擇音檔並上傳新增</span>
+              <input type="file" id="breakBellAudioFileInput" accept="audio/*" onchange="uploadBreakBellAudioFile(event)" class="hidden">
+            </label>
+          </div>
+        </div>
+        <div id="breakBellAudioList" class="space-y-1.5">
+          <!-- 動態渲染自訂音檔清單 -->
+        </div>
+      </div>
+      <!-- 3. 新增 YouTube 連結播放音樂 -->
+      <div class="bg-white border-2 border-rose-300 rounded-2xl p-4 space-y-3 text-xs shadow-sm">
+        <div class="flex items-center justify-between border-b border-rose-100 pb-2">
+          <div class="font-black text-sm text-rose-950 flex items-center space-x-1.5">
+            <span>🎬</span>
+            <span>新增 YouTube 連結播放下課音樂</span>
+          </div>
+          <span class="text-[10px] font-bold bg-rose-100 text-rose-800 px-2 py-0.5 rounded-full">支援雲端跨裝置同步</span>
+        </div>
+        <div class="space-y-2">
+          <input type="text" id="breakBellYoutubeNameInput" placeholder="選填：歌曲名稱（例如：輕快鋼琴下課曲）" class="w-full px-3 py-1.5 rounded-lg border border-rose-300 bg-rose-50/40 font-bold text-slate-900">
+          <div class="flex space-x-2">
+            <input type="url" id="breakBellYoutubeUrlInput" placeholder="貼上 YouTube 網址，例如：https://youtu.be/... 或 youtube.com/watch?v=..." class="flex-1 px-3 py-1.5 rounded-lg border border-rose-300 bg-white font-mono text-[11px] text-slate-800">
+            <button type="button" onclick="addBreakBellYoutubeLink()" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black shadow shrink-0">
+              ➕ 新增連結
+            </button>
+          </div>
+          <p class="text-[10px] text-slate-500">
+            💡 支援一般影片、Shorts 與 YouTube Music 網址（亦可帶 <code>?t=30</code> 指定起始秒數）。
+          </p>
+        </div>
+        <div id="breakBellYoutubeList" class="space-y-1.5">
+          <!-- 動態渲染 YouTube 歌單 -->
+        </div>
+      </div>
+      <div class="flex justify-end pt-2 border-t border-amber-200">
+        <button type="button" onclick="closeBreakBellManagerModal()" class="px-5 py-2 rounded-xl bg-amber-950 text-amber-300 font-black text-xs shadow">
+          完成關閉
+        </button>
+      </div>
+    </div>
+  </div>
+  <!-- 懸浮下課音樂播放控制條 (支援本機音檔與 YouTube 內嵌播放，隨時可停止或收合) -->
+  <div id="breakBellPlayerBar" class="hidden no-print fixed bottom-4 left-4 z-[80] w-80 max-w-[calc(100vw-2rem)] bg-slate-950/95 text-amber-100 border-2 border-amber-400 rounded-2xl shadow-2xl overflow-hidden backdrop-blur-md">
+    <div class="px-3.5 py-2.5 bg-gradient-to-r from-amber-950 to-slate-900 flex items-center justify-between gap-2 border-b border-amber-500/30">
+      <div class="flex items-center space-x-2 min-w-0">
+        <span class="text-lg animate-bounce shrink-0">🎵</span>
+        <div class="min-w-0">
+          <div id="breakBellPlayerSubtitle" class="text-[10px] font-bold text-amber-400">下課音樂播放中</div>
+          <div id="breakBellPlayerTitle" class="text-xs font-black text-white truncate">音樂標題</div>
+        </div>
+      </div>
+      <div class="flex items-center space-x-1 shrink-0">
+        <button type="button" id="btnToggleBreakBellVideo" onclick="toggleBreakBellVideoCollapse()" class="hidden px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 text-[11px] font-bold" title="收合或展開 YouTube 畫面">
+          收合
+        </button>
+        <a id="breakBellExternalYtLink" href="#" target="_blank" rel="noopener" class="hidden px-2 py-1 rounded-lg bg-rose-600/80 hover:bg-rose-600 text-white text-[11px] font-bold" title="若影片限制內嵌播放，點此在新分頁開啟 YouTube">
+          🔗 開啟
+        </a>
+        <button type="button" onclick="stopBreakBellMusic()" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-black shadow" title="停止播放音樂">
+          ⏹️ 停止
+        </button>
+      </div>
+    </div>
+    <!-- 本機音檔播放器 -->
+    <div id="breakBellAudioPlayerWrap" class="hidden p-2.5 bg-slate-900">
+      <audio id="breakBellAudioElement" controls class="w-full h-9"></audio>
+    </div>
+    <!-- YouTube 內嵌播放器 -->
+    <div id="breakBellYoutubePlayerWrap" class="hidden bg-black">
+      <iframe id="breakBellYoutubeIframe" class="w-full h-44" src="" title="YouTube 下課音樂播放器" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
     </div>
   </div>
   <!-- MODAL: 安靜提醒與王國音量守護者 (Silence Decree & Decibel Meter) -->
@@ -4102,28 +4147,12 @@
         </div>
       </div>
       <div id="cloudSyncDiagResult" class="hidden"></div>
-      <!-- 手機端直連同步快捷卡片 (解決手機舊快取與跨裝置問題) -->
-      <div class="bg-gradient-to-r from-amber-500 to-yellow-400 p-3.5 rounded-2xl shadow-md border-2 border-amber-600 flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div class="text-amber-950 text-left">
-          <div class="font-black text-xs sm:text-sm flex items-center space-x-1.5">
-            <span>📱</span>
-            <span>【手機同步專用】載入電腦最新 27 位小小兵</span>
-          </div>
-          <p class="text-[11px] font-bold text-amber-900 mt-0.5">
-            若手機顯示舊名冊，點擊此按鈕立即強制同步為五年二班「洪永恩、莊淇勛...等27位小小兵」真實名冊與點數！
-          </p>
-        </div>
-        <button onclick="restoreMasterPcData()" class="w-full sm:w-auto px-4 py-2.5 bg-amber-950 hover:bg-amber-900 text-amber-300 rounded-xl font-black text-xs shadow-lg flex-shrink-0 flex items-center justify-center space-x-1.5 transition transform active:scale-95">
-          <span>⚡</span>
-          <span>一鍵載入電腦最新名冊</span>
-        </button>
-      </div>
       <!-- Google 官方雲端同步設定 (核心指南) -->
       <div class="space-y-3 bg-white border-2 border-amber-300 p-4 rounded-2xl text-xs shadow-sm">
         <div class="flex items-center justify-between border-b border-amber-100 pb-2">
           <div class="flex items-center space-x-2">
             <span class="text-lg">📧</span>
-            <span class="font-black text-sm text-amber-950">1. 設定您的 Google 帳號 (Gmail)</span>
+            <span class="font-black text-sm text-amber-950">1. Google 帳號歸戶設定</span>
           </div>
           <span class="text-[11px] text-amber-800 font-bold bg-amber-100 px-2 py-0.5 rounded-full">西寧五年二班</span>
         </div>
@@ -4135,55 +4164,16 @@
             </button>
           </div>
           <p class="text-[11px] text-amber-900 font-bold mt-1.5">
-            🔑 只要輸入同一個 Google 帳號，所有裝置的班級存檔就會完全歸戶至此帳號！
+            🔑 輸入同一個 Google 帳號，所有裝置的班級存檔即自動雙向同步。
           </p>
         </div>
       </div>
-      <!-- 啟用跨裝置 Google 雲端資料庫 (1分鐘部署指南) -->
-      <div class="space-y-3 bg-amber-50/80 border-2 border-amber-400 p-4 rounded-2xl text-xs shadow-sm">
-        <div class="flex items-center space-x-2 border-b border-amber-200 pb-2">
-          <span class="text-lg">☁️</span>
-          <span class="font-black text-sm text-amber-950">2. 啟用 Google 雲端連接器 (1分鐘設定，永久免費)</span>
-        </div>
-        <p class="text-slate-700 leading-relaxed text-[11px]">
-          GitHub 網頁是靜態的，只要在 Google 啟用這份<strong>專屬雲端存檔器</strong>（官方免費、永不失效），您的 Google 雲端硬碟就會自動接收手機與電腦的所有分數與記錄！
-        </p>
-        <div class="bg-white p-3 rounded-xl border border-amber-300 space-y-2 text-[11px]">
-          <div class="flex items-center justify-between">
-            <span class="font-bold text-amber-950">步驟 ①：複製雲端腳本代碼</span>
-            <button onclick="copyGoogleAppsScriptCode()" class="px-3 py-1 bg-amber-500 hover:bg-amber-600 text-amber-950 rounded-lg font-black text-xs shadow flex items-center space-x-1">
-              <span>📋</span>
-              <span>一鍵複製 Google 腳本</span>
-            </button>
-          </div>
-          <div>
-            <span class="font-bold text-amber-950">步驟 ②：</span>前往 <a href="https://script.google.com/" target="_blank" class="text-blue-600 underline font-black">script.google.com</a> 點左上角「<strong>+ 新專案</strong>」，清空裡面的代碼後「<strong>貼上剛剛複製的代碼</strong>」。
-          </div>
-          <div>
-            <span class="font-bold text-amber-950">步驟 ③：</span>點右上角「<strong>部署</strong>」➔「<strong>新增部署作業</strong>」➔ 齒輪選「<strong>網頁應用程式</strong>」➔ 誰可以存取選「<strong>所有人</strong>」➔ 點「<strong>部署</strong>」並複製產生之網址。
-          </div>
-        </div>
-        <div>
-          <label class="block font-bold text-amber-950 mb-1">將複製出來的 Google 網址貼在下方：</label>
-          <div class="flex space-x-2">
-            <input type="url" id="googleScriptUrlInput" value="https://script.google.com/macros/s/AKfycbyO7rlwLX8Xy6bR-L8LbHsoidqjKN5Ek0bA2gHLaiQq90-kgBDNFzXXqAiZQOjh7OPwbg/exec" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 px-3 py-2 rounded-lg border border-amber-400 bg-white text-[11px] font-mono shadow-inner">
-            <button onclick="saveGoogleScriptUrl()" class="px-4 py-2 bg-amber-950 hover:bg-amber-900 text-amber-300 rounded-lg font-black text-xs shadow flex-shrink-0">
-              儲存並連線
-            </button>
-            <button onclick="testGoogleCloudConnection()" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-black text-xs shadow flex-shrink-0 flex items-center space-x-1">
-              <span>🧪</span>
-              <span>測試連線</span>
-            </button>
-          </div>
-          <div id="testCloudResult" class="hidden text-[11px] font-bold mt-2 p-2.5 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-900"></div>
-        </div>
-      </div>
-      <!-- 3. 手機掃碼秒同步 (支援跨網4G/5G與同Wi-Fi雙軌模式) -->
+      <!-- 2. 手機掃碼秒同步 (支援跨網4G/5G與同Wi-Fi雙軌模式) -->
       <div class="bg-white border-2 border-amber-300 p-4 rounded-2xl text-xs shadow-sm space-y-3">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-amber-100 pb-2 gap-2">
           <div class="flex items-center space-x-2">
             <span class="text-lg">📱</span>
-            <span class="font-black text-sm text-amber-950">3. 手機掃碼秒同步 (支援不同網路與 4G/5G)</span>
+            <span class="font-black text-sm text-amber-950">2. 手機掃碼秒同步 (跨網 / 同 Wi-Fi)</span>
           </div>
           <div class="flex items-center space-x-1.5 self-start sm:self-auto">
             <button id="btnShareModeLan" onclick="switchSyncShareMode('lan')" class="px-2.5 py-1 rounded-lg bg-amber-950 text-amber-300 font-black text-xs shadow transition">
@@ -4233,55 +4223,54 @@
                   儲存公網網址
                 </button>
               </div>
-              <p class="text-[10px] text-slate-500">
-                💡 若您有將系統部署至 GitHub Pages，可填於此處。填寫後「跨網/4G/5G」模式產生的 QR 碼將自動以此公網網址開啟。
-              </p>
             </div>
-
-            <p class="text-[11px] text-slate-600 leading-relaxed">
-              💡 <strong>提示：</strong>若手機掃碼後顯示無法連線，請確認手機與電腦是否連線同一個 Wi-Fi，或確認電腦端是否已執行【啟動西寧小小兵王國.bat】開啟本機伺服器。
-            </p>
           </div>
         </div>
       </div>
-      <!-- 時光機歷史存檔與救援按鈕 -->
-      <div class="bg-amber-50 border-2 border-amber-300 p-3 rounded-2xl space-y-2">
-        <div class="flex items-center justify-between">
-          <div class="text-xs font-black text-amber-950 flex items-center space-x-1.5">
-            <span>🕰️</span>
-            <span>歷史存檔救援與時光機 (防止舊裝置覆蓋)</span>
+      <!-- 進階設定：Google 雲端連接器部署設定 (已內建連線，預設折疊保持畫面清爽) -->
+      <details class="bg-amber-50/80 border-2 border-amber-300 p-3.5 rounded-2xl text-xs shadow-sm group">
+        <summary class="cursor-pointer font-black text-amber-950 flex items-center justify-between list-none select-none">
+          <span class="flex items-center space-x-2">
+            <span>⚙️</span>
+            <span>進階設定：Google 雲端連接器網址與部署腳本</span>
+          </span>
+          <span class="text-[11px] text-amber-800 bg-amber-200/80 px-2 py-0.5 rounded-full font-bold">點擊展開 ▾</span>
+        </summary>
+        <div class="space-y-3 mt-3 pt-3 border-t border-amber-200">
+          <div class="bg-white p-3 rounded-xl border border-amber-300 space-y-2 text-[11px]">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-amber-950">步驟 ①：複製雲端腳本代碼</span>
+              <button onclick="copyGoogleAppsScriptCode()" class="px-3 py-1 bg-amber-500 hover:bg-amber-600 text-amber-950 rounded-lg font-black text-xs shadow flex items-center space-x-1">
+                <span>📋</span>
+                <span>一鍵複製 Google 腳本</span>
+              </button>
+            </div>
+            <div>
+              <span class="font-bold text-amber-950">步驟 ②：</span>前往 <a href="https://script.google.com/" target="_blank" class="text-blue-600 underline font-black">script.google.com</a> 貼上代碼並部署為「網頁應用程式（所有人可存取）」。
+            </div>
           </div>
-          <button onclick="openTimeMachineModal()" class="px-2.5 py-1 rounded-lg bg-amber-900 hover:bg-amber-950 text-amber-200 text-xs font-black shadow-sm flex items-center space-x-1">
-            <span>展開時光機</span>
-            <span>👉</span>
-          </button>
+          <div>
+            <label class="block font-bold text-amber-950 mb-1">Google 雲端連接器網址：</label>
+            <div class="flex space-x-2">
+              <input type="url" id="googleScriptUrlInput" value="https://script.google.com/macros/s/AKfycbyO7rlwLX8Xy6bR-L8LbHsoidqjKN5Ek0bA2gHLaiQq90-kgBDNFzXXqAiZQOjh7OPwbg/exec" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 px-3 py-2 rounded-lg border border-amber-400 bg-white text-[11px] font-mono shadow-inner">
+              <button onclick="saveGoogleScriptUrl()" class="px-3.5 py-2 bg-amber-950 hover:bg-amber-900 text-amber-300 rounded-lg font-black text-xs shadow flex-shrink-0">
+                儲存並連線
+              </button>
+              <button onclick="testGoogleCloudConnection()" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-black text-xs shadow flex-shrink-0 flex items-center space-x-1">
+                <span>🧪</span>
+                <span>測試連線</span>
+              </button>
+            </div>
+            <div id="testCloudResult" class="hidden text-[11px] font-bold mt-2 p-2.5 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-900"></div>
+          </div>
         </div>
-        <div class="flex flex-wrap gap-2 text-xs">
-          <button onclick="restoreMasterPcData()" class="px-2.5 py-1.5 rounded-xl bg-amber-950 text-amber-300 hover:bg-amber-900 font-bold flex items-center space-x-1 shadow-sm">
-            <span>💻</span>
-            <span>一鍵還原電腦主存檔 (27位完整小小兵)</span>
-          </button>
-          <button onclick="forcePushCurrentToLan()" class="px-2.5 py-1.5 rounded-xl bg-emerald-800 text-white hover:bg-emerald-700 font-bold flex items-center space-x-1 shadow-sm" title="若此頁面為最新資料，可強制推送覆蓋伺服器">
-            <span>⬆️</span>
-            <span>強制以本頁資料覆蓋伺服器</span>
-          </button>
-          <button onclick="forcePullFromLan()" class="px-2.5 py-1.5 rounded-xl bg-sky-800 text-white hover:bg-sky-700 font-bold flex items-center space-x-1 shadow-sm" title="放棄本機舊紀錄，強制從伺服器拉取最新紀錄">
-            <span>⬇️</span>
-            <span>強制從伺服器拉取最新存檔</span>
-          </button>
-        </div>
-      </div>
-      <!-- 手動備份與還原 -->
+      </details>
+      <!-- 底部操作列：時光機救援與關閉 (JSON 備份與強制推拉已分別整合至右上角齒輪選單與時光機) -->
       <div class="border-t border-amber-200 pt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div class="flex items-center space-x-2">
-          <button onclick="exportBackupJSON()" class="px-3 py-1.5 rounded-lg border border-amber-400 bg-white hover:bg-amber-50 text-amber-950 font-bold shadow-sm">
-            💾 匯出本機備份 (JSON)
-          </button>
-          <label class="px-3 py-1.5 rounded-lg border border-amber-400 bg-white hover:bg-amber-50 text-amber-950 font-bold shadow-sm cursor-pointer">
-            📂 匯入備份檔
-            <input type="file" onchange="importBackupJSON(event)" accept=".json" class="hidden">
-          </label>
-        </div>
+        <button onclick="openTimeMachineModal()" class="px-3.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 font-black shadow-sm flex items-center space-x-1.5">
+          <span>🕰️</span>
+          <span>時光機 ‧ 歷史快照與手動救援</span>
+        </button>
         <button onclick="closeCloudSyncModal()" class="px-4 py-1.5 rounded-lg bg-amber-950 text-amber-300 font-bold">
           關閉
         </button>
@@ -4303,21 +4292,8 @@
       <div class="bg-amber-100/70 border border-amber-300 p-3 rounded-xl text-xs text-amber-950 space-y-1">
         <div class="font-bold">🛡️ 智慧雙向版本守護已啟動：</div>
         <p class="text-[11px] text-amber-900 leading-relaxed">
-          系統已全面修復「舊裝置開機搶推覆蓋新資料」的問題。每次進行加扣點、點名、修改座位或雲端拉取前，系統皆會自動建立快照留底。若不同裝置發生衝突，伺服器一律拒絕過期舊版本覆蓋。
+          每次進行加扣點、點名、修改座位或雲端拉取前，系統皆會自動建立快照留底。若不同裝置發生衝突，伺服器會自動以欄位級融合保護最新操作。
         </p>
-      </div>
-      <!-- 電腦端主歷史存檔快速復原 -->
-      <div class="border-2 border-amber-400 bg-white p-3.5 rounded-2xl space-y-2 shadow-sm">
-        <div class="flex items-center justify-between">
-          <div>
-            <div class="text-xs font-black text-amber-950">💻 五年二班真實小小兵完整主存檔（洪永恩、莊淇勛...等27位小小兵）</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">內含 27 位小小兵名冊、累積點數、座位排版、課堂作息與全部歷史資料</div>
-          </div>
-          <button onclick="restoreMasterPcData()" class="px-3.5 py-1.5 rounded-xl bg-amber-950 text-amber-300 hover:bg-amber-900 font-black text-xs shadow shrink-0 flex items-center space-x-1">
-            <span>↩️</span>
-            <span>立即還原</span>
-          </button>
-        </div>
       </div>
       <!-- 滾動快照清單 -->
       <div class="space-y-2">
@@ -4869,7 +4845,7 @@
     </div>
   </div>
   <!-- MODAL: 課堂作息鬧鐘快捷管理 (Alarm Presets Manager) -->
-  <div id="manageAlarmPresetsModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="manageAlarmPresetsModal" class="hidden fixed inset-0 z-[70] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="parchment-card max-w-lg w-full p-6 space-y-4 shadow-2xl relative max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-amber-300 pb-3">
         <h3 class="text-base font-black text-amber-950 flex items-center space-x-2">
@@ -4937,8 +4913,8 @@
       </div>
     </div>
   </div>
-  <!-- MODAL: 課堂定時鬧鐘響起大橫幅 (Alarm Ringing Alert Overlay) -->
-  <div id="alarmAlertOverlay" class="hidden fixed inset-0 z-50 bg-amber-950/85 backdrop-blur-md flex items-center justify-center p-6 animate-pulse">
+  <!-- MODAL: 課堂定時鬧鐘響起大橫幅 (Alarm Ringing Alert Overlay - v68 持續循環播放至手動關閉) -->
+  <div id="alarmAlertOverlay" class="hidden fixed inset-0 z-[78] bg-amber-950/85 backdrop-blur-md flex items-center justify-center p-6">
     <div class="bg-gradient-to-b from-amber-100 via-white to-yellow-100 border-4 border-amber-400 max-w-lg w-full p-8 rounded-3xl shadow-2xl text-center space-y-4">
       <div class="text-6xl animate-bounce">⏰</div>
       <h2 class="text-2xl sm:text-3xl font-black text-amber-950 tracking-wider">
@@ -4950,16 +4926,19 @@
       <p id="alarmAlertOverlayLabel" class="text-lg font-black text-amber-900 bg-amber-200/80 py-2 px-4 rounded-xl border border-amber-400">
         第二節下課 (大下課)
       </p>
+      <p class="text-xs font-bold text-amber-800">
+        🎵 鬧鐘音樂持續循環播放中，按下下方「關閉鬧鐘」才會停止
+      </p>
       <div class="pt-2">
-        <button onclick="dismissAlarmAlert()" class="btn-royal-gold px-8 py-3 rounded-2xl font-black text-base shadow-xl transform hover:scale-105 active:scale-95 transition">
-          🔕 收到！停止鬧鈴
+        <button type="button" onclick="dismissAlarmAlert()" class="btn-royal-gold px-8 py-3 rounded-2xl font-black text-base shadow-xl transform hover:scale-105 active:scale-95 transition">
+          🔕 關閉鬧鐘並停止音樂
         </button>
       </div>
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261205_v63"></script>
-  <script src="ui.js?v=20261205_v63"></script>
+  <script src="app.js?v=20261206_v68"></script>
+  <script src="ui.js?v=20261206_v68"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {
@@ -5924,11 +5903,13 @@
         var renderCardItem = function(slotIdx, text) {
           var isFilled = Boolean(text && String(text).trim());
           if (isFilled) {
-            var cleanLen = String(text).trim().replace(/\s+/g, '').length;
-            var textFit = cleanLen >= 10 ? 'text-sm sm:text-base' : 'text-base sm:text-lg lg:text-xl';
+            var textFit = 'text-base sm:text-lg lg:text-xl';
+            var htmlText = (typeof window.formatHorizontalContactHtml === 'function')
+              ? window.formatHorizontalContactHtml(text)
+              : safeEscape(typeof window.formatContactPageNumbers === 'function' ? window.formatContactPageNumbers(text) : text);
             return '<div class="flex items-center space-x-2 py-1.5 px-2.5 rounded-xl bg-white/95 border-2 border-amber-300 shadow-2xs transition hover:border-amber-500 min-h-[2.5rem]">' +
               '<span class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-gradient-to-br from-amber-400 to-amber-500 text-amber-950 flex items-center justify-center text-base sm:text-lg font-black shrink-0 shadow-2xs border border-amber-500/40">' + slotIdx + '</span>' +
-              '<span class="' + textFit + ' font-black text-slate-900 tracking-wide leading-tight whitespace-nowrap overflow-hidden text-ellipsis flex-1">' + safeEscape(typeof window.formatContactPageNumbers === 'function' ? window.formatContactPageNumbers(text) : text) + '</span>' +
+              '<span class="' + textFit + ' font-black text-slate-900 tracking-wide leading-tight whitespace-nowrap overflow-hidden text-ellipsis flex-1">' + htmlText + '</span>' +
               '</div>';
           } else {
             return '<div class="flex items-center space-x-2 py-1.5 px-2.5 rounded-xl bg-amber-50/50 border-2 border-dashed border-amber-200/80 min-h-[2.5rem]">' +

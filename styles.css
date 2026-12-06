@@ -1209,14 +1209,15 @@ header .nav-btn-wordbreak > span {
   text-align: start;
 }
 
-/* 縱中橫 (Tate-chū-yoko)：直式聯絡簿中之英文字母、數字與常見符號橫向正立顯示，不用歪頭看 */
+/* 縱中橫 (Tate-chū-yoko)：直式聯絡簿中之頁碼與英數符號橫向正立顯示（獨立精巧字級，其餘聯絡簿文字一律完全等大） */
 .contact-vertical-text .tcy,
 .tcy {
   display: inline-block;
   writing-mode: horizontal-tb;
   text-orientation: initial;
+  font-size: 0.78em;
   letter-spacing: 0;
-  line-height: 1.05;
+  line-height: 1.02;
   text-align: center;
   vertical-align: middle;
   font-family: inherit;
@@ -1226,10 +1227,18 @@ header .nav-btn-wordbreak > span {
   max-width: 100%;
 }
 
-/* 直式頁碼前綴分離 (P. 與頁數分開排列) */
+/* 直式頁碼前綴分離 (P. 與頁數分開排列，維持獨立精巧字級) */
 .contact-vertical-text .tcy.page-prefix,
 .tcy.page-prefix {
-  margin-bottom: 0.1em;
+  font-size: 0.74em;
+  margin-bottom: 0.08em;
+}
+
+/* 橫式卡片頁碼獨立字級 (除頁碼外，所有聯絡簿作業正文字體完全統一相同大小) */
+.contact-page-num {
+  font-size: 0.85em;
+  font-weight: 900;
+  letter-spacing: 0.01em;
 }
 
 /* 直式連接號 (Vertical Dash)：直排頁碼與範圍區間之垂直連接線 (︱) */
@@ -1244,7 +1253,7 @@ header .nav-btn-wordbreak > span {
   margin: 0.02em auto;
   text-align: center;
   vertical-align: middle;
-  font-size: 1.05em;
+  font-size: 0.82em;
 }
 
 @media (min-width: 640px) {
@@ -1276,8 +1285,14 @@ header .nav-btn-wordbreak > span {
   max-height: 280px;
   padding: 0.35rem 0.25rem 0.45rem 0.25rem;
   border-radius: 0.85rem;
-  overflow-y: hidden;
-  overflow-x: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+}
+#contactBoardContainer .contact-vertical-col::-webkit-scrollbar,
+.contact-3days-board .contact-vertical-col::-webkit-scrollbar,
+#contactProjMainContainer .contact-vertical-col::-webkit-scrollbar {
+  display: none;
 }
 
 #contactBoardContainer .contact-vertical-num {
@@ -1291,46 +1306,41 @@ header .nav-btn-wordbreak > span {
 }
 
 #contactBoardContainer .contact-vertical-text {
-  font-size: 1.55rem;
+  font-size: 1.45rem;
   line-height: 1.15;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
   font-weight: 900;
   white-space: nowrap !important;
   word-break: keep-all !important;
 }
 
-/* 數習等長作業 (5~7字元，如數習 P.20~22) 自動微縮字體，確保絕不拆成兩行 */
+/* v65：聯絡簿 1~6 行全部統一相同字體大小 (除頁碼 .tcy 外，不再因字數長短而忽大忽小) */
+#contactBoardContainer .contact-vertical-text.font-fit-normal,
 #contactBoardContainer .contact-vertical-text.font-fit-semi,
+#contactBoardContainer .contact-vertical-text.font-fit-medium,
+#contactBoardContainer .contact-vertical-text.font-fit-compact,
+.contact-3days-board .contact-vertical-text.font-fit-normal,
 .contact-3days-board .contact-vertical-text.font-fit-semi,
-.contact-vertical-text.font-fit-semi {
-  font-size: 1.35rem !important;
-  line-height: 1.12 !important;
+.contact-3days-board .contact-vertical-text.font-fit-medium,
+.contact-3days-board .contact-vertical-text.font-fit-compact,
+.contact-vertical-text.font-fit-normal,
+.contact-vertical-text.font-fit-semi,
+.contact-vertical-text.font-fit-medium,
+.contact-vertical-text.font-fit-compact {
+  font-size: 1.45rem !important;
+  line-height: 1.15 !important;
   letter-spacing: 0.02em !important;
 }
 
-/* 中長作業 (8~11字元，如數學習作 65-66頁) */
-#contactBoardContainer .contact-vertical-text.font-fit-medium,
-.contact-3days-board .contact-vertical-text.font-fit-medium,
-.contact-vertical-text.font-fit-medium {
-  font-size: 1.18rem !important;
-  line-height: 1.08 !important;
-  letter-spacing: 0.01em !important;
+/* v65：大屏全螢幕投影模式 1~6 行全部統一相同大字體 (除頁碼 .tcy 外) */
+.contact-vertical-text.proj-fit-normal,
+.contact-vertical-text.proj-fit-semi,
+.contact-vertical-text.proj-fit-medium,
+.contact-vertical-text.proj-fit-compact {
+  font-size: 1.65rem !important;
+  line-height: 1.15 !important;
+  letter-spacing: 0.02em !important;
 }
-
-/* 超長作業 (12字元以上) */
-#contactBoardContainer .contact-vertical-text.font-fit-compact,
-.contact-3days-board .contact-vertical-text.font-fit-compact,
-.contact-vertical-text.font-fit-compact {
-  font-size: 1.02rem !important;
-  line-height: 1.04 !important;
-  letter-spacing: 0 !important;
-}
-
-/* 大屏全螢幕投影模式字體比例微調 */
-.contact-vertical-text.proj-fit-normal { font-size: 2.25rem !important; }
-.contact-vertical-text.proj-fit-semi { font-size: 1.95rem !important; }
-.contact-vertical-text.proj-fit-medium { font-size: 1.68rem !important; }
-.contact-vertical-text.proj-fit-compact { font-size: 1.42rem !important; }
 
 @media (min-width: 640px) {
   #contactBoardContainer .contact-vertical-col {
@@ -1339,7 +1349,7 @@ header .nav-btn-wordbreak > span {
     max-height: 280px;
   }
   #contactBoardContainer .contact-vertical-text:not([class*="font-fit-"]) {
-    font-size: 1.65rem;
+    font-size: 1.45rem;
   }
 }
 
@@ -1350,7 +1360,7 @@ header .nav-btn-wordbreak > span {
     max-height: 280px;
   }
   #contactBoardContainer .contact-vertical-text:not([class*="font-fit-"]) {
-    font-size: 1.75rem;
+    font-size: 1.45rem;
   }
 }
 
@@ -1375,8 +1385,9 @@ header .nav-btn-wordbreak > span {
   max-height: 280px;
   padding: 0.35rem 0.25rem 0.45rem 0.25rem;
   border-radius: 0.85rem;
-  overflow-y: hidden;
-  overflow-x: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
 }
 
 .contact-3days-board .contact-vertical-num,
@@ -1392,9 +1403,9 @@ header .nav-btn-wordbreak > span {
 
 .contact-3days-board .contact-vertical-text,
 #contactProjMainContainer .contact-vertical-text {
-  font-size: 1.55rem;
+  font-size: 1.45rem;
   line-height: 1.15;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
   font-weight: 900;
   white-space: nowrap !important;
   word-break: keep-all !important;
@@ -1409,7 +1420,7 @@ header .nav-btn-wordbreak > span {
   }
   .contact-3days-board .contact-vertical-text:not([class*="font-fit-"]),
   #contactProjMainContainer .contact-vertical-text:not([class*="font-fit-"]) {
-    font-size: 1.65rem;
+    font-size: 1.45rem;
   }
 }
 
@@ -1422,7 +1433,7 @@ header .nav-btn-wordbreak > span {
   }
   .contact-3days-board .contact-vertical-text:not([class*="font-fit-"]),
   #contactProjMainContainer .contact-vertical-text:not([class*="font-fit-"]) {
-    font-size: 1.75rem;
+    font-size: 1.45rem;
   }
 }
 

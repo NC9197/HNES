@@ -839,6 +839,14 @@ function formatContactPageNumbers(rawText) {
 }
 window.formatContactPageNumbers = formatContactPageNumbers;
 
+function formatHorizontalContactHtml(rawText) {
+  const formatted = formatContactPageNumbers(rawText);
+  const escaped = escapeContactHtml(formatted);
+  // 僅針對頁碼區間或單一頁碼（例如 P. 65 - 66、P. 25）套用獨立頁碼字級，其餘聯絡簿文字一律完全等大
+  return escaped.replace(/(P\.\s*\d+(?:\s*-\s*\d+)?)/g, '<span class="contact-page-num">$1</span>');
+}
+window.formatHorizontalContactHtml = formatHorizontalContactHtml;
+
 function formatVerticalContactText(rawText) {
   if (rawText === null || rawText === undefined) return '';
   let str = String(rawText);
@@ -1085,15 +1093,15 @@ function renderMorningContactDayColumn(colIndex, dateStr) {
   const renderCardItem = (slotIdx, text) => {
     const isFilled = Boolean(text && String(text).trim());
     if (isFilled) {
-      const cleanLen = String(text).trim().replace(/\s+/g, '').length;
-      const textFit = cleanLen >= 10 ? 'text-sm sm:text-base' : 'text-base sm:text-lg lg:text-xl';
+      // v65：聯絡簿橫式作業字體一律統一相同大小（僅頁碼透過 .contact-page-num 維持獨立字級）
+      const textFit = 'text-base sm:text-lg lg:text-xl';
       return `
         <div class="flex items-center space-x-2 py-1.5 px-2.5 rounded-xl bg-white/95 border-2 border-amber-300 shadow-2xs transition hover:border-amber-500 min-h-[2.5rem]">
           <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-gradient-to-br from-amber-400 to-amber-500 text-amber-950 flex items-center justify-center text-base sm:text-lg font-black shrink-0 shadow-2xs border border-amber-500/40">
             ${slotIdx}
           </span>
           <span class="${textFit} font-black text-slate-900 tracking-wide leading-tight whitespace-nowrap overflow-hidden text-ellipsis flex-1">
-            ${escapeContactHtml(formatContactPageNumbers(text))}
+            ${formatHorizontalContactHtml(text)}
           </span>
         </div>
       `;
@@ -1383,7 +1391,7 @@ function renderMorningBoard() {
                 ${extraItems.map((item, idx) => `
                   <div class="flex items-center space-x-3 p-2.5 rounded-2xl bg-white/95 border-2 border-amber-300">
                     <span class="w-10 h-10 rounded-xl bg-amber-400 font-black flex items-center justify-center text-amber-950">${7 + idx}</span>
-                    <span class="text-lg font-black text-slate-900">${escapeContactHtml(formatContactPageNumbers(item))}</span>
+                    <span class="text-base sm:text-lg lg:text-xl font-black text-slate-900">${formatHorizontalContactHtml(item)}</span>
                   </div>
                 `).join('')}
               </div>
@@ -1407,15 +1415,15 @@ function renderMorningBoard() {
         const renderCardItem = (slotIdx, text) => {
           const isFilled = Boolean(text && text.trim());
           if (isFilled) {
-            const cleanLen = String(text).trim().replace(/\s+/g, '').length;
-            const textFit = cleanLen >= 10 ? 'text-sm sm:text-base' : 'text-base sm:text-lg lg:text-xl';
+            // v65：聯絡簿單天橫式字體一律統一相同大小（僅頁碼保留獨立字級）
+            const textFit = 'text-base sm:text-lg lg:text-xl';
             return `
               <div class="flex items-center space-x-2 py-1.5 px-2.5 rounded-xl bg-white/95 border-2 border-amber-300 shadow-2xs transition hover:border-amber-500 min-h-[2.5rem]">
                 <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-gradient-to-br from-amber-400 to-amber-500 text-amber-950 flex items-center justify-center text-base sm:text-lg font-black shrink-0 shadow-2xs border border-amber-500/40">
                   ${slotIdx}
                 </span>
                 <span class="${textFit} font-black text-slate-900 tracking-wide leading-tight whitespace-nowrap overflow-hidden text-ellipsis flex-1">
-                  ${escapeContactHtml(formatContactPageNumbers(text))}
+                  ${formatHorizontalContactHtml(text)}
                 </span>
               </div>
             `;
@@ -5821,7 +5829,11 @@ function filterTrafficLight(type) {
 }
 
 function ringBreakBell() {
-  window.KingdomApp.sound.playBreakBell();
+  if (typeof playActiveBreakBell === 'function') {
+    playActiveBreakBell();
+  } else {
+    window.KingdomApp.sound.playBreakBell();
+  }
   showToast("🔔 下課鐘聲響起！請全體小小兵遵照紅綠燈通行！");
 }
 
@@ -9429,15 +9441,17 @@ function renderDayColumn(colIndex, dateStr, totalCols) {
   const renderCardItem = (slotIdx, text) => {
     const isFilled = Boolean(text && String(text).trim());
     if (isFilled) {
-      const cleanLen = String(text).trim().replace(/\s+/g, '').length;
-      const textFit = isThreeCols ? (cleanLen >= 10 ? 'text-sm sm:text-base' : 'text-base sm:text-lg lg:text-xl') : (isSingleCol ? (cleanLen >= 10 ? 'text-xl sm:text-2xl lg:text-3xl' : 'text-2xl sm:text-3xl lg:text-4xl') : (cleanLen >= 10 ? 'text-base sm:text-lg lg:text-xl' : 'text-lg sm:text-xl lg:text-2xl'));
+      // v65：大屏投影橫式模式 1~6 行統一相同字體大小（僅頁碼透過 .contact-page-num 維持獨立字級）
+      const textFit = isThreeCols
+        ? 'text-base sm:text-lg lg:text-xl'
+        : (isSingleCol ? 'text-2xl sm:text-3xl lg:text-4xl' : 'text-lg sm:text-xl lg:text-2xl');
       return `
         <div class="flex items-center space-x-3 ${cardPad} rounded-2xl bg-white border-2 border-amber-300 shadow-md transition hover:border-amber-500 ${minHeight}">
           <span class="${numBadgeSize} rounded-2xl bg-gradient-to-br from-amber-400 to-amber-500 text-amber-950 flex items-center justify-center font-black shrink-0 shadow-xs border border-amber-500/50">
             ${slotIdx}
           </span>
           <span class="${textFit} font-black text-slate-900 tracking-wide leading-snug whitespace-nowrap overflow-hidden text-ellipsis flex-1">
-            ${escapeContactHtml(formatContactPageNumbers(text))}
+            ${formatHorizontalContactHtml(text)}
           </span>
         </div>
       `;
@@ -11608,6 +11622,7 @@ function openTimerModal() {
   updateTimerUI();
   renderTimerPresets();
   renderAlarmPresets();
+  if (typeof updateActiveBellLabelUI === 'function') updateActiveBellLabelUI();
 }
 
 function closeTimerModal() {
@@ -11639,14 +11654,14 @@ function renderTimerPresets() {
           title="快速設定倒數：${p.label} (${minutes}分鐘)">
           ${p.btnText || p.label}
         </button>
-        <div class="flex items-center border-l border-amber-200 bg-amber-50">
-          <button type="button" onclick="openEditTimerPresetModal('${p.id}')"
-            class="p-1 text-slate-400 hover:text-amber-800 hover:bg-amber-100 transition" title="編輯此活動快捷">
-            <i data-lucide="edit-2" class="w-3 h-3 pointer-events-none"></i>
+        <div class="flex items-center border-l border-amber-300 bg-amber-50/90">
+          <button type="button" onclick="event.stopPropagation(); openEditTimerPresetModal('${p.id}')"
+            class="px-1.5 py-1 text-[11px] text-amber-800 hover:bg-amber-200 transition cursor-pointer" title="編輯此活動快捷">
+            ✏️
           </button>
-          <button type="button" onclick="deleteTimerPresetPrompt('${p.id}')"
-            class="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="刪除此活動快捷">
-            <i data-lucide="trash-2" class="w-3 h-3 pointer-events-none"></i>
+          <button type="button" onclick="event.stopPropagation(); deleteTimerPresetPrompt('${p.id}')"
+            class="px-1.5 py-1 text-[11px] text-rose-600 hover:bg-rose-100 transition cursor-pointer" title="刪除此活動快捷">
+            🗑️
           </button>
         </div>
       </div>
@@ -13153,6 +13168,7 @@ function mergeDatasets(base, incoming, opts) {
     timerPresets: fieldIncomingWins('timerPresets') ? (incoming.timerPresets || base.timerPresets) : (base.timerPresets || incoming.timerPresets),
     bellSchedule: fieldIncomingWins('bellSchedule') ? (incoming.bellSchedule || base.bellSchedule) : (base.bellSchedule || incoming.bellSchedule),
     reminderPresets: fieldIncomingWins('reminderPresets') ? (incoming.reminderPresets || base.reminderPresets) : (base.reminderPresets || incoming.reminderPresets),
+    breakBellConfig: fieldIncomingWins('breakBellConfig') ? (incoming.breakBellConfig || base.breakBellConfig) : (base.breakBellConfig || incoming.breakBellConfig),
     announcements: fieldIncomingWins('announcements') ? ((incoming.announcements !== undefined && incoming.announcements !== null) ? incoming.announcements : (base.announcements || [])) : (base.announcements || incoming.announcements || []),
     rewardCards: fieldIncomingWins('rewardCards') ? (incoming.rewardCards || base.rewardCards) : (base.rewardCards || incoming.rewardCards),
     rewardRedemptions: mergedRedemptions,
@@ -13615,40 +13631,8 @@ async function renderTimeMachineSnapshots() {
 }
 
 async function restoreMasterPcData() {
-  const ok = confirm("確定要還原至五年二班真實小小兵完整存檔（洪永恩、莊淇勛...等27位小小兵）嗎？\n\n系統將自動備份當前狀態，並將完整資料打上最新時間戳，保證手機與電腦立即同步恢復！");
-  if (!ok) return;
-  const store = window.KingdomApp && window.KingdomApp.store;
-  const sync = window.KingdomApp && window.KingdomApp.cloudSync;
-  if (!store) return;
-  showToast("正在還原電腦主存檔...", "⏳");
-
-  // 1. 若在本地有伺服器環境，優先嘗試伺服器還原
-  let restored = false;
-  if (sync && typeof sync.restoreServerSnapshot === 'function') {
-    try {
-      const res = await sync.restoreServerSnapshot();
-      if (res && res.success) {
-        restored = true;
-      }
-    } catch (_) {}
-  }
-
-  // 2. 若無本機伺服器（例如在手機端、GitHub Pages 或離線），直接載入內嵌完整主存檔
-  if (!restored) {
-    if (typeof store.applyMasterRosterBackup === 'function') {
-      store.applyMasterRosterBackup();
-    }
-    if (sync) {
-      try { await sync.push({ silent: true, force: true }); } catch (_) {}
-    }
-  }
-
-  closeTimeMachineModal();
-  closeCloudSyncModal();
-  if (window.KingdomUI && typeof window.KingdomUI.refreshCurrentView === 'function') {
-    window.KingdomUI.refreshCurrentView();
-  }
-  showToast("🎉 成功還原電腦主存檔（共 27 位小小兵：洪永恩、莊淇勛...）！", "👑");
+  // v64：已依老師需求移除「載入電腦最新 27 位小小兵」功能，避免以舊主存檔覆蓋雲端最新紀錄
+  showToast("此功能已移除，請直接使用「立即同步」或「時光機」管理存檔。", "ℹ️");
 }
 
 async function pullLatestFromCloud() {
@@ -14008,9 +13992,13 @@ function toggleAlarmEnabled() {
   isAlarmActive = !isAlarmActive;
   updateAlarmUI();
   if (isAlarmActive) {
-    showToast(`⏰ 定時鬧鐘已啟用！將於 ${alarmTargetTime} 鳴響鐘聲`, "🔔");
+    lastAlarmRungMinute = "";
+    showToast(`⏰ 定時鬧鐘已啟用！將於 ${alarmTargetTime} 持續響鈴至關閉`, "🔔");
   } else {
-    showToast("⏰ 定時鬧鐘已停用", "ℹ️");
+    if (typeof stopBreakBellMusic === 'function') stopBreakBellMusic();
+    const overlay = document.getElementById("alarmAlertOverlay");
+    if (overlay) overlay.classList.add("hidden");
+    showToast("⏰ 定時鬧鐘已關閉並停止音樂", "ℹ️");
   }
 }
 
@@ -14057,7 +14045,13 @@ function updateAlarmUI() {
 }
 
 function triggerAlarmRing() {
-  window.KingdomApp.sound.playBreakBell();
+  _isAlarmRinging = true;
+  if (typeof playActiveBreakBell === 'function') {
+    // v68：鬧鐘響起後音樂持續循環播放，直到導師手動關閉鬧鐘才停止
+    playActiveBreakBell({ loop: true });
+  } else {
+    window.KingdomApp.sound.playBreakBell();
+  }
   window.KingdomApp.triggerConfetti();
 
   const overlay = document.getElementById("alarmAlertOverlay");
@@ -14070,8 +14064,392 @@ function triggerAlarmRing() {
 }
 
 function dismissAlarmAlert() {
+  _isAlarmRinging = false;
   const overlay = document.getElementById("alarmAlertOverlay");
   if (overlay) overlay.classList.add("hidden");
+  if (typeof stopBreakBellMusic === 'function') stopBreakBellMusic();
+  if (typeof isAlarmActive !== 'undefined' && isAlarmActive) {
+    isAlarmActive = false;
+    if (typeof updateAlarmUI === 'function') updateAlarmUI();
+  }
+}
+
+// ===================================================================
+// 下課鐘聲自訂音檔 (IndexedDB) ＆ YouTube 音樂播放控制器 (v67/v68)
+// ===================================================================
+let _activeBreakBellAudioObjectUrl = null;
+let _breakBellVideoCollapsed = false;
+let _alarmDefaultBellLoopInterval = null;
+let _isAlarmRinging = false;
+
+function getActiveBreakBellSummary() {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const cfg = (store && typeof store.getBreakBellConfig === 'function')
+    ? store.getBreakBellConfig()
+    : { mode: 'default', activeId: 'default', audioTracks: [], youtubeTracks: [] };
+
+  if (cfg.mode === 'audio') {
+    const tr = (cfg.audioTracks || []).find(t => t.id === cfg.activeId);
+    if (tr) return { mode: 'audio', track: tr, label: `📁 音檔：${tr.name}` };
+  }
+  if (cfg.mode === 'youtube') {
+    const tr = (cfg.youtubeTracks || []).find(t => t.id === cfg.activeId);
+    if (tr) return { mode: 'youtube', track: tr, label: `🎬 YouTube：${tr.name}` };
+  }
+  return { mode: 'default', track: null, label: '🔔 預設西敏寺經典下課鐘聲' };
+}
+
+function updateActiveBellLabelUI() {
+  const info = getActiveBreakBellSummary();
+  const alarmEl = document.getElementById('alarmCurrentBellLabel');
+  if (alarmEl) alarmEl.textContent = info.label;
+  const modalEl = document.getElementById('breakBellActiveTitle');
+  if (modalEl) modalEl.textContent = info.label;
+}
+
+function openBreakBellManagerModal() {
+  const modal = document.getElementById('breakBellManagerModal');
+  if (!modal) return;
+  renderBreakBellManagerLists();
+  modal.classList.remove('hidden');
+  initLucideIcons();
+}
+
+function closeBreakBellManagerModal() {
+  const modal = document.getElementById('breakBellManagerModal');
+  if (modal) modal.classList.add('hidden');
+  updateActiveBellLabelUI();
+}
+
+function renderBreakBellManagerLists() {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const cfg = (store && typeof store.getBreakBellConfig === 'function')
+    ? store.getBreakBellConfig()
+    : { mode: 'default', activeId: 'default', audioTracks: [], youtubeTracks: [] };
+
+  updateActiveBellLabelUI();
+
+  const btnDef = document.getElementById('btnSelectDefaultBell');
+  if (btnDef) {
+    if (cfg.mode === 'default') {
+      btnDef.textContent = '✅ 使用中';
+      btnDef.className = 'px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-black shadow-2xs';
+    } else {
+      btnDef.textContent = '設為鐘聲';
+      btnDef.className = 'px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 font-black shadow-2xs';
+    }
+  }
+
+  const audioListEl = document.getElementById('breakBellAudioList');
+  if (audioListEl) {
+    const tracks = cfg.audioTracks || [];
+    if (tracks.length === 0) {
+      audioListEl.innerHTML = '<div class="text-[11px] text-slate-400 font-bold text-center py-2 bg-slate-50 rounded-xl border border-dashed border-slate-200">尚未上傳自訂音檔，點擊上方虛線框即可新增 MP3 / WAV 音樂</div>';
+    } else {
+      audioListEl.innerHTML = tracks.map(t => {
+        const isActive = cfg.mode === 'audio' && cfg.activeId === t.id;
+        return `
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border ${isActive ? 'bg-emerald-50 border-emerald-400' : 'bg-amber-50/40 border-amber-200'}">
+            <div class="min-w-0 flex-1">
+              <div class="font-black text-amber-950 truncate">${escapeContactHtml(t.name)}</div>
+              <div class="text-[10px] text-slate-500">${escapeContactHtml(t.sizeText || '本機音檔')}</div>
+            </div>
+            <div class="flex items-center space-x-1 shrink-0">
+              <button type="button" onclick="previewBreakBellTrack('audio', '${t.id}')" class="px-2 py-1 rounded-lg bg-white hover:bg-amber-100 border border-amber-300 text-amber-950 font-bold" title="試聽此音檔">▶️</button>
+              <button type="button" onclick="selectBreakBellTrack('audio', '${t.id}')" class="px-2.5 py-1 rounded-lg font-black ${isActive ? 'bg-emerald-600 text-white' : 'bg-amber-200 hover:bg-amber-300 text-amber-950'}">
+                ${isActive ? '✅ 使用中' : '設為鐘聲'}
+              </button>
+              <button type="button" onclick="deleteBreakBellTrack('audio', '${t.id}')" class="px-2 py-1 rounded-lg bg-white hover:bg-rose-50 border border-rose-200 text-rose-600 font-bold" title="刪除此音檔">🗑️</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
+  const ytListEl = document.getElementById('breakBellYoutubeList');
+  if (ytListEl) {
+    const tracks = cfg.youtubeTracks || [];
+    if (tracks.length === 0) {
+      ytListEl.innerHTML = '<div class="text-[11px] text-slate-400 font-bold text-center py-2 bg-slate-50 rounded-xl border border-dashed border-slate-200">尚未新增 YouTube 音樂連結，貼上網址點擊「➕ 新增連結」即可使用</div>';
+    } else {
+      ytListEl.innerHTML = tracks.map(t => {
+        const isActive = cfg.mode === 'youtube' && cfg.activeId === t.id;
+        return `
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border ${isActive ? 'bg-emerald-50 border-emerald-400' : 'bg-rose-50/40 border-rose-200'}">
+            <div class="min-w-0 flex-1">
+              <div class="font-black text-rose-950 truncate">${escapeContactHtml(t.name)}</div>
+              <div class="text-[10px] text-slate-500 font-mono truncate">${escapeContactHtml(t.url)}</div>
+            </div>
+            <div class="flex items-center space-x-1 shrink-0">
+              <button type="button" onclick="previewBreakBellTrack('youtube', '${t.id}')" class="px-2 py-1 rounded-lg bg-white hover:bg-rose-100 border border-rose-300 text-rose-900 font-bold" title="試聽播放此 YouTube 音樂">▶️</button>
+              <button type="button" onclick="selectBreakBellTrack('youtube', '${t.id}')" class="px-2.5 py-1 rounded-lg font-black ${isActive ? 'bg-emerald-600 text-white' : 'bg-rose-200 hover:bg-rose-300 text-rose-950'}">
+                ${isActive ? '✅ 使用中' : '設為鐘聲'}
+              </button>
+              <a href="${escapeContactHtml(t.url)}" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold" title="在 YouTube 開啟">🔗</a>
+              <button type="button" onclick="deleteBreakBellTrack('youtube', '${t.id}')" class="px-2 py-1 rounded-lg bg-white hover:bg-rose-50 border border-rose-200 text-rose-600 font-bold" title="刪除此 YouTube 連結">🗑️</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+}
+
+function selectBreakBellTrack(mode, id) {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || typeof store.setActiveBreakBell !== 'function') return;
+  store.setActiveBreakBell(mode, id);
+  renderBreakBellManagerLists();
+  const info = getActiveBreakBellSummary();
+  showToast(`✅ 下課鐘聲已切換為【${info.label}】！`, '🎵');
+}
+
+async function uploadBreakBellAudioFile(event) {
+  const file = event && event.target && event.target.files && event.target.files[0];
+  if (!file) return;
+  const bellMedia = window.KingdomApp && window.KingdomApp.bellMedia;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!bellMedia || !store) return;
+
+  if (file.size > 35 * 1024 * 1024) {
+    alert('音檔超過 35MB，建議改用較精簡的 MP3 檔案或貼上 YouTube 連結！');
+    event.target.value = '';
+    return;
+  }
+
+  const nameInput = document.getElementById('breakBellAudioNameInput');
+  const customName = (nameInput && nameInput.value.trim()) || file.name.replace(/\.[^.]+$/, '');
+  const id = 'audio_' + Date.now();
+  const sizeText = file.size >= 1024 * 1024
+    ? (file.size / (1024 * 1024)).toFixed(1) + ' MB'
+    : Math.max(1, Math.round(file.size / 1024)) + ' KB';
+
+  try {
+    await bellMedia.saveAudioBlob(id, file);
+    store.addBreakBellAudioMeta({ id, name: customName, sizeText, mimeType: file.type || 'audio/mpeg' });
+    if (nameInput) nameInput.value = '';
+    event.target.value = '';
+    renderBreakBellManagerLists();
+    showToast(`🎉 已上傳並設為下課鐘聲：【${customName}】！`, '🎵');
+  } catch (err) {
+    alert('上傳音檔失敗：' + (err && err.message ? err.message : String(err)));
+  }
+}
+
+function addBreakBellYoutubeLink() {
+  const urlInput = document.getElementById('breakBellYoutubeUrlInput');
+  const nameInput = document.getElementById('breakBellYoutubeNameInput');
+  const rawUrl = (urlInput && urlInput.value || '').trim();
+  const bellMedia = window.KingdomApp && window.KingdomApp.bellMedia;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!bellMedia || !store) return;
+
+  const parsed = bellMedia.parseYoutubeUrl(rawUrl);
+  if (!parsed) {
+    alert('無法辨識此 YouTube 網址，請確認連結格式（例如 https://youtu.be/xxxxx 或 https://www.youtube.com/watch?v=xxxxx）！');
+    return;
+  }
+
+  const customName = (nameInput && nameInput.value.trim()) || `YouTube 下課音樂 (${parsed.videoId})`;
+  store.addBreakBellYoutubeTrack({
+    name: customName,
+    url: parsed.canonicalUrl,
+    videoId: parsed.videoId,
+    startSec: parsed.startSec
+  });
+  if (urlInput) urlInput.value = '';
+  if (nameInput) nameInput.value = '';
+  renderBreakBellManagerLists();
+  showToast(`🎬 已新增並設為下課音樂：【${customName}】！`, '🎵');
+}
+
+async function deleteBreakBellTrack(mode, id) {
+  if (!confirm('確定要刪除此筆下課音樂項目嗎？')) return;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const bellMedia = window.KingdomApp && window.KingdomApp.bellMedia;
+  if (!store) return;
+  if (mode === 'audio') {
+    store.deleteBreakBellAudioMeta(id);
+    if (bellMedia) await bellMedia.deleteAudioBlob(id);
+  } else if (mode === 'youtube') {
+    store.deleteBreakBellYoutubeTrack(id);
+  }
+  stopBreakBellMusic();
+  renderBreakBellManagerLists();
+  showToast('🗑️ 已刪除下課音樂項目', '✨');
+}
+
+async function previewBreakBellTrack(mode, id) {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const cfg = (store && typeof store.getBreakBellConfig === 'function') ? store.getBreakBellConfig() : null;
+  if (!cfg) return;
+  if (mode === 'audio') {
+    const tr = (cfg.audioTracks || []).find(t => t.id === id);
+    if (tr) await playBreakBellAudioTrack(tr);
+  } else if (mode === 'youtube') {
+    const tr = (cfg.youtubeTracks || []).find(t => t.id === id);
+    if (tr) playBreakBellYoutubeTrack(tr);
+  } else {
+    stopBreakBellMusic();
+    window.KingdomApp.sound.playBreakBell();
+  }
+}
+
+async function playActiveBreakBell(options = {}) {
+  const loop = Boolean(options && options.loop);
+  const info = getActiveBreakBellSummary();
+  if (info.mode === 'audio' && info.track) {
+    await playBreakBellAudioTrack(info.track, { loop });
+    return;
+  }
+  if (info.mode === 'youtube' && info.track) {
+    playBreakBellYoutubeTrack(info.track, { loop });
+    return;
+  }
+  stopBreakBellMusic();
+  startDefaultBreakBellSound({ loop });
+}
+
+function startDefaultBreakBellSound(options = {}) {
+  const loop = Boolean(options && options.loop);
+  if (_alarmDefaultBellLoopInterval) {
+    clearInterval(_alarmDefaultBellLoopInterval);
+    _alarmDefaultBellLoopInterval = null;
+  }
+  if (window.KingdomApp && window.KingdomApp.sound) {
+    window.KingdomApp.sound.playBreakBell();
+  }
+  if (loop) {
+    _alarmDefaultBellLoopInterval = setInterval(() => {
+      if (window.KingdomApp && window.KingdomApp.sound) {
+        window.KingdomApp.sound.playBreakBell();
+      }
+    }, 3800);
+  }
+}
+
+async function playBreakBellAudioTrack(track, options = {}) {
+  const loop = Boolean(options && options.loop);
+  stopBreakBellMusic();
+  const bellMedia = window.KingdomApp && window.KingdomApp.bellMedia;
+  try {
+    const blob = bellMedia ? await bellMedia.getAudioBlob(track.id) : null;
+    if (!blob) {
+      showToast(`⚠️ 此裝置尚未存有音檔「${track.name}」（本機音檔僅存在上傳裝置），已改播預設鐘聲！`, '🔔');
+      startDefaultBreakBellSound({ loop });
+      return;
+    }
+    const bar = document.getElementById('breakBellPlayerBar');
+    const subEl = document.getElementById('breakBellPlayerSubtitle');
+    const titleEl = document.getElementById('breakBellPlayerTitle');
+    const audioWrap = document.getElementById('breakBellAudioPlayerWrap');
+    const audioEl = document.getElementById('breakBellAudioElement');
+    const ytWrap = document.getElementById('breakBellYoutubePlayerWrap');
+    const btnToggleYt = document.getElementById('btnToggleBreakBellVideo');
+    const extLink = document.getElementById('breakBellExternalYtLink');
+
+    _activeBreakBellAudioObjectUrl = URL.createObjectURL(blob);
+    if (subEl) subEl.textContent = loop ? '⏰ 鬧鐘循環播放中（關閉鬧鐘才停止）' : '下課音樂播放中';
+    if (titleEl) titleEl.textContent = track.name || '自訂下課音檔';
+    if (ytWrap) ytWrap.classList.add('hidden');
+    if (btnToggleYt) btnToggleYt.classList.add('hidden');
+    if (extLink) extLink.classList.add('hidden');
+    if (audioWrap) audioWrap.classList.remove('hidden');
+    if (bar) bar.classList.remove('hidden');
+    if (audioEl) {
+      audioEl.loop = loop;
+      audioEl.src = _activeBreakBellAudioObjectUrl;
+      audioEl.currentTime = 0;
+      const playPromise = audioEl.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {
+          showToast('請點擊左下角播放器之播放鍵開始聆聽音檔', '🎵');
+        });
+      }
+    }
+  } catch (err) {
+    showToast('讀取自訂音檔失敗，改播預設鐘聲', '🔔');
+    startDefaultBreakBellSound({ loop });
+  }
+}
+
+function playBreakBellYoutubeTrack(track, options = {}) {
+  const loop = Boolean(options && options.loop);
+  stopBreakBellMusic();
+  if (!track || !track.videoId) return;
+  const bar = document.getElementById('breakBellPlayerBar');
+  const subEl = document.getElementById('breakBellPlayerSubtitle');
+  const titleEl = document.getElementById('breakBellPlayerTitle');
+  const audioWrap = document.getElementById('breakBellAudioPlayerWrap');
+  const ytWrap = document.getElementById('breakBellYoutubePlayerWrap');
+  const ytIframe = document.getElementById('breakBellYoutubeIframe');
+  const btnToggleYt = document.getElementById('btnToggleBreakBellVideo');
+  const extLink = document.getElementById('breakBellExternalYtLink');
+
+  _breakBellVideoCollapsed = false;
+  const startParam = track.startSec > 0 ? `&start=${track.startSec}` : '';
+  const loopParam = loop ? `&loop=1&playlist=${encodeURIComponent(track.videoId)}` : '';
+  const embedUrl = `https://www.youtube.com/embed/${encodeURIComponent(track.videoId)}?autoplay=1&rel=0${startParam}${loopParam}`;
+
+  if (subEl) subEl.textContent = loop ? '⏰ 鬧鐘循環播放中（關閉鬧鐘才停止）' : '下課音樂播放中';
+  if (titleEl) titleEl.textContent = track.name || 'YouTube 下課音樂';
+  if (audioWrap) audioWrap.classList.add('hidden');
+  if (ytWrap) ytWrap.classList.remove('hidden');
+  if (btnToggleYt) {
+    btnToggleYt.classList.remove('hidden');
+    btnToggleYt.textContent = '收合';
+  }
+  if (extLink) {
+    extLink.href = track.url || `https://www.youtube.com/watch?v=${track.videoId}`;
+    extLink.classList.remove('hidden');
+  }
+  if (ytIframe) ytIframe.src = embedUrl;
+  if (bar) bar.classList.remove('hidden');
+}
+
+function toggleBreakBellVideoCollapse() {
+  const ytWrap = document.getElementById('breakBellYoutubePlayerWrap');
+  const btnToggleYt = document.getElementById('btnToggleBreakBellVideo');
+  if (!ytWrap) return;
+  _breakBellVideoCollapsed = !_breakBellVideoCollapsed;
+  if (_breakBellVideoCollapsed) {
+    ytWrap.style.height = '0px';
+    ytWrap.style.overflow = 'hidden';
+    if (btnToggleYt) btnToggleYt.textContent = '展開';
+  } else {
+    ytWrap.style.height = '';
+    ytWrap.style.overflow = '';
+    if (btnToggleYt) btnToggleYt.textContent = '收合';
+  }
+}
+
+function stopBreakBellMusic() {
+  if (_alarmDefaultBellLoopInterval) {
+    clearInterval(_alarmDefaultBellLoopInterval);
+    _alarmDefaultBellLoopInterval = null;
+  }
+  const bar = document.getElementById('breakBellPlayerBar');
+  const audioEl = document.getElementById('breakBellAudioElement');
+  const ytIframe = document.getElementById('breakBellYoutubeIframe');
+  const ytWrap = document.getElementById('breakBellYoutubePlayerWrap');
+  if (audioEl) {
+    audioEl.loop = false;
+    try { audioEl.pause(); } catch (_) {}
+    audioEl.removeAttribute('src');
+    try { audioEl.load(); } catch (_) {}
+  }
+  if (_activeBreakBellAudioObjectUrl) {
+    try { URL.revokeObjectURL(_activeBreakBellAudioObjectUrl); } catch (_) {}
+    _activeBreakBellAudioObjectUrl = null;
+  }
+  if (ytIframe) ytIframe.src = '';
+  if (ytWrap) {
+    ytWrap.style.height = '';
+    ytWrap.style.overflow = '';
+  }
+  _breakBellVideoCollapsed = false;
+  if (bar) bar.classList.add('hidden');
 }
 
 // ===================================================================
@@ -15566,6 +15944,7 @@ if (typeof window !== 'undefined') {
     window.renderVerticalContactGrid = renderVerticalContactGrid;
     window.formatVerticalContactText = formatVerticalContactText;
     window.formatContactPageNumbers = formatContactPageNumbers;
+    window.formatHorizontalContactHtml = formatHorizontalContactHtml;
     window.convertFullwidthToHalfwidth = convertFullwidthToHalfwidth;
     Object.defineProperty(window, 'morningContactFormat', {
       get() { return morningContactFormat; },
@@ -15652,6 +16031,20 @@ if (typeof window !== 'undefined') {
   window.deleteTimerPresetPrompt = deleteTimerPresetPrompt;
   window.confirmResetTimerPresetsToDefault = confirmResetTimerPresetsToDefault;
   window.setTimerPreset = setTimerPreset;
+
+  // 下課鐘聲自訂音檔與 YouTube 音樂播放管理 (v67)
+  window.openBreakBellManagerModal = openBreakBellManagerModal;
+  window.closeBreakBellManagerModal = closeBreakBellManagerModal;
+  window.renderBreakBellManagerLists = renderBreakBellManagerLists;
+  window.selectBreakBellTrack = selectBreakBellTrack;
+  window.uploadBreakBellAudioFile = uploadBreakBellAudioFile;
+  window.addBreakBellYoutubeLink = addBreakBellYoutubeLink;
+  window.deleteBreakBellTrack = deleteBreakBellTrack;
+  window.previewBreakBellTrack = previewBreakBellTrack;
+  window.playActiveBreakBell = playActiveBreakBell;
+  window.stopBreakBellMusic = stopBreakBellMusic;
+  window.toggleBreakBellVideoCollapse = toggleBreakBellVideoCollapse;
+  window.updateActiveBellLabelUI = updateActiveBellLabelUI;
 
   // 常規事由快捷恢復預設
   window.confirmResetBehaviorReasonsToDefault = confirmResetBehaviorReasonsToDefault;

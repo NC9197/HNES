@@ -619,7 +619,7 @@ class KingdomStore {
       'students', 'attendance', 'homework', 'deletedHomeworkIds',
       'contactBook', 'contactBookHistory', 'pointLogs',
       'pointPresets', 'homeworkPresets', 'behaviorReasons',
-      'alarmPresets', 'timerPresets', 'bellSchedule', 'reminderPresets',
+      'alarmPresets', 'timerPresets', 'bellSchedule', 'reminderPresets', 'breakBellConfig',
       'announcements', 'rewardCards', 'rewardRedemptions',
       'behaviorCards', 'trafficOverrides',
       'seatingChart', 'seatingLayout', 'lateThreshold', 'queenPassword'
@@ -1265,6 +1265,9 @@ class KingdomStore {
       behaviorCards: mergedBehaviorCards,
       homeworkPresets: mergedHwPresets,
       reminderPresets: mergedRemPresets,
+      breakBellConfig: (protectLocalUnsynced && localDiff.changedFields.includes('breakBellConfig'))
+        ? (local.breakBellConfig || remote.breakBellConfig)
+        : (remoteIsNewer ? (remote.breakBellConfig || local.breakBellConfig) : (local.breakBellConfig || remote.breakBellConfig)),
       pointPresets: mergedPointPresets,
       behaviorReasons: mergedBehaviorReasons,
       seatingLayout: mergedSeatingLayout,
@@ -1337,6 +1340,14 @@ class KingdomStore {
     }
     if (!parsed.reminderPresets || !Array.isArray(parsed.reminderPresets) || parsed.reminderPresets.length === 0) {
       parsed.reminderPresets = JSON.parse(JSON.stringify(DEFAULT_REMINDER_PRESETS));
+    }
+    if (!parsed.breakBellConfig || typeof parsed.breakBellConfig !== 'object') {
+      parsed.breakBellConfig = { mode: 'default', activeId: 'default', audioTracks: [], youtubeTracks: [] };
+    } else {
+      if (!parsed.breakBellConfig.mode) parsed.breakBellConfig.mode = 'default';
+      if (!parsed.breakBellConfig.activeId) parsed.breakBellConfig.activeId = 'default';
+      if (!Array.isArray(parsed.breakBellConfig.audioTracks)) parsed.breakBellConfig.audioTracks = [];
+      if (!Array.isArray(parsed.breakBellConfig.youtubeTracks)) parsed.breakBellConfig.youtubeTracks = [];
     }
 
     // --- 聯絡簿純淨全手動模式 (絕不自動生成假作業) ---
@@ -2955,6 +2966,83 @@ class KingdomStore {
     this.data.timerPresets = JSON.parse(JSON.stringify(DEFAULT_TIMER_PRESETS));
     this.save('恢復預設活動計時快捷');
     return this.data.timerPresets;
+  }
+
+  // --- 下課鐘聲自訂音檔與 YouTube 音樂清單管理 (v67) ---
+  getBreakBellConfig() {
+    if (!this.data.breakBellConfig || typeof this.data.breakBellConfig !== 'object') {
+      this.data.breakBellConfig = { mode: 'default', activeId: 'default', audioTracks: [], youtubeTracks: [] };
+    }
+    const cfg = this.data.breakBellConfig;
+    if (!Array.isArray(cfg.audioTracks)) cfg.audioTracks = [];
+    if (!Array.isArray(cfg.youtubeTracks)) cfg.youtubeTracks = [];
+    if (!cfg.mode) cfg.mode = 'default';
+    if (!cfg.activeId) cfg.activeId = 'default';
+    return cfg;
+  }
+
+  setActiveBreakBell(mode, activeId) {
+    const cfg = this.getBreakBellConfig();
+    cfg.mode = mode || 'default';
+    cfg.activeId = activeId || 'default';
+    this.save('切換下課鐘聲來源: ' + cfg.mode);
+    return cfg;
+  }
+
+  addBreakBellAudioMeta({ id, name, sizeText, mimeType }) {
+    const cfg = this.getBreakBellConfig();
+    const item = {
+      id: id || ('audio_' + Date.now()),
+      name: String(name || '自訂音檔').trim(),
+      sizeText: sizeText || '',
+      mimeType: mimeType || 'audio/mpeg',
+      addedAt: new Date().toISOString()
+    };
+    cfg.audioTracks.push(item);
+    cfg.mode = 'audio';
+    cfg.activeId = item.id;
+    this.save('新增下課鐘聲音檔: ' + item.name);
+    return item;
+  }
+
+  deleteBreakBellAudioMeta(id) {
+    const cfg = this.getBreakBellConfig();
+    cfg.audioTracks = cfg.audioTracks.filter(t => t.id !== id);
+    if (cfg.mode === 'audio' && cfg.activeId === id) {
+      cfg.mode = 'default';
+      cfg.activeId = 'default';
+    }
+    this.save('刪除下課鐘聲音檔');
+    return true;
+  }
+
+  addBreakBellYoutubeTrack({ name, url, videoId, startSec = 0 }) {
+    if (!videoId) return null;
+    const cfg = this.getBreakBellConfig();
+    const item = {
+      id: 'yt_' + Date.now(),
+      name: String(name || ('YouTube 音樂 (' + videoId + ')')).trim(),
+      url: String(url || ('https://www.youtube.com/watch?v=' + videoId)).trim(),
+      videoId: String(videoId).trim(),
+      startSec: Math.max(0, parseInt(startSec, 10) || 0),
+      addedAt: new Date().toISOString()
+    };
+    cfg.youtubeTracks.push(item);
+    cfg.mode = 'youtube';
+    cfg.activeId = item.id;
+    this.save('新增 YouTube 下課音樂: ' + item.name);
+    return item;
+  }
+
+  deleteBreakBellYoutubeTrack(id) {
+    const cfg = this.getBreakBellConfig();
+    cfg.youtubeTracks = cfg.youtubeTracks.filter(t => t.id !== id);
+    if (cfg.mode === 'youtube' && cfg.activeId === id) {
+      cfg.mode = 'default';
+      cfg.activeId = 'default';
+    }
+    this.save('刪除 YouTube 下課音樂');
+    return true;
   }
 
   // --- 作業常用快捷範本管理 (新增、編輯、刪除、恢復預設) ---
@@ -5953,14 +6041,142 @@ function triggerConfetti() {
   }
 }
 
+// =========================================================================
+// 下課鐘聲自訂音檔 (IndexedDB 永久儲存) ＆ YouTube 網址解析引擎 (v67)
+// =========================================================================
+class BreakBellMediaManager {
+  constructor() {
+    this.dbName = 'XiningKingdomBellAudioDB';
+    this.storeName = 'tracks';
+    this.dbPromise = null;
+  }
+
+  openDB() {
+    if (this.dbPromise) return this.dbPromise;
+    this.dbPromise = new Promise((resolve, reject) => {
+      if (typeof indexedDB === 'undefined') {
+        reject(new Error('瀏覽器不支援 IndexedDB 音檔儲存'));
+        return;
+      }
+      const req = indexedDB.open(this.dbName, 1);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains(this.storeName)) {
+          db.createObjectStore(this.storeName, { keyPath: 'id' });
+        }
+      };
+      req.onsuccess = (e) => resolve(e.target.result);
+      req.onerror = (e) => reject(e.target.error || new Error('開啟音檔資料庫失敗'));
+    });
+    return this.dbPromise;
+  }
+
+  async saveAudioBlob(id, file) {
+    const db = await this.openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(this.storeName, 'readwrite');
+      tx.objectStore(this.storeName).put({
+        id,
+        blob: file,
+        name: file.name || 'audio',
+        type: file.type || 'audio/mpeg',
+        savedAt: Date.now()
+      });
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = (e) => reject(e.target.error || new Error('儲存音檔失敗'));
+    });
+  }
+
+  async getAudioBlob(id) {
+    const db = await this.openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(this.storeName, 'readonly');
+      const req = tx.objectStore(this.storeName).get(id);
+      req.onsuccess = () => resolve(req.result ? req.result.blob : null);
+      req.onerror = (e) => reject(e.target.error || new Error('讀取音檔失敗'));
+    });
+  }
+
+  async deleteAudioBlob(id) {
+    try {
+      const db = await this.openDB();
+      return await new Promise((resolve) => {
+        const tx = db.transaction(this.storeName, 'readwrite');
+        tx.objectStore(this.storeName).delete(id);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      });
+    } catch (_) {
+      return false;
+    }
+  }
+
+  parseYoutubeUrl(rawUrl) {
+    if (!rawUrl) return null;
+    const str = String(rawUrl).trim();
+    if (!str) return null;
+    let videoId = '';
+    let startSec = 0;
+
+    // 支援直接貼上 11 碼影片 ID 或任何 YouTube / Shorts / Music / youtu.be 連結
+    if (/^[A-Za-z0-9_-]{11}$/.test(str)) {
+      videoId = str;
+    } else {
+      try {
+        const normalized = /^https?:\/\//i.test(str) ? str : ('https://' + str);
+        const u = new URL(normalized);
+        const host = u.hostname.replace(/^www\./i, '').toLowerCase();
+        if (host === 'youtu.be') {
+          videoId = (u.pathname.split('/').filter(Boolean)[0] || '').trim();
+        } else if (host.endsWith('youtube.com') || host.endsWith('youtube-nocookie.com')) {
+          if (u.searchParams.get('v')) {
+            videoId = u.searchParams.get('v').trim();
+          } else {
+            const parts = u.pathname.split('/').filter(Boolean);
+            const idx = parts.findIndex(p => ['embed', 'shorts', 'live', 'v'].includes(p));
+            if (idx >= 0 && parts[idx + 1]) videoId = parts[idx + 1].trim();
+          }
+        }
+        const tParam = u.searchParams.get('t') || u.searchParams.get('start') || '';
+        if (tParam) {
+          if (/^\d+$/.test(tParam)) {
+            startSec = parseInt(tParam, 10);
+          } else {
+            const hMatch = tParam.match(/(\d+)h/i);
+            const mMatch = tParam.match(/(\d+)m/i);
+            const sMatch = tParam.match(/(\d+)s/i);
+            startSec = (hMatch ? parseInt(hMatch[1], 10) * 3600 : 0)
+              + (mMatch ? parseInt(mMatch[1], 10) * 60 : 0)
+              + (sMatch ? parseInt(sMatch[1], 10) : 0);
+          }
+        }
+      } catch (_) {
+        const m = str.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([A-Za-z0-9_-]{11})/);
+        if (m) videoId = m[1];
+      }
+    }
+
+    if (!videoId || !/^[A-Za-z0-9_-]{11}$/.test(videoId)) return null;
+    return {
+      videoId,
+      startSec,
+      canonicalUrl: `https://www.youtube.com/watch?v=${videoId}${startSec > 0 ? '&t=' + startSec + 's' : ''}`
+    };
+  }
+}
+
+const bellMedia = new BreakBellMediaManager();
+
 if (typeof window !== 'undefined') {
   window.store = store;
   window.sound = sound;
   window.cloudSync = cloudSync;
+  window.bellMedia = bellMedia;
   window.KingdomApp = {
     store,
     sound,
     cloudSync,
+    bellMedia,
     getAnimalStatus,
     renderAnimalSVG,
     getPetStatus,
