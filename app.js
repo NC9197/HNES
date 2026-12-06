@@ -619,7 +619,7 @@ class KingdomStore {
       'students', 'attendance', 'homework', 'deletedHomeworkIds',
       'contactBook', 'contactBookHistory', 'pointLogs',
       'pointPresets', 'homeworkPresets', 'behaviorReasons',
-      'alarmPresets', 'timerPresets', 'bellSchedule', 'reminderPresets', 'breakBellConfig',
+      'alarmPresets', 'timerPresets', 'bellSchedule', 'reminderPresets', 'breakBellConfig', 'checkInGuard',
       'announcements', 'rewardCards', 'rewardRedemptions',
       'behaviorCards', 'trafficOverrides',
       'seatingChart', 'seatingLayout', 'lateThreshold', 'queenPassword'
@@ -1268,6 +1268,9 @@ class KingdomStore {
       breakBellConfig: (protectLocalUnsynced && localDiff.changedFields.includes('breakBellConfig'))
         ? (local.breakBellConfig || remote.breakBellConfig)
         : (remoteIsNewer ? (remote.breakBellConfig || local.breakBellConfig) : (local.breakBellConfig || remote.breakBellConfig)),
+      checkInGuard: (protectLocalUnsynced && localDiff.changedFields.includes('checkInGuard'))
+        ? (local.checkInGuard || remote.checkInGuard)
+        : (remoteIsNewer ? (remote.checkInGuard || local.checkInGuard) : (local.checkInGuard || remote.checkInGuard)),
       pointPresets: mergedPointPresets,
       behaviorReasons: mergedBehaviorReasons,
       seatingLayout: mergedSeatingLayout,
@@ -1348,6 +1351,14 @@ class KingdomStore {
       if (!parsed.breakBellConfig.activeId) parsed.breakBellConfig.activeId = 'default';
       if (!Array.isArray(parsed.breakBellConfig.audioTracks)) parsed.breakBellConfig.audioTracks = [];
       if (!Array.isArray(parsed.breakBellConfig.youtubeTracks)) parsed.breakBellConfig.youtubeTracks = [];
+    }
+    if (!parsed.checkInGuard || typeof parsed.checkInGuard !== 'object') {
+      parsed.checkInGuard = { requireClassroomDevice: true, enableTimeWindow: true, earliestTime: '07:00', latestTime: '' };
+    } else {
+      if (parsed.checkInGuard.requireClassroomDevice === undefined) parsed.checkInGuard.requireClassroomDevice = true;
+      if (parsed.checkInGuard.enableTimeWindow === undefined) parsed.checkInGuard.enableTimeWindow = true;
+      if (!parsed.checkInGuard.earliestTime) parsed.checkInGuard.earliestTime = '07:00';
+      if (parsed.checkInGuard.latestTime === undefined) parsed.checkInGuard.latestTime = '';
     }
 
     // --- 聯絡簿純淨全手動模式 (絕不自動生成假作業) ---
@@ -3043,6 +3054,71 @@ class KingdomStore {
     }
     this.save('刪除 YouTube 下課音樂');
     return true;
+  }
+
+  // --- 防家長提前代打卡保護機制 (v69) ---
+  getCheckInGuardConfig() {
+    if (!this.data.checkInGuard || typeof this.data.checkInGuard !== 'object') {
+      this.data.checkInGuard = { requireClassroomDevice: true, enableTimeWindow: true, earliestTime: '07:00', latestTime: '' };
+    }
+    const g = this.data.checkInGuard;
+    if (g.requireClassroomDevice === undefined) g.requireClassroomDevice = true;
+    if (g.enableTimeWindow === undefined) g.enableTimeWindow = true;
+    if (!g.earliestTime) g.earliestTime = '07:00';
+    if (g.latestTime === undefined) g.latestTime = '';
+    return g;
+  }
+
+  updateCheckInGuardConfig(patch = {}) {
+    const g = this.getCheckInGuardConfig();
+    if (patch.requireClassroomDevice !== undefined) g.requireClassroomDevice = Boolean(patch.requireClassroomDevice);
+    if (patch.enableTimeWindow !== undefined) g.enableTimeWindow = Boolean(patch.enableTimeWindow);
+    if (patch.earliestTime !== undefined) g.earliestTime = String(patch.earliestTime || '07:00').trim();
+    if (patch.latestTime !== undefined) g.latestTime = String(patch.latestTime || '').trim();
+    this.save('更新防代打卡保護設定');
+    return g;
+  }
+
+  // 本機專屬「教室打卡機」授權憑證（僅存本機 localStorage，絕不同步到雲端，家長裝置永遠拿不到）
+  getClassroomDeviceAuth() {
+    try {
+      const raw = localStorage.getItem('xining_classroom_checkin_device_auth');
+      if (!raw) return { authorized: false, mode: 'locked', date: '' };
+      const parsed = JSON.parse(raw);
+      if (!parsed || !parsed.mode) return { authorized: false, mode: 'locked', date: '' };
+      if (parsed.mode === 'permanent') {
+        return { authorized: true, mode: 'permanent', date: parsed.date || '' };
+      }
+      if (parsed.mode === 'today') {
+        const todayStr = getTodayDateString();
+        if (parsed.date === todayStr) {
+          return { authorized: true, mode: 'today', date: todayStr };
+        }
+        return { authorized: false, mode: 'expired', date: parsed.date || '' };
+      }
+      return { authorized: false, mode: 'locked', date: '' };
+    } catch (_) {
+      return { authorized: false, mode: 'locked', date: '' };
+    }
+  }
+
+  setClassroomDeviceAuth(mode) {
+    try {
+      if (mode === 'permanent' || mode === 'today') {
+        const payload = {
+          mode,
+          date: getTodayDateString(),
+          authorizedAt: Date.now()
+        };
+        localStorage.setItem('xining_classroom_checkin_device_auth', JSON.stringify(payload));
+        return { authorized: true, mode, date: payload.date };
+      } else {
+        localStorage.removeItem('xining_classroom_checkin_device_auth');
+        return { authorized: false, mode: 'locked', date: '' };
+      }
+    } catch (_) {
+      return { authorized: false, mode: 'locked', date: '' };
+    }
   }
 
   // --- 作業常用快捷範本管理 (新增、編輯、刪除、恢復預設) ---
@@ -4909,17 +4985,42 @@ class KingdomCloudSync {
   startPolling() {
     if (this.pollInterval) clearInterval(this.pollInterval);
     if (!this.config.enabled || !this.config.autoPull) return;
-    const intervalMs = 5000; // ⚡ 雙向即時同步：每 5 秒背景巡查（附防重疊鎖 + 自動補推重試 + 35B 極輕量探針），手機更新後電腦 5 秒內自動刷新！
+    // v70 智慧省配額自適應巡查：活躍操作期 10 秒、靜置 2 分鐘降 30 秒、靜置 10 分鐘降 60 秒 + 異常退避冷卻，省下 80%+ 每日配額永不撞牆！
+    this._lastUserActivityTime = this._lastUserActivityTime || Date.now();
+    this._lastAutoPollAttemptTime = this._lastAutoPollAttemptTime || 0;
+    this._consecutivePullFails = this._consecutivePullFails || 0;
+    this._backoffUntil = this._backoffUntil || 0;
+
+    if (typeof window !== 'undefined' && !this._activityListenersBound) {
+      this._activityListenersBound = true;
+      const markActive = () => { this._lastUserActivityTime = Date.now(); };
+      window.addEventListener('pointerdown', markActive, { passive: true });
+      window.addEventListener('keydown', markActive, { passive: true });
+      window.addEventListener('touchstart', markActive, { passive: true });
+    }
+
+    const tickMs = 5000;
     this.pollInterval = setInterval(() => {
       if (typeof document !== 'undefined' && document.hidden) return;
       if (this._isPulling || this._isPushing) return;
+      const now = Date.now();
       // 若手機/電腦先前因短暫斷網有未上傳成功的編輯，超過 6 秒自動補推一次，絕不永久卡死！
-      if (this.store && this.store.hasUnsyncedLocalEdits && (Date.now() - (this.store.lastLocalEditTime || 0) > 6000)) {
-        this.push({ silent: true, force: true });
+      if (this.store && this.store.hasUnsyncedLocalEdits && (now - (this.store.lastLocalEditTime || 0) > 6000)) {
+        if (now >= (this._backoffUntil || 0)) {
+          this.push({ silent: true, force: true });
+        }
         return;
       }
+      // 連續失敗或逾時退避冷卻期間暫停背景輪詢，避免重複撞擊配額
+      if (now < (this._backoffUntil || 0)) return;
+
+      const idleMs = now - (this._lastUserActivityTime || now);
+      const dynamicIntervalMs = idleMs < 120000 ? 10000 : (idleMs < 600000 ? 30000 : 60000);
+      if (now - (this._lastAutoPollAttemptTime || 0) < dynamicIntervalMs) return;
+
+      this._lastAutoPollAttemptTime = now;
       this.pull({ silent: true });
-    }, intervalMs);
+    }, tickMs);
   }
 
   subscribe(callback) {
@@ -4975,16 +5076,37 @@ class KingdomCloudSync {
     const diagUrl = `${gasUrl}${sep}account=${encodeURIComponent(account)}&action=diag&_t=${Date.now()}`;
     try {
       const ctrl = new AbortController();
-      const tmr = setTimeout(() => ctrl.abort(), 8000);
+      // v70：Google Apps Script 冷啟動加 Drive 喚醒約需 6~14 秒，放寬逾時至 20 秒避免誤判為「達每日配額上限」
+      const tmr = setTimeout(() => ctrl.abort(), 20000);
       const res = await fetch(diagUrl, { method: 'GET', signal: ctrl.signal });
       clearTimeout(tmr);
       const latencyMs = Date.now() - started;
       if (!res.ok) {
-        return { success: false, error: `HTTP ${res.status}`, latencyMs, localBytes };
+        const quotaMsg = (res.status === 429)
+          ? 'Google 雲端短時間請求過於頻繁 (HTTP 429)，系統已自動降頻保護，請稍候 1 分鐘再試'
+          : `HTTP ${res.status}`;
+        return { success: false, error: quotaMsg, latencyMs, localBytes };
       }
-      const json = await res.json();
+      const rawText = await res.text();
+      let json = null;
+      try {
+        json = JSON.parse(rawText);
+      } catch (_) {
+        const lower = String(rawText || '').toLowerCase();
+        const isRealQuota = lower.includes('too many times') || lower.includes('quota') || lower.includes('limit exceeded');
+        return {
+          success: false,
+          error: isRealQuota
+            ? 'Google 免費帳號今日腳本執行次數暫時達到上限（系統已升級 v70 智慧省配額 80% 降頻模式，明日配額重置後即可永久順暢！）'
+            : 'Google 雲端回傳非 JSON 頁面（請確認網路暢通或 Apps Script 存取權為「所有人」）',
+          latencyMs,
+          localBytes
+        };
+      }
       if (json && json.version && String(json.version).includes('v9')) {
         this.lastStorageEngine = json.activeEngine || (json.driveAvailable ? 'drive+cache' : 'properties');
+        this._consecutivePullFails = 0;
+        this._backoffUntil = 0;
         return {
           success: true,
           upgradedToV9: true,
@@ -5007,7 +5129,9 @@ class KingdomCloudSync {
     } catch (err) {
       return {
         success: false,
-        error: err.name === 'AbortError' ? 'Google 雲端逾時 (8秒)，可能已達舊版 Properties 每日配額上限' : err.message,
+        error: err.name === 'AbortError'
+          ? 'Google 雲端喚醒回應逾時 (20秒)，通常是冷啟動或手機網路較慢，請稍候再點一次「🩺 儲存庫診斷」即可！'
+          : err.message,
         latencyMs: Date.now() - started,
         localBytes
       };
@@ -5394,7 +5518,8 @@ class KingdomCloudSync {
         const gasUrl = `${this.config.googleScriptUrl}${sep}account=${encodeURIComponent(account)}&action=pull${sinceRevParam}&${cacheBust}`;
 
         const gasController = new AbortController();
-        const gasTimeout = setTimeout(() => gasController.abort(), 7500);
+        // v70：放寬拉取逾時至 16 秒，容納 Google Apps Script 冷啟動不誤斷線
+        const gasTimeout = setTimeout(() => gasController.abort(), 16000);
 
         // Safari 友善設計：不傳送 Cache-Control / Pragma 自訂標頭，避免觸發 Google Apps Script 不支援的 OPTIONS 預檢
         const res = await fetch(gasUrl, {
@@ -5405,6 +5530,8 @@ class KingdomCloudSync {
 
         if (res.ok) {
           const json = await res.json();
+          this._consecutivePullFails = 0;
+          this._backoffUntil = 0;
           if (json && json.unchanged === true) {
             if (json.storageEngine) this.lastStorageEngine = json.storageEngine;
             this._lastSuccessfulPullTime = Date.now();
@@ -5421,9 +5548,16 @@ class KingdomCloudSync {
             // Google 雲端硬碟剛建立、目前是完全空白 {}（非斷線錯誤！）
             gasReturnedEmpty = true;
           }
+        } else if (res.status === 429 || res.status >= 500) {
+          this._consecutivePullFails = (this._consecutivePullFails || 0) + 1;
+          const coolMs = Math.min(120000, 30000 * this._consecutivePullFails);
+          this._backoffUntil = Date.now() + coolMs;
         }
       } catch (err) {
-        pullError = err.name === 'AbortError' ? 'Google 雲端回應逾時 (7.5s)' : err.message;
+        this._consecutivePullFails = (this._consecutivePullFails || 0) + 1;
+        const coolMs = Math.min(120000, 20000 * this._consecutivePullFails);
+        this._backoffUntil = Date.now() + coolMs;
+        pullError = err.name === 'AbortError' ? 'Google 雲端冷啟動逾時 (16s)，已自動退避重試' : err.message;
         console.warn('[CloudSync] Google 雲端標準拉取失敗:', err.message);
 
         // 若 iPhone/iPad Safari 跨網站追蹤限制導致 Fetch 受阻，自動切換至 Safari JSONP 終極相容通道

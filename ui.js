@@ -74,6 +74,9 @@ function checkTeacherAuth(actionName = "進入導師管理室") {
 function lockTeacherSession() {
   isTeacherAuthenticated = false;
   showToast("🔒 導師管理權限已鎖定，再次進入需驗證通行密碼。", "🛡️");
+  if (typeof updateCheckInGuardUI === "function") {
+    updateCheckInGuardUI();
+  }
   if (typeof switchMainView === "function") {
     switchMainView("morning");
   }
@@ -1528,6 +1531,11 @@ function renderMorningBoard() {
   // 同步渲染歷日聯絡簿歷史紀錄簿 (各日奏章檔案庫)
   renderContactBookHistoryList();
 
+  // 同步更新防家長代打卡保護狀態徽章與提示列
+  if (typeof updateCheckInGuardUI === 'function') {
+    updateCheckInGuardUI();
+  }
+
   // 同步刷新聯絡簿大屏全螢幕投影畫面 (若開啟中，打卡與作業項目即時雙向連動)
   if (typeof renderContactProjectionView === 'function') {
     renderContactProjectionView();
@@ -1536,7 +1544,195 @@ function renderMorningBoard() {
 
 let activeMorningChangeStudentId = null;
 
+// ===================================================================
+// 防家長提前代打卡保護機制 (教室裝置授權鎖 ＋ 到校開放時段鎖) (v69)
+// ===================================================================
+function evaluateMorningCheckInAccess() {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const guard = (store && typeof store.getCheckInGuardConfig === 'function')
+    ? store.getCheckInGuardConfig()
+    : { requireClassroomDevice: true, enableTimeWindow: true, earliestTime: '07:00', latestTime: '' };
+  const devAuth = (store && typeof store.getClassroomDeviceAuth === 'function')
+    ? store.getClassroomDeviceAuth()
+    : { authorized: false, mode: 'locked', date: '' };
+
+  const teacherBypass = Boolean(typeof isTeacherAuthenticated !== 'undefined' && isTeacherAuthenticated);
+
+  if (guard.requireClassroomDevice && !devAuth.authorized && !teacherBypass) {
+    return {
+      allowed: false,
+      reason: 'device_locked',
+      guard,
+      devAuth,
+      shortLabel: '🔒 防代打卡保護',
+      detailText: '🔒 防代打卡保護中：此裝置尚未授權為教室打卡機，家長端僅供查看孩子到校狀態，無法代為打卡！'
+    };
+  }
+
+  if (guard.enableTimeWindow && !teacherBypass) {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const nowHM = `${hh}:${mm}`;
+    const earliest = (guard.earliestTime || '07:00').trim();
+    const latest = (guard.latestTime || '').trim();
+
+    if (earliest && nowHM < earliest) {
+      return {
+        allowed: false,
+        reason: 'before_open_time',
+        guard,
+        devAuth,
+        shortLabel: `⏰ ${earliest} 起開放`,
+        detailText: `⏰ 尚未到到校打卡開放時間（每日 ${earliest} 起才開放打卡），請待小小兵實際到校後再打卡！`
+      };
+    }
+    if (latest && nowHM > latest) {
+      return {
+        allowed: false,
+        reason: 'after_close_time',
+        guard,
+        devAuth,
+        shortLabel: `⏰ 已逾 ${latest} 截止`,
+        detailText: `⏰ 今日晨間自助打卡已於 ${latest} 截止，補登出缺席請由導師於點名簿操作。`
+      };
+    }
+  }
+
+  return {
+    allowed: true,
+    reason: 'ok',
+    guard,
+    devAuth,
+    shortLabel: devAuth.authorized
+      ? (devAuth.mode === 'permanent' ? '🏫 教室打卡機' : '📅 今日已授權')
+      : (teacherBypass ? '👑 導師模式' : '🔓 開放打卡'),
+    detailText: ''
+  };
+}
+
+function updateCheckInGuardUI() {
+  const access = evaluateMorningCheckInAccess();
+  const btnMain = document.getElementById('btnCheckInGuardStatus');
+  const btnProj = document.getElementById('btnProjCheckInGuardStatus');
+  const noticeBar = document.getElementById('checkInGuardNoticeBar');
+  const noticeText = document.getElementById('checkInGuardNoticeText');
+  const modalBadge = document.getElementById('checkInGuardDeviceBadge');
+
+  if (btnMain) {
+    btnMain.textContent = access.shortLabel;
+    if (access.allowed) {
+      btnMain.className = 'text-[11px] font-black px-2 py-0.5 rounded-full border shadow-2xs transition cursor-pointer bg-emerald-100 text-emerald-800 border-emerald-300 hover:bg-emerald-200';
+    } else {
+      btnMain.className = 'text-[11px] font-black px-2 py-0.5 rounded-full border shadow-2xs transition cursor-pointer bg-rose-100 text-rose-800 border-rose-300 hover:bg-rose-200';
+    }
+  }
+
+  if (btnProj) {
+    btnProj.textContent = access.shortLabel;
+    if (access.allowed) {
+      btnProj.className = 'text-[11px] bg-emerald-500/25 hover:bg-emerald-500/40 text-emerald-300 font-black px-2.5 py-0.5 rounded-full border border-emerald-400/50 transition cursor-pointer';
+    } else {
+      btnProj.className = 'text-[11px] bg-rose-500/30 hover:bg-rose-500/45 text-rose-200 font-black px-2.5 py-0.5 rounded-full border border-rose-400/60 transition cursor-pointer';
+    }
+  }
+
+  if (noticeBar && noticeText) {
+    if (!access.allowed) {
+      noticeText.textContent = access.detailText;
+      noticeBar.classList.remove('hidden');
+    } else {
+      noticeBar.classList.add('hidden');
+    }
+  }
+
+  if (modalBadge) {
+    if (access.devAuth.authorized) {
+      modalBadge.textContent = access.devAuth.mode === 'permanent'
+        ? '🏫 已永久授權為教室打卡機'
+        : `📅 僅今日授權 (${access.devAuth.date})`;
+      modalBadge.className = 'px-2.5 py-0.5 rounded-full font-black text-[11px] bg-emerald-600 text-white';
+    } else {
+      modalBadge.textContent = '🔒 未授權（家長唯讀模式）';
+      modalBadge.className = 'px-2.5 py-0.5 rounded-full font-black text-[11px] bg-rose-600 text-white';
+    }
+  }
+}
+
+function openCheckInGuardModal() {
+  if (!checkTeacherAuth("管理防家長代打卡保護與教室打卡機授權")) return;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const guard = (store && typeof store.getCheckInGuardConfig === 'function')
+    ? store.getCheckInGuardConfig()
+    : { requireClassroomDevice: true, enableTimeWindow: true, earliestTime: '07:00', latestTime: '' };
+
+  const cbDev = document.getElementById('guardRequireDeviceCheckbox');
+  const cbTime = document.getElementById('guardEnableTimeWindowCheckbox');
+  const earlyIn = document.getElementById('guardEarliestTimeInput');
+  const lateIn = document.getElementById('guardLatestTimeInput');
+
+  if (cbDev) cbDev.checked = Boolean(guard.requireClassroomDevice);
+  if (cbTime) cbTime.checked = Boolean(guard.enableTimeWindow);
+  if (earlyIn) earlyIn.value = guard.earliestTime || '07:00';
+  if (lateIn) lateIn.value = guard.latestTime || '';
+
+  updateCheckInGuardUI();
+  const modal = document.getElementById('checkInGuardModal');
+  if (modal) modal.classList.remove('hidden');
+  initLucideIcons();
+}
+
+function closeCheckInGuardModal() {
+  const modal = document.getElementById('checkInGuardModal');
+  if (modal) modal.classList.add('hidden');
+  updateCheckInGuardUI();
+}
+
+function authorizeClassroomDevice(mode) {
+  if (!checkTeacherAuth("變更本機教室打卡機授權狀態")) return;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || typeof store.setClassroomDeviceAuth !== 'function') return;
+  store.setClassroomDeviceAuth(mode);
+  updateCheckInGuardUI();
+  if (mode === 'permanent') {
+    showToast('🏫 已永久授權此台裝置為教室打卡機！（僅作用於本機，家長手機不受影響）', '✅');
+  } else if (mode === 'today') {
+    showToast('📅 已授權此台裝置今日可進行晨間打卡（明日自動重鎖）！', '✅');
+  } else {
+    showToast('🔒 已鎖定本機打卡權限，切換回唯讀防代打卡狀態！', '🛡️');
+  }
+}
+
+function saveCheckInGuardSettings() {
+  if (!checkTeacherAuth("儲存防家長代打卡保護規則")) return;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || typeof store.updateCheckInGuardConfig !== 'function') return;
+
+  const cbDev = document.getElementById('guardRequireDeviceCheckbox');
+  const cbTime = document.getElementById('guardEnableTimeWindowCheckbox');
+  const earlyIn = document.getElementById('guardEarliestTimeInput');
+  const lateIn = document.getElementById('guardLatestTimeInput');
+
+  store.updateCheckInGuardConfig({
+    requireClassroomDevice: cbDev ? cbDev.checked : true,
+    enableTimeWindow: cbTime ? cbTime.checked : true,
+    earliestTime: (earlyIn && earlyIn.value) ? earlyIn.value : '07:00',
+    latestTime: (lateIn && lateIn.value) ? lateIn.value : ''
+  });
+
+  closeCheckInGuardModal();
+  showToast('🛡️ 防家長代打卡保護規則已儲存並套用！', '✅');
+}
+
 function handleMorningSeatCheckIn(studentId, seatNo) {
+  // v69：防家長在學生到校前代打卡雙重防護攔截（教室裝置授權鎖 ＋ 到校開放時段鎖）
+  const access = evaluateMorningCheckInAccess();
+  if (!access.allowed) {
+    showToast(access.detailText, '🔒');
+    alert(access.detailText + '\n\n（若您是導師，請點擊打卡區右上角「' + access.shortLabel + '」輸入導師密碼，即可授權這台教室白板／電腦進行打卡）');
+    return;
+  }
+
   const todayStr = window.KingdomApp.getTodayDateString();
   const lateThreshold = window.KingdomApp.store.data.lateThreshold || "07:40";
 
@@ -9802,6 +9998,11 @@ function renderContactProjectionView() {
     const motto = (primaryBook && primaryBook.queenMotto) ? primaryBook.queenMotto : "👑 仙女每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！";
     projMottoEl.textContent = motto;
   }
+
+  // 同步更新投影畫面防家長代打卡狀態徽章
+  if (typeof updateCheckInGuardUI === 'function') {
+    updateCheckInGuardUI();
+  }
 }
 
 // ===================================================================
@@ -12560,9 +12761,8 @@ function doGet(e) {
   var p = (e && e.parameter) || {};
   var account = sanitizeAccount(p.account || 'default');
   var action = p.action || 'pull';
-  var prop = PropertiesService.getScriptProperties();
 
-  // 若直接以瀏覽器打開網址（未帶參數），顯示健康的連線歡迎頁
+  // 若直接以瀏覽器打開網址（未帶參數），顯示健康的連線歡迎頁（0 次 Properties 消耗）
   if (!p.action && !p.account) {
     var info = {
       status: "online",
@@ -12570,11 +12770,33 @@ function doGet(e) {
       version: "2026.v9.drive_unlimited",
       storageMode: "DriveApp(15GB) + CacheService(RAM) + BatchProperties",
       time: new Date().toISOString(),
-      message: "🟢 v9.0 無限容量極速同步引擎運作中！支援 15GB Google 雲端硬碟儲存、CacheService 毫秒探針與過期快照防倒灌鎖。"
+      message: "🟢 v9.2 無限容量極速同步引擎運作中！支援 15GB Google 雲端硬碟儲存、零配額 CacheService 探針與 3-Way 融合。"
     };
     return ContentService.createTextOutput(JSON.stringify(info, null, 2))
       .setMimeType(ContentService.MimeType.JSON);
   }
+
+  // 極速零配額版本探針 (sinceRev)：在呼叫 PropertiesService 之前先查 RAM 快取，沒變動直接回傳 35 bytes，0 次 Properties 配額消耗！
+  if (action === 'pull') {
+    var sinceRevEarly = parseInt(p.sinceRev || '0', 10) || 0;
+    var cachedRevEarly = getCachedRevision(account);
+    if (sinceRevEarly > 0 && cachedRevEarly > 0 && cachedRevEarly === sinceRevEarly) {
+      var unchangedPayloadEarly = JSON.stringify({
+        unchanged: true,
+        cloudRevision: cachedRevEarly,
+        storageEngine: getCachedEngine(account) || 'cache',
+        timestamp: new Date().getTime()
+      });
+      if (p.callback) {
+        return ContentService.createTextOutput(p.callback + '(' + unchangedPayloadEarly + ');')
+          .setMimeType(ContentService.MimeType.JAVASCRIPT);
+      }
+      return ContentService.createTextOutput(unchangedPayloadEarly)
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+  }
+
+  var prop = PropertiesService.getScriptProperties();
 
   // 即時診斷端點 (action=diag)：讓老師一鍵查看雲端儲存引擎、資料大小、版號與最後同步裝置
   if (action === 'diag') {
@@ -13169,6 +13391,7 @@ function mergeDatasets(base, incoming, opts) {
     bellSchedule: fieldIncomingWins('bellSchedule') ? (incoming.bellSchedule || base.bellSchedule) : (base.bellSchedule || incoming.bellSchedule),
     reminderPresets: fieldIncomingWins('reminderPresets') ? (incoming.reminderPresets || base.reminderPresets) : (base.reminderPresets || incoming.reminderPresets),
     breakBellConfig: fieldIncomingWins('breakBellConfig') ? (incoming.breakBellConfig || base.breakBellConfig) : (base.breakBellConfig || incoming.breakBellConfig),
+    checkInGuard: fieldIncomingWins('checkInGuard') ? (incoming.checkInGuard || base.checkInGuard) : (base.checkInGuard || incoming.checkInGuard),
     announcements: fieldIncomingWins('announcements') ? ((incoming.announcements !== undefined && incoming.announcements !== null) ? incoming.announcements : (base.announcements || [])) : (base.announcements || incoming.announcements || []),
     rewardCards: fieldIncomingWins('rewardCards') ? (incoming.rewardCards || base.rewardCards) : (base.rewardCards || incoming.rewardCards),
     rewardRedemptions: mergedRedemptions,
@@ -16045,6 +16268,14 @@ if (typeof window !== 'undefined') {
   window.stopBreakBellMusic = stopBreakBellMusic;
   window.toggleBreakBellVideoCollapse = toggleBreakBellVideoCollapse;
   window.updateActiveBellLabelUI = updateActiveBellLabelUI;
+
+  // 防家長提前代打卡保護機制 (v69)
+  window.evaluateMorningCheckInAccess = evaluateMorningCheckInAccess;
+  window.updateCheckInGuardUI = updateCheckInGuardUI;
+  window.openCheckInGuardModal = openCheckInGuardModal;
+  window.closeCheckInGuardModal = closeCheckInGuardModal;
+  window.authorizeClassroomDevice = authorizeClassroomDevice;
+  window.saveCheckInGuardSettings = saveCheckInGuardSettings;
 
   // 常規事由快捷恢復預設
   window.confirmResetBehaviorReasonsToDefault = confirmResetBehaviorReasonsToDefault;

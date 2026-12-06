@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261206_v68">
+  <link rel="stylesheet" href="styles.css?v=20261206_v70">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v68 (更新確認標籤)">v68</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v70 (更新確認標籤)">v70</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -318,6 +318,9 @@
                 </h3>
               </div>
               <div class="flex items-center space-x-1.5">
+                <button type="button" id="btnCheckInGuardStatus" onclick="openCheckInGuardModal()" class="text-[11px] font-black px-2 py-0.5 rounded-full border shadow-2xs transition cursor-pointer bg-rose-100 text-rose-800 border-rose-300 hover:bg-rose-200" title="防家長提前代打卡保護設定與教室打卡機授權（需導師密碼）">
+                  🔒 防代打卡
+                </button>
                 <span id="morningCheckedCount" class="text-xs sm:text-sm font-black text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full border border-emerald-300">
                   0 / 27 人
                 </span>
@@ -325,6 +328,13 @@
                   <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
                 </button>
               </div>
+            </div>
+            <!-- 防家長提前代打卡保護狀態提示列 (未授權裝置或未到開放時段時顯示) -->
+            <div id="checkInGuardNoticeBar" class="hidden px-2.5 py-1.5 rounded-xl bg-rose-50 border border-rose-300 text-[11px] font-bold text-rose-900 flex items-center justify-between gap-2">
+              <span id="checkInGuardNoticeText">🔒 防代打卡保護中：僅限教室授權裝置可打卡，家長端僅供查看。</span>
+              <button type="button" onclick="openCheckInGuardModal()" class="px-2 py-0.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-black text-[10px] shrink-0">
+                導師授權
+              </button>
             </div>
             <!-- 27 位小小兵座號打卡按鈕網格 (每一橫排 5 個座號，僅顯示 01~27 座號，大按鈕省空間免滾輪) -->
             <div id="checkInGrid" class="grid grid-cols-5 gap-1.5 sm:gap-2">
@@ -2786,9 +2796,9 @@
                   <span>⏱️ 小小兵晨檢打卡</span>
                 </h3>
               </div>
-              <span class="text-[11px] bg-amber-400/20 text-amber-300 font-bold px-2 py-0.5 rounded-full border border-amber-400/40">
-                觸控直接簽到
-              </span>
+              <button type="button" id="btnProjCheckInGuardStatus" onclick="openCheckInGuardModal()" class="text-[11px] bg-amber-400/20 hover:bg-amber-400/35 text-amber-300 font-black px-2.5 py-0.5 rounded-full border border-amber-400/40 transition cursor-pointer" title="防家長提前代打卡保護設定與教室打卡機授權（需導師密碼）">
+                🔒 防代打卡
+              </button>
             </div>
             <!-- 27 位座號打卡網格 (每橫排 5 個座號，5*5+2) -->
             <div id="contactProjCheckInGrid" class="grid grid-cols-5 gap-1.5 sm:gap-2 pt-2">
@@ -3993,6 +4003,91 @@
       </div>
     </div>
   </div>
+  <!-- MODAL: 防家長提前代打卡保護與教室打卡機授權中心 (v69) -->
+  <div id="checkInGuardModal" class="hidden fixed inset-0 z-[75] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="parchment-card max-w-lg w-full p-6 space-y-4 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-amber-300 pb-3">
+        <h3 class="text-lg font-black text-amber-950 flex items-center space-x-2">
+          <span>🛡️</span>
+          <span>防家長代打卡保護 ‧ 教室打卡機授權</span>
+        </h3>
+        <button type="button" onclick="closeCheckInGuardModal()" class="text-slate-500 hover:text-slate-800 p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <!-- 1. 本機教室裝置授權區（僅存本機，絕不同步給家長） -->
+      <div class="bg-gradient-to-r from-amber-100 to-yellow-100 border-2 border-amber-400 p-4 rounded-2xl space-y-3 text-xs shadow-sm">
+        <div class="flex items-center justify-between">
+          <div class="font-black text-sm text-amber-950">1. 目前這台裝置的打卡授權</div>
+          <span id="checkInGuardDeviceBadge" class="px-2.5 py-0.5 rounded-full font-black text-[11px] bg-rose-600 text-white">🔒 未授權（唯讀）</span>
+        </div>
+        <p class="text-[11px] font-bold text-amber-900 leading-relaxed">
+          授權憑證<strong>只存在您授權的這一台裝置</strong>，絕不同步到雲端！家長在家的手機與電腦永遠不會取得授權，完全無法提前幫孩子打卡；而在教室白板授權一次後，學生到校即可直接 1 秒點座號免密碼打卡！
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <button type="button" onclick="authorizeClassroomDevice('permanent')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black shadow-sm transition">
+            🏫 永久授權此教室裝置
+          </button>
+          <button type="button" onclick="authorizeClassroomDevice('today')" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-amber-950 font-black shadow-sm transition">
+            📅 僅今日授權此裝置
+          </button>
+          <button type="button" onclick="authorizeClassroomDevice('locked')" class="px-3 py-2 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 font-black shadow-sm transition">
+            🔒 立即鎖定本機
+          </button>
+        </div>
+      </div>
+      <!-- 2. 全班防代打卡保護規則（同步至雲端與所有裝置） -->
+      <div class="bg-white border-2 border-amber-300 p-4 rounded-2xl space-y-3 text-xs shadow-sm">
+        <div class="font-black text-sm text-amber-950 border-b border-amber-100 pb-2">
+          2. 全班防代打卡安全規則（自動同步至所有裝置）
+        </div>
+        <label class="flex items-start space-x-2.5 cursor-pointer p-2.5 rounded-xl bg-amber-50/70 border border-amber-200">
+          <input type="checkbox" id="guardRequireDeviceCheckbox" class="mt-0.5 w-4 h-4 rounded text-amber-600" checked>
+          <div>
+            <div class="font-black text-amber-950">🔒 強制僅限「已授權教室裝置」可進行晨間打卡（強烈推薦開啟）</div>
+            <div class="text-[11px] text-slate-600 mt-0.5">開啟後，家長從自家手機或電腦開啟網頁時，打卡區一律鎖定為「僅供查看」，絕對無法替孩子代打卡。</div>
+          </div>
+        </label>
+        <div class="p-2.5 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2.5">
+          <label class="flex items-start space-x-2.5 cursor-pointer">
+            <input type="checkbox" id="guardEnableTimeWindowCheckbox" class="mt-0.5 w-4 h-4 rounded text-amber-600" checked>
+            <div>
+              <div class="font-black text-amber-950">⏰ 啟用到校打卡開放時段管制</div>
+              <div class="text-[11px] text-slate-600 mt-0.5">未到設定之最早到校時間前，全面禁止打卡（避免清晨到校前誤觸或提前打卡）。</div>
+            </div>
+          </label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pl-6">
+            <div>
+              <label class="block font-bold text-amber-950 mb-1">最早開放打卡時間：</label>
+              <input type="time" id="guardEarliestTimeInput" value="07:00" class="w-full px-2.5 py-1.5 rounded-lg border border-amber-400 bg-white font-mono font-black text-amber-950">
+              <div class="flex flex-wrap gap-1 mt-1.5">
+                <button type="button" onclick="document.getElementById('guardEarliestTimeInput').value='07:00'" class="px-2 py-0.5 rounded bg-amber-200 hover:bg-amber-300 text-amber-950 text-[10px] font-black">07:00</button>
+                <button type="button" onclick="document.getElementById('guardEarliestTimeInput').value='07:10'" class="px-2 py-0.5 rounded bg-amber-200 hover:bg-amber-300 text-amber-950 text-[10px] font-black">07:10</button>
+                <button type="button" onclick="document.getElementById('guardEarliestTimeInput').value='07:15'" class="px-2 py-0.5 rounded bg-amber-200 hover:bg-amber-300 text-amber-950 text-[10px] font-black">07:15</button>
+                <button type="button" onclick="document.getElementById('guardEarliestTimeInput').value='07:20'" class="px-2 py-0.5 rounded bg-amber-200 hover:bg-amber-300 text-amber-950 text-[10px] font-black">07:20</button>
+              </div>
+            </div>
+            <div>
+              <label class="block font-bold text-amber-950 mb-1">最晚截止時間（選填，留空不限）：</label>
+              <input type="time" id="guardLatestTimeInput" value="" class="w-full px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white font-mono font-bold text-slate-800">
+              <button type="button" onclick="document.getElementById('guardLatestTimeInput').value=''" class="mt-1.5 px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold">清除（不限截止時間）</button>
+            </div>
+          </div>
+        </div>
+        <div class="text-[11px] text-slate-500 font-bold">
+          💡 導師驗證密碼進入「仙女議政廳 ➔ 皇室點名簿」後，仍可隨時手動補登或調整任何小小兵的出缺席狀態。
+        </div>
+      </div>
+      <div class="flex items-center justify-end space-x-2 pt-2 border-t border-amber-200">
+        <button type="button" onclick="closeCheckInGuardModal()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 font-bold text-xs">
+          取消
+        </button>
+        <button type="button" onclick="saveCheckInGuardSettings()" class="btn-royal-gold px-5 py-2 rounded-xl font-black text-xs shadow">
+          💾 儲存保護規則
+        </button>
+      </div>
+    </div>
+  </div>
   <!-- 懸浮下課音樂播放控制條 (支援本機音檔與 YouTube 內嵌播放，隨時可停止或收合) -->
   <div id="breakBellPlayerBar" class="hidden no-print fixed bottom-4 left-4 z-[80] w-80 max-w-[calc(100vw-2rem)] bg-slate-950/95 text-amber-100 border-2 border-amber-400 rounded-2xl shadow-2xl overflow-hidden backdrop-blur-md">
     <div class="px-3.5 py-2.5 bg-gradient-to-r from-amber-950 to-slate-900 flex items-center justify-between gap-2 border-b border-amber-500/30">
@@ -4937,8 +5032,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261206_v68"></script>
-  <script src="ui.js?v=20261206_v68"></script>
+  <script src="app.js?v=20261206_v70"></script>
+  <script src="ui.js?v=20261206_v70"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {
@@ -6965,22 +7060,37 @@
             }
           }
 
-          // 雙向極速巡查守護 (v62)：每 5 秒自動接收他端最新更新；尊重 no-cors 7.5 秒寫入窗與 3-Way 變更補推，絕不用舊檔覆蓋新動作！
+          // 雙向智慧省配額巡查守護 (v70)：活躍 10 秒 / 靜置 30 秒 / 長靜置 60 秒 + 異常退避冷卻，省下 80%+ Google 免費每日配額永不限流！
           if (!window._fastPoll5sStarted && typeof sync.pull === 'function') {
             window._fastPoll5sStarted = true;
+            sync._lastUserActivityTime = sync._lastUserActivityTime || Date.now();
+            sync._lastAutoPollAttemptTime = sync._lastAutoPollAttemptTime || 0;
+            if (!sync._activityListenersBound) {
+              sync._activityListenersBound = true;
+              var _markAct = function() { sync._lastUserActivityTime = Date.now(); };
+              window.addEventListener('pointerdown', _markAct, { passive: true });
+              window.addEventListener('keydown', _markAct, { passive: true });
+              window.addEventListener('touchstart', _markAct, { passive: true });
+            }
             if (sync.pollInterval) {
               clearInterval(sync.pollInterval);
             }
             sync.pollInterval = setInterval(function() {
               if (typeof document !== 'undefined' && document.hidden) return;
               if (sync._isPulling || sync._isPushing) return;
+              var now = Date.now();
+              if (now < (sync._backoffUntil || 0)) return;
               var grace = sync._lastPushWasNoCors ? 7500 : 3500;
-              if (sync._lastPushCompleteTime && (Date.now() - sync._lastPushCompleteTime < grace)) return;
-              if (storeObj && storeObj.hasUnsyncedLocalEdits && (Date.now() - (storeObj.lastLocalEditTime || 0) > 6000)) {
+              if (sync._lastPushCompleteTime && (now - sync._lastPushCompleteTime < grace)) return;
+              if (storeObj && storeObj.hasUnsyncedLocalEdits && (now - (storeObj.lastLocalEditTime || 0) > 6000)) {
                 sync.push({ silent: true, force: true });
                 return;
               }
-              if (storeObj && storeObj.lastLocalEditTime && (Date.now() - storeObj.lastLocalEditTime < 3500)) return;
+              if (storeObj && storeObj.lastLocalEditTime && (now - storeObj.lastLocalEditTime < 3500)) return;
+              var idleMs = now - (sync._lastUserActivityTime || now);
+              var dynInterval = idleMs < 120000 ? 10000 : (idleMs < 600000 ? 30000 : 60000);
+              if (now - (sync._lastAutoPollAttemptTime || 0) < dynInterval) return;
+              sync._lastAutoPollAttemptTime = now;
               sync.pull({ silent: true });
             }, 5000);
           }

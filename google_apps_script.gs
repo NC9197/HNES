@@ -27,9 +27,8 @@ function doGet(e) {
   var p = (e && e.parameter) || {};
   var account = sanitizeAccount(p.account || 'default');
   var action = p.action || 'pull';
-  var prop = PropertiesService.getScriptProperties();
 
-  // 若直接以瀏覽器打開網址（未帶參數），顯示健康的連線歡迎頁
+  // 若直接以瀏覽器打開網址（未帶參數），顯示健康的連線歡迎頁（0 次 Properties 消耗）
   if (!p.action && !p.account) {
     var info = {
       status: "online",
@@ -37,11 +36,33 @@ function doGet(e) {
       version: "2026.v9.drive_unlimited",
       storageMode: "DriveApp(15GB) + CacheService(RAM) + BatchProperties",
       time: new Date().toISOString(),
-      message: "🟢 v9.0 無限容量極速同步引擎運作中！支援 15GB Google 雲端硬碟儲存、CacheService 毫秒探針與過期快照防倒灌鎖。"
+      message: "🟢 v9.2 無限容量極速同步引擎運作中！支援 15GB Google 雲端硬碟儲存、零配額 CacheService 探針與 3-Way 融合。"
     };
     return ContentService.createTextOutput(JSON.stringify(info, null, 2))
       .setMimeType(ContentService.MimeType.JSON);
   }
+
+  // 極速零配額版本探針 (sinceRev)：在呼叫 PropertiesService 之前先查 RAM 快取，沒變動直接回傳 35 bytes，0 次 Properties 配額消耗！
+  if (action === 'pull') {
+    var sinceRevEarly = parseInt(p.sinceRev || '0', 10) || 0;
+    var cachedRevEarly = getCachedRevision(account);
+    if (sinceRevEarly > 0 && cachedRevEarly > 0 && cachedRevEarly === sinceRevEarly) {
+      var unchangedPayloadEarly = JSON.stringify({
+        unchanged: true,
+        cloudRevision: cachedRevEarly,
+        storageEngine: getCachedEngine(account) || 'cache',
+        timestamp: new Date().getTime()
+      });
+      if (p.callback) {
+        return ContentService.createTextOutput(p.callback + '(' + unchangedPayloadEarly + ');')
+          .setMimeType(ContentService.MimeType.JAVASCRIPT);
+      }
+      return ContentService.createTextOutput(unchangedPayloadEarly)
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+  }
+
+  var prop = PropertiesService.getScriptProperties();
 
   // 即時診斷端點 (action=diag)：讓老師一鍵查看雲端儲存引擎、資料大小、版號與最後同步裝置
   if (action === 'diag') {
@@ -636,6 +657,7 @@ function mergeDatasets(base, incoming, opts) {
     bellSchedule: fieldIncomingWins('bellSchedule') ? (incoming.bellSchedule || base.bellSchedule) : (base.bellSchedule || incoming.bellSchedule),
     reminderPresets: fieldIncomingWins('reminderPresets') ? (incoming.reminderPresets || base.reminderPresets) : (base.reminderPresets || incoming.reminderPresets),
     breakBellConfig: fieldIncomingWins('breakBellConfig') ? (incoming.breakBellConfig || base.breakBellConfig) : (base.breakBellConfig || incoming.breakBellConfig),
+    checkInGuard: fieldIncomingWins('checkInGuard') ? (incoming.checkInGuard || base.checkInGuard) : (base.checkInGuard || incoming.checkInGuard),
     announcements: fieldIncomingWins('announcements') ? ((incoming.announcements !== undefined && incoming.announcements !== null) ? incoming.announcements : (base.announcements || [])) : (base.announcements || incoming.announcements || []),
     rewardCards: fieldIncomingWins('rewardCards') ? (incoming.rewardCards || base.rewardCards) : (base.rewardCards || incoming.rewardCards),
     rewardRedemptions: mergedRedemptions,
