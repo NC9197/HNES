@@ -4767,21 +4767,41 @@ class KingdomCloudSync {
       const params = new URLSearchParams(window.location.search);
       const googleParam = params.get('google') || params.get('account') || params.get('email') || params.get('sync') || params.get('key');
       const gasParam = params.get('gas') || params.get('script') || params.get('url');
-      let changed = false;
+      const prevAcc = this.config.googleAccount || '';
+      const prevGas = this.config.googleScriptUrl || '';
+      let hasParam = false;
+      let actuallyChanged = false;
 
       if (googleParam) {
-        this.config.googleAccount = googleParam.trim();
-        this.config.syncKey = googleParam.trim();
+        const cleanAcc = googleParam.trim();
+        hasParam = true;
+        if (cleanAcc !== prevAcc) actuallyChanged = true;
+        this.config.googleAccount = cleanAcc;
+        this.config.syncKey = cleanAcc;
         this.config.enabled = true;
-        changed = true;
       }
       if (gasParam) {
-        this.config.googleScriptUrl = gasParam.trim();
-        changed = true;
+        const cleanGas = gasParam.trim();
+        hasParam = true;
+        if (cleanGas !== prevGas) actuallyChanged = true;
+        this.config.googleScriptUrl = cleanGas;
       }
-      if (changed) {
-        this.justScannedQr = true;
+      if (hasParam) {
+        const localIsReal = Boolean(this.store && this.store.data && this.store.data.students && this.store.data.students[0] && this.store.data.students[0].name === "洪永恩");
+        // 核心修復 (v63)：只有「首次掃碼綁定新帳號」或「本機尚未有真實名冊」時才設 justScannedQr=true，並立即清除網址重複參數，
+        // 徹底防止 iPhone Safari 背景休眠重整書籤時重複觸發 force:true 洗掉手機剛做的最新操作！
+        if (actuallyChanged || !localIsReal) {
+          this.justScannedQr = true;
+        }
         this.saveConfig(this.config);
+        try {
+          if (window.history && typeof window.history.replaceState === 'function') {
+            ['google', 'account', 'email', 'sync', 'key', 'gas', 'script', 'url'].forEach(k => params.delete(k));
+            const cleanSearch = params.toString();
+            const cleanUrl = window.location.pathname + (cleanSearch ? ('?' + cleanSearch) : '') + (window.location.hash || '');
+            window.history.replaceState({}, document.title || '', cleanUrl);
+          }
+        } catch (_) {}
         console.log(`[CloudSync] 網址自動綁定 Google 帳號同步: ${this.config.googleAccount}`);
       }
     } catch (e) {
@@ -4979,18 +4999,63 @@ class KingdomCloudSync {
     this.syncStatus = 'syncing';
     this.notify();
 
-    // 確保每筆推送皆附帶最新裝置來源、基底版號與「精細 3-Way 變更欄位清單」，讓雲端只套用有改動的格子、絕不互相覆蓋！
+    const account = this.config.googleAccount || 'xining502@gmail.com';
+
+    // 🔥 核心突破 (v63)：推送前最新基準預檢 (Pre-Push Fresh-Base Barrier)
+    // 若距離上次與 Google 雲端聯絡超過 3 秒（例如手機剛解鎖、電腦剛喚醒），先發送 35B 極輕量探針檢查雲端版號：
+    // 若另一台裝置剛寫入新版本，立刻先在本機做「3-Way 無損融合」（保留本機剛改的格子＋吸收他端改的其他格子＋對齊最新 cloudRevision），
+    // 再帶著最新 baseCloudRev 推送上去，徹底消滅 staleRejected 與任何雙向覆蓋！
+    let effectiveDiff = localDiff;
+    if (this.config.googleScriptUrl && (Date.now() - (this._lastSuccessfulPullTime || 0) > 3000)) {
+      try {
+        const preSep = this.config.googleScriptUrl.includes('?') ? '&' : '?';
+        const preSince = this._lastSyncedCloudRev > 0 ? `&sinceRev=${this._lastSyncedCloudRev}` : '';
+        const preUrl = `${this.config.googleScriptUrl}${preSep}account=${encodeURIComponent(account)}&action=pull${preSince}&_t=${Date.now()}`;
+        const preCtrl = new AbortController();
+        const preTmr = setTimeout(() => preCtrl.abort(), 4500);
+        const preRes = await fetch(preUrl, { method: 'GET', signal: preCtrl.signal });
+        clearTimeout(preTmr);
+        if (preRes.ok) {
+          const preJson = await preRes.json();
+          if (preJson && preJson.unchanged === true) {
+            this._lastSuccessfulPullTime = Date.now();
+          } else if (preJson && preJson.students && Array.isArray(preJson.students)) {
+            const normPre = this.store.normalizeData(preJson);
+            const preRev = Number(normPre && normPre.cloudRevision) || 0;
+            const preTime = Number(normPre && normPre.lastModified) || 0;
+            if (normPre && (preRev > (this._lastSyncedCloudRev || 0) || preTime > (this._lastSyncedRemoteTime || 0))) {
+              // 3-Way 非破壞性融合：因為 hasUnsyncedLocalEdits=true，本機剛修改的格子 100% 受 protectLocalUnsynced 保護，不會被覆蓋！
+              this.store.data = this.store.mergeRemoteData(normPre, { forceRemoteWin: false, remoteIsAuthoritative: false });
+              if (preRev > 0) {
+                this._lastSyncedCloudRev = preRev;
+                this.store.data.cloudRevision = preRev;
+              }
+              if (preTime > 0) this._lastSyncedRemoteTime = preTime;
+              this.store.saveInternal({ updateTimestamp: false, triggerPush: false });
+              if (typeof this.store.computeLocalDiff === 'function') {
+                effectiveDiff = this.store.computeLocalDiff();
+              }
+            }
+            this._lastSuccessfulPullTime = Date.now();
+          }
+        }
+      } catch (_) {
+        // 預檢逾時不阻斷正常推送
+      }
+    }
+
+    // 確保每筆推送皆附帶最新裝置來源、已對齊之基底版號與「精細 3-Way 變更欄位清單」，讓雲端只套用有改動的格子、絕不互相覆蓋！
     if (this.store && this.store.data) {
       this.store.data.syncMeta = {
         deviceId: this.store.deviceId || 'unknown',
         editedAt: this.store.data.lastModified || Date.now(),
         baseCloudRev: this._lastSyncedCloudRev || Number(this.store.data.cloudRevision) || 0,
-        changedFields: localDiff.changedFields || [],
-        studentSeatNos: localDiff.studentSeatNos || [],
-        attendanceCells: localDiff.attendanceCells || [],
-        homeworkCells: localDiff.homeworkCells || [],
-        homeworkChangedIds: localDiff.homeworkChangedIds || [],
-        contactDates: localDiff.contactDates || []
+        changedFields: effectiveDiff.changedFields || [],
+        studentSeatNos: effectiveDiff.studentSeatNos || [],
+        attendanceCells: effectiveDiff.attendanceCells || [],
+        homeworkCells: effectiveDiff.homeworkCells || [],
+        homeworkChangedIds: effectiveDiff.homeworkChangedIds || [],
+        contactDates: effectiveDiff.contactDates || []
       };
     }
 
@@ -5001,7 +5066,6 @@ class KingdomCloudSync {
     let pushError = null;
     const slimData = this.buildSyncPayload();
     const payload = JSON.stringify(slimData);
-    const account = this.config.googleAccount || 'xining502@gmail.com';
     const isLocal = isLocalHostOrLAN(typeof window !== 'undefined' ? window.location.hostname : '');
     const cloudPushRequired = Boolean(this.config.googleScriptUrl);
 
@@ -5158,8 +5222,8 @@ class KingdomCloudSync {
         this.lastError = null;
         this.notify();
         if (hadConcurrentMerge) {
-          // 雲端已成功合併雙方並發修改，400ms 後拉回完整融合結果對齊他端未衝突修改！
-          setTimeout(() => { this.pull({ silent: true, force: false }); }, 400);
+          // 雲端已成功合併雙方並發修改，400ms 後拉回完整融合結果對齊他端未衝突修改（bypassGrace 確保不被保護窗跳過）！
+          setTimeout(() => { this.pull({ silent: true, force: false, bypassGrace: true }); }, 400);
         }
         return { success: true, pushedToCloud, pushedToLocal, hadConcurrentMerge, timestamp: this.lastSyncTime };
       } else {
@@ -5167,10 +5231,10 @@ class KingdomCloudSync {
         this.lastError = pushError || (isLocal ? '無法連線至 Google 雲端（已保留本機編輯防止被舊資料覆蓋）' : '尚未設定 Google 雲端連接器，資料僅存於本裝置瀏覽器');
         this.notify();
         if (hadConcurrentMerge) {
-          // 舊版 GAS 回報 staleRejected：先做非破壞性拉取（保留本機變更欄位 + 接收雲端新欄位），再重新推送！
+          // 舊版 GAS 回報 staleRejected：加上 bypassGrace:true 真正拉回最新雲端版號並保留本機變更欄位，再立即重新推送！
           setTimeout(async () => {
             try {
-              await this.pull({ silent: true, force: false });
+              await this.pull({ silent: true, force: false, bypassGrace: true });
               await this.push({ silent: true, force: true });
             } catch (_) {}
           }, 500);
@@ -5182,13 +5246,13 @@ class KingdomCloudSync {
     }
   }
 
-  async pull({ silent = false, force = false, preferLocal = false } = {}) {
+  async pull({ silent = false, force = false, preferLocal = false, bypassGrace = false } = {}) {
     if (!this.config.enabled) return { success: false, message: '雲端同步未啟用' };
-    if (this._isPulling && !force) return { success: true, skipped: true };
-    // 防推送中倒灌保護 (v62)：no-cors 備援通道延長至 7.5 秒等待 Google Drive 寫入完成，CORS 確認通道維持 3.5 秒！
+    if (this._isPulling && !force && !bypassGrace) return { success: true, skipped: true };
+    // 防推送中倒灌保護 (v63)：no-cors 備援通道延長至 7.5 秒等待 Google Drive 寫入完成；衝突融合時支援 bypassGrace 不被跳過！
     const graceMs = this._lastPushWasNoCors ? 7500 : 3500;
     const recentlyEdited = Boolean(this.store && this.store.lastLocalEditTime && (Date.now() - this.store.lastLocalEditTime < 3500));
-    if (!force && (this._isPushing || recentlyEdited || (Date.now() - this._lastPushCompleteTime < graceMs))) {
+    if (!force && !bypassGrace && (this._isPushing || recentlyEdited || (Date.now() - this._lastPushCompleteTime < graceMs))) {
       return { success: true, skipped: true, reason: 'push_grace_window' };
     }
     this._isPulling = true;
@@ -5206,10 +5270,12 @@ class KingdomCloudSync {
     const account = this.config.googleAccount || 'xining502@gmail.com';
     let remoteData = null;
     let pullError = null;
+    let gasReturnedEmpty = false;
     const isLocal = isLocalHostOrLAN(typeof window !== 'undefined' ? window.location.hostname : '');
+    const localHasRealRoster = Boolean(this.store && this.store.data && this.store.data.students && this.store.data.students[0] && this.store.data.students[0].name === "洪永恩");
 
-    // 0. 若由同 Wi-Fi 本機伺服器 SSE 推播觸發，優先從本機伺服器秒級拉取最新（0.05秒）
-    if (preferLocal && isLocal && !this.lanTemporarilyDisabled) {
+    // 0. 若由同 Wi-Fi 本機伺服器 SSE 推播觸發且未設定 Google 雲端連接器時，從本機伺服器秒級拉取（若已啟用 Google 雲端則嚴格以 Google 雲端為唯一權威，絕不被電腦本機舊 data_sync.json 蓋掉手機！）
+    if (preferLocal && isLocal && !this.config.googleScriptUrl && !this.lanTemporarilyDisabled) {
       try {
         const localController = new AbortController();
         const localTimeout = setTimeout(() => localController.abort(), 2000);
@@ -5263,10 +5329,13 @@ class KingdomCloudSync {
           }
           if (json && json.students && Array.isArray(json.students)) {
             remoteData = json;
+          } else if (json && typeof json === 'object' && Object.keys(json).length === 0) {
+            // Google 雲端硬碟剛建立、目前是完全空白 {}（非斷線錯誤！）
+            gasReturnedEmpty = true;
           }
         }
       } catch (err) {
-        pullError = err.name === 'AbortError' ? 'Google 雲端回應逾時 (6.5s)' : err.message;
+        pullError = err.name === 'AbortError' ? 'Google 雲端回應逾時 (7.5s)' : err.message;
         console.warn('[CloudSync] Google 雲端標準拉取失敗:', err.message);
 
         // 若 iPhone/iPad Safari 跨網站追蹤限制導致 Fetch 受阻，自動切換至 Safari JSONP 終極相容通道
@@ -5277,15 +5346,34 @@ class KingdomCloudSync {
               remoteData = jsonpData;
               pullError = null;
               console.log('[CloudSync] ✅ 透過 Safari JSONP 通道成功載入最新雲端存檔！');
+            } else if (jsonpData && typeof jsonpData === 'object' && Object.keys(jsonpData).length === 0) {
+              gasReturnedEmpty = true;
+              pullError = null;
             }
           } catch (_) {}
         }
       }
     }
 
-    // 2. 若在本地區網或 file:// 環境且尚未取得遠端資料，從本地 /api/sync 讀取
-    // 注意：若手機切換至 4G/5G 電信網路，連線 192.168.x.x 會卡死，因此本地拉取設定 2.5 秒嚴格超時
-    if (!remoteData && isLocal && !this.lanTemporarilyDisabled) {
+    // 核心防覆蓋鐵律 (v63)：若 Google 雲端硬碟是全新空白 {}，且本機已有真實五年二班資料，主動初始化寫入 Google 雲端硬碟一次，
+    // 絕對不可降級去讀 GitHub 上凍結的 11/30 舊檔 data_sync.json 把手機最新資料洗掉！
+    if (gasReturnedEmpty && localHasRealRoster) {
+      this.hasCompletedInitialPull = true;
+      this.syncStatus = 'success';
+      this.lastSyncTime = new Date();
+      this.lastError = null;
+      this.notify();
+      if (!this._seededEmptyCloudOnce) {
+        this._seededEmptyCloudOnce = true;
+        console.log('[CloudSync] 偵測到 Google 雲端硬碟為全新空白庫，主動初始化寫入本機真實班級資料...');
+        setTimeout(() => { this.push({ silent: true, force: true }); }, 200);
+      }
+      return { success: true, timestamp: this.lastSyncTime, updated: false, seededEmptyCloud: true };
+    }
+
+    // 2. 若尚未設定 Google 雲端連接器（純同 Wi-Fi 內網模式）或本機尚無真實名冊時，才從本地 /api/sync 讀取
+    // 嚴禁在已啟用 Google 雲端時，因單次逾時降級去讀電腦本機舊 data_sync.json 把手機洗白！
+    if (!remoteData && isLocal && (!this.config.googleScriptUrl || !localHasRealRoster) && !this.lanTemporarilyDisabled) {
       try {
         const localController = new AbortController();
         const localTimeout = setTimeout(() => localController.abort(), 2500);
@@ -5320,8 +5408,9 @@ class KingdomCloudSync {
       }
     }
 
-    // 3. 靜態環境 (GitHub Pages / 靜態託管) 自動拉取同目錄下已被上傳的 data_sync.json
-    if (!remoteData && typeof window !== 'undefined' && window.location) {
+    // 3. 靜態環境 (GitHub Pages / 靜態託管)：僅限「尚未設定 Google 雲端連接器」或「本機尚無真實名冊的全新裝置」才允許讀靜態 data_sync.json！
+    // 徹底根治 (v63)：絕不讓 GitHub 上凍結的 11/30 舊電腦檔 data_sync.json 在 Google 雲端逾時或空白時倒灌覆蓋手機最新操作！
+    if (!remoteData && (!this.config.googleScriptUrl || !localHasRealRoster) && typeof window !== 'undefined' && window.location) {
       try {
         const cacheBuster = `t=${Date.now()}`;
         const staticUrls = [
@@ -5335,7 +5424,7 @@ class KingdomCloudSync {
               const sJson = await sRes.json();
               if (sJson && sJson.students && Array.isArray(sJson.students)) {
                 remoteData = sJson;
-                console.log(`[CloudSync] 成功自靜態檔案 (${url}) 載入最新班級存檔！`);
+                console.log(`[CloudSync] 成功自靜態檔案 (${url}) 載入初始班級存檔！`);
                 break;
               }
             }
@@ -5346,9 +5435,9 @@ class KingdomCloudSync {
       }
     }
 
-    // 4. 若以上遠端皆無回應，且使用者在手動強制同步 (force === true)，自動採用內嵌主存檔
-    if (!remoteData && force) {
-      console.log('[CloudSync] 遠端無回應，採用內嵌電腦主存檔作為同步來源');
+    // 4. 若以上遠端皆無回應，僅當本機尚無真實名冊 (!localHasRealRoster) 且手動強制同步時才採用內嵌主存檔（絕不覆蓋手機／電腦已編輯資料！）
+    if (!remoteData && force && !localHasRealRoster) {
+      console.log('[CloudSync] 遠端無回應且本機無名冊，採用內嵌主存檔作為初始來源');
       remoteData = JSON.parse(JSON.stringify(MASTER_ROSTER_BACKUP_20261119));
     }
 

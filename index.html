@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261204_v62">
+  <link rel="stylesheet" href="styles.css?v=20261205_v63">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v62 (更新確認標籤)">v62</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v63 (更新確認標籤)">v63</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -4958,8 +4958,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261204_v62"></script>
-  <script src="ui.js?v=20261204_v62"></script>
+  <script src="app.js?v=20261205_v63"></script>
+  <script src="ui.js?v=20261205_v63"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {
@@ -6936,13 +6936,14 @@
             return url;
           };
 
-          // 掃碼進入強制拉取：若網址帶有 ?google= 或 &gas=，立即強制同步遠端最新資料
+          // 掃碼進入拉取 (v63)：僅在本機沒有未上傳編輯時溫和同步遠端最新，絕不用 force:true 洗掉手機書籤重整前剛做的操作！
           if (window.location && window.location.search && (window.location.search.includes('google=') || window.location.search.includes('gas='))) {
             if (!window._qrForcePullDone) {
               window._qrForcePullDone = true;
               setTimeout(function() {
-                if (sync && typeof sync.pull === 'function') {
-                  sync.pull({ silent: true, force: true });
+                var stObj = window.KingdomApp && window.KingdomApp.store;
+                if (sync && typeof sync.pull === 'function' && !(stObj && stObj.hasUnsyncedLocalEdits)) {
+                  sync.pull({ silent: true, force: false });
                 }
               }, 350);
             }
