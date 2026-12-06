@@ -784,8 +784,9 @@ class KingdomStore {
     const lTime = Number(local.lastModified) || 0;
     const rRev = Number(remote.cloudRevision) || 0;
     const lRev = Number(local.cloudRevision) || 0;
-    // 核心同步鐵律 (v62)：未編輯欄位一律採納遠端最新；本機未上傳之已編輯欄位受 3-Way Diff 鐵鎖保護，絕不被手機舊資料倒灌覆蓋！
-    const isRemoteNewer = remoteIsAuthoritative || (!protectLocalUnsynced && ((rRev > lRev) || (rTime > lTime) || (rRev === lRev && rTime >= lTime)));
+    const remoteHasNewer = (rRev > lRev) || (rTime > lTime) || (rRev === lRev && rTime >= lTime);
+    // 核心同步鐵律 (v62/v72)：未編輯欄位一律採納遠端最新；本機未上傳之已編輯欄位受 3-Way Diff 鐵鎖保護，絕不被手機舊資料倒灌覆蓋！
+    const isRemoteNewer = remoteIsAuthoritative || (!protectLocalUnsynced && remoteHasNewer);
 
     // 2. 獎勵卡兌換紀錄智能雙向融合 (撤銷 revoked 與使用 used 狀態具絕對最高不可逆權限，絕不倒退回 pending！)
     const redMap = new Map();
@@ -860,9 +861,9 @@ class KingdomStore {
         }
         allStudentsMap.set(key, newSt);
       } else {
-        // 雙方皆有的小小兵：若本座號在本機有未上傳之手動編輯 (dirtyStudentSet)，嚴格保留本機最新點數與設定，絕不被他端舊檔蓋回！
+        // 雙方皆有的小小兵：若本座號在本機有未上傳之手動編輯 (dirtyStudentSet)，嚴格保留本機最新點數與設定；未在本機編輯的座號則立即吸收遠端最新變更！
         const isLocalStudentDirty = protectLocalUnsynced && (dirtyStudentSet.has(Number(localSt.seatNo || localSt.id)) || (!localDiff.hasBaseline && dirtyFieldSet.has('students')));
-        const useRemoteSt = isLocalStudentDirty ? false : (remoteIsAuthoritative || isRemoteNewer || !protectLocalUnsynced);
+        const useRemoteSt = isLocalStudentDirty ? false : (remoteIsAuthoritative || isRemoteNewer || remoteHasNewer || !protectLocalUnsynced);
         const primarySt = useRemoteSt ? remoteSt : localSt;
         const secondarySt = useRemoteSt ? localSt : remoteSt;
         const finalPoints = (primarySt.points !== undefined && primarySt.points !== null) ? Number(primarySt.points) : (Number(secondarySt.points) || 0);
@@ -1267,10 +1268,10 @@ class KingdomStore {
       reminderPresets: mergedRemPresets,
       breakBellConfig: (protectLocalUnsynced && localDiff.changedFields.includes('breakBellConfig'))
         ? (local.breakBellConfig || remote.breakBellConfig)
-        : (remoteIsNewer ? (remote.breakBellConfig || local.breakBellConfig) : (local.breakBellConfig || remote.breakBellConfig)),
+        : (isRemoteNewer ? (remote.breakBellConfig || local.breakBellConfig) : (local.breakBellConfig || remote.breakBellConfig)),
       checkInGuard: (protectLocalUnsynced && localDiff.changedFields.includes('checkInGuard'))
         ? (local.checkInGuard || remote.checkInGuard)
-        : (remoteIsNewer ? (remote.checkInGuard || local.checkInGuard) : (local.checkInGuard || remote.checkInGuard)),
+        : (isRemoteNewer ? (remote.checkInGuard || local.checkInGuard) : (local.checkInGuard || remote.checkInGuard)),
       pointPresets: mergedPointPresets,
       behaviorReasons: mergedBehaviorReasons,
       seatingLayout: mergedSeatingLayout,
