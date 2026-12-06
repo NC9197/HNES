@@ -223,8 +223,8 @@ function handleIncomingPush(prop, account, incomingData, actionName) {
     var baseDevice = (existing && existing.syncMeta && existing.syncMeta.deviceId) || '';
     var incDevice = incMeta.deviceId || '';
 
-    // 若來源端明確回報「無任何實質變更 (changedFields = [])」，直接略過寫入且不遞增版號，嚴防空推蓋掉最新資料！
-    if (hasChangedFieldsMeta && incMeta.changedFields.length === 0 && existing && existing.students) {
+    // 若來源端明確回報「無任何實質變更 (changedFields = [])」且非手動強制推送，直接略過寫入且不遞增版號，嚴防空推蓋掉最新資料！
+    if (hasChangedFieldsMeta && incMeta.changedFields.length === 0 && !incMeta.forceFullOverwrite && existing && existing.students) {
       return {
         success: true,
         noChanges: true,

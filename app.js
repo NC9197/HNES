@@ -5224,7 +5224,7 @@ class KingdomCloudSync {
         const preSince = this._lastSyncedCloudRev > 0 ? `&sinceRev=${this._lastSyncedCloudRev}` : '';
         const preUrl = `${this.config.googleScriptUrl}${preSep}account=${encodeURIComponent(account)}&action=pull${preSince}&_t=${Date.now()}`;
         const preCtrl = new AbortController();
-        const preTmr = setTimeout(() => preCtrl.abort(), 4500);
+        const preTmr = setTimeout(() => preCtrl.abort(), 6500);
         const preRes = await fetch(preUrl, { method: 'GET', signal: preCtrl.signal });
         clearTimeout(preTmr);
         if (preRes.ok) {
@@ -5257,12 +5257,15 @@ class KingdomCloudSync {
     }
 
     // 確保每筆推送皆附帶最新裝置來源、已對齊之基底版號與「精細 3-Way 變更欄位清單」，讓雲端只套用有改動的格子、絕不互相覆蓋！
+    // v71 修復：手動強制推送 (force:true) 若差異清單為空時標記 forceFullOverwrite:true，避免被 GAS 當成 noChanges 靜默略過！
+    const isForceFull = Boolean(force && (!effectiveDiff.changedFields || effectiveDiff.changedFields.length === 0));
     if (this.store && this.store.data) {
       this.store.data.syncMeta = {
         deviceId: this.store.deviceId || 'unknown',
         editedAt: this.store.data.lastModified || Date.now(),
         baseCloudRev: this._lastSyncedCloudRev || Number(this.store.data.cloudRevision) || 0,
-        changedFields: effectiveDiff.changedFields || [],
+        forceFullOverwrite: isForceFull,
+        changedFields: isForceFull ? ['students', 'attendance', 'homework', 'contactBook', 'contactBookHistory', 'pointLogs', 'behaviorCards', 'seatingChart', 'announcements'] : (effectiveDiff.changedFields || []),
         studentSeatNos: effectiveDiff.studentSeatNos || [],
         attendanceCells: effectiveDiff.attendanceCells || [],
         homeworkCells: effectiveDiff.homeworkCells || [],
@@ -5333,7 +5336,7 @@ class KingdomCloudSync {
 
         try {
           const gasController = new AbortController();
-          const gasTimeout = setTimeout(() => gasController.abort(), 14000);
+          const gasTimeout = setTimeout(() => gasController.abort(), 18000);
           const gasRes = await fetch(this.config.googleScriptUrl, {
             method: 'POST',
             mode: 'cors',
@@ -5344,12 +5347,25 @@ class KingdomCloudSync {
           });
           clearTimeout(gasTimeout);
           if (gasRes.ok) {
+            const rawGasText = await gasRes.text();
+            let gasJson = null;
             try {
-              const gasJson = await gasRes.json();
-              if (gasJson && gasJson.success === false) {
-                pushError = gasJson.error || 'Google 雲端儲存失敗（可能儲存空間已滿，請升級 v9.1 15GB 雲端硬碟腳本）';
+              gasJson = JSON.parse(rawGasText);
+            } catch (_) {
+              const lowerTxt = String(rawGasText || '').toLowerCase();
+              if (lowerTxt.includes('<html') || lowerTxt.includes('<!doctype') || lowerTxt.includes('error') || lowerTxt.includes('exception')) {
+                pushError = 'Google 雲端回傳異常頁面（請確認雲端腳本已部署為「所有人可存取」且網址結尾為 /exec）';
+                console.error('[CloudSync] Google 雲端回傳非 JSON 錯誤頁:', rawGasText.slice(0, 200));
+              } else {
+                gasSent = true;
+                pushedToCloud = true;
+              }
+            }
+            if (gasJson) {
+              if (gasJson.success === false) {
+                pushError = gasJson.error || 'Google 雲端儲存失敗（可能儲存空間已滿，請升級 v9.2 15GB 雲端硬碟腳本）';
                 console.error('[CloudSync] Google 雲端回報寫入失敗:', pushError);
-              } else if (gasJson && gasJson.staleRejected === true) {
+              } else if (gasJson.staleRejected === true) {
                 // 舊版 GAS 退回過期推送時，絕不可誤當成已上傳成功並清掉本機編輯！改保留本機變更並觸發安全融合後重推！
                 hadConcurrentMerge = true;
                 pushError = '雲端已有他端更新，正在自動融合保留雙方操作...';
@@ -5357,28 +5373,27 @@ class KingdomCloudSync {
               } else {
                 gasSent = true;
                 pushedToCloud = true;
-                if (gasJson && gasJson.hadConcurrentMerge) hadConcurrentMerge = true;
-                if (gasJson && gasJson.storageEngine) this.lastStorageEngine = gasJson.storageEngine;
-                if (gasJson && gasJson.cloudRevision) {
+                this._consecutivePullFails = 0;
+                this._backoffUntil = 0;
+                if (gasJson.hadConcurrentMerge) hadConcurrentMerge = true;
+                if (gasJson.storageEngine) this.lastStorageEngine = gasJson.storageEngine;
+                if (gasJson.cloudRevision) {
                   this._lastSyncedCloudRev = Number(gasJson.cloudRevision) || this._lastSyncedCloudRev;
                   this.store.data.cloudRevision = this._lastSyncedCloudRev;
                 }
-                if (gasJson && gasJson.lastModified) {
+                if (gasJson.lastModified) {
                   this._lastSyncedRemoteTime = Number(gasJson.lastModified) || this._lastSyncedRemoteTime;
                 }
               }
-            } catch (_) {
-              gasSent = true;
-              pushedToCloud = true;
             }
           } else {
-            pushError = `Google 雲端回應異常 (${gasRes.status})`;
+            pushError = `Google 雲端回應異常 (HTTP ${gasRes.status})`;
           }
         } catch (corsErr) {
           console.warn('[CloudSync] CORS 模式推送受限，自動切換 no-cors 相容通道:', corsErr.message);
           try {
             const fallbackCtrl = new AbortController();
-            const fallbackTmr = setTimeout(() => fallbackCtrl.abort(), 12000);
+            const fallbackTmr = setTimeout(() => fallbackCtrl.abort(), 16000);
             await fetch(this.config.googleScriptUrl, {
               method: 'POST',
               mode: 'no-cors',
@@ -5799,7 +5814,7 @@ class KingdomCloudSync {
       const timer = setTimeout(() => {
         cleanup();
         resolve(null);
-      }, 6500);
+      }, 16000);
 
       function cleanup() {
         clearTimeout(timer);

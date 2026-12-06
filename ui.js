@@ -12957,8 +12957,8 @@ function handleIncomingPush(prop, account, incomingData, actionName) {
     var baseDevice = (existing && existing.syncMeta && existing.syncMeta.deviceId) || '';
     var incDevice = incMeta.deviceId || '';
 
-    // 若來源端明確回報「無任何實質變更 (changedFields = [])」，直接略過寫入且不遞增版號，嚴防空推蓋掉最新資料！
-    if (hasChangedFieldsMeta && incMeta.changedFields.length === 0 && existing && existing.students) {
+    // 若來源端明確回報「無任何實質變更 (changedFields = [])」且非手動強制推送，直接略過寫入且不遞增版號，嚴防空推蓋掉最新資料！
+    if (hasChangedFieldsMeta && incMeta.changedFields.length === 0 && !incMeta.forceFullOverwrite && existing && existing.students) {
       return {
         success: true,
         noChanges: true,
@@ -13626,30 +13626,51 @@ async function runCloudSyncDiagnostic() {
   }
   const res = await sync.diagnoseCloudSync();
   const localKB = ((res.localBytes || 0) / 1024).toFixed(1);
+  const curAccount = (sync.config && sync.config.googleAccount) || 'xining502@gmail.com';
+  const curGasUrl = (sync.config && sync.config.googleScriptUrl) || '';
+  const gasTail = curGasUrl ? curGasUrl.slice(-14) : '未設定';
+  const defaultGasUrl = 'https://script.google.com/macros/s/AKfycbyO7rlwLX8Xy6bR-L8LbHsoidqjKN5Ek0bA2gHLaiQq90-kgBDNFzXXqAiZQOjh7OPwbg/exec';
+  const isCustomOldGas = Boolean(curGasUrl && curGasUrl !== defaultGasUrl);
+
   if (!res.success) {
     const html = `
-      <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 text-xs space-y-1">
+      <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 text-xs space-y-1.5">
         <div class="font-black">❌ 雲端連線異常：${res.error || '未知錯誤'}</div>
-        <div>本機精簡資料大小：<b>${localKB} KB</b></div>
-        <div class="text-[11px] text-rose-700 font-bold">💡 強烈建議點擊下方「📋 一鍵複製 Google 腳本代碼 (v9.0)」更新至 <b>15GB Google 雲端硬碟 + 快取模式</b>，即可徹底解決配額滿載或容量不足！</div>
+        <div>目前帳號：<b>${curAccount}</b> ｜ 連接器：<code>...${gasTail}</code> ｜ 本機大小：<b>${localKB} KB</b></div>
+        ${isCustomOldGas ? '<div class="text-[11px] text-rose-800 font-black">⚠️ 偵測到本裝置使用舊版自訂連接器網址，請點擊下方「🔧 一鍵修復連線設定」重設為最新雲端網址！</div>' : ''}
+        <div class="pt-1 flex flex-wrap gap-1.5">
+          <button type="button" onclick="resetCloudSyncToDefault()" class="px-2.5 py-1 rounded-lg bg-amber-950 text-amber-300 font-black text-[11px] shadow">🔧 一鍵修復連線設定並重試</button>
+        </div>
       </div>`;
     if (box) box.innerHTML = html;
-    showToast("❌ 雲端診斷發現異常：" + (res.error || '請升級 v9.0 腳本'), "⚠️");
+    showToast("❌ 雲端診斷發現異常：" + (res.error || '請點擊一鍵修復'), "⚠️");
     return;
   }
 
   const cloudKB = ((res.dataBytes || res.driveFileSize || 0) / 1024).toFixed(1);
-  const lastDev = res.lastDeviceId ? (String(res.lastDeviceId).startsWith('mob_') ? '📱 手機' : '💻 電腦') : '未知';
+  const lastDev = res.lastDeviceId ? (String(res.lastDeviceId).startsWith('mob_') ? '📱 手機' : '💻 電腦') : '尚無上傳紀錄';
   const rev = res.cloudRevision || 0;
+  const isEmptyCloud = (res.activeEngine === 'empty' || (res.studentCount || 0) === 0);
+
   if (res.upgradedToV9 && res.driveAvailable) {
+    const emptyHint = isEmptyCloud
+      ? `<div class="mt-1.5 p-2 rounded-lg bg-amber-100 border border-amber-400 text-amber-950 text-[11px] space-y-1">
+           <div class="font-black">⚠️ 帳號 <b>${curAccount}</b> 目前在雲端資料庫還是空的（尚未有任何裝置上傳過資料）！</div>
+           <div>1. 請確認<strong>電腦與手機</strong>上方「1. Google 帳號」填入的是<strong>完全相同的信箱</strong>。</div>
+           <div>2. 請在<strong>擁有最新班級資料的那一台裝置</strong>按一次下方按鈕，將資料初始化上傳至雲端，另一台裝置就會立刻同步成功！</div>
+           <button type="button" onclick="forcePushCurrentToLan()" class="mt-1 px-3 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-black text-[11px] shadow">⬆️ 將本裝置最新資料上傳初始化雲端</button>
+         </div>`
+      : '';
     const html = `
       <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-950 text-xs space-y-1">
-        <div class="font-black">🟢 已啟用 v9.0 無限容量引擎（Google 雲端硬碟 15GB + 毫秒快取）！</div>
-        <div>雲端版號：<b>#${rev}</b> ｜ 雲端大小：<b>${cloudKB} KB</b> ｜ 本機精簡：<b>${localKB} KB</b> ｜ 延遲：<b>${res.latencyMs}ms</b></div>
+        <div class="font-black">🟢 已啟用 15GB Google 雲端硬碟同步引擎！</div>
+        <div>帳號：<b>${curAccount}</b> ｜ 雲端版號：<b>#${rev}</b> ｜ 雲端大小：<b>${cloudKB} KB</b> ｜ 延遲：<b>${res.latencyMs}ms</b></div>
         <div>最後上傳裝置：<b>${lastDev}</b> ｜ 雲端小小兵人數：<b>${res.studentCount || 0} 位</b></div>
+        ${isCustomOldGas ? '<div class="text-[11px] text-amber-800 font-bold">⚠️ 注意：本裝置連接器網址與系統預設不同，若與另一台不一致請按下方「🔧 一鍵修復連線設定」。</div>' : ''}
+        ${emptyHint}
       </div>`;
     if (box) box.innerHTML = html;
-    showToast(`🟢 雲端健康！15GB Drive 模式運作中（版號 #${rev}，${res.latencyMs}ms）`, "✅");
+    showToast(isEmptyCloud ? `⚠️ 雲端連線正常，但 ${curAccount} 尚未初始化上傳資料！` : `🟢 雲端健康！15GB Drive 運作中（版號 #${rev}，${res.latencyMs}ms）`, isEmptyCloud ? "💡" : "✅");
   } else {
     const reason = res.upgradedToV9
       ? `尚待授權 Google 雲端硬碟（目前暫用批次 PropertiesService：${res.driveError || '未授權 DriveApp'}）`
@@ -13664,6 +13685,26 @@ async function runCloudSyncDiagnostic() {
     if (box) box.innerHTML = html;
     showToast("⚠️ 雲端仍在舊版 Properties 儲存庫，建議 30 秒升級 v9.0 15GB 雲端硬碟！", "💡");
   }
+}
+
+async function resetCloudSyncToDefault() {
+  const sync = window.KingdomApp && window.KingdomApp.cloudSync;
+  if (!sync) return;
+  const defaultGasUrl = 'https://script.google.com/macros/s/AKfycbyO7rlwLX8Xy6bR-L8LbHsoidqjKN5Ek0bA2gHLaiQq90-kgBDNFzXXqAiZQOjh7OPwbg/exec';
+  const curAccount = (document.getElementById('googleAccountInput')?.value || (sync.config && sync.config.googleAccount) || 'xining502@gmail.com').trim();
+  sync._consecutivePullFails = 0;
+  sync._backoffUntil = 0;
+  sync.saveConfig({
+    enabled: true,
+    googleAccount: curAccount || 'xining502@gmail.com',
+    syncKey: curAccount || 'xining502@gmail.com',
+    googleScriptUrl: defaultGasUrl
+  });
+  const urlEl = document.getElementById('googleScriptUrlInput');
+  if (urlEl) urlEl.value = defaultGasUrl;
+  showToast('🔧 已重設為最新 Google 雲端連接器並清除異常冷卻，正在重新連線...', '🔄');
+  await runCloudSyncDiagnostic();
+  await triggerManualSync();
 }
 
 function copyShareableSyncUrl() {
@@ -16276,6 +16317,7 @@ if (typeof window !== 'undefined') {
   window.closeCheckInGuardModal = closeCheckInGuardModal;
   window.authorizeClassroomDevice = authorizeClassroomDevice;
   window.saveCheckInGuardSettings = saveCheckInGuardSettings;
+  window.resetCloudSyncToDefault = resetCloudSyncToDefault;
 
   // 常規事由快捷恢復預設
   window.confirmResetBehaviorReasonsToDefault = confirmResetBehaviorReasonsToDefault;

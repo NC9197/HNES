@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261206_v70">
+  <link rel="stylesheet" href="styles.css?v=20261206_v71">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v70 (更新確認標籤)">v70</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v71 (更新確認標籤)">v71</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -4360,12 +4360,18 @@
           </div>
         </div>
       </details>
-      <!-- 底部操作列：時光機救援與關閉 (JSON 備份與強制推拉已分別整合至右上角齒輪選單與時光機) -->
+      <!-- 底部操作列：時光機救援、一鍵修復連線與關閉 -->
       <div class="border-t border-amber-200 pt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <button onclick="openTimeMachineModal()" class="px-3.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 font-black shadow-sm flex items-center space-x-1.5">
-          <span>🕰️</span>
-          <span>時光機 ‧ 歷史快照與手動救援</span>
-        </button>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" onclick="openTimeMachineModal()" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 font-black shadow-sm flex items-center space-x-1">
+            <span>🕰️</span>
+            <span>時光機救援</span>
+          </button>
+          <button type="button" onclick="resetCloudSyncToDefault()" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-400 font-black shadow-sm flex items-center space-x-1" title="重設為內建最新 Google 雲端連接器網址並重新連線同步">
+            <span>🔧</span>
+            <span>一鍵修復連線</span>
+          </button>
+        </div>
         <button onclick="closeCloudSyncModal()" class="px-4 py-1.5 rounded-lg bg-amber-950 text-amber-300 font-bold">
           關閉
         </button>
@@ -5032,8 +5038,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261206_v70"></script>
-  <script src="ui.js?v=20261206_v70"></script>
+  <script src="app.js?v=20261206_v71"></script>
+  <script src="ui.js?v=20261206_v71"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {
