@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261206_v72">
+  <link rel="stylesheet" href="styles.css?v=20261208_v74">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v72 (更新確認標籤)">v72</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v74 (更新確認標籤)">v74</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -365,10 +365,37 @@
             </div>
           </div>
         </div>
-        <!-- 【右側剩下的部分全部都是聯絡簿內容雙欄】：7 欄寬 (約 70% 寬度，超大字體看板，頂部與左側時鐘切齊，組成完美矩形) -->
+        <!-- 【右側剩下的部分】：7 欄寬 (早自修與重要提醒置頂於聯絡簿上方，下方為聯絡簿作業抄寫項目) -->
         <div id="contactBoardContainer" class="lg:col-span-7 contact-book-board p-3 sm:p-4 space-y-2.5 shadow-xl flex flex-col justify-between">
-          <!-- 聯絡簿條目 (每一直行底端精準對齊左側 26-28 號打卡，大字體超清晰) -->
-          <div class="space-y-1.5">
+          <!-- 早自修與重要提醒醒目金黃色卡 (v73：移至聯絡簿正上方，一抬頭最先看到早自修重點) -->
+          <div class="bg-gradient-to-r from-amber-100 to-yellow-100 border-2 border-amber-400 p-3 sm:p-4 rounded-2xl space-y-2 shadow-sm min-h-[175px] sm:min-h-[195px] flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between pb-1.5 border-b border-amber-300/80 mb-2">
+                <div class="flex items-center space-x-1.5 text-amber-950 font-black text-base sm:text-lg lg:text-xl">
+                  <span class="text-lg sm:text-xl">🔔</span>
+                  <span>早自修和重要提醒：</span>
+                </div>
+                <div class="flex items-center space-x-2">
+                  <button type="button" onclick="openEditRemindersModal()" class="px-2.5 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs sm:text-sm border border-amber-500 shadow-2xs flex items-center space-x-1 transition hover:scale-105 active:scale-95" title="獨立編輯早自修與重要提醒">
+                    <span>✏️ 獨立編輯</span>
+                  </button>
+                  <p id="contactQueenMotto" class="text-xs sm:text-sm font-black text-amber-900/90 italic hidden xl:block">
+                    👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！
+                  </p>
+                </div>
+              </div>
+              <ul id="contactReminderList" class="space-y-2 text-base sm:text-lg lg:text-xl font-black text-amber-950 list-none pl-0">
+                <!-- 動態渲染提醒項目 (字體放大和聯絡簿一樣) -->
+              </ul>
+            </div>
+            <!-- 底部裝飾與加強提示標籤 -->
+            <div class="pt-1.5 border-t border-amber-300/60 flex items-center justify-between text-[11px] sm:text-xs font-bold text-amber-900/80">
+              <span>📌 晨間時段請注意以上要點並專注落實</span>
+              <span class="hidden md:inline font-mono">Xining Minions Kingdom • Morning Focus</span>
+            </div>
+          </div>
+          <!-- 聯絡簿條目 (位於早自修及重要提醒下方，大字體超清晰) -->
+          <div class="space-y-1.5 flex-1">
             <div class="flex items-center justify-between pb-1 border-b border-amber-300/80">
               <span class="text-xs sm:text-sm font-black text-amber-900 flex items-center space-x-1.5">
                 <span>✍️ 聯絡簿作業抄寫項目</span>
@@ -381,33 +408,6 @@
             <!-- 左右二欄作業抄寫網格 (由 JavaScript 動態渲染) -->
             <div id="contactHomeworkList">
               <!-- 動態由 JavaScript 渲染左欄與右欄 -->
-            </div>
-          </div>
-          <!-- 早自修與重要提醒醒目金黃色卡 (緊鄰直行底部，完全往上移，底部切齊左側打卡區底緣，給予更充裕版面) -->
-          <div class="bg-gradient-to-r from-amber-100 to-yellow-100 border-2 border-amber-400 p-3 sm:p-4 rounded-2xl space-y-2 shadow-sm flex-1 min-h-[175px] sm:min-h-[195px] flex flex-col justify-between">
-            <div>
-              <div class="flex items-center justify-between pb-1.5 border-b border-amber-300/80 mb-2">
-                <div class="flex items-center space-x-1.5 text-amber-950 font-black text-base sm:text-lg lg:text-xl">
-                  <span class="text-lg sm:text-xl">🔔</span>
-                  <span>早自修和重要提醒：</span>
-                </div>
-                <div class="flex items-center space-x-2">
-                  <button type="button" onclick="openEditRemindersModal()" class="px-2.5 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs sm:text-sm border border-amber-500 shadow-2xs flex items-center space-x-1 transition hover:scale-105 active:scale-95" title="獨立編輯早自修與重要提醒">
-                    <span>✏️ 獨立編輯</span>
-                  </button>
-                  <p id="contactQueenMotto" class="text-xs sm:text-sm font-black text-amber-900/90 italic hidden xl:block">
-                    👑 仙女每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！
-                  </p>
-                </div>
-              </div>
-              <ul id="contactReminderList" class="space-y-2 text-base sm:text-lg lg:text-xl font-black text-amber-950 list-none pl-0">
-                <!-- 動態渲染提醒項目 (字體放大和聯絡簿一樣) -->
-              </ul>
-            </div>
-            <!-- 底部裝飾與加強提示標籤 -->
-            <div class="pt-1.5 border-t border-amber-300/60 flex items-center justify-between text-[11px] sm:text-xs font-bold text-amber-900/80">
-              <span>📌 晨間時段請注意以上要點並專注落實</span>
-              <span class="hidden md:inline font-mono">Xining Minions Kingdom • Morning Focus</span>
             </div>
           </div>
           <!-- 📜 歷日聯絡簿歷史存檔簿 (按日存檔總覽，預設收合以讓出空間同時顯示打卡與提醒) -->
@@ -432,27 +432,11 @@
         </div>
         <!-- 關閉 morningBoard2DaysContainer -->
         </div>
-        <!-- ★ 三天並排模式：上下兩欄專屬版面容器 (預設 hidden，選取三天並排時顯示) ★ -->
+        <!-- ★ 三天並排模式：上下兩欄專屬版面容器 (v73：上方為晨檢打卡與早自修重要提醒，下方為三天聯絡簿作業) ★ -->
         <div id="morningBoard3DaysContainer" class="hidden flex flex-col space-y-4 w-full">
-          <!-- 【上欄】：三天並排 100% 全寬作業看板 -->
-          <div class="contact-book-board p-3 sm:p-4 space-y-2.5 shadow-xl w-full contact-3days-board">
-            <div class="flex items-center justify-between pb-1 border-b border-amber-300/80">
-              <span class="text-xs sm:text-sm font-black text-amber-900 flex items-center space-x-1.5">
-                <span>✍️ 聯絡簿三天作業抄寫項目 (三天並排 ‧ 每天六行大字)</span>
-                <span class="text-[10px] text-amber-800 font-bold bg-amber-200/80 px-2 py-0.5 rounded-md">上下兩欄全覽免滾輪</span>
-              </span>
-              <span class="text-[11px] font-bold text-amber-800 hidden sm:inline">
-                📜 照實體聯絡簿直行由右至左認真抄寫
-              </span>
-            </div>
-            <!-- 三天作業清單容器 -->
-            <div id="contactHomeworkList3Days">
-              <!-- 由 renderMorningBoard() 動態渲染 -->
-            </div>
-          </div>
-          <!-- 【下欄】：晨檢打卡 ＆ 早自修重要提醒 橫向雙欄並列 -->
+          <!-- 【上欄】：晨檢打卡 ＆ 早自修重要提醒 橫向雙欄並列 (置於聯絡簿上方) -->
           <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 items-stretch">
-            <!-- 下欄左側 (約 42% 寬度)：即時時鐘 ＋ 27 位小小兵晨檢打卡 (3 列 9 欄) -->
+            <!-- 上欄左側 (約 42% 寬度)：即時時鐘 ＋ 27 位小小兵晨檢打卡 (3 列 9 欄) -->
             <div class="lg:col-span-5 flex flex-col justify-between space-y-2 bg-gradient-to-br from-amber-50 to-yellow-50/50 p-3 rounded-2xl border-2 border-amber-300 shadow-sm">
               <div class="flex items-center justify-between bg-gradient-to-r from-amber-400 to-amber-500 p-2 px-3 rounded-xl border border-amber-600/40 text-amber-950 shadow-2xs">
                 <div class="flex items-center space-x-1.5">
@@ -478,7 +462,7 @@
                 <span class="text-slate-500 hidden sm:inline">免打勾・點擊即記錄</span>
               </div>
             </div>
-            <!-- 下欄右側 (約 58% 寬度)：早自修與重要提醒 (三天重點匯總) ＋ 每日聖諭 -->
+            <!-- 上欄右側 (約 58% 寬度)：早自修與重要提醒 (三天重點匯總) ＋ 每日聖諭 -->
             <div class="lg:col-span-7 bg-gradient-to-r from-amber-100 to-yellow-100 border-2 border-amber-400 p-3 rounded-2xl shadow-sm flex flex-col justify-between space-y-2">
               <div>
                 <div class="flex items-center justify-between pb-1.5 border-b border-amber-300/80 mb-1.5">
@@ -491,7 +475,7 @@
                       <span>✏️ 獨立編輯</span>
                     </button>
                     <p id="contactQueenMotto3Days" class="text-xs font-black text-amber-900/90 italic hidden xl:block">
-                      👑 仙女每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！
+                      👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！
                     </p>
                   </div>
                 </div>
@@ -503,6 +487,22 @@
                 <span>📌 晨間時段請注意以上要點並專注落實</span>
                 <span class="hidden md:inline font-mono">Xining Minions Kingdom • Morning Focus</span>
               </div>
+            </div>
+          </div>
+          <!-- 【下欄】：三天並排 100% 全寬作業看板 -->
+          <div class="contact-book-board p-3 sm:p-4 space-y-2.5 shadow-xl w-full contact-3days-board">
+            <div class="flex items-center justify-between pb-1 border-b border-amber-300/80">
+              <span class="text-xs sm:text-sm font-black text-amber-900 flex items-center space-x-1.5">
+                <span>✍️ 聯絡簿三天作業抄寫項目 (三天並排 ‧ 每天六行大字)</span>
+                <span class="text-[10px] text-amber-800 font-bold bg-amber-200/80 px-2 py-0.5 rounded-md">上下兩欄全覽免滾輪</span>
+              </span>
+              <span class="text-[11px] font-bold text-amber-800 hidden sm:inline">
+                📜 照實體聯絡簿直行由右至左認真抄寫
+              </span>
+            </div>
+            <!-- 三天作業清單容器 -->
+            <div id="contactHomeworkList3Days">
+              <!-- 由 renderMorningBoard() 動態渲染 -->
             </div>
           </div>
         </div>
@@ -1227,7 +1227,7 @@
                 <span>歷日聯絡簿存檔紀錄庫 (各日回家作業與重要提醒)</span>
               </h3>
               <p class="text-xs text-amber-800 font-medium mt-0.5">
-                導師每天發布的回家作業、重要提醒與仙女聖諭皆會自動按日永久存檔，點選「📺 展示」可載入大螢幕，或點「✏️ 編輯」直接修改！
+                導師每天發布的回家作業、重要提醒與小小兵每週佳句皆會自動按日永久存檔，點選「📺 展示」可載入大螢幕，或點「✏️ 編輯」直接修改！
               </p>
             </div>
           </div>
@@ -1811,7 +1811,7 @@
         </div>
         <div>
           <label class="block font-black text-amber-950 mb-1">
-            👑 仙女每日聖諭 / 班級格言：
+            👑 小小兵每週佳句 / 班級格言：
           </label>
           <input type="text" id="editContactMotto" placeholder="細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！" class="w-full px-3 py-2 rounded-xl border-2 border-amber-300 font-bold text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
         </div>
@@ -1887,7 +1887,7 @@
         </div>
         <div>
           <label class="block font-black text-amber-950 mb-1 flex items-center justify-between">
-            <span>👑 仙女每日聖諭 / 班級勵志格言：</span>
+            <span>👑 小小兵每週佳句 / 班級勵志格言：</span>
             <span class="text-[11px] text-amber-800 font-normal">可自訂每日金句</span>
           </label>
           <input type="text" id="editRemindersMotto" placeholder="細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！" class="w-full px-3 py-2 rounded-xl border-2 border-amber-400 bg-white font-bold text-sm text-amber-950 focus:ring-2 focus:ring-amber-500 focus:outline-none shadow-xs">
@@ -2814,13 +2814,9 @@
           </div>
         </div>
       </div>
-      <!-- 【右側聯絡簿看板】：大屏超大字體 (佔據剩餘 70% 欄寬，直接以「第一欄、第二欄」為頂，與左側時鐘打卡組成完美矩形) -->
+      <!-- 【右側聯絡簿看板】：大屏超大字體 (v73：早自修與重要提醒移至聯絡簿正上方) -->
       <div class="lg:col-span-7 flex flex-col space-y-4">
-        <!-- 作業抄寫項目 (最頂端直接是第一欄、第二欄！與左側時鐘水平切齊) -->
-        <div id="contactProjHomeworkList" class="space-y-4 flex-1">
-          <!-- 由 ui.js 動態渲染雙天或三天對照六行大字看板（📌 第一欄 ＆ 📌 第二欄） -->
-        </div>
-        <!-- 早自修與重要提醒 (字體放大和聯絡簿一樣，附獨立編輯按鈕) -->
+        <!-- 早自修與重要提醒 (移至聯絡簿上方，字體放大和聯絡簿一樣，附獨立編輯按鈕) -->
         <div class="bg-gradient-to-r from-amber-100 to-yellow-100 border-2 border-amber-400 p-3.5 sm:p-4 rounded-2xl space-y-1 shadow-sm">
           <div class="flex items-center justify-between pb-1 border-b border-amber-300/80">
             <div class="flex items-center space-x-2 text-amber-950 font-black text-lg sm:text-xl lg:text-2xl">
@@ -2834,33 +2830,22 @@
             <!-- 動態渲染提醒項目 (大屏超大字展示) -->
           </ul>
         </div>
+        <!-- 作業抄寫項目 (緊接於早自修與重要提醒下方) -->
+        <div id="contactProjHomeworkList" class="space-y-4 flex-1">
+          <!-- 由 ui.js 動態渲染雙天或三天對照六行大字看板（📌 第一欄 ＆ 📌 第二欄） -->
+        </div>
         <!-- 每日聖諭 / 格言 -->
         <div class="bg-white/90 border-2 border-amber-300 p-2.5 rounded-xl text-center shadow-xs">
           <p id="contactProjQueenMotto" class="text-sm sm:text-base font-black text-amber-950 italic">
-            👑 仙女每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！
+            👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！
           </p>
         </div>
       </div>
       <!-- 關閉 contactProj2DaysContainer -->
       </div>
-      <!-- ★ 大屏三天並排上下兩欄全覽容器 (預設 hidden，選取三天並排時顯示) ★ -->
+      <!-- ★ 大屏三天並排上下兩欄全覽容器 (v73：上欄為打卡與早自修重點提醒，下欄為三天聯絡簿作業) ★ -->
       <div id="contactProj3DaysContainer" class="hidden flex flex-col space-y-3 w-full">
-        <!-- 【上欄】：三天並排 100% 全寬作業大屏看板 (255px 大字) -->
-        <div class="contact-book-board p-3 space-y-2 shadow-2xl w-full contact-3days-board">
-          <div class="flex items-center justify-between pb-1 border-b border-amber-300/80">
-            <span class="text-xs sm:text-sm font-black text-amber-900 flex items-center space-x-1.5">
-              <span>✍️ 聯絡簿三天作業抄寫項目 (三天並排 ‧ 每天六行大字)</span>
-              <span class="text-[10px] text-amber-800 font-bold bg-amber-200/80 px-2 py-0.5 rounded-md">大屏上下兩欄全覽免滾輪</span>
-            </span>
-            <span class="text-[11px] font-bold text-amber-800 hidden sm:inline">
-              📜 照實體聯絡簿直行由右至左認真抄寫
-            </span>
-          </div>
-          <div id="contactProjHomeworkList3Days">
-            <!-- 由 ui.js 動態渲染三欄作業 -->
-          </div>
-        </div>
-        <!-- 【下欄】：左側 3x9 打卡 + 時鐘，右側三天重點匯總提醒 + 聖諭 -->
+        <!-- 【上欄】：左側 3x9 打卡 + 時鐘，右側三天重點匯總提醒 + 聖諭 (置於聯絡簿上方) -->
         <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
           <!-- 左側打卡與時鐘 (5 cols) -->
           <div class="lg:col-span-5 bg-slate-900/85 border-2 border-amber-500/60 rounded-2xl p-2.5 sm:p-3 space-y-2 shadow-xl backdrop-blur-md flex flex-col justify-between">
@@ -2899,7 +2884,7 @@
                     <span>✏️ 獨立編輯</span>
                   </button>
                   <p id="contactProjQueenMotto3Days" class="text-xs font-black text-amber-900/90 italic hidden xl:block">
-                    👑 仙女每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！
+                    👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！
                   </p>
                 </div>
               </div>
@@ -2911,6 +2896,21 @@
               <span>📌 晨間時段請注意以上要點並專注落實</span>
               <span class="hidden md:inline font-mono">Xining Minions Kingdom • Morning Focus</span>
             </div>
+          </div>
+        </div>
+        <!-- 【下欄】：三天並排 100% 全寬作業大屏看板 (255px 大字) -->
+        <div class="contact-book-board p-3 space-y-2 shadow-2xl w-full contact-3days-board">
+          <div class="flex items-center justify-between pb-1 border-b border-amber-300/80">
+            <span class="text-xs sm:text-sm font-black text-amber-900 flex items-center space-x-1.5">
+              <span>✍️ 聯絡簿三天作業抄寫項目 (三天並排 ‧ 每天六行大字)</span>
+              <span class="text-[10px] text-amber-800 font-bold bg-amber-200/80 px-2 py-0.5 rounded-md">大屏上下兩欄全覽免滾輪</span>
+            </span>
+            <span class="text-[11px] font-bold text-amber-800 hidden sm:inline">
+              📜 照實體聯絡簿直行由右至左認真抄寫
+            </span>
+          </div>
+          <div id="contactProjHomeworkList3Days">
+            <!-- 由 ui.js 動態渲染三欄作業 -->
           </div>
         </div>
       </div>
@@ -5038,8 +5038,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261206_v72"></script>
-  <script src="ui.js?v=20261206_v72"></script>
+  <script src="app.js?v=20261208_v74"></script>
+  <script src="ui.js?v=20261208_v74"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {

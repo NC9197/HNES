@@ -1364,7 +1364,7 @@ function renderMorningBoard() {
 
     const mottoEl3Days = document.getElementById("contactQueenMotto3Days");
     if (mottoEl3Days) {
-      mottoEl3Days.textContent = contactBook.queenMotto || "👑 仙女每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！";
+      mottoEl3Days.textContent = contactBook.queenMotto || "👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！";
     }
   }
 
@@ -1525,7 +1525,7 @@ function renderMorningBoard() {
 
   const mottoEl = document.getElementById("contactQueenMotto");
   if (mottoEl) {
-    mottoEl.textContent = contactBook.queenMotto || "👑 仙女每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！";
+    mottoEl.textContent = contactBook.queenMotto || "👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！";
   }
 
   // 同步渲染歷日聯絡簿歷史紀錄簿 (各日奏章檔案庫)
@@ -2004,7 +2004,7 @@ function saveContactBookData(e) {
   window.KingdomApp.store.saveContactBook(targetDate, {
     homeworkItems: homeworkItems,
     reminders: reminders,
-    queenMotto: motto.trim() || "👑 仙女每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！"
+    queenMotto: motto.trim() || "👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！"
   });
 
   if (window.KingdomApp.sound && window.KingdomApp.sound.playFanfare) {
@@ -2138,7 +2138,7 @@ function saveRemindersData(e) {
   window.KingdomApp.store.saveContactBook(targetDate, {
     homeworkItems: homeworkItems,
     reminders: reminders,
-    queenMotto: motto.trim() || "👑 仙女每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！"
+    queenMotto: motto.trim() || "👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！"
   });
 
   if (window.KingdomApp.sound && window.KingdomApp.sound.playFanfare) {
@@ -9946,7 +9946,7 @@ function renderContactProjectionView() {
     const projMottoEl3Days = document.getElementById("contactProjQueenMotto3Days");
     if (projMottoEl3Days) {
       const primaryBook = window.KingdomApp.store.getContactBook(contactProjDateCol1);
-      projMottoEl3Days.textContent = (primaryBook && primaryBook.queenMotto) ? primaryBook.queenMotto : "👑 仙女每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！";
+      projMottoEl3Days.textContent = (primaryBook && primaryBook.queenMotto) ? primaryBook.queenMotto : "👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！";
     }
   } else {
     if (projBoard2Days) projBoard2Days.classList.remove("hidden");
@@ -9991,11 +9991,11 @@ function renderContactProjectionView() {
     }
   }
 
-  // 5. 仙女每日聖諭 (取第 1 欄或系統預設聖諭)
+  // 5. 小小兵每週佳句 (取第 1 欄或系統預設聖諭)
   const projMottoEl = document.getElementById("contactProjQueenMotto");
   if (projMottoEl) {
     const primaryBook = window.KingdomApp.store.getContactBook(contactProjDateCol1);
-    const motto = (primaryBook && primaryBook.queenMotto) ? primaryBook.queenMotto : "👑 仙女每日聖諭：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！";
+    const motto = (primaryBook && primaryBook.queenMotto) ? primaryBook.queenMotto : "👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！";
     projMottoEl.textContent = motto;
   }
 
