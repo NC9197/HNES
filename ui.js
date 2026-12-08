@@ -1334,29 +1334,24 @@ function renderMorningBoard() {
     `;
   }
 
-  // 渲染三天並排模式專屬【下欄】右側三天重點匯總提醒與聖諭
+  // 渲染三天並排模式專屬【上欄】右側早自修與重要提醒 (v77：支援獨立選擇檢視日期，不再強制鎖死，電腦手機切換一致！)
   const reminderList3Days = document.getElementById("contactReminderList3Days");
   if (reminderList3Days && morningContactDaysMode === '3days') {
-    const cb1 = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.getContactBook)
-      ? window.KingdomApp.store.getContactBook(morningContactDateCol1) : null;
-    const cb2 = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.getContactBook)
-      ? window.KingdomApp.store.getContactBook(morningContactDateCol2) : null;
-    const cb3 = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.getContactBook)
-      ? window.KingdomApp.store.getContactBook(morningContactDateCol3) : null;
-    const r1 = (cb1 && cb1.reminders) ? cb1.reminders.map(r => `【${morningContactDateCol1}】${r}`) : [];
-    const r2 = (cb2 && cb2.reminders) ? cb2.reminders.map(r => `【${morningContactDateCol2}】${r}`) : [];
-    const r3 = (cb3 && cb3.reminders) ? cb3.reminders.map(r => `【${morningContactDateCol3}】${r}`) : [];
-    const all3Reminders = [...r1, ...r2, ...r3];
+    const remViewDate3 = (typeof getActiveReminderViewDate === 'function') ? getActiveReminderViewDate() : todayStr;
+    const remViewWeekday3 = getWeekdayText(remViewDate3);
+    const cbRem3 = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.getContactBook)
+      ? window.KingdomApp.store.getContactBook(remViewDate3) : null;
+    const remItems3 = (cbRem3 && Array.isArray(cbRem3.reminders)) ? cbRem3.reminders : [];
 
-    if (all3Reminders.length === 0) {
+    if (remItems3.length === 0) {
       reminderList3Days.innerHTML = `
         <li class="text-amber-900/80 text-sm sm:text-base lg:text-lg font-black list-none py-1.5 flex items-center space-x-2">
           <span class="text-base sm:text-lg">✨</span>
-          <span>今日早自修各司其職，無特殊附加提醒，請全班保持專注靜心自習！</span>
+          <span>${remViewDate3} (${remViewWeekday3}) 早自修各司其職，無特殊附加提醒，請全班保持專注靜心自習！</span>
         </li>
       `;
     } else {
-      reminderList3Days.innerHTML = all3Reminders.map(item => `
+      reminderList3Days.innerHTML = remItems3.map(item => `
         <li class="leading-relaxed py-1 text-base sm:text-lg lg:text-xl flex items-start space-x-2 text-amber-950 font-black">
           <span class="text-amber-600 mt-0.5 shrink-0 text-base sm:text-lg">📌</span>
           <span class="flex-1 break-words">${escapeContactHtml(item)}</span>
@@ -1366,7 +1361,7 @@ function renderMorningBoard() {
 
     const mottoEl3Days = document.getElementById("contactQueenMotto3Days");
     if (mottoEl3Days) {
-      mottoEl3Days.textContent = contactBook.queenMotto || "👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！";
+      mottoEl3Days.textContent = (cbRem3 && cbRem3.queenMotto) || contactBook.queenMotto || "👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！";
     }
   }
 
@@ -1493,26 +1488,23 @@ function renderMorningBoard() {
     }
   }
 
+  if (typeof syncReminderViewDateInputs === 'function') {
+    syncReminderViewDateInputs();
+  }
+  const remViewDate = (typeof getActiveReminderViewDate === 'function') ? getActiveReminderViewDate() : todayStr;
+  const remViewWeekday = getWeekdayText(remViewDate);
+  const remViewBook = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.getContactBook)
+    ? window.KingdomApp.store.getContactBook(remViewDate) : contactBook;
+
   const reminderList = document.getElementById("contactReminderList");
   if (reminderList) {
-    let reminders = [];
-    if (morningContactDaysMode === '2days') {
-      const cb1 = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.getContactBook)
-        ? window.KingdomApp.store.getContactBook(morningContactDateCol1) : null;
-      const cb2 = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.getContactBook)
-        ? window.KingdomApp.store.getContactBook(morningContactDateCol2) : null;
-      const r1 = (cb1 && cb1.reminders) ? cb1.reminders.map(r => `【${morningContactDateCol1}】${r}`) : [];
-      const r2 = (cb2 && cb2.reminders) ? cb2.reminders.map(r => `【${morningContactDateCol2}】${r}`) : [];
-      reminders = [...r1, ...r2];
-    } else {
-      reminders = (contactBook && contactBook.reminders) ? contactBook.reminders : [];
-    }
+    const reminders = (remViewBook && Array.isArray(remViewBook.reminders)) ? remViewBook.reminders : [];
 
     if (reminders.length === 0) {
       reminderList.innerHTML = `
         <li class="text-amber-900/80 text-base sm:text-lg lg:text-xl font-black list-none py-2 flex items-center space-x-2">
           <span class="text-lg sm:text-xl">✨</span>
-          <span>今日早自修各司其職，無特殊附加提醒，請全班保持專注靜心自習！</span>
+          <span>${remViewDate} (${remViewWeekday}) 早自修各司其職，無特殊附加提醒，請全班保持專注靜心自習！</span>
         </li>
       `;
     } else {
@@ -1527,7 +1519,7 @@ function renderMorningBoard() {
 
   const mottoEl = document.getElementById("contactQueenMotto");
   if (mottoEl) {
-    mottoEl.textContent = contactBook.queenMotto || "👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！";
+    mottoEl.textContent = (remViewBook && remViewBook.queenMotto) || contactBook.queenMotto || "👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！";
   }
 
   // 同步渲染歷日聯絡簿歷史紀錄簿 (各日奏章檔案庫)
@@ -2021,14 +2013,116 @@ function saveContactBookData(e) {
 }
 
 // ===============================================================
-// 獨立編輯早自修與重要提醒控制器 (Independent Reminders Controller)
+// 獨立編輯與檢視早自修與重要提醒控制器 (Independent Reminders Controller v77)
 // ===============================================================
 let currentRemindersEditDate = null;
+let currentReminderViewDate = null;
+
+function getActiveReminderViewDate() {
+  if (currentReminderViewDate && /^\d{4}-\d{2}-\d{2}$/.test(currentReminderViewDate)) {
+    return currentReminderViewDate;
+  }
+  if (typeof sessionStorage !== 'undefined') {
+    try {
+      const saved = sessionStorage.getItem('xining_reminder_view_date');
+      if (saved && /^\d{4}-\d{2}-\d{2}$/.test(saved)) {
+        currentReminderViewDate = saved;
+        return saved;
+      }
+    } catch (_) {}
+  }
+  const today = (window.KingdomApp && window.KingdomApp.getTodayDateString)
+    ? window.KingdomApp.getTodayDateString()
+    : new Date().toISOString().slice(0, 10);
+  currentReminderViewDate = today;
+  return today;
+}
+
+function syncReminderViewDateInputs() {
+  const activeDate = getActiveReminderViewDate();
+  const weekday = (typeof getWeekdayText === 'function') ? getWeekdayText(activeDate) : '';
+  const pickerIds = [
+    'reminderViewDatePicker',
+    'reminderViewDatePicker3Days',
+    'projReminderViewDatePicker',
+    'projReminderViewDatePicker3Days'
+  ];
+  pickerIds.forEach(id => {
+    const el = document.getElementById(id);
+    if (el && el.value !== activeDate) el.value = activeDate;
+  });
+  const badgeIds = [
+    'reminderViewWeekdayBadge',
+    'reminderViewWeekdayBadge3Days',
+    'projReminderViewWeekdayBadge',
+    'projReminderViewWeekdayBadge3Days'
+  ];
+  badgeIds.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = weekday;
+  });
+}
+
+function setReminderViewDate(dateStr, { skipRender = false } = {}) {
+  if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return;
+  currentReminderViewDate = dateStr;
+  if (typeof sessionStorage !== 'undefined') {
+    try { sessionStorage.setItem('xining_reminder_view_date', dateStr); } catch (_) {}
+  }
+  syncReminderViewDateInputs();
+  if (!skipRender) {
+    if (typeof renderMorningBoard === 'function') renderMorningBoard();
+    if (typeof renderContactProjectionView === 'function') renderContactProjectionView();
+  }
+}
+
+function shiftIsoDateString(baseDateStr, deltaDays) {
+  const parts = String(baseDateStr || '').split('-').map(Number);
+  const d = (parts.length === 3 && !parts.some(isNaN))
+    ? new Date(parts[0], parts[1] - 1, parts[2])
+    : new Date();
+  d.setDate(d.getDate() + (parseInt(deltaDays, 10) || 0));
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function adjustReminderViewDate(deltaDays) {
+  const nextDate = shiftIsoDateString(getActiveReminderViewDate(), deltaDays);
+  setReminderViewDate(nextDate);
+}
+
+function resetReminderViewDateToToday() {
+  const today = (window.KingdomApp && window.KingdomApp.getTodayDateString)
+    ? window.KingdomApp.getTodayDateString()
+    : new Date().toISOString().slice(0, 10);
+  setReminderViewDate(today);
+}
+
+function adjustEditRemindersModalDate(deltaDays) {
+  const pickerEl = document.getElementById("editRemindersDatePicker");
+  const baseDate = (pickerEl && pickerEl.value) || window.currentRemindersEditDate || currentRemindersEditDate || getActiveReminderViewDate();
+  const nextDate = shiftIsoDateString(baseDate, deltaDays);
+  if (typeof window.handleRemindersDatePickerChange === 'function') {
+    window.handleRemindersDatePickerChange(nextDate);
+  } else {
+    handleRemindersDatePickerChange(nextDate);
+  }
+}
+
+window.getActiveReminderViewDate = getActiveReminderViewDate;
+window.syncReminderViewDateInputs = syncReminderViewDateInputs;
+window.setReminderViewDate = setReminderViewDate;
+window.adjustReminderViewDate = adjustReminderViewDate;
+window.resetReminderViewDateToToday = resetReminderViewDateToToday;
+window.adjustEditRemindersModalDate = adjustEditRemindersModalDate;
 
 function openEditRemindersModal(dateStr) {
   if (!checkTeacherAuth("編輯早自修與重要提醒")) return;
-  const targetDate = dateStr || currentContactDate || window.KingdomApp.getTodayDateString();
+  const targetDate = dateStr || getActiveReminderViewDate() || currentContactDate || window.KingdomApp.getTodayDateString();
   currentRemindersEditDate = targetDate;
+  window.currentRemindersEditDate = targetDate;
 
   const titleEl = document.getElementById("editRemindersModalDateTitle");
   if (titleEl) {
@@ -2120,7 +2214,8 @@ function saveRemindersData(e) {
   if (e && e.preventDefault) e.preventDefault();
   if (!checkTeacherAuth("儲存早自修與重要提醒")) return;
 
-  const targetDate = currentRemindersEditDate || currentContactDate || window.KingdomApp.getTodayDateString();
+  const targetDate = (document.getElementById("editRemindersDatePicker") && document.getElementById("editRemindersDatePicker").value)
+    || window.currentRemindersEditDate || currentRemindersEditDate || getActiveReminderViewDate() || currentContactDate || window.KingdomApp.getTodayDateString();
   const textEl = document.getElementById("editRemindersText");
   const mottoEl = document.getElementById("editRemindersMotto");
 
@@ -2140,8 +2235,10 @@ function saveRemindersData(e) {
   window.KingdomApp.store.saveContactBook(targetDate, {
     homeworkItems: homeworkItems,
     reminders: reminders,
-    queenMotto: motto.trim() || "👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！"
+    queenMotto: motto.trim() || (existingCb && existingCb.queenMotto) || "👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！"
   });
+
+  setReminderViewDate(targetDate, { skipRender: true });
 
   if (window.KingdomApp.sound && window.KingdomApp.sound.playFanfare) {
     window.KingdomApp.sound.playFanfare();
@@ -9829,33 +9926,24 @@ function renderContactProjectionView() {
     }
   }
 
-  // 3. 匯總顯示所選日期的早自修與重要提醒
-  const activeCols = [];
-  if (contactProjDaysMode === '3days') {
-    activeCols.push({ colName: '第一欄', date: contactProjDateCol1 });
-    activeCols.push({ colName: '第二欄', date: contactProjDateCol2 });
-    activeCols.push({ colName: '第三欄', date: contactProjDateCol3 });
-  } else if (contactProjDaysMode === '1day') {
-    activeCols.push({ colName: '今日', date: contactProjDateCol1 });
-  } else {
-    activeCols.push({ colName: '第一欄', date: contactProjDateCol1 });
-    activeCols.push({ colName: '第二欄', date: contactProjDateCol2 });
+  // 3. 依導師所選「早自修提醒檢視日期」顯示該日早自修與重要提醒 (v77)
+  if (typeof syncReminderViewDateInputs === 'function') {
+    syncReminderViewDateInputs();
   }
-
+  const projRemViewDate = (typeof getActiveReminderViewDate === 'function') ? getActiveReminderViewDate() : contactProjDateCol1;
+  const projRemViewWeekday = getWeekdayText(projRemViewDate);
+  const projRemBook = window.KingdomApp.store.getContactBook(projRemViewDate);
   const allReminders = [];
-  activeCols.forEach(({ colName, date }) => {
-    const book = window.KingdomApp.store.getContactBook(date);
-    if (book && Array.isArray(book.reminders) && book.reminders.length > 0) {
-      book.reminders.forEach(rem => {
-        allReminders.push({
-          date: date,
-          colName: colName,
-          weekday: getWeekdayText(date),
-          text: rem
-        });
+  if (projRemBook && Array.isArray(projRemBook.reminders) && projRemBook.reminders.length > 0) {
+    projRemBook.reminders.forEach(rem => {
+      allReminders.push({
+        date: projRemViewDate,
+        colName: '指定日期',
+        weekday: projRemViewWeekday,
+        text: rem
       });
-    }
-  });
+    });
+  }
 
   const projBoard2Days = document.getElementById("contactProj2DaysContainer");
   const projBoard3Days = document.getElementById("contactProj3DaysContainer");
@@ -12772,7 +12860,7 @@ function doGet(e) {
       version: "2026.v9.drive_unlimited",
       storageMode: "DriveApp(15GB) + CacheService(RAM) + BatchProperties",
       time: new Date().toISOString(),
-      message: "🟢 v9.2 無限容量極速同步引擎運作中！支援 15GB Google 雲端硬碟儲存、零配額 CacheService 探針與 3-Way 融合。"
+      message: "🟢 v9.3 無限容量極速同步引擎運作中！支援 15GB Google 雲端硬碟儲存、零配額探針、3-Way 融合與伺服器校時細粒度時間戳防覆蓋。"
     };
     return ContentService.createTextOutput(JSON.stringify(info, null, 2))
       .setMimeType(ContentService.MimeType.JSON);
@@ -12901,6 +12989,9 @@ function doGet(e) {
           saveDataUnlimited(prop, account, jsonStr, currentRev);
         }
       }
+      // v9.3：附上伺服器標準時間戳供前端校準跨裝置時鐘誤差
+      pullData.serverTime = new Date().getTime();
+      jsonStr = JSON.stringify(pullData);
     } catch (_) {}
   }
 
@@ -12974,18 +13065,22 @@ function handleIncomingPush(prop, account, incomingData, actionName) {
       };
     }
 
-    var isConcurrentOtherDevice = Boolean(propRev > 0 && baseCloudRev > 0 && baseCloudRev < propRev && baseDevice && incDevice && baseDevice !== incDevice);
-    var usePatchMerge = Boolean(isConcurrentOtherDevice && hasChangedFieldsMeta && incMeta.changedFields.length > 0);
-    // 僅對「沒有 3-Way 變更清單的舊版快取裝置」套用 isStalePush 封鎖；新版裝置一律採 3-Way 欄位級精準融合，絕不把電腦新操作誤判丟棄！
-    var isStalePush = Boolean(isConcurrentOtherDevice && !usePatchMerge);
+    // v9.3 終極防覆蓋守衛：只要基底版號落後雲端 (baseCloudRev < propRev，包含 baseCloudRev=0 新分頁或同裝置雙分頁！)，
+    // 除非明確 forceFullOverwrite:true，一律強制走 3-Way 精準欄位融合，絕不允許舊快取全量覆蓋雲端最新資料！
+    var isForceOverwrite = Boolean(incMeta.forceFullOverwrite);
+    var isOutdatedBase = Boolean(propRev > 0 && baseCloudRev < propRev && !isForceOverwrite);
+    var usePatchMerge = Boolean(isOutdatedBase && hasChangedFieldsMeta && incMeta.changedFields.length > 0);
+    // 僅對「沒有 3-Way 變更清單的舊版快取裝置」套用 isStalePush 封鎖；新版裝置一律採 3-Way ＋ 細粒度時間戳融合！
+    var isStalePush = Boolean(isOutdatedBase && !usePatchMerge);
     var hadConcurrentMerge = usePatchMerge;
 
     var currentRev = isStalePush ? propRev : (Math.max(propRev, incRev) + 1);
 
-    // 執行雲端智能雙向融合 (Smart 3-Way Merge)
+    // 執行雲端智能雙向融合 (Smart 3-Way + Per-Item Timestamp Merge)
     var mergedData = mergeDatasets(existing, incomingData, {
       isStalePush: isStalePush,
       usePatchMerge: usePatchMerge,
+      forceFullOverwrite: isForceOverwrite,
       syncMeta: incMeta
     });
     mergedData.cloudRevision = currentRev;
@@ -12998,6 +13093,7 @@ function handleIncomingPush(prop, account, incomingData, actionName) {
     var outStr = JSON.stringify(mergedData);
     var saveInfo = saveDataUnlimited(prop, account, outStr, currentRev);
 
+    var srvNow = new Date().getTime();
     return {
       success: saveInfo.success,
       error: saveInfo.error || null,
@@ -13010,7 +13106,8 @@ function handleIncomingPush(prop, account, incomingData, actionName) {
       cloudRevision: currentRev,
       lastModified: mergedData.lastModified,
       studentCount: mergedData.students ? mergedData.students.length : 0,
-      timestamp: new Date().getTime()
+      serverTime: srvNow,
+      timestamp: srvNow
     };
   } catch (err) {
     return {
@@ -13074,6 +13171,7 @@ function mergeDatasets(base, incoming, opts) {
 
   var isStalePush = Boolean(opts && opts.isStalePush);
   var usePatchMerge = Boolean(opts && opts.usePatchMerge);
+  var isForceOverwrite = Boolean(opts && opts.forceFullOverwrite);
   var patchMeta = (opts && opts.syncMeta) || {};
   var patchFieldMap = {};
   (patchMeta.changedFields || []).forEach(function(f) { patchFieldMap[String(f)] = true; });
@@ -13087,9 +13185,22 @@ function mergeDatasets(base, incoming, opts) {
   (patchMeta.homeworkChangedIds || []).forEach(function(id) { patchHwIdMap[String(id)] = true; });
   var patchContactDateMap = {};
   (patchMeta.contactDates || []).forEach(function(d) { patchContactDateMap[String(d)] = true; });
+
+  // v9.3：細粒度欄位時間戳表 (fieldTimestamps) 合併與裁判：晚送到的舊資料絕不能覆蓋先送到的新資料！
+  var baseFt = (base.fieldTimestamps && typeof base.fieldTimestamps === 'object') ? base.fieldTimestamps : {};
+  var incFt = (incoming.fieldTimestamps && typeof incoming.fieldTimestamps === 'object') ? incoming.fieldTimestamps : {};
+  var mergedFieldTimestamps = Object.assign({}, baseFt);
+  Object.keys(incFt).forEach(function(k) {
+    mergedFieldTimestamps[k] = Math.max(Number(mergedFieldTimestamps[k]) || 0, Number(incFt[k]) || 0);
+  });
+
   function fieldIncomingWins(fieldName) {
+    if (isForceOverwrite) return true;
     if (isStalePush) return false;
-    if (usePatchMerge) return Boolean(patchFieldMap[fieldName]);
+    if (usePatchMerge && !patchFieldMap[fieldName]) return false;
+    var bTs = Number(baseFt[fieldName]) || 0;
+    var iTs = Number(incFt[fieldName]) || 0;
+    if (bTs > 0 && iTs > 0 && bTs > iTs) return false;
     return true;
   }
 
@@ -13134,7 +13245,11 @@ function mergeDatasets(base, incoming, opts) {
 
     var sSeat = Number(bSt.seatNo);
     var gender = (sSeat >= 1 && sSeat <= 13) ? 'M' : ((sSeat >= 14 && sSeat <= 27) ? 'F' : (iSt.gender || bSt.gender || 'M'));
-    var stUseIncoming = !isStalePush && (!usePatchMerge || patchStudentMap[String(sSeat)] || (patchFieldMap['students'] && Object.keys(patchStudentMap).length === 0));
+    var bStUpd = Number(bSt.updatedAt) || Number(baseFt.students) || 0;
+    var iStUpd = Number(iSt.updatedAt) || Number(incFt.students) || 0;
+    var stPatchAllowed = isForceOverwrite || (!isStalePush && (!usePatchMerge || patchStudentMap[String(sSeat)] || (patchFieldMap['students'] && Object.keys(patchStudentMap).length === 0)));
+    // v9.3 個體時間戳裁判：就算雙端改到同一座號，若雲端現有紀錄的伺服器校時時間戳明確較新，拒絕舊資料覆蓋！
+    var stUseIncoming = stPatchAllowed && (isForceOverwrite || !(bStUpd > 0 && iStUpd > 0 && bStUpd > iStUpd));
     var primarySt = stUseIncoming ? iSt : bSt;
     var fallbackSt = stUseIncoming ? bSt : iSt;
     var pts = (primarySt.points !== undefined && primarySt.points !== null) ? Number(primarySt.points) : (Number(fallbackSt.points) || 0);
@@ -13149,7 +13264,8 @@ function mergeDatasets(base, incoming, opts) {
       secondPetType: primarySt.secondPetType !== undefined ? primarySt.secondPetType : (fallbackSt.secondPetType || null),
       secondPetExp: (primarySt.secondPetExp !== undefined && primarySt.secondPetExp !== null) ? Number(primarySt.secondPetExp) : (Number(fallbackSt.secondPetExp) || 0),
       pets: (primarySt.pets && primarySt.pets.length > 0) ? primarySt.pets : fallbackSt.pets,
-      redeemedCards: cleanCards
+      redeemedCards: cleanCards,
+      updatedAt: Math.max(bStUpd, iStUpd)
     };
   });
 
@@ -13181,11 +13297,19 @@ function mergeDatasets(base, incoming, opts) {
   var mergedAttendance = Object.assign({}, base.attendance || {});
   var iAtt = incoming.attendance || {};
   for (var day in iAtt) {
-    if (!isStalePush && !usePatchMerge) {
-      var nextDay = {};
+    if (isForceOverwrite || (!isStalePush && !usePatchMerge)) {
+      var prevDayObj = mergedAttendance[day] || {};
+      var nextDay = isForceOverwrite ? {} : Object.assign({}, prevDayObj);
       for (var seatNew in iAtt[day]) {
         var recNew = iAtt[day][seatNew];
         var canonNew = stKeyMap[String(seatNew)];
+        var curNew = prevDayObj[seatNew] || (canonNew && (prevDayObj[String(canonNew.id)] || prevDayObj[String(canonNew.seatNo)]));
+        var curNewUpd = Number(curNew && curNew.updatedAt) || 0;
+        var recNewUpd = Number(recNew && recNew.updatedAt) || 0;
+        // v9.3 打卡時間戳裁判：非強制覆蓋時，若雲端該座號打卡時間戳明確較新，拒絕舊資料倒蓋！
+        if (!isForceOverwrite && curNew && curNewUpd > 0 && recNewUpd > 0 && curNewUpd > recNewUpd) {
+          continue;
+        }
         nextDay[seatNew] = recNew;
         if (canonNew) {
           if (canonNew.id !== undefined && canonNew.id !== null) nextDay[String(canonNew.id)] = recNew;
@@ -13194,7 +13318,7 @@ function mergeDatasets(base, incoming, opts) {
       }
       mergedAttendance[day] = nextDay;
     } else if (usePatchMerge && patchFieldMap['attendance']) {
-      // 3-Way 並發融合：只套用來源裝置明確修改的打卡格子，保留雲端其他座號的最新打卡！
+      // 3-Way 並發融合 ＋ 打卡時間戳裁判：只套用來源裝置明確修改且較新的打卡格子！
       mergedAttendance[day] = Object.assign({}, mergedAttendance[day] || {});
       var hasSpecificAttCells = Object.keys(patchAttCellMap).length > 0;
       for (var seatP in iAtt[day]) {
@@ -13203,6 +13327,10 @@ function mergeDatasets(base, incoming, opts) {
           (canonP && (patchAttCellMap[day + '|' + String(canonP.id)] || patchAttCellMap[day + '|' + String(canonP.seatNo)]));
         if (isCellChanged) {
           var recP = iAtt[day][seatP];
+          var curP = mergedAttendance[day][seatP] || (canonP && (mergedAttendance[day][String(canonP.id)] || mergedAttendance[day][String(canonP.seatNo)]));
+          var curPUpd = Number(curP && curP.updatedAt) || 0;
+          var recPUpd = Number(recP && recP.updatedAt) || 0;
+          if (curP && curPUpd > 0 && recPUpd > 0 && curPUpd > recPUpd) continue;
           mergedAttendance[day][seatP] = recP;
           if (canonP) {
             if (canonP.id !== undefined && canonP.id !== null) mergedAttendance[day][String(canonP.id)] = recP;
@@ -13258,41 +13386,87 @@ function mergeDatasets(base, incoming, opts) {
       var staleComb = Object.assign({}, item.records || {}, hwMap[hid].records || {});
       hwMap[hid] = Object.assign({}, item, hwMap[hid], { records: staleComb });
     } else if (usePatchMerge && patchFieldMap['homework']) {
-      // 3-Way 並發融合：只覆寫來源端有改動的作業／格子，保留他端其他座號批閱結果！
+      // 3-Way 並發融合 ＋ 作業格子時間戳裁判：只覆寫來源端有改動且較新的作業格，保留他端其他座號最新批閱！
       if (!patchHwIdMap[hid] && Object.keys(patchHwIdMap).length > 0) {
         return;
       }
       var hasSpecificHwCells = Object.keys(patchHwCellMap).length > 0;
-      var pComb = Object.assign({}, hwMap[hid].records || {});
+      var baseHwObj = hwMap[hid];
+      var bRecUpd = (baseHwObj.recordUpdatedAt && typeof baseHwObj.recordUpdatedAt === 'object') ? baseHwObj.recordUpdatedAt : {};
+      var iRecUpd = (item.recordUpdatedAt && typeof item.recordUpdatedAt === 'object') ? item.recordUpdatedAt : {};
+      var mergedRecUpd = Object.assign({}, bRecUpd);
+      var pComb = Object.assign({}, baseHwObj.records || {});
       var inRecs = item.records || {};
       for (var rk in inRecs) {
+        var bCellTs = Number(bRecUpd[rk]) || Number(baseHwObj.updatedAt) || 0;
+        var iCellTs = Number(iRecUpd[rk]) || Number(item.updatedAt) || 0;
+        mergedRecUpd[rk] = Math.max(bCellTs, iCellTs);
         if (!hasSpecificHwCells || patchHwCellMap[hid + '|' + rk]) {
-          pComb[rk] = inRecs[rk];
+          if (!(bCellTs > 0 && iCellTs > 0 && bCellTs > iCellTs)) {
+            pComb[rk] = inRecs[rk];
+          }
         }
       }
-      hwMap[hid] = Object.assign({}, hwMap[hid], item, { records: pComb });
+      hwMap[hid] = Object.assign({}, baseHwObj, item, {
+        records: pComb,
+        recordUpdatedAt: mergedRecUpd,
+        updatedAt: Math.max(Number(baseHwObj.updatedAt) || 0, Number(item.updatedAt) || 0)
+      });
     } else {
-      var freshComb = Object.assign({}, hwMap[hid].records || {}, item.records || {});
-      hwMap[hid] = Object.assign({}, hwMap[hid], item, { records: freshComb });
+      var baseHwF = hwMap[hid];
+      var bRecUpdF = (baseHwF.recordUpdatedAt && typeof baseHwF.recordUpdatedAt === 'object') ? baseHwF.recordUpdatedAt : {};
+      var iRecUpdF = (item.recordUpdatedAt && typeof item.recordUpdatedAt === 'object') ? item.recordUpdatedAt : {};
+      var mergedRecUpdF = Object.assign({}, bRecUpdF);
+      var freshComb = Object.assign({}, baseHwF.records || {});
+      var inRecsF = item.records || {};
+      for (var rkf in inRecsF) {
+        var bTsF = Number(bRecUpdF[rkf]) || Number(baseHwF.updatedAt) || 0;
+        var iTsF = Number(iRecUpdF[rkf]) || Number(item.updatedAt) || 0;
+        mergedRecUpdF[rkf] = Math.max(bTsF, iTsF);
+        if (isForceOverwrite || !(bTsF > 0 && iTsF > 0 && bTsF > iTsF)) {
+          freshComb[rkf] = inRecsF[rkf];
+        }
+      }
+      hwMap[hid] = Object.assign({}, baseHwF, item, {
+        records: freshComb,
+        recordUpdatedAt: mergedRecUpdF,
+        updatedAt: Math.max(Number(baseHwF.updatedAt) || 0, Number(item.updatedAt) || 0)
+      });
     }
   });
   var mergedHomework = Object.keys(hwMap).map(function(k) { return hwMap[k]; });
   var mergedDelList = Object.keys(delMap).slice(-200);
 
-  // 6. 聯絡簿智慧融合 (3-Way 欄位與日期級融合：絕不互相覆蓋)
-  var cbInWins = fieldIncomingWins('contactBook');
-  var mergedContactBook = cbInWins ? (incoming.contactBook || base.contactBook) : (base.contactBook || incoming.contactBook);
-  if (cbInWins && !usePatchMerge && base.contactBook && incoming.contactBook) {
-    var bTime = Number(base.contactBook.updatedAt) || 0, iTime = Number(incoming.contactBook.updatedAt) || 0;
-    if (bTime > iTime && baseTime > inTime) mergedContactBook = base.contactBook;
+  // 6. 聯絡簿智慧融合 (v9.3：支援作業 hwUpdatedAt 與早自修提醒 remUpdatedAt 分軌時間戳裁判，絕不互相覆蓋！)
+  function mergeContactEntryServer(bEnt, iEnt, allowInc) {
+    if (!bEnt) return iEnt;
+    if (!iEnt) return bEnt;
+    if (isForceOverwrite) return iEnt;
+    if (!allowInc) return bEnt;
+    var bU = Number(bEnt.updatedAt) || 0, iU = Number(iEnt.updatedAt) || 0;
+    var bHwU = Number(bEnt.hwUpdatedAt) || bU, iHwU = Number(iEnt.hwUpdatedAt) || iU;
+    var bRemU = Number(bEnt.remUpdatedAt) || bU, iRemU = Number(iEnt.remUpdatedAt) || iU;
+    var incHwWins = !(bHwU > 0 && iHwU > 0 && bHwU > iHwU);
+    var incRemWins = !(bRemU > 0 && iRemU > 0 && bRemU > iRemU);
+    var rootObj = (incHwWins && incRemWins) ? iEnt : ((!incHwWins && !incRemWins) ? bEnt : (iU >= bU ? iEnt : bEnt));
+    return Object.assign({}, rootObj, {
+      homeworkItems: incHwWins ? (iEnt.homeworkItems || []) : (bEnt.homeworkItems || []),
+      reminders: incRemWins ? (iEnt.reminders || []) : (bEnt.reminders || []),
+      queenMotto: incRemWins ? (iEnt.queenMotto || bEnt.queenMotto || '') : (bEnt.queenMotto || iEnt.queenMotto || ''),
+      hwUpdatedAt: Math.max(bHwU, iHwU),
+      remUpdatedAt: Math.max(bRemU, iRemU),
+      updatedAt: Math.max(bU, iU)
+    });
   }
+  var cbInWins = fieldIncomingWins('contactBook');
+  var mergedContactBook = mergeContactEntryServer(base.contactBook, incoming.contactBook, cbInWins);
   var mergedCbHistory = Object.assign({}, base.contactBookHistory || {});
   var inCbHist = incoming.contactBookHistory || {};
   if (fieldIncomingWins('contactBookHistory')) {
     var hasSpecificDates = usePatchMerge && Object.keys(patchContactDateMap).length > 0;
     for (var dk in inCbHist) {
       if (!hasSpecificDates || patchContactDateMap[dk] || !mergedCbHistory[dk]) {
-        mergedCbHistory[dk] = inCbHist[dk];
+        mergedCbHistory[dk] = mergeContactEntryServer(mergedCbHistory[dk], inCbHist[dk], true);
       }
     }
   } else {
@@ -13322,20 +13496,20 @@ function mergeDatasets(base, incoming, opts) {
     });
     var combinedSlips = Object.keys(slipMap).map(function(k) { return slipMap[k]; });
 
-    // 自省卡：僅保留導師手動核發（嚴格濾除舊版 isAutoHw 自動作業自省卡），並依 3-Way 變更清單保留未動用端
-    var bcInWins = fieldIncomingWins('behaviorCards');
+    // 自省卡：僅保留導師手動核發（嚴格濾除舊版 isAutoHw 自動作業自省卡），並以 3-Way ＋ 個體時間戳裁判避免舊端復活！
+    var bBcUpd = Number(bC.updatedAt) || Number(baseFt.behaviorCards) || 0;
+    var iBcUpd = Number(iC.updatedAt) || Number(incFt.behaviorCards) || 0;
+    var bcInWins = fieldIncomingWins('behaviorCards') && (isForceOverwrite || !(bBcUpd > 0 && iBcUpd > 0 && bBcUpd > iBcUpd));
     var manualRefSource = bcInWins ? (iC.reflectionReasons || bC.reflectionReasons || []) : (bC.reflectionReasons || []);
     var combinedRef = manualRefSource.filter(function(r) { return r && r.text && !r.isAutoHw; });
 
-    var srvMap = {};
-    (bC.serviceReasons || []).concat(iC.serviceReasons || []).forEach(function(s) {
-      if (s && s.text) srvMap[s.text] = s;
-    });
-    var combinedSrv = Object.keys(srvMap).map(function(k) { return srvMap[k]; });
+    var srvSource = bcInWins ? (iC.serviceReasons || []) : (bC.serviceReasons || []);
+    var combinedSrv = srvSource.filter(function(s) { return s && s.text; });
 
     var baseObj = bcInWins ? ((iC.reflectionCount !== undefined) ? iC : bC) : bC;
     var pendingCount = combinedSlips.filter(function(s) { return s.status === 'pending'; }).length;
     mergedBehaviorCards[stId] = Object.assign({}, baseObj, {
+      updatedAt: Math.max(bBcUpd, iBcUpd),
       reminderSlips: combinedSlips, reminderCount: pendingCount,
       reflectionReasons: combinedRef, reflectionCount: combinedRef.length, reflectionCard: combinedRef.length > 0,
       reflectionReason: combinedRef.map(function(r) { return r.text; }).join('、'),
@@ -13394,6 +13568,7 @@ function mergeDatasets(base, incoming, opts) {
     reminderPresets: fieldIncomingWins('reminderPresets') ? (incoming.reminderPresets || base.reminderPresets) : (base.reminderPresets || incoming.reminderPresets),
     breakBellConfig: fieldIncomingWins('breakBellConfig') ? (incoming.breakBellConfig || base.breakBellConfig) : (base.breakBellConfig || incoming.breakBellConfig),
     checkInGuard: fieldIncomingWins('checkInGuard') ? (incoming.checkInGuard || base.checkInGuard) : (base.checkInGuard || incoming.checkInGuard),
+    fairyWhiteboard: fieldIncomingWins('fairyWhiteboard') ? (incoming.fairyWhiteboard || base.fairyWhiteboard) : (base.fairyWhiteboard || incoming.fairyWhiteboard),
     announcements: fieldIncomingWins('announcements') ? ((incoming.announcements !== undefined && incoming.announcements !== null) ? incoming.announcements : (base.announcements || [])) : (base.announcements || incoming.announcements || []),
     rewardCards: fieldIncomingWins('rewardCards') ? (incoming.rewardCards || base.rewardCards) : (base.rewardCards || incoming.rewardCards),
     rewardRedemptions: mergedRedemptions,
@@ -13402,6 +13577,7 @@ function mergeDatasets(base, incoming, opts) {
     seatingLayout: finalSeatingLayout,
     seatingChart: finalSeatingChart,
     seatingUpdatedAt: finalSeatingUpdatedAt,
+    fieldTimestamps: mergedFieldTimestamps,
     syncMeta: isStalePush ? (base.syncMeta || incoming.syncMeta || null) : (incoming.syncMeta || base.syncMeta || null),
     cloudRevision: isStalePush ? (base.cloudRevision || 1) : (incoming.cloudRevision || base.cloudRevision || 1),
     lastModified: isStalePush ? (base.lastModified || new Date().getTime()) : new Date().getTime(),
@@ -13609,7 +13785,7 @@ function loadDataBatchProperties(prop, account) {
   return { jsonStr: joined, revision: rev, engine: 'properties' };
 }`;
   navigator.clipboard.writeText(code).then(() => {
-    showToast("📋 已複製 v9.0 (15GB Google 雲端硬碟無限容量版) 腳本代碼！請至 script.google.com 貼上並部署為「新版本」。", "🎉");
+    showToast("📋 已複製 v9.3 (15GB 無限容量＋防舊覆蓋新時間戳裁判版) 腳本代碼！請至 script.google.com 貼上並部署為「新版本」。", "🎉");
   }).catch(() => {
     alert("複製成功！請至 script.google.com 貼上並部署為新版本。");
   });
@@ -13964,7 +14140,7 @@ async function forcePushCurrentToLan() {
   const sync = window.KingdomApp && window.KingdomApp.cloudSync;
   if (!sync) return;
   showToast("正在將本頁面存檔強制推送至本機伺服器...", "⏳");
-  const res = await sync.push({ silent: false, force: true });
+  const res = await sync.push({ silent: false, force: true, forceOverwrite: true });
   if (res.success) {
     showToast("🎉 已成功將本頁存檔同步至本機伺服器！其他裝置皆可讀取此最新存檔！", "👑");
   } else {
@@ -16375,10 +16551,259 @@ if (typeof window !== 'undefined') {
   window.runCloudSyncDiagnostic = runCloudSyncDiagnostic;
 }
 
+// ============================================================================
+// 🧚‍♀️ 可愛仙女邊框大白板控制器 (Fairy Magic Whiteboard Controller v78)
+// ============================================================================
+let _fairyWhiteboardSaveTimer = null;
+let _fairyWhiteboardPresentMode = false;
+
+function renderFairyWhiteboardPinnedBanner() {
+  const banner = document.getElementById("fairyWhiteboardPinnedBanner");
+  if (!banner) return;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const wb = (store && typeof store.getFairyWhiteboardConfig === 'function') ? store.getFairyWhiteboardConfig() : null;
+  const text = wb && wb.content ? String(wb.content).trim() : '';
+  if (wb && wb.pinToTop && text.length > 0) {
+    banner.classList.remove("hidden");
+    const titleEl = document.getElementById("fairyPinnedTitle");
+    const textEl = document.getElementById("fairyPinnedText");
+    if (titleEl) titleEl.textContent = wb.title || '🧚‍♀️ 仙女臨時宣布事項';
+    if (textEl) textEl.textContent = text.replace(/\s*\n+\s*/g, ' ｜ ');
+  } else {
+    banner.classList.add("hidden");
+  }
+}
+
+function renderFairyWhiteboard() {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const wb = (store && typeof store.getFairyWhiteboardConfig === 'function')
+    ? store.getFairyWhiteboardConfig()
+    : { title: '🧚‍♀️ 仙女臨時宣布事項', content: '', theme: 'pink', fontSize: 44, textAlign: 'center', textColor: '#4a2c2a', pinToTop: false };
+
+  renderFairyWhiteboardPinnedBanner();
+
+  const frame = document.getElementById("fairyWhiteboardFrame");
+  if (frame) {
+    frame.classList.remove("fairy-theme-pink", "fairy-theme-lavender", "fairy-theme-mint", "fairy-theme-sunny");
+    const themeKey = ['pink', 'lavender', 'mint', 'sunny'].includes(wb.theme) ? wb.theme : 'pink';
+    frame.classList.add(`fairy-theme-${themeKey}`);
+  }
+
+  document.querySelectorAll('[data-wb-theme]').forEach(btn => {
+    const isActive = btn.getAttribute('data-wb-theme') === wb.theme;
+    btn.classList.toggle('ring-2', isActive);
+    btn.classList.toggle('ring-pink-500', isActive);
+    btn.classList.toggle('scale-105', isActive);
+  });
+
+  const titleInput = document.getElementById("fairyWhiteboardTitleInput");
+  if (titleInput && document.activeElement !== titleInput) {
+    titleInput.value = wb.title || '🧚‍♀️ 仙女臨時宣布事項';
+  }
+
+  const textarea = document.getElementById("fairyWhiteboardTextarea");
+  if (textarea) {
+    if (document.activeElement !== textarea) {
+      textarea.value = wb.content || '';
+    }
+    textarea.style.fontSize = `${wb.fontSize || 44}px`;
+    textarea.style.textAlign = wb.textAlign === 'left' ? 'left' : 'center';
+    textarea.style.color = wb.textColor || '#4a2c2a';
+  }
+
+  const fontLabel = document.getElementById("fairyWhiteboardFontLabel");
+  if (fontLabel) fontLabel.textContent = `${wb.fontSize || 44}px`;
+
+  const btnCenter = document.getElementById("btnFairyAlignCenter");
+  const btnLeft = document.getElementById("btnFairyAlignLeft");
+  if (btnCenter && btnLeft) {
+    if (wb.textAlign === 'left') {
+      btnLeft.className = "px-2 py-0.5 rounded-lg bg-pink-500 text-white transition";
+      btnCenter.className = "px-2 py-0.5 rounded-lg bg-white text-slate-700 hover:bg-slate-200 transition";
+    } else {
+      btnCenter.className = "px-2 py-0.5 rounded-lg bg-pink-500 text-white transition";
+      btnLeft.className = "px-2 py-0.5 rounded-lg bg-white text-slate-700 hover:bg-slate-200 transition";
+    }
+  }
+
+  const pinCheckbox = document.getElementById("fairyWhiteboardPinCheckbox");
+  if (pinCheckbox) pinCheckbox.checked = Boolean(wb.pinToTop);
+}
+
+function openFairyWhiteboardModal() {
+  const modal = document.getElementById("fairyWhiteboardModal");
+  if (!modal) return;
+  _fairyWhiteboardPresentMode = false;
+  modal.classList.remove("hidden", "fairy-present-mode");
+  const floating = document.getElementById("fairyPresentFloatingControls");
+  if (floating) floating.classList.add("hidden");
+  renderFairyWhiteboard();
+  const textarea = document.getElementById("fairyWhiteboardTextarea");
+  if (textarea) {
+    setTimeout(() => { try { textarea.focus(); } catch (_) {} }, 80);
+  }
+}
+
+function closeFairyWhiteboardModal() {
+  if (_fairyWhiteboardSaveTimer) {
+    clearTimeout(_fairyWhiteboardSaveTimer);
+    _fairyWhiteboardSaveTimer = null;
+    commitFairyWhiteboardEdits();
+  }
+  const modal = document.getElementById("fairyWhiteboardModal");
+  if (modal) {
+    modal.classList.add("hidden");
+    modal.classList.remove("fairy-present-mode");
+  }
+  _fairyWhiteboardPresentMode = false;
+  const floating = document.getElementById("fairyPresentFloatingControls");
+  if (floating) floating.classList.add("hidden");
+  if (document.fullscreenElement && document.exitFullscreen) {
+    document.exitFullscreen().catch(() => {});
+  }
+  renderFairyWhiteboardPinnedBanner();
+}
+
+function commitFairyWhiteboardEdits() {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || typeof store.updateFairyWhiteboardConfig !== 'function') return;
+  const titleInput = document.getElementById("fairyWhiteboardTitleInput");
+  const textarea = document.getElementById("fairyWhiteboardTextarea");
+  store.updateFairyWhiteboardConfig({
+    title: titleInput ? titleInput.value : undefined,
+    content: textarea ? textarea.value : undefined
+  });
+  const statusEl = document.getElementById("fairyWhiteboardSaveStatus");
+  if (statusEl) {
+    statusEl.className = "text-xs font-black text-emerald-700";
+    statusEl.textContent = "✨ 已自動儲存並同步雲端";
+  }
+  renderFairyWhiteboardPinnedBanner();
+}
+
+function handleFairyWhiteboardInput() {
+  const statusEl = document.getElementById("fairyWhiteboardSaveStatus");
+  if (statusEl) {
+    statusEl.className = "text-xs font-black text-amber-700";
+    statusEl.textContent = "⏳ 正在自動儲存...";
+  }
+  if (_fairyWhiteboardSaveTimer) clearTimeout(_fairyWhiteboardSaveTimer);
+  _fairyWhiteboardSaveTimer = setTimeout(() => {
+    _fairyWhiteboardSaveTimer = null;
+    commitFairyWhiteboardEdits();
+  }, 350);
+}
+
+function setFairyWhiteboardTheme(theme) {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || typeof store.updateFairyWhiteboardConfig !== 'function') return;
+  store.updateFairyWhiteboardConfig({ theme });
+  renderFairyWhiteboard();
+}
+
+function adjustFairyWhiteboardFontSize(delta) {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || typeof store.getFairyWhiteboardConfig !== 'function') return;
+  const cur = store.getFairyWhiteboardConfig().fontSize || 44;
+  store.updateFairyWhiteboardConfig({ fontSize: Math.max(24, Math.min(84, cur + (parseInt(delta, 10) || 0))) });
+  renderFairyWhiteboard();
+}
+
+function setFairyWhiteboardAlign(align) {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || typeof store.updateFairyWhiteboardConfig !== 'function') return;
+  store.updateFairyWhiteboardConfig({ textAlign: align === 'left' ? 'left' : 'center' });
+  renderFairyWhiteboard();
+}
+
+function setFairyWhiteboardColor(color) {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || typeof store.updateFairyWhiteboardConfig !== 'function') return;
+  store.updateFairyWhiteboardConfig({ textColor: color || '#4a2c2a' });
+  renderFairyWhiteboard();
+}
+
+function toggleFairyWhiteboardPin(pinned) {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || typeof store.updateFairyWhiteboardConfig !== 'function') return;
+  store.updateFairyWhiteboardConfig({ pinToTop: Boolean(pinned) });
+  renderFairyWhiteboard();
+  if (typeof showToast === 'function') {
+    showToast(pinned ? "📌 已釘選於首頁最上方（有內容時自動顯示）！" : "已取消首頁頂部釘選", "🧚‍♀️");
+  }
+}
+
+function insertFairyWhiteboardSnippet(snippet) {
+  const textarea = document.getElementById("fairyWhiteboardTextarea");
+  if (!textarea) return;
+  const cur = textarea.value.trim();
+  textarea.value = cur ? `${cur}\n${snippet}` : snippet;
+  commitFairyWhiteboardEdits();
+  textarea.focus();
+}
+
+function clearFairyWhiteboardContent() {
+  const textarea = document.getElementById("fairyWhiteboardTextarea");
+  if (textarea && textarea.value.trim() && !confirm("確定要清空仙女大白板的宣布內容嗎？")) return;
+  if (textarea) textarea.value = "";
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (store && typeof store.updateFairyWhiteboardConfig === 'function') {
+    store.updateFairyWhiteboardConfig({ content: '' }, { saveReason: '清空仙女大白板' });
+  }
+  renderFairyWhiteboard();
+  if (typeof showToast === 'function') showToast("🧹 已清空仙女大白板！", "✨");
+}
+
+function toggleFairyWhiteboardPresentMode() {
+  const modal = document.getElementById("fairyWhiteboardModal");
+  if (!modal) return;
+  _fairyWhiteboardPresentMode = !_fairyWhiteboardPresentMode;
+  modal.classList.toggle("fairy-present-mode", _fairyWhiteboardPresentMode);
+  const floating = document.getElementById("fairyPresentFloatingControls");
+  if (floating) floating.classList.toggle("hidden", !_fairyWhiteboardPresentMode);
+  if (_fairyWhiteboardPresentMode) {
+    if (!document.fullscreenElement && modal.requestFullscreen) {
+      modal.requestFullscreen().catch(() => {});
+    }
+  } else {
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.renderFairyWhiteboard = renderFairyWhiteboard;
+  window.renderFairyWhiteboardPinnedBanner = renderFairyWhiteboardPinnedBanner;
+  window.openFairyWhiteboardModal = openFairyWhiteboardModal;
+  window.closeFairyWhiteboardModal = closeFairyWhiteboardModal;
+  window.handleFairyWhiteboardInput = handleFairyWhiteboardInput;
+  window.setFairyWhiteboardTheme = setFairyWhiteboardTheme;
+  window.adjustFairyWhiteboardFontSize = adjustFairyWhiteboardFontSize;
+  window.setFairyWhiteboardAlign = setFairyWhiteboardAlign;
+  window.setFairyWhiteboardColor = setFairyWhiteboardColor;
+  window.toggleFairyWhiteboardPin = toggleFairyWhiteboardPin;
+  window.insertFairyWhiteboardSnippet = insertFairyWhiteboardSnippet;
+  window.clearFairyWhiteboardContent = clearFairyWhiteboardContent;
+  window.toggleFairyWhiteboardPresentMode = toggleFairyWhiteboardPresentMode;
+  window.addEventListener("DOMContentLoaded", () => {
+    setTimeout(() => { try { renderFairyWhiteboardPinnedBanner(); } catch (_) {} }, 180);
+  });
+}
+
 // 全域鍵盤與投影事件監聽 (支援 Esc 鍵一鍵關閉並退出全螢幕)
 if (typeof window !== 'undefined') {
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+      const wbModal = document.getElementById("fairyWhiteboardModal");
+      if (wbModal && !wbModal.classList.contains("hidden")) {
+        if (_fairyWhiteboardPresentMode) {
+          toggleFairyWhiteboardPresentMode();
+        } else {
+          closeFairyWhiteboardModal();
+        }
+        return;
+      }
       const annModal = document.getElementById("announcementProjectionModal");
       if (annModal && !annModal.classList.contains("hidden")) {
         closeAnnouncementProjectionModal();

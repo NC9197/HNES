@@ -1438,3 +1438,153 @@ header .nav-btn-wordbreak > span {
 }
 
 
+
+/* ============================================================================
+   🧚‍♀️ 可愛仙女邊框大白板 (Fairy Magic Whiteboard v78)
+   ============================================================================ */
+@keyframes fairyGentleFloat {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-5px) rotate(2deg); }
+}
+
+@keyframes fairyStarTwinkle {
+  0%, 100% { opacity: 0.72; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.14); }
+}
+
+.fairy-float {
+  animation: fairyGentleFloat 3.6s ease-in-out infinite;
+}
+
+.fairy-twinkle {
+  animation: fairyStarTwinkle 2.4s ease-in-out infinite;
+}
+
+/* 魔法仙女漸層外框容器 */
+.fairy-board-frame {
+  position: relative;
+  border-radius: 2rem;
+  padding: 14px;
+  box-shadow:
+    0 22px 55px -12px rgba(236, 72, 153, 0.28),
+    0 0 0 3px rgba(255, 255, 255, 0.88),
+    inset 0 0 24px rgba(255, 255, 255, 0.65);
+  transition: background 0.35s ease, box-shadow 0.35s ease;
+}
+
+.fairy-board-frame.fairy-theme-pink {
+  background: linear-gradient(135deg, #fbcfe8 0%, #fde68a 35%, #f9a8d4 70%, #ddd6fe 100%);
+}
+
+.fairy-board-frame.fairy-theme-lavender {
+  background: linear-gradient(135deg, #e9d5ff 0%, #fbcfe8 38%, #c4b5fd 72%, #bae6fd 100%);
+  box-shadow:
+    0 22px 55px -12px rgba(139, 92, 246, 0.28),
+    0 0 0 3px rgba(255, 255, 255, 0.88),
+    inset 0 0 24px rgba(255, 255, 255, 0.65);
+}
+
+.fairy-board-frame.fairy-theme-mint {
+  background: linear-gradient(135deg, #a7f3d0 0%, #fef08a 40%, #99f6e4 75%, #fbcfe8 100%);
+  box-shadow:
+    0 22px 55px -12px rgba(16, 185, 129, 0.25),
+    0 0 0 3px rgba(255, 255, 255, 0.88),
+    inset 0 0 24px rgba(255, 255, 255, 0.65);
+}
+
+.fairy-board-frame.fairy-theme-sunny {
+  background: linear-gradient(135deg, #fde68a 0%, #fed7aa 38%, #fbcfe8 75%, #fef08a 100%);
+  box-shadow:
+    0 22px 55px -12px rgba(245, 158, 11, 0.3),
+    0 0 0 3px rgba(255, 255, 255, 0.88),
+    inset 0 0 24px rgba(255, 255, 255, 0.65);
+}
+
+/* 內部可愛雙層蕾絲虛線白板紙 */
+.fairy-board-inner {
+  position: relative;
+  border-radius: 1.5rem;
+  background-color: #fffdf9;
+  background-image: radial-gradient(rgba(244, 114, 182, 0.14) 1.3px, transparent 1.3px);
+  background-size: 24px 24px;
+  border: 3px dashed rgba(244, 114, 182, 0.52);
+  box-shadow: inset 0 0 35px rgba(253, 230, 138, 0.25);
+  overflow: hidden;
+}
+
+.fairy-theme-lavender .fairy-board-inner {
+  border-color: rgba(167, 139, 250, 0.58);
+  background-image: radial-gradient(rgba(167, 139, 250, 0.15) 1.3px, transparent 1.3px);
+}
+
+.fairy-theme-mint .fairy-board-inner {
+  border-color: rgba(52, 211, 153, 0.58);
+  background-image: radial-gradient(rgba(52, 211, 153, 0.15) 1.3px, transparent 1.3px);
+}
+
+.fairy-theme-sunny .fairy-board-inner {
+  border-color: rgba(245, 158, 11, 0.58);
+  background-image: radial-gradient(rgba(245, 158, 11, 0.14) 1.3px, transparent 1.3px);
+}
+
+/* 四角仙女魔法裝飾（不擋點擊） */
+.fairy-corner-deco {
+  position: absolute;
+  pointer-events: none;
+  z-index: 10;
+  filter: drop-shadow(0 4px 8px rgba(236, 72, 153, 0.22));
+}
+
+.fairy-corner-tl { top: -8px; left: -6px; }
+.fairy-corner-tr { top: -6px; right: -4px; }
+.fairy-corner-bl { bottom: -6px; left: -4px; }
+.fairy-corner-br { bottom: -8px; right: -6px; }
+
+/* 頂部可愛仙女緞帶標題 */
+.fairy-ribbon-title {
+  background: linear-gradient(90deg, #fce7f3 0%, #fef3c7 50%, #fce7f3 100%);
+  border: 2px solid rgba(244, 114, 182, 0.55);
+  box-shadow: 0 6px 18px -6px rgba(236, 72, 153, 0.25);
+}
+
+/* 白板主體輸入區 */
+#fairyWhiteboardTextarea {
+  width: 100%;
+  min-height: 46vh;
+  background: transparent;
+  border: none;
+  outline: none;
+  resize: none;
+  font-weight: 900;
+  line-height: 1.48;
+  letter-spacing: 0.03em;
+  font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+}
+
+#fairyWhiteboardTextarea::placeholder {
+  color: rgba(190, 120, 145, 0.42);
+  font-weight: 700;
+}
+
+/* 純淨投影模式：隱藏工具列並撐滿整個畫面 */
+#fairyWhiteboardModal.fairy-present-mode #fairyWhiteboardToolbar,
+#fairyWhiteboardModal.fairy-present-mode #fairyWhiteboardPresetsBar {
+  display: none !important;
+}
+
+#fairyWhiteboardModal.fairy-present-mode #fairyWhiteboardShell {
+  max-width: 100% !important;
+  height: 100% !important;
+  padding: 0.35rem !important;
+}
+
+#fairyWhiteboardModal.fairy-present-mode #fairyWhiteboardTextarea {
+  min-height: 70vh !important;
+}
+
+/* 晨間頂部釘選仙女臨時宣布橫幅 */
+.fairy-pin-banner {
+  background: linear-gradient(90deg, #fdf2f8 0%, #fef9c3 50%, #f5f3ff 100%);
+  border: 2px solid #f472b6;
+  box-shadow: 0 8px 24px -8px rgba(236, 72, 153, 0.32);
+}

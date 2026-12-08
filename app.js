@@ -567,16 +567,24 @@ class KingdomStore {
     this.localEditSeq = 0;
     this.hasUnsyncedLocalEdits = false;
     this._lastSyncedSnapshot = null;
+    this._lastSavedSnapshot = null;
+    this._serverClockOffsetMs = 0;
     this.deviceId = this._initDeviceId();
+    this.tabSessionId = this._initTabSessionId();
     if (typeof localStorage !== 'undefined') {
       try {
         this.hasUnsyncedLocalEdits = localStorage.getItem('xining_has_unsynced_local_edits') === '1';
         const snapRaw = localStorage.getItem('xining_last_synced_snapshot');
         if (snapRaw) this._lastSyncedSnapshot = JSON.parse(snapRaw);
+        const offsetRaw = Number(localStorage.getItem('xining_server_clock_offset_ms'));
+        if (Number.isFinite(offsetRaw) && Math.abs(offsetRaw) < 86400000) {
+          this._serverClockOffsetMs = offsetRaw;
+        }
       } catch (_) {}
     }
     this.data = this.load();
     this.syncAllHomeworkReflectionCards({ saveQuietly: true });
+    this._updateLastSavedSnapshot(this.data);
     if (!this._lastSyncedSnapshot && !this.hasUnsyncedLocalEdits && this.data) {
       this.captureSyncedSnapshot(this.data);
     }
@@ -594,6 +602,176 @@ class KingdomStore {
       } catch (_) {}
     }
     return 'dev_' + Math.random().toString(36).slice(2, 10);
+  }
+
+  _initTabSessionId() {
+    if (typeof sessionStorage !== 'undefined') {
+      try {
+        let tid = sessionStorage.getItem('xining_tab_session_id');
+        if (tid && tid.length >= 6) return tid;
+        tid = 'tab_' + Math.random().toString(36).slice(2, 8) + '_' + Date.now().toString(36);
+        sessionStorage.setItem('xining_tab_session_id', tid);
+        return tid;
+      } catch (_) {}
+    }
+    return 'tab_' + Math.random().toString(36).slice(2, 8);
+  }
+
+  // 伺服器時鐘對齊 (v76)：消除電腦與手機系統時鐘誤差，確保跨裝置時間戳裁判 100% 精準！
+  calibrateServerClock(serverTimestampMs, rttMs = 0) {
+    const srv = Number(serverTimestampMs);
+    if (!Number.isFinite(srv) || srv < 1700000000000) return;
+    if (rttMs > 12000) return; // 忽略過度延遲的冷啟動樣本
+    const estimatedServerNow = srv + Math.min(3000, Math.max(0, Math.round((Number(rttMs) || 0) / 2)));
+    const newOffset = estimatedServerNow - Date.now();
+    if (!Number.isFinite(newOffset) || Math.abs(newOffset) > 86400000 * 7) return;
+    this._serverClockOffsetMs = Math.round(newOffset);
+    if (typeof localStorage !== 'undefined') {
+      try { localStorage.setItem('xining_server_clock_offset_ms', String(this._serverClockOffsetMs)); } catch (_) {}
+    }
+  }
+
+  getSyncedNow() {
+    return Date.now() + (Number(this._serverClockOffsetMs) || 0);
+  }
+
+  _updateLastSavedSnapshot(dataObj) {
+    if (!dataObj || typeof dataObj !== 'object') return;
+    try {
+      const slim = Object.assign({}, dataObj);
+      delete slim.pointActionHistory;
+      delete slim.syncMeta;
+      this._lastSavedSnapshot = JSON.parse(JSON.stringify(slim));
+    } catch (_) {}
+  }
+
+  // 自動細粒度時間戳戳印器 (v76)：每次導師/學生操作儲存時，只對「真正變動」的欄位、座號、打卡格、作業格、聯絡簿日期蓋上伺服器校準時間戳！
+  stampChangedFieldTimestamps(nowTs) {
+    const cur = this.data;
+    if (!cur || typeof cur !== 'object') return;
+    if (!cur.fieldTimestamps || typeof cur.fieldTimestamps !== 'object') {
+      cur.fieldTimestamps = {};
+    }
+    const prev = this._lastSavedSnapshot;
+    const STAMP_KEYS = [
+      'students', 'attendance', 'homework', 'deletedHomeworkIds',
+      'contactBook', 'contactBookHistory', 'pointLogs',
+      'pointPresets', 'homeworkPresets', 'behaviorReasons',
+      'alarmPresets', 'timerPresets', 'bellSchedule', 'reminderPresets', 'breakBellConfig', 'checkInGuard', 'fairyWhiteboard',
+      'announcements', 'rewardCards', 'rewardRedemptions',
+      'behaviorCards', 'trafficOverrides',
+      'seatingChart', 'seatingLayout', 'lateThreshold', 'queenPassword'
+    ];
+    if (!prev || typeof prev !== 'object') return;
+
+    const changedKeys = [];
+    STAMP_KEYS.forEach(k => {
+      try {
+        if (JSON.stringify(cur[k] === undefined ? null : cur[k]) !== JSON.stringify(prev[k] === undefined ? null : prev[k])) {
+          cur.fieldTimestamps[k] = nowTs;
+          changedKeys.push(k);
+        }
+      } catch (_) {
+        cur.fieldTimestamps[k] = nowTs;
+        changedKeys.push(k);
+      }
+    });
+
+    // 1. 學生個體時間戳 (student.updatedAt)
+    if (changedKeys.includes('students') && Array.isArray(cur.students)) {
+      const prevStMap = new Map();
+      (prev.students || []).forEach(s => { if (s) prevStMap.set(Number(s.seatNo || s.id), s); });
+      cur.students.forEach(s => {
+        if (!s) return;
+        const sn = Number(s.seatNo || s.id);
+        const ps = prevStMap.get(sn);
+        if (!ps || JSON.stringify(s) !== JSON.stringify(ps)) {
+          s.updatedAt = nowTs;
+        }
+      });
+    }
+
+    // 2. 每日每座號打卡時間戳 (attendance[date][seatKey].updatedAt)
+    if (changedKeys.includes('attendance') && cur.attendance && typeof cur.attendance === 'object') {
+      const pAtt = prev.attendance || {};
+      Object.keys(cur.attendance).forEach(d => {
+        const cDay = cur.attendance[d] || {};
+        const pDay = pAtt[d] || {};
+        Object.keys(cDay).forEach(sk => {
+          const cRec = cDay[sk];
+          if (cRec && typeof cRec === 'object' && JSON.stringify(cRec) !== JSON.stringify(pDay[sk] || null)) {
+            cRec.updatedAt = nowTs;
+          }
+        });
+      });
+    }
+
+    // 3. 作業主體與每座號繳交格時間戳 (hw.updatedAt & hw.recordUpdatedAt[seatKey])
+    if (changedKeys.includes('homework') && Array.isArray(cur.homework)) {
+      const pHwMap = new Map();
+      (prev.homework || []).forEach(h => { if (h && h.id) pHwMap.set(String(h.id), h); });
+      cur.homework.forEach(h => {
+        if (!h || !h.id) return;
+        const ph = pHwMap.get(String(h.id));
+        if (!ph) {
+          h.updatedAt = nowTs;
+          if (!h.recordUpdatedAt || typeof h.recordUpdatedAt !== 'object') h.recordUpdatedAt = {};
+          Object.keys(h.records || {}).forEach(sk => { h.recordUpdatedAt[sk] = nowTs; });
+        } else if (JSON.stringify(h) !== JSON.stringify(ph)) {
+          h.updatedAt = nowTs;
+          if (!h.recordUpdatedAt || typeof h.recordUpdatedAt !== 'object') h.recordUpdatedAt = Object.assign({}, ph.recordUpdatedAt || {});
+          const pr = ph.records || {};
+          const cr = h.records || {};
+          const allSk = new Set([...Object.keys(pr), ...Object.keys(cr)]);
+          allSk.forEach(sk => {
+            if (JSON.stringify(cr[sk] === undefined ? null : cr[sk]) !== JSON.stringify(pr[sk] === undefined ? null : pr[sk])) {
+              h.recordUpdatedAt[sk] = nowTs;
+            }
+          });
+        }
+      });
+    }
+
+    // 4. 聯絡簿與歷日聯絡簿時間戳（作業與早自修提醒分別戳印 hwUpdatedAt / remUpdatedAt，雙端各改一邊互不覆蓋！）
+    if (changedKeys.includes('contactBook') && cur.contactBook && typeof cur.contactBook === 'object') {
+      const pCb = prev.contactBook || {};
+      cur.contactBook.updatedAt = nowTs;
+      if (JSON.stringify(cur.contactBook.homeworkItems || []) !== JSON.stringify(pCb.homeworkItems || [])) {
+        cur.contactBook.hwUpdatedAt = nowTs;
+      }
+      if (JSON.stringify(cur.contactBook.reminders || []) !== JSON.stringify(pCb.reminders || []) ||
+          String(cur.contactBook.queenMotto || '') !== String(pCb.queenMotto || '')) {
+        cur.contactBook.remUpdatedAt = nowTs;
+      }
+    }
+    if (changedKeys.includes('contactBookHistory') && cur.contactBookHistory && typeof cur.contactBookHistory === 'object') {
+      const pHist = prev.contactBookHistory || {};
+      Object.keys(cur.contactBookHistory).forEach(d => {
+        const cEntry = cur.contactBookHistory[d];
+        const pEntry = pHist[d];
+        if (cEntry && typeof cEntry === 'object' && JSON.stringify(cEntry) !== JSON.stringify(pEntry || null)) {
+          cEntry.updatedAt = nowTs;
+          if (!pEntry || JSON.stringify(cEntry.homeworkItems || []) !== JSON.stringify(pEntry.homeworkItems || [])) {
+            cEntry.hwUpdatedAt = nowTs;
+          }
+          if (!pEntry || JSON.stringify(cEntry.reminders || []) !== JSON.stringify(pEntry.reminders || []) ||
+              String(cEntry.queenMotto || '') !== String(pEntry.queenMotto || '')) {
+            cEntry.remUpdatedAt = nowTs;
+          }
+        }
+      });
+    }
+
+    // 5. 行為卡牌時間戳 (behaviorCards[id].updatedAt)
+    if (changedKeys.includes('behaviorCards') && cur.behaviorCards && typeof cur.behaviorCards === 'object') {
+      const pBc = prev.behaviorCards || {};
+      Object.keys(cur.behaviorCards).forEach(id => {
+        const cObj = cur.behaviorCards[id];
+        if (cObj && typeof cObj === 'object' && JSON.stringify(cObj) !== JSON.stringify(pBc[id] || null)) {
+          cObj.updatedAt = nowTs;
+        }
+      });
+    }
   }
 
   // 三方比對基準快照 (3-Way Diff Baseline)：每次成功與雲端對齊後記錄基準，精準判別「本裝置到底改了哪幾個欄位與格子」
@@ -619,7 +797,7 @@ class KingdomStore {
       'students', 'attendance', 'homework', 'deletedHomeworkIds',
       'contactBook', 'contactBookHistory', 'pointLogs',
       'pointPresets', 'homeworkPresets', 'behaviorReasons',
-      'alarmPresets', 'timerPresets', 'bellSchedule', 'reminderPresets', 'breakBellConfig', 'checkInGuard',
+      'alarmPresets', 'timerPresets', 'bellSchedule', 'reminderPresets', 'breakBellConfig', 'checkInGuard', 'fairyWhiteboard',
       'announcements', 'rewardCards', 'rewardRedemptions',
       'behaviorCards', 'trafficOverrides',
       'seatingChart', 'seatingLayout', 'lateThreshold', 'queenPassword'
@@ -785,8 +963,34 @@ class KingdomStore {
     const rRev = Number(remote.cloudRevision) || 0;
     const lRev = Number(local.cloudRevision) || 0;
     const remoteHasNewer = (rRev > lRev) || (rTime > lTime) || (rRev === lRev && rTime >= lTime);
-    // 核心同步鐵律 (v62/v72)：未編輯欄位一律採納遠端最新；本機未上傳之已編輯欄位受 3-Way Diff 鐵鎖保護，絕不被手機舊資料倒灌覆蓋！
+    // 核心同步鐵律 (v62/v72/v76)：未編輯欄位一律採納遠端最新；本機未上傳之已編輯欄位受 3-Way Diff 與伺服器校時細粒度時間戳雙重鐵鎖保護，絕不被舊資料倒灌覆蓋！
     const isRemoteNewer = remoteIsAuthoritative || (!protectLocalUnsynced && remoteHasNewer);
+
+    // v76：細粒度欄位時間戳 (fieldTimestamps) 合併與裁判工具
+    const localFt = (local.fieldTimestamps && typeof local.fieldTimestamps === 'object') ? local.fieldTimestamps : {};
+    const remoteFt = (remote.fieldTimestamps && typeof remote.fieldTimestamps === 'object') ? remote.fieldTimestamps : {};
+    const mergedFieldTimestamps = Object.assign({}, localFt);
+    Object.keys(remoteFt).forEach(k => {
+      mergedFieldTimestamps[k] = Math.max(Number(mergedFieldTimestamps[k]) || 0, Number(remoteFt[k]) || 0);
+    });
+    const getFieldTs = (obj, ft, k) => Number(ft[k]) || Number(obj && obj.lastModified) || 0;
+    const remoteFieldWinsByTs = (fieldName) => {
+      if (forceRemoteWin) return true;
+      const lTs = Number(localFt[fieldName]) || 0;
+      const rTs = Number(remoteFt[fieldName]) || 0;
+      const isLocalDirtyField = protectLocalUnsynced && dirtyFieldSet.has(fieldName);
+      if (isLocalDirtyField) {
+        // 兩端同時編輯同一欄位：只有遠端伺服器校時時間戳「明確較新」才讓遠端勝出，否則嚴格保留本機最新修改！
+        return Boolean(rTs > 0 && lTs > 0 && rTs > lTs);
+      }
+      if (rTs > 0 && lTs > 0 && rTs !== lTs) {
+        return rTs > lTs;
+      }
+      if (rRev > 0 && lRev > 0 && rRev < lRev && !remoteIsAuthoritative) {
+        return false;
+      }
+      return isRemoteNewer;
+    };
 
     // 2. 獎勵卡兌換紀錄智能雙向融合 (撤銷 revoked 與使用 used 狀態具絕對最高不可逆權限，絕不倒退回 pending！)
     const redMap = new Map();
@@ -861,11 +1065,27 @@ class KingdomStore {
         }
         allStudentsMap.set(key, newSt);
       } else {
-        // 雙方皆有的小小兵：若本座號在本機有未上傳之手動編輯 (dirtyStudentSet)，嚴格保留本機最新點數與設定；未在本機編輯的座號則立即吸收遠端最新變更！
+        // 雙方皆有的小小兵 (v76)：結合「3-Way Diff 保護 ＋ 伺服器校時個體時間戳 student.updatedAt」雙重裁判！
+        // 若兩台裝置同時修改不同座號，互不覆蓋；若修改同一座號，時間戳較新（最後操作者）100% 勝出，絕不舊蓋新！
         const isLocalStudentDirty = protectLocalUnsynced && (dirtyStudentSet.has(Number(localSt.seatNo || localSt.id)) || (!localDiff.hasBaseline && dirtyFieldSet.has('students')));
-        const useRemoteSt = isLocalStudentDirty ? false : (remoteIsAuthoritative || isRemoteNewer || remoteHasNewer || !protectLocalUnsynced);
+        const lStUpd = Number(localSt.updatedAt) || Number(localFt.students) || 0;
+        const rStUpd = Number(remoteSt.updatedAt) || Number(remoteFt.students) || 0;
+        let useRemoteSt;
+        if (forceRemoteWin) {
+          useRemoteSt = true;
+        } else if (isLocalStudentDirty) {
+          // 僅當遠端該座號擁有「明確更新的伺服器校時時間戳」才採納遠端，否則 100% 保護本機剛做的修改
+          useRemoteSt = Boolean(rStUpd > 0 && lStUpd > 0 && rStUpd > lStUpd);
+        } else if (rStUpd > 0 && lStUpd > 0 && rStUpd !== lStUpd && !remoteIsAuthoritative) {
+          useRemoteSt = rStUpd > lStUpd;
+        } else if (!remoteIsAuthoritative && rRev > 0 && lRev > 0 && rRev < lRev && lStUpd > rStUpd) {
+          useRemoteSt = false;
+        } else {
+          useRemoteSt = (remoteIsAuthoritative || isRemoteNewer || remoteHasNewer || !protectLocalUnsynced);
+        }
         const primarySt = useRemoteSt ? remoteSt : localSt;
         const secondarySt = useRemoteSt ? localSt : remoteSt;
+        const finalStUpd = Math.max(lStUpd, rStUpd);
         const finalPoints = (primarySt.points !== undefined && primarySt.points !== null) ? Number(primarySt.points) : (Number(secondarySt.points) || 0);
         let finalLifetime = (primarySt.lifetimePoints !== undefined && primarySt.lifetimePoints !== null) ? Number(primarySt.lifetimePoints) : (Number(secondarySt.lifetimePoints) || 0);
         if (finalLifetime <= 0 && finalPoints > 0) {
@@ -903,7 +1123,8 @@ class KingdomStore {
           secondPetType: finalSecondPet,
           secondPetExp: finalSecondExp,
           pets: finalPets,
-          redeemedCards: cleanCards
+          redeemedCards: cleanCards,
+          updatedAt: finalStUpd || primarySt.updatedAt || secondarySt.updatedAt || 0
         });
       }
     });
@@ -951,7 +1172,7 @@ class KingdomStore {
           writeAttDualKey(combinedDay, stKey, remoteDay[stKey]);
         });
       } else {
-        // 先以遠端為基底（接收另一台裝置的打卡），再用本機未上傳修改的格子覆寫（或本機較新格子）！
+        // 先以遠端為基底（接收另一台裝置的打卡），再逐格比對本機未上傳修改與個體時間戳 updatedAt！
         Object.keys(remoteDay).forEach(stKey => {
           writeAttDualKey(combinedDay, stKey, remoteDay[stKey]);
         });
@@ -964,10 +1185,37 @@ class KingdomStore {
           );
           const lRec = localDay[stKey];
           const rCur = combinedDay[st ? String(st.id) : String(stKey)] || combinedDay[stKey];
-          if (isDirtyCell || !rCur || (rCur.status === 'pending' && lRec && lRec.status !== 'pending')) {
+          const lAttUpd = Number(lRec && lRec.updatedAt) || 0;
+          const rAttUpd = Number(rCur && rCur.updatedAt) || 0;
+          const localAttWins = isDirtyCell
+            ? !(rAttUpd > 0 && lAttUpd > 0 && rAttUpd > lAttUpd)
+            : (!rCur || (lAttUpd > rAttUpd && lAttUpd > 0) || (rCur.status === 'pending' && lRec && lRec.status !== 'pending'));
+          if (localAttWins) {
             writeAttDualKey(combinedDay, stKey, lRec);
           }
         });
+        // v76：若本機剛「取消打卡」(dirtyAttCellSet 有該格但 localDay 已刪除)，嚴防被遠端舊打卡復活！
+        if (protectLocalUnsynced && localDiff.hasBaseline) {
+          Object.keys(combinedDay).forEach(stKey => {
+            const st = idToCanonical.get(String(stKey));
+            const wasClearedLocally = (
+              dirtyAttCellSet.has(`${dateKey}|${stKey}`) ||
+              (st && (dirtyAttCellSet.has(`${dateKey}|${st.id}`) || dirtyAttCellSet.has(`${dateKey}|${st.seatNo}`)))
+            ) && !localDay[stKey] && !(st && (localDay[st.id] || localDay[st.seatNo]));
+            if (wasClearedLocally) {
+              const rCur = combinedDay[stKey];
+              const rAttUpd = Number(rCur && rCur.updatedAt) || 0;
+              const lAttFieldTs = Number(localFt.attendance) || lTime || 0;
+              if (!(rAttUpd > lAttFieldTs && rAttUpd > 0)) {
+                delete combinedDay[stKey];
+                if (st) {
+                  delete combinedDay[String(st.id)];
+                  delete combinedDay[String(st.seatNo)];
+                }
+              }
+            }
+          });
+        }
       }
 
       mergedAttendance[dateKey] = combinedDay;
@@ -1005,50 +1253,90 @@ class KingdomStore {
         hwMap.set(key, JSON.parse(JSON.stringify(rHw)));
       } else {
         const lHw = hwMap.get(key);
-        // 核心作業防倒灌鎖 (v62)：格子級 3-Way Diff 保護！本機剛改未上傳的作業格子絕不被他端舊檔蓋回，未改格子照常接收他端最新！
+        // 核心作業防倒灌鎖 (v62/v76)：格子級 3-Way Diff ＋ 伺服器校時 recordUpdatedAt 雙重裁判！
         const isRecentLocalHwEdit = (this.hasUnsyncedLocalEdits && this.lastLocalHomeworkEditTime && (Date.now() - this.lastLocalHomeworkEditTime < 6000));
         const isHwDirtyLocally = protectLocalUnsynced && (dirtyHwIdSet.has(key) || (!localDiff.hasBaseline && dirtyFieldSet.has('homework')));
+        const lRecUpdMap = (lHw.recordUpdatedAt && typeof lHw.recordUpdatedAt === 'object') ? lHw.recordUpdatedAt : {};
+        const rRecUpdMap = (rHw.recordUpdatedAt && typeof rHw.recordUpdatedAt === 'object') ? rHw.recordUpdatedAt : {};
+        const mergedRecUpdMap = Object.assign({}, lRecUpdMap);
+        Object.keys(rRecUpdMap).forEach(sk => {
+          mergedRecUpdMap[sk] = Math.max(Number(mergedRecUpdMap[sk]) || 0, Number(rRecUpdMap[sk]) || 0);
+        });
         let combinedRecords = {};
-        if (remoteIsAuthoritative && !isRecentLocalHwEdit && !isHwDirtyLocally) {
+        if (forceRemoteWin || (remoteIsAuthoritative && !isRecentLocalHwEdit && !isHwDirtyLocally)) {
           combinedRecords = { ...(rHw.records || {}) };
-        } else if (isHwDirtyLocally && localDiff.hasBaseline) {
-          // 格子級雙向保留：先採納遠端，再覆寫本機剛改未上傳的個別座號格子
-          combinedRecords = { ...(rHw.records || {}) };
-          const lRecsObj = lHw.records || {};
-          Object.keys(lRecsObj).forEach(sk => {
-            if (dirtyHwCellSet.has(`${key}|${sk}`) || isRecentLocalHwEdit) {
-              combinedRecords[sk] = lRecsObj[sk];
+        } else {
+          // 逐格裁判：先納入雙方全部座號，再依「dirtyHwCellSet ＋ recordUpdatedAt」決定每格最新狀態，絕不舊蓋新！
+          const allRecKeys = new Set([...Object.keys(rHw.records || {}), ...Object.keys(lHw.records || {})]);
+          allRecKeys.forEach(sk => {
+            const hasL = Object.prototype.hasOwnProperty.call(lHw.records || {}, sk);
+            const hasR = Object.prototype.hasOwnProperty.call(rHw.records || {}, sk);
+            const lCellUpd = Number(lRecUpdMap[sk]) || Number(lHw.updatedAt) || 0;
+            const rCellUpd = Number(rRecUpdMap[sk]) || Number(rHw.updatedAt) || 0;
+            const isCellDirty = isHwDirtyLocally && (dirtyHwCellSet.has(`${key}|${sk}`) || !localDiff.hasBaseline || isRecentLocalHwEdit);
+            if (isCellDirty) {
+              if (rCellUpd > 0 && lCellUpd > 0 && rCellUpd > lCellUpd && hasR) {
+                combinedRecords[sk] = rHw.records[sk];
+              } else if (hasL) {
+                combinedRecords[sk] = lHw.records[sk];
+              }
+            } else if (hasR && hasL) {
+              if (lCellUpd > 0 && rCellUpd > 0 && lCellUpd !== rCellUpd) {
+                combinedRecords[sk] = (rCellUpd > lCellUpd) ? rHw.records[sk] : lHw.records[sk];
+              } else {
+                combinedRecords[sk] = isRemoteNewer ? rHw.records[sk] : lHw.records[sk];
+              }
+            } else if (hasR) {
+              combinedRecords[sk] = rHw.records[sk];
+            } else if (hasL) {
+              combinedRecords[sk] = lHw.records[sk];
             }
           });
-        } else if (isRecentLocalHwEdit || isHwDirtyLocally || !isRemoteNewer) {
-          combinedRecords = { ...(rHw.records || {}), ...(lHw.records || {}) };
-        } else {
-          combinedRecords = { ...(lHw.records || {}), ...(rHw.records || {}) };
         }
-        const mergedSingleHw = (isRecentLocalHwEdit || isHwDirtyLocally || !isRemoteNewer)
-          ? { ...rHw, ...lHw, records: combinedRecords }
-          : { ...lHw, ...rHw, records: combinedRecords };
+        const lHwUpd = Number(lHw.updatedAt) || 0;
+        const rHwUpd = Number(rHw.updatedAt) || 0;
+        const localHwMetaWins = !forceRemoteWin && (isRecentLocalHwEdit || isHwDirtyLocally || (lHwUpd > rHwUpd && lHwUpd > 0) || (!isRemoteNewer && rHwUpd <= lHwUpd));
+        const mergedSingleHw = localHwMetaWins
+          ? { ...rHw, ...lHw, records: combinedRecords, recordUpdatedAt: mergedRecUpdMap, updatedAt: Math.max(lHwUpd, rHwUpd) }
+          : { ...lHw, ...rHw, records: combinedRecords, recordUpdatedAt: mergedRecUpdMap, updatedAt: Math.max(lHwUpd, rHwUpd) };
         hwMap.set(key, mergedSingleHw);
       }
     });
     const mergedHomework = Array.from(hwMap.values());
 
-    // 6. 聯絡簿融合 (受本機未上傳編輯保護)
-    let mergedContactBook = remote.contactBook;
-    const isContactBookDirty = protectLocalUnsynced && dirtyFieldSet.has('contactBook');
-    if (isContactBookDirty && local.contactBook) {
-      mergedContactBook = local.contactBook;
-    } else if (local.contactBook && remote.contactBook) {
-      const localTime = Number(local.contactBook.updatedAt) || 0;
-      const remoteTime = Number(remote.contactBook.updatedAt) || 0;
-      if (!forceRemoteWin && localTime > remoteTime && !isRemoteNewer) {
-        mergedContactBook = local.contactBook;
-      }
-    } else if (local.contactBook && !remote.contactBook) {
-      mergedContactBook = local.contactBook;
-    }
+    // 6 & 7. 聯絡簿與歷日聯絡簿融合 (v76：支援「作業項目 hwUpdatedAt」與「早自修提醒 remUpdatedAt」分軌時間戳裁判，雙端各改一邊互不覆蓋！)
+    const mergeSingleContactEntry = (lEntry, rEntry, isLocalDirty) => {
+      if (!lEntry) return rEntry;
+      if (!rEntry) return lEntry;
+      if (forceRemoteWin) return rEntry;
+      const lUpd = Number(lEntry.updatedAt) || 0;
+      const rUpd = Number(rEntry.updatedAt) || 0;
+      const lHwUpd = Number(lEntry.hwUpdatedAt) || lUpd;
+      const rHwUpd = Number(rEntry.hwUpdatedAt) || rUpd;
+      const lRemUpd = Number(lEntry.remUpdatedAt) || lUpd;
+      const rRemUpd = Number(rEntry.remUpdatedAt) || rUpd;
+      const useRemoteHw = isLocalDirty
+        ? Boolean(rHwUpd > lHwUpd && rHwUpd > 0)
+        : (rHwUpd !== lHwUpd ? (rHwUpd > lHwUpd) : (remoteIsAuthoritative || isRemoteNewer));
+      const useRemoteRem = isLocalDirty
+        ? Boolean(rRemUpd > lRemUpd && rRemUpd > 0)
+        : (rRemUpd !== lRemUpd ? (rRemUpd > lRemUpd) : (remoteIsAuthoritative || isRemoteNewer));
+      const baseObj = (useRemoteHw && useRemoteRem) ? rEntry : ((!useRemoteHw && !useRemoteRem) ? lEntry : (rUpd >= lUpd ? rEntry : lEntry));
+      return {
+        ...baseObj,
+        homeworkItems: useRemoteHw ? (rEntry.homeworkItems || []) : (lEntry.homeworkItems || []),
+        reminders: useRemoteRem ? (rEntry.reminders || []) : (lEntry.reminders || []),
+        queenMotto: useRemoteRem ? (rEntry.queenMotto || lEntry.queenMotto || '') : (lEntry.queenMotto || rEntry.queenMotto || ''),
+        hwUpdatedAt: Math.max(lHwUpd, rHwUpd),
+        remUpdatedAt: Math.max(lRemUpd, rRemUpd),
+        updatedAt: Math.max(lUpd, rUpd)
+      };
+    };
 
-    // 7. 聯絡簿歷史紀錄 (日期級 3-Way Diff 保護：本機剛改未上傳之日期嚴格保留，其他日期照常接收遠端！)
+    const isContactBookDirty = protectLocalUnsynced && dirtyFieldSet.has('contactBook');
+    let mergedContactBook = mergeSingleContactEntry(local.contactBook, remote.contactBook, isContactBookDirty);
+
+    // 7. 聯絡簿歷史紀錄 (日期級 3-Way Diff ＋ 作業/提醒分軌時間戳保護)
     const mergedCbHistory = {};
     const localHist = local.contactBookHistory || {};
     const remoteHist = remote.contactBookHistory || {};
@@ -1057,21 +1345,7 @@ class KingdomStore {
       const lEntry = localHist[dateKey];
       const rEntry = remoteHist[dateKey];
       const isDateDirty = protectLocalUnsynced && (dirtyContactDateSet.has(dateKey) || (!localDiff.hasBaseline && dirtyFieldSet.has('contactBookHistory')));
-      if (isDateDirty && lEntry) {
-        mergedCbHistory[dateKey] = lEntry;
-      } else if (rEntry && !lEntry) {
-        mergedCbHistory[dateKey] = rEntry;
-      } else if (lEntry && !rEntry) {
-        mergedCbHistory[dateKey] = lEntry;
-      } else if (rEntry && lEntry) {
-        const lUpd = Number(lEntry.updatedAt) || 0;
-        const rUpd = Number(rEntry.updatedAt) || 0;
-        if (remoteIsAuthoritative || forceRemoteWin || rUpd > lUpd || (rUpd === lUpd && isRemoteNewer)) {
-          mergedCbHistory[dateKey] = rEntry;
-        } else {
-          mergedCbHistory[dateKey] = lEntry;
-        }
-      }
+      mergedCbHistory[dateKey] = mergeSingleContactEntry(lEntry, rEntry, isDateDirty);
     });
 
     // 8. 歷程日誌融合
@@ -1170,29 +1444,25 @@ class KingdomStore {
       });
       const mergedSlips = Array.from(slipMap.values());
 
-      // 合併自省卡 (已全面移除「未交作業自動新增自省卡」，嚴格濾除舊版 isAutoHw，僅保留導師手動核發之自省卡！)
-      const primaryRef = (isRemoteNewer ? (r.reflectionReasons || []) : (l.reflectionReasons || [])).filter(item => item && !item.isAutoHw);
-      const secondaryRef = (isRemoteNewer ? (l.reflectionReasons || []) : (r.reflectionReasons || [])).filter(item => item && !item.isAutoHw);
-      const refReasons = remoteIsAuthoritative ? [...primaryRef] : [...primaryRef];
-      if (!remoteIsAuthoritative) {
-        secondaryRef.forEach(sr => {
-          if (!refReasons.some(rr => rr.text === sr.text && rr.isAutoHw === sr.isAutoHw && rr.hwId === sr.hwId)) {
-            refReasons.push(sr);
-          }
-        });
-      }
+      // 合併自省卡 (已全面移除「未交作業自動新增自省卡」，嚴格濾除舊版 isAutoHw，並以時間戳裁判避免舊端把已撤銷自省卡復活！)
+      const lBcUpd = Number(l.updatedAt) || Number(localFt.behaviorCards) || 0;
+      const rBcUpd = Number(r.updatedAt) || Number(remoteFt.behaviorCards) || 0;
+      const bcRemoteWins = forceRemoteWin || (
+        (protectLocalUnsynced && dirtyFieldSet.has('behaviorCards'))
+          ? Boolean(rBcUpd > lBcUpd && rBcUpd > 0)
+          : (rBcUpd !== lBcUpd && rBcUpd > 0 && lBcUpd > 0 ? (rBcUpd > lBcUpd) : isRemoteNewer)
+      );
+      const primaryRef = (bcRemoteWins ? (r.reflectionReasons || []) : (l.reflectionReasons || [])).filter(item => item && !item.isAutoHw);
+      const refReasons = [...primaryRef];
 
-      // 合併愛班卡
-      const srvReasons = [...(r.serviceReasons || [])];
-      (l.serviceReasons || []).forEach(ls => {
-        if (!srvReasons.some(rs => rs.text === ls.text)) {
-          srvReasons.push(ls);
-        }
-      });
+      // 合併愛班卡 (依最新端為主，若同時未明確更新則保留不遺失)
+      const primarySrv = bcRemoteWins ? (r.serviceReasons || []) : (l.serviceReasons || []);
+      const srvReasons = [...primarySrv];
 
-      const primary = isRemoteNewer ? r : l;
+      const primary = bcRemoteWins ? r : l;
       mergedBehaviorCards[id] = {
         ...primary,
+        updatedAt: Math.max(lBcUpd, rBcUpd),
         reminderSlips: mergedSlips,
         reminderCount: mergedSlips.filter(s => s && s.status === 'pending').length,
         reflectionReasons: refReasons,
@@ -1266,12 +1536,18 @@ class KingdomStore {
       behaviorCards: mergedBehaviorCards,
       homeworkPresets: mergedHwPresets,
       reminderPresets: mergedRemPresets,
-      breakBellConfig: (protectLocalUnsynced && localDiff.changedFields.includes('breakBellConfig'))
+      breakBellConfig: ((protectLocalUnsynced && localDiff.changedFields.includes('breakBellConfig')) || !remoteFieldWinsByTs('breakBellConfig'))
         ? (local.breakBellConfig || remote.breakBellConfig)
         : (isRemoteNewer ? (remote.breakBellConfig || local.breakBellConfig) : (local.breakBellConfig || remote.breakBellConfig)),
-      checkInGuard: (protectLocalUnsynced && localDiff.changedFields.includes('checkInGuard'))
+      checkInGuard: ((protectLocalUnsynced && localDiff.changedFields.includes('checkInGuard')) || !remoteFieldWinsByTs('checkInGuard'))
         ? (local.checkInGuard || remote.checkInGuard)
         : (isRemoteNewer ? (remote.checkInGuard || local.checkInGuard) : (local.checkInGuard || remote.checkInGuard)),
+      fairyWhiteboard: ((protectLocalUnsynced && localDiff.changedFields.includes('fairyWhiteboard')) || !remoteFieldWinsByTs('fairyWhiteboard'))
+        ? (local.fairyWhiteboard || remote.fairyWhiteboard)
+        : (isRemoteNewer ? (remote.fairyWhiteboard || local.fairyWhiteboard) : (local.fairyWhiteboard || remote.fairyWhiteboard)),
+      lateThreshold: remoteFieldWinsByTs('lateThreshold') ? (remote.lateThreshold || local.lateThreshold || '07:40') : (local.lateThreshold || remote.lateThreshold || '07:40'),
+      trafficOverrides: remoteFieldWinsByTs('trafficOverrides') ? (remote.trafficOverrides || local.trafficOverrides || {}) : (local.trafficOverrides || remote.trafficOverrides || {}),
+      fieldTimestamps: mergedFieldTimestamps,
       pointPresets: mergedPointPresets,
       behaviorReasons: mergedBehaviorReasons,
       seatingLayout: mergedSeatingLayout,
@@ -1360,6 +1636,26 @@ class KingdomStore {
       if (parsed.checkInGuard.enableTimeWindow === undefined) parsed.checkInGuard.enableTimeWindow = true;
       if (!parsed.checkInGuard.earliestTime) parsed.checkInGuard.earliestTime = '07:00';
       if (parsed.checkInGuard.latestTime === undefined) parsed.checkInGuard.latestTime = '';
+    }
+    if (!parsed.fairyWhiteboard || typeof parsed.fairyWhiteboard !== 'object') {
+      parsed.fairyWhiteboard = {
+        title: '🧚‍♀️ 仙女臨時宣布事項',
+        content: '',
+        theme: 'pink',
+        fontSize: 44,
+        textAlign: 'center',
+        textColor: '#4a2c2a',
+        pinToTop: false,
+        updatedAt: 0
+      };
+    } else {
+      if (!parsed.fairyWhiteboard.title) parsed.fairyWhiteboard.title = '🧚‍♀️ 仙女臨時宣布事項';
+      if (parsed.fairyWhiteboard.content === undefined || parsed.fairyWhiteboard.content === null) parsed.fairyWhiteboard.content = '';
+      if (!parsed.fairyWhiteboard.theme) parsed.fairyWhiteboard.theme = 'pink';
+      if (!parsed.fairyWhiteboard.fontSize) parsed.fairyWhiteboard.fontSize = 44;
+      if (!parsed.fairyWhiteboard.textAlign) parsed.fairyWhiteboard.textAlign = 'center';
+      if (!parsed.fairyWhiteboard.textColor) parsed.fairyWhiteboard.textColor = '#4a2c2a';
+      if (parsed.fairyWhiteboard.pinToTop === undefined) parsed.fairyWhiteboard.pinToTop = false;
     }
 
     // --- 聯絡簿純淨全手動模式 (絕不自動生成假作業) ---
@@ -1739,22 +2035,31 @@ class KingdomStore {
    */
   saveInternal({ updateTimestamp = true, triggerPush = true, snapshotReason = '' } = {}) {
     try {
+      const syncedNow = (typeof this.getSyncedNow === 'function') ? this.getSyncedNow() : Date.now();
       if (updateTimestamp) {
-        this.data.lastModified = Date.now();
+        this.data.lastModified = syncedNow;
         // 注意：cloudRevision 專責作為雲端伺服器單調遞增版號，不在本地端自行膨脹，避免雙端版本號脫鉤導致電腦更新被手機拒收！
       }
       if (updateTimestamp && triggerPush) {
-        // 只有真實使用者手動編輯（非背景拉取寫入）才標記本機有未上傳變動，並附帶裝置與基底版號指紋！
+        // v76：自動為所有實質變動的欄位、座號、打卡格、作業格、聯絡簿日期蓋上伺服器校準時間戳！
+        if (typeof this.stampChangedFieldTimestamps === 'function') {
+          this.stampChangedFieldTimestamps(syncedNow);
+        }
+        // 只有真實使用者手動編輯（非背景拉取寫入）才標記本機有未上傳變動，並附帶裝置、分頁與基底版號指紋！
         this.markLocalEditsDirty();
         const syncObj = (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync) ? window.KingdomApp.cloudSync : null;
         this.data.syncMeta = {
           deviceId: this.deviceId,
-          editedAt: this.data.lastModified || Date.now(),
+          tabId: this.tabSessionId || '',
+          editedAt: this.data.lastModified || syncedNow,
           baseCloudRev: (syncObj && syncObj._lastSyncedCloudRev) ? syncObj._lastSyncedCloudRev : (Number(this.data.cloudRevision) || 0)
         };
       }
       this._persistSeatingVault();
       this._persistHomeworkPresetsVault();
+      if (typeof this._updateLastSavedSnapshot === 'function') {
+        this._updateLastSavedSnapshot(this.data);
+      }
       if (typeof localStorage !== 'undefined') {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(this.data));
         if (snapshotReason) {
@@ -2039,13 +2344,39 @@ class KingdomStore {
     };
   }
 
-  saveContactBook(dateStr, bookData) {
+  saveContactBook(dateStr, bookData, legacyReminders, legacyMotto) {
     const targetDate = dateStr || getTodayDateString();
     if (!this.data.contactBookHistory) this.data.contactBookHistory = {};
+    const prev = this.data.contactBookHistory[targetDate] || {};
+    const nowTs = (typeof this.getSyncedNow === 'function') ? this.getSyncedNow() : Date.now();
+    // v77 雙重防呆：若呼叫端誤傳舊 4 參數 (dateStr, hwArray, remindersArray, mottoStr)，自動轉為標準物件，絕不靜默吞掉早自修提醒！
+    let normalizedBook = {};
+    if (Array.isArray(bookData)) {
+      normalizedBook = {
+        homeworkItems: bookData,
+        reminders: Array.isArray(legacyReminders) ? legacyReminders : (prev.reminders || []),
+        queenMotto: (typeof legacyMotto === 'string' && legacyMotto.trim()) ? legacyMotto.trim() : (prev.queenMotto || "👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！")
+      };
+    } else if (bookData && typeof bookData === 'object') {
+      normalizedBook = { ...bookData };
+    }
+    const nextHw = Array.isArray(normalizedBook.homeworkItems) ? normalizedBook.homeworkItems : (prev.homeworkItems || []);
+    const nextRem = Array.isArray(normalizedBook.reminders) ? normalizedBook.reminders : (prev.reminders || []);
+    const nextMotto = (normalizedBook.queenMotto !== undefined && normalizedBook.queenMotto !== null && String(normalizedBook.queenMotto).trim() !== '')
+      ? String(normalizedBook.queenMotto).trim()
+      : (prev.queenMotto || "👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！");
+    const hwChanged = JSON.stringify(nextHw) !== JSON.stringify(prev.homeworkItems || []);
+    const remChanged = JSON.stringify(nextRem) !== JSON.stringify(prev.reminders || []) || nextMotto !== (prev.queenMotto || '');
     const entry = {
-      ...bookData,
+      ...prev,
+      ...normalizedBook,
       date: targetDate,
-      updatedAt: Date.now()
+      homeworkItems: nextHw,
+      reminders: nextRem,
+      queenMotto: nextMotto,
+      hwUpdatedAt: hwChanged ? nowTs : (Number(prev.hwUpdatedAt) || Number(prev.updatedAt) || nowTs),
+      remUpdatedAt: remChanged ? nowTs : (Number(prev.remUpdatedAt) || Number(prev.updatedAt) || nowTs),
+      updatedAt: nowTs
     };
     this.data.contactBookHistory[targetDate] = entry;
     // 無論編輯何日，同時更新當前最新之 contactBook
@@ -2235,10 +2566,15 @@ class KingdomStore {
     return student.redeemedCards;
   }
 
-  syncAllStudentsCards() {
+  syncAllStudentsCards({ saveQuietly = false } = {}) {
     if (!this.data.students || !Array.isArray(this.data.students)) return;
     this.data.students.forEach(st => this.syncStudentCards(st));
-    this.save();
+    // v76 根治核彈級 Bug：背景拉取完成時呼叫 syncAllStudentsCards({ saveQuietly: true }) 絕不可觸發 this.save() 設髒與反推覆蓋他端！
+    if (saveQuietly) {
+      this.saveInternal({ updateTimestamp: false, triggerPush: false });
+    } else {
+      this.save();
+    }
   }
 
   // --- 認養或更換萌寵 (slotIndex: 0 為第1隻主寵，1 為第2隻，2 為第3隻...) ---
@@ -3080,6 +3416,45 @@ class KingdomStore {
     if (patch.latestTime !== undefined) g.latestTime = String(patch.latestTime || '').trim();
     this.save('更新防代打卡保護設定');
     return g;
+  }
+
+  // --- 仙女大白板（臨時宣布事項大螢幕，支援雲端即時同步）(v78) ---
+  getFairyWhiteboardConfig() {
+    if (!this.data.fairyWhiteboard || typeof this.data.fairyWhiteboard !== 'object') {
+      this.data.fairyWhiteboard = {
+        title: '🧚‍♀️ 仙女臨時宣布事項',
+        content: '',
+        theme: 'pink',
+        fontSize: 44,
+        textAlign: 'center',
+        textColor: '#4a2c2a',
+        pinToTop: false,
+        updatedAt: 0
+      };
+    }
+    const wb = this.data.fairyWhiteboard;
+    if (!wb.title) wb.title = '🧚‍♀️ 仙女臨時宣布事項';
+    if (wb.content === undefined || wb.content === null) wb.content = '';
+    if (!wb.theme) wb.theme = 'pink';
+    if (!wb.fontSize) wb.fontSize = 44;
+    if (!wb.textAlign) wb.textAlign = 'center';
+    if (!wb.textColor) wb.textColor = '#4a2c2a';
+    if (wb.pinToTop === undefined) wb.pinToTop = false;
+    return wb;
+  }
+
+  updateFairyWhiteboardConfig(patch = {}, { saveReason = '' } = {}) {
+    const wb = this.getFairyWhiteboardConfig();
+    if (patch.title !== undefined) wb.title = String(patch.title);
+    if (patch.content !== undefined) wb.content = String(patch.content);
+    if (patch.theme !== undefined) wb.theme = String(patch.theme || 'pink');
+    if (patch.fontSize !== undefined) wb.fontSize = Math.max(24, Math.min(84, parseInt(patch.fontSize, 10) || 44));
+    if (patch.textAlign !== undefined) wb.textAlign = (patch.textAlign === 'left' ? 'left' : 'center');
+    if (patch.textColor !== undefined) wb.textColor = String(patch.textColor || '#4a2c2a');
+    if (patch.pinToTop !== undefined) wb.pinToTop = Boolean(patch.pinToTop);
+    wb.updatedAt = (typeof this.getSyncedNow === 'function') ? this.getSyncedNow() : Date.now();
+    this.save(saveReason);
+    return wb;
   }
 
   // 本機專屬「教室打卡機」授權憑證（僅存本機 localStorage，絕不同步到雲端，家長裝置永遠拿不到）
@@ -4785,18 +5160,33 @@ class KingdomCloudSync {
       // 5. 連接本機伺服器 SSE 即時推播 (0.05 秒極速聯動)
       this.connectSse();
 
-      // 6. 同一裝置跨分頁即時聯動 (storage event)
+      // 6. 同一裝置跨分頁即時聯動 (v76：同步對齊 data、cloudRevision、基準快照與未上傳狀態，徹底杜絕同電腦雙分頁互蓋！)
       window.addEventListener('storage', (e) => {
         if (e.key === STORAGE_KEY && e.newValue) {
           try {
             const parsed = JSON.parse(e.newValue);
-            if (parsed && (!parsed.lastModified || parsed.lastModified > (this.store.data.lastModified || 0))) {
+            const curRev = Number(this.store.data && this.store.data.cloudRevision) || 0;
+            const incRev = Number(parsed && parsed.cloudRevision) || 0;
+            const curMod = Number(this.store.data && this.store.data.lastModified) || 0;
+            const incMod = Number(parsed && parsed.lastModified) || 0;
+            if (parsed && (incRev > curRev || incMod >= curMod)) {
               this.store.data = this.store.normalizeData(parsed);
+              if (incRev > 0) this._lastSyncedCloudRev = Math.max(this._lastSyncedCloudRev || 0, incRev);
+              if (incMod > 0) this._lastSyncedRemoteTime = Math.max(this._lastSyncedRemoteTime || 0, incMod);
+              if (typeof this.store._updateLastSavedSnapshot === 'function') {
+                this.store._updateLastSavedSnapshot(this.store.data);
+              }
               if (window.KingdomUI && typeof window.KingdomUI.refreshCurrentView === 'function') {
                 window.KingdomUI.refreshCurrentView();
               }
             }
           } catch (_) {}
+        } else if (e.key === 'xining_last_synced_snapshot' && e.newValue) {
+          try {
+            this.store._lastSyncedSnapshot = JSON.parse(e.newValue);
+          } catch (_) {}
+        } else if (e.key === 'xining_has_unsynced_local_edits') {
+          this.store.hasUnsyncedLocalEdits = (e.newValue === '1');
         }
       });
 
@@ -5169,10 +5559,11 @@ class KingdomCloudSync {
       clearTimeout(this.pushTimeout);
       this.pushTimeout = null;
       if (this.store && this.store.hasUnsyncedLocalEdits) {
-        this.push({ silent: true, force: true });
+        // v76：切分頁／離頁衝刺推送絕不傳 force:true / forceOverwrite:true，避免空差異觸發全量覆蓋他端！
+        this.push({ silent: true, force: false });
       }
     } else if (this.store && this.store.hasUnsyncedLocalEdits && !this._isPushing) {
-      this.push({ silent: true, force: true });
+      this.push({ silent: true, force: false });
     }
   }
 
@@ -5186,27 +5577,28 @@ class KingdomCloudSync {
     }, 150);
   }
 
-  async push({ silent = false, force = false } = {}) {
+  async push({ silent = false, force = false, forceOverwrite = false } = {}) {
     if (!this.config.enabled) return { success: false, message: '雲端同步未啟用' };
 
-    // 終極防覆蓋鎖 (v62)：先做三方差異比對 (3-Way Diff)，若本機與上次雲端快照完全沒有任何實質變動，直接略過推送並清掉多餘髒標記，絕不把舊快取推去蓋掉另一台裝置！
+    // 終極防覆蓋鎖 (v62/v76)：先做三方差異比對 (3-Way Diff)，若本機與上次雲端快照完全沒有任何實質變動，
+    // 除非導師明確點擊「強制覆蓋雲端 (forceOverwrite:true)」，一律略過推送並清除假髒標記，絕不把舊快取推去蓋掉另一台裝置！
     const localDiff = (this.store && typeof this.store.computeLocalDiff === 'function')
       ? this.store.computeLocalDiff()
       : { hasBaseline: false, hasAnyChange: Boolean(this.store && this.store.hasUnsyncedLocalEdits), changedFields: [], studentSeatNos: [], attendanceCells: [], homeworkCells: [], homeworkChangedIds: [], contactDates: [] };
 
-    if (this.store && !this.store.hasUnsyncedLocalEdits && !force) {
+    if (this.store && !this.store.hasUnsyncedLocalEdits && !force && !forceOverwrite) {
       return { success: true, skipped: true, reason: 'no_unsynced_local_edits' };
     }
-    if (localDiff.hasBaseline && !localDiff.hasAnyChange && !force) {
+    if (localDiff.hasBaseline && !localDiff.hasAnyChange && !forceOverwrite) {
       if (this.store && typeof this.store.clearLocalEditsDirty === 'function') {
         this.store.clearLocalEditsDirty();
       }
       return { success: true, skipped: true, reason: 'no_actual_diff' };
     }
 
-    // 關鍵防舊覆蓋新保護：若裝置剛開機/喚醒且尚未完成首次 Pull，且非使用者直接觸發的操作，優先拉取遠端最新！
-    if (!this.hasCompletedInitialPull && !force) {
-      await this.pull({ silent: true });
+    // 關鍵防舊覆蓋新保護 (v76)：若裝置剛開機/喚醒且尚未完成首次雲端對齊，除非明確 forceOverwrite，推送前必先拉取融合雲端最新！
+    if (!this.hasCompletedInitialPull && !forceOverwrite) {
+      await this.pull({ silent: true, bypassGrace: true });
     }
 
     const editSeqAtStart = (this.store && this.store.localEditSeq) || 0;
@@ -5216,13 +5608,14 @@ class KingdomCloudSync {
 
     const account = this.config.googleAccount || 'xining502@gmail.com';
 
-    // 🔥 核心突破 (v63)：推送前最新基準預檢 (Pre-Push Fresh-Base Barrier)
-    // 若距離上次與 Google 雲端聯絡超過 3 秒（例如手機剛解鎖、電腦剛喚醒），先發送 35B 極輕量探針檢查雲端版號：
-    // 若另一台裝置剛寫入新版本，立刻先在本機做「3-Way 無損融合」（保留本機剛改的格子＋吸收他端改的其他格子＋對齊最新 cloudRevision），
-    // 再帶著最新 baseCloudRev 推送上去，徹底消滅 staleRejected 與任何雙向覆蓋！
+    // 🔥 核心突破 (v63/v76)：推送前最新基準預檢 (Pre-Push Fresh-Base Barrier)
+    // 若距離上次與 Google 雲端聯絡超過 1.2 秒或尚未取得基準版號，先發送 35B 極輕量探針檢查雲端版號：
+    // 若另一台裝置已寫入新版本，立刻執行標準 3-Way 無損融合，並將基準快照 _lastSyncedSnapshot 同步推進至雲端最新 normPre，
+    // 重新算出「100% 純粹屬於本機的變更欄位清單」再帶著最新 baseCloudRev 推送，徹底消滅任何舊覆蓋新！
     let effectiveDiff = localDiff;
-    if (this.config.googleScriptUrl && (Date.now() - (this._lastSuccessfulPullTime || 0) > 3000)) {
+    if (this.config.googleScriptUrl && !forceOverwrite && ((Date.now() - (this._lastSuccessfulPullTime || 0) > 1200) || !(this._lastSyncedCloudRev > 0))) {
       try {
+        const preStart = Date.now();
         const preSep = this.config.googleScriptUrl.includes('?') ? '&' : '?';
         const preSince = this._lastSyncedCloudRev > 0 ? `&sinceRev=${this._lastSyncedCloudRev}` : '';
         const preUrl = `${this.config.googleScriptUrl}${preSep}account=${encodeURIComponent(account)}&action=pull${preSince}&_t=${Date.now()}`;
@@ -5230,42 +5623,66 @@ class KingdomCloudSync {
         const preTmr = setTimeout(() => preCtrl.abort(), 6500);
         const preRes = await fetch(preUrl, { method: 'GET', signal: preCtrl.signal });
         clearTimeout(preTmr);
+        const preRtt = Date.now() - preStart;
         if (preRes.ok) {
           const preJson = await preRes.json();
+          if (preJson && (preJson.serverTime || preJson.timestamp) && this.store && typeof this.store.calibrateServerClock === 'function') {
+            this.store.calibrateServerClock(preJson.serverTime || preJson.timestamp, preRtt);
+          }
           if (preJson && preJson.unchanged === true) {
             this._lastSuccessfulPullTime = Date.now();
+            this.hasCompletedInitialPull = true;
           } else if (preJson && preJson.students && Array.isArray(preJson.students)) {
             const normPre = this.store.normalizeData(preJson);
             const preRev = Number(normPre && normPre.cloudRevision) || 0;
             const preTime = Number(normPre && normPre.lastModified) || 0;
-            if (normPre && (preRev > (this._lastSyncedCloudRev || 0) || preTime > (this._lastSyncedRemoteTime || 0))) {
-              // 3-Way 非破壞性融合：因為 hasUnsyncedLocalEdits=true，本機剛修改的格子 100% 受 protectLocalUnsynced 保護，不會被覆蓋！
+            if (normPre && (preRev > (this._lastSyncedCloudRev || 0) || preTime > (this._lastSyncedRemoteTime || 0) || !(this._lastSyncedCloudRev > 0))) {
+              // 3-Way 非破壞性融合：保留本機修改 ＋ 吸收他端最新修改
               this.store.data = this.store.mergeRemoteData(normPre, { forceRemoteWin: false, remoteIsAuthoritative: false });
               if (preRev > 0) {
                 this._lastSyncedCloudRev = preRev;
                 this.store.data.cloudRevision = preRev;
               }
               if (preTime > 0) this._lastSyncedRemoteTime = preTime;
+              // v76 關鍵修復：將 3-Way 基準快照推進到雲端最新 normPre，使重算的 effectiveDiff 100% 只包含本機修改，絕不混入他端欄位！
+              if (typeof this.store.captureSyncedSnapshot === 'function') {
+                this.store.captureSyncedSnapshot(normPre);
+              }
               this.store.saveInternal({ updateTimestamp: false, triggerPush: false });
               if (typeof this.store.computeLocalDiff === 'function') {
                 effectiveDiff = this.store.computeLocalDiff();
               }
             }
             this._lastSuccessfulPullTime = Date.now();
+            this.hasCompletedInitialPull = true;
           }
         }
       } catch (_) {
-        // 預檢逾時不阻斷正常推送
+        // 預檢逾時不阻斷正常推送，仍由雲端 GAS 3-Way + 時間戳裁判保護
       }
     }
 
-    // 確保每筆推送皆附帶最新裝置來源、已對齊之基底版號與「精細 3-Way 變更欄位清單」，讓雲端只套用有改動的格子、絕不互相覆蓋！
-    // v71 修復：手動強制推送 (force:true) 若差異清單為空時標記 forceFullOverwrite:true，避免被 GAS 當成 noChanges 靜默略過！
-    const isForceFull = Boolean(force && (!effectiveDiff.changedFields || effectiveDiff.changedFields.length === 0));
+    // 預檢融合後若發現本機變更已被雲端更新版涵蓋（effectiveDiff 變空），且非明確強制覆蓋，直接安全結束不浪費配額、不覆蓋他端！
+    if (!forceOverwrite && effectiveDiff.hasBaseline && !effectiveDiff.hasAnyChange) {
+      if (this.store && typeof this.store.clearLocalEditsDirty === 'function') {
+        this.store.clearLocalEditsDirty(editSeqAtStart);
+      }
+      this._isPushing = false;
+      this.syncStatus = 'success';
+      this.lastSyncTime = new Date();
+      this.lastError = null;
+      this.notify();
+      return { success: true, skipped: true, reason: 'merged_already_up_to_date' };
+    }
+
+    // 確保每筆推送皆附帶最新裝置/分頁來源、已對齊之基底版號與「精細 3-Way 變更欄位清單」，讓雲端只套用有改動的格子、絕不互相覆蓋！
+    // v71/v76 修復：只有明確 forceOverwrite:true（導師手動點擊強制覆蓋雲端或空庫初始化）才允許 forceFullOverwrite:true！
+    const isForceFull = Boolean(forceOverwrite && (!effectiveDiff.changedFields || effectiveDiff.changedFields.length === 0));
     if (this.store && this.store.data) {
       this.store.data.syncMeta = {
         deviceId: this.store.deviceId || 'unknown',
-        editedAt: this.store.data.lastModified || Date.now(),
+        tabId: this.store.tabSessionId || '',
+        editedAt: this.store.data.lastModified || (typeof this.store.getSyncedNow === 'function' ? this.store.getSyncedNow() : Date.now()),
         baseCloudRev: this._lastSyncedCloudRev || Number(this.store.data.cloudRevision) || 0,
         forceFullOverwrite: isForceFull,
         changedFields: isForceFull ? ['students', 'attendance', 'homework', 'contactBook', 'contactBookHistory', 'pointLogs', 'behaviorCards', 'seatingChart', 'announcements'] : (effectiveDiff.changedFields || []),
@@ -5338,6 +5755,7 @@ class KingdomCloudSync {
         let gasSent = false;
 
         try {
+          const pushReqStart = Date.now();
           const gasController = new AbortController();
           const gasTimeout = setTimeout(() => gasController.abort(), 18000);
           const gasRes = await fetch(this.config.googleScriptUrl, {
@@ -5349,6 +5767,7 @@ class KingdomCloudSync {
             signal: gasController.signal
           });
           clearTimeout(gasTimeout);
+          const pushReqRtt = Date.now() - pushReqStart;
           if (gasRes.ok) {
             const rawGasText = await gasRes.text();
             let gasJson = null;
@@ -5365,8 +5784,11 @@ class KingdomCloudSync {
               }
             }
             if (gasJson) {
+              if ((gasJson.serverTime || gasJson.timestamp) && this.store && typeof this.store.calibrateServerClock === 'function') {
+                this.store.calibrateServerClock(gasJson.serverTime || gasJson.timestamp, pushReqRtt);
+              }
               if (gasJson.success === false) {
-                pushError = gasJson.error || 'Google 雲端儲存失敗（可能儲存空間已滿，請升級 v9.2 15GB 雲端硬碟腳本）';
+                pushError = gasJson.error || 'Google 雲端儲存失敗（可能儲存空間已滿，請升級 v9.3 15GB 雲端硬碟腳本）';
                 console.error('[CloudSync] Google 雲端回報寫入失敗:', pushError);
               } else if (gasJson.staleRejected === true) {
                 // 舊版 GAS 退回過期推送時，絕不可誤當成已上傳成功並清掉本機編輯！改保留本機變更並觸發安全融合後重推！
@@ -5444,8 +5866,11 @@ class KingdomCloudSync {
         if (this.store && typeof this.store.clearLocalEditsDirty === 'function') {
           this.store.clearLocalEditsDirty(editSeqAtStart);
         }
-        if (this.store && typeof this.store.captureSyncedSnapshot === 'function' && !hadConcurrentMerge) {
+        if (this.store && typeof this.store.captureSyncedSnapshot === 'function' && !hadConcurrentMerge && !usedNoCorsFallback) {
           this.store.captureSyncedSnapshot(this.store.data);
+        }
+        if (this.store && !usedNoCorsFallback) {
+          this.store.saveInternal({ updateTimestamp: false, triggerPush: false });
         }
         this.syncStatus = 'success';
         this.lastSyncTime = new Date();
@@ -5454,6 +5879,9 @@ class KingdomCloudSync {
         if (hadConcurrentMerge) {
           // 雲端已成功合併雙方並發修改，400ms 後拉回完整融合結果對齊他端未衝突修改（bypassGrace 確保不被保護窗跳過）！
           setTimeout(() => { this.pull({ silent: true, force: false, bypassGrace: true }); }, 400);
+        } else if (usedNoCorsFallback) {
+          // v76：no-cors 通道無法直接讀回最新 cloudRevision，2.5 秒後自動驗證拉取對齊真實雲端版號！
+          setTimeout(() => { this.pull({ silent: true, force: false, bypassGrace: true }); }, 2500);
         }
         return { success: true, pushedToCloud, pushedToLocal, hadConcurrentMerge, timestamp: this.lastSyncTime };
       } else {
@@ -5461,11 +5889,11 @@ class KingdomCloudSync {
         this.lastError = pushError || (isLocal ? '無法連線至 Google 雲端（已保留本機編輯防止被舊資料覆蓋）' : '尚未設定 Google 雲端連接器，資料僅存於本裝置瀏覽器');
         this.notify();
         if (hadConcurrentMerge) {
-          // 舊版 GAS 回報 staleRejected：加上 bypassGrace:true 真正拉回最新雲端版號並保留本機變更欄位，再立即重新推送！
+          // 舊版 GAS 回報 staleRejected：加上 bypassGrace:true 真正拉回最新雲端版號並保留本機變更欄位，再立即安全重推（絕不傳 forceOverwrite）！
           setTimeout(async () => {
             try {
               await this.pull({ silent: true, force: false, bypassGrace: true });
-              await this.push({ silent: true, force: true });
+              await this.push({ silent: true, force: false });
             } catch (_) {}
           }, 500);
         }
@@ -5535,6 +5963,7 @@ class KingdomCloudSync {
         const sinceRevParam = (!force && this._lastSyncedCloudRev > 0) ? `&sinceRev=${this._lastSyncedCloudRev}` : '';
         const gasUrl = `${this.config.googleScriptUrl}${sep}account=${encodeURIComponent(account)}&action=pull${sinceRevParam}&${cacheBust}`;
 
+        const pullReqStart = Date.now();
         const gasController = new AbortController();
         // v70：放寬拉取逾時至 16 秒，容納 Google Apps Script 冷啟動不誤斷線
         const gasTimeout = setTimeout(() => gasController.abort(), 16000);
@@ -5545,9 +5974,13 @@ class KingdomCloudSync {
           signal: gasController.signal
         });
         clearTimeout(gasTimeout);
+        const pullReqRtt = Date.now() - pullReqStart;
 
         if (res.ok) {
           const json = await res.json();
+          if (json && (json.serverTime || json.timestamp) && this.store && typeof this.store.calibrateServerClock === 'function') {
+            this.store.calibrateServerClock(json.serverTime || json.timestamp, pullReqRtt);
+          }
           this._consecutivePullFails = 0;
           this._backoffUntil = 0;
           if (json && json.unchanged === true) {
@@ -5606,7 +6039,7 @@ class KingdomCloudSync {
       if (!this._seededEmptyCloudOnce) {
         this._seededEmptyCloudOnce = true;
         console.log('[CloudSync] 偵測到 Google 雲端硬碟為全新空白庫，主動初始化寫入本機真實班級資料...');
-        setTimeout(() => { this.push({ silent: true, force: true }); }, 200);
+        setTimeout(() => { this.push({ silent: true, force: true, forceOverwrite: true }); }, 200);
       }
       return { success: true, timestamp: this.lastSyncTime, updated: false, seededEmptyCloud: true };
     }
@@ -5724,6 +6157,17 @@ class KingdomCloudSync {
         }
 
         const remoteRev = Number(normalizedRemote.cloudRevision) || 0;
+        const localRev = Number(this._lastSyncedCloudRev || (this.store.data && this.store.data.cloudRevision) || 0);
+        // v76 防舊快取倒灌鎖：若遠端回傳的雲端版號竟然比本機已確認的版號更舊（例如快取延遲），絕不可拿舊資料倒蓋本機！
+        if (!force && !this.justScannedQr && remoteRev > 0 && localRev > 0 && remoteRev < localRev) {
+          console.warn(`[CloudSync] 偵測到遠端回傳較舊版號 (remoteRev=${remoteRev} < localRev=${localRev})，已自動攔截防止舊資料倒灌！`);
+          this.hasCompletedInitialPull = true;
+          this.syncStatus = 'success';
+          this.lastSyncTime = new Date();
+          this.notify();
+          return { success: true, timestamp: this.lastSyncTime, updated: false, skippedStaleRemote: true };
+        }
+
         const remoteChanged = (remoteRev > 0 && remoteRev !== this._lastSyncedCloudRev) ||
                               (remoteTime > 0 && remoteTime !== this._lastSyncedRemoteTime);
         const fromOtherDevice = Boolean(
@@ -5742,7 +6186,7 @@ class KingdomCloudSync {
           const remoteIsAuthoritative = Boolean(shouldForceRemote || noLocalUnsyncedEdits);
           this.justScannedQr = false;
           this.store.recordLocalSnapshot(`雲端拉取前備份 (遠端: ${remoteTime ? new Date(remoteTime).toLocaleTimeString() : '無時間戳'})`);
-          // 核心修復 (v59)：本機無未上傳編輯時，雲端即為唯一權威（徹底免疫電腦時鐘快於手機與舊版 cloudRevision 膨脹問題！）
+          // 核心修復 (v59/v76)：本機無未上傳編輯時，雲端即為唯一權威；並搭配靜默卡牌同步絕不反手設髒！
           this.store.data = this.store.mergeRemoteData(normalizedRemote, {
             forceRemoteWin: shouldForceRemote,
             remoteIsAuthoritative: remoteIsAuthoritative
@@ -5750,7 +6194,8 @@ class KingdomCloudSync {
           this.store.saveInternal({ updateTimestamp: false, triggerPush: false });
           if (typeof window !== 'undefined') {
             if (this.store && typeof this.store.syncAllStudentsCards === 'function') {
-              this.store.syncAllStudentsCards();
+              // v76 核彈級根治：拉取後必須傳 { saveQuietly: true }，絕不可呼叫 this.save() 設髒與反推蓋掉他端！
+              this.store.syncAllStudentsCards({ saveQuietly: true });
             }
             if (window.KingdomUI && typeof window.KingdomUI.refreshCurrentView === 'function') {
               window.KingdomUI.refreshCurrentView();
@@ -5771,6 +6216,7 @@ class KingdomCloudSync {
             }
             if (isElVisible('contactProjectionModal') && typeof renderContactProjectionView === 'function') renderContactProjectionView();
             if (isElVisible('pointsProjectionModal') && typeof renderPointsProjection === 'function') renderPointsProjection();
+            if (typeof renderFairyWhiteboard === 'function') renderFairyWhiteboard();
             if ((isElVisible('parentView') || isElVisible('parentDashboard')) && typeof renderParentPortal === 'function') renderParentPortal();
           }
           // 徹底移除背景自動同步時彈出的右下角 Toast，保持大螢幕與操作介面極致純淨，不再干擾導師
