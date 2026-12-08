@@ -1177,6 +1177,9 @@ function renderMorningContactDayColumn(colIndex, dateStr) {
           </div>
         </div>
 
+        <!-- 此日個別提醒 (v75：移至聯絡簿作業正上方) -->
+        ${dayReminderNoticeHtml}
+
         <!-- 作業標準六行大字 (支援直式 1~6 行直書與橫式卡片切換) -->
         <div class="mt-2">
           ${(morningContactFormat === 'vertical-rtl' || morningContactFormat === 'vertical-ltr')
@@ -1185,7 +1188,6 @@ function renderMorningContactDayColumn(colIndex, dateStr) {
         </div>
 
         ${extraRowsHtml}
-        ${dayReminderNoticeHtml}
       </div>
     </div>
   `;
@@ -3624,6 +3626,16 @@ function renderContactBookHistoryList() {
         </div>
 
         <div class="space-y-1.5 text-xs text-slate-800">
+          ${remItems.length > 0 ? `
+            <div class="pb-1.5 border-b border-dashed border-amber-200">
+              <span class="font-bold text-amber-950 text-[11px]">🔔 早自修和重要提醒：</span>
+              <ul class="list-disc list-inside text-[11px] text-slate-700 pl-1 space-y-0.5">
+                ${remItems.slice(0, 2).map(r => `<li class="truncate">${r}</li>`).join('')}
+                ${remItems.length > 2 ? `<li class="text-[10px] text-slate-400">…等共 ${remItems.length} 項提醒</li>` : ''}
+              </ul>
+            </div>
+          ` : ''}
+
           <div class="font-bold flex items-center justify-between text-amber-950">
             <span>📝 回家作業 (${hwItems.length} 項)：</span>
           </div>
@@ -3639,16 +3651,6 @@ function renderContactBookHistoryList() {
           ` : `
             <p class="text-slate-400 text-[11px] italic">未指派作業</p>
           `}
-
-          ${remItems.length > 0 ? `
-            <div class="pt-1 border-t border-dashed border-amber-200">
-              <span class="font-bold text-amber-950 text-[11px]">🔔 早自修和重要提醒：</span>
-              <ul class="list-disc list-inside text-[11px] text-slate-700 pl-1 space-y-0.5">
-                ${remItems.slice(0, 2).map(r => `<li class="truncate">${r}</li>`).join('')}
-                ${remItems.length > 2 ? `<li class="text-[10px] text-slate-400">…等共 ${remItems.length} 項提醒</li>` : ''}
-              </ul>
-            </div>
-          ` : ''}
 
           ${motto ? `
             <div class="pt-1 text-[11px] text-amber-900 bg-amber-50/70 p-1.5 rounded border border-amber-200 italic truncate" title="${motto}">
@@ -9722,6 +9724,9 @@ function renderDayColumn(colIndex, dateStr, totalCols) {
           </div>
         </div>
 
+        <!-- 此日備忘提醒 (v75：移至大屏投影聯絡簿作業正上方) -->
+        ${dayReminderNoticeHtml}
+
         <!-- 6 行標準大字作業抄寫項目 (支援直式 1~6 行直書與橫式卡片切換) -->
         <div class="pt-2.5">
           ${(morningContactFormat === 'vertical-rtl' || morningContactFormat === 'vertical-ltr')
@@ -9730,9 +9735,6 @@ function renderDayColumn(colIndex, dateStr, totalCols) {
           ${extraRowsHtml}
         </div>
       </div>
-
-      <!-- 此日備忘提醒 -->
-      ${dayReminderNoticeHtml}
     </div>
   `;
 }

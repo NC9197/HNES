@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261208_v74">
+  <link rel="stylesheet" href="styles.css?v=20261208_v75">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v74 (更新確認標籤)">v74</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v75 (更新確認標籤)">v75</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -5038,8 +5038,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261208_v74"></script>
-  <script src="ui.js?v=20261208_v74"></script>
+  <script src="app.js?v=20261208_v75"></script>
+  <script src="ui.js?v=20261208_v75"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {
@@ -6060,9 +6060,9 @@
           '<button type="button" onclick="openEditContactModalForDate(\'' + dateStr + '\')" class="px-2 py-0.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-black border border-amber-500 shadow-2xs flex items-center space-x-0.5 transition hover:scale-105 active:scale-95" title="編輯【' + dateStr + '】聯絡簿"><span>✏️</span><span class="hidden sm:inline">編輯</span></button>' +
           '</div>' +
           '</div>' +
+          dayReminderNoticeHtml +
           '<div class="mt-2">' + mainBodyHtml + '</div>' +
           extraRowsHtml +
-          dayReminderNoticeHtml +
           '</div>' +
           '</div>';
       };
@@ -6088,9 +6088,12 @@
         var renderCardItem = function(slotIdx, text) {
           var isFilled = Boolean(text && String(text).trim());
           if (isFilled) {
+            var htmlText = (typeof window.formatHorizontalContactHtml === 'function')
+              ? window.formatHorizontalContactHtml(text)
+              : safeEscape(typeof window.formatContactPageNumbers === 'function' ? window.formatContactPageNumbers(text) : text);
             return '<div class="flex items-center space-x-3 ' + cardPad + ' rounded-2xl bg-white border-2 border-amber-300 shadow-md transition hover:border-amber-500 ' + minHeight + '">' +
               '<span class="' + numBadgeSize + ' rounded-2xl bg-gradient-to-br from-amber-400 to-amber-500 text-amber-950 flex items-center justify-center font-black shrink-0 shadow-xs border border-amber-500/50">' + slotIdx + '</span>' +
-              '<span class="' + textClass + '">' + safeEscape(typeof window.formatContactPageNumbers === 'function' ? window.formatContactPageNumbers(text) : text) + '</span>' +
+              '<span class="' + textClass + '">' + htmlText + '</span>' +
               '</div>';
           } else {
             return '<div class="flex items-center space-x-3 ' + cardPad + ' rounded-2xl bg-amber-50/60 border-2 border-dashed border-amber-300/70 ' + minHeight + '">' +
@@ -6140,9 +6143,9 @@
           '<button type="button" onclick="openEditContactModalForDate(\'' + dateStr + '\')" class="px-2.5 sm:px-3 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs sm:text-sm font-black border border-amber-500 shadow-2xs flex items-center space-x-1 transition hover:scale-105 active:scale-95" title="編輯【' + dateStr + '】聯絡簿"><span>✏️</span><span class="hidden sm:inline">編輯</span></button>' +
           '</div>' +
           '</div>' +
+          dayReminderNoticeHtml +
           '<div class="pt-2.5">' + mainBodyHtml + extraRowsHtml + '</div>' +
           '</div>' +
-          dayReminderNoticeHtml +
           '</div>';
       };
 
