@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261208_v78">
+  <link rel="stylesheet" href="styles.css?v=20261210_v79">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v78 (更新確認標籤)">v78</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v79 (更新確認標籤)">v79</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -304,142 +304,132 @@
       </div>
       <!-- ★ 核心版面容器 (支援雙天/單天模式與三天並排上下兩欄全覽模式) ★ -->
       <div id="morningBoardMainGrid">
-        <!-- 預設 3 : 7 左右雙欄版面容器 (雙天與單天模式) -->
-        <div id="morningBoard2DaysContainer" class="grid grid-cols-1 lg:grid-cols-10 gap-4 sm:gap-6 items-stretch">
-        <!-- 【左側 30%】：即時時鐘 ＋ 小小兵到校打卡區 (時鐘置頂於打卡上方，與右方聯絡簿內容雙欄等高矩形) -->
-        <div class="lg:col-span-3 flex flex-col space-y-4">
-          <!-- ⏰ 晨間朝會大時鐘看板 (在打卡功能的上方) -->
-          <div class="bg-gradient-to-br from-amber-500 via-amber-400 to-yellow-400 border-2 border-amber-600 p-3 sm:p-4 rounded-2xl shadow-md text-amber-950 text-center relative overflow-hidden">
-            <div class="flex items-center justify-between pb-1 mb-1 border-b border-amber-600/30 text-xs font-black">
-              <span class="flex items-center space-x-1.5">
-                <span class="text-base">⏰</span>
-                <span>即時朝會時間</span>
-              </span>
-              <span id="morningClockBadge" class="text-[11px] font-black bg-amber-950/15 text-amber-950 px-2 py-0.5 rounded-full">
-                07:40 晨檢截止
-              </span>
-            </div>
-            <!-- 大時鐘主顯示 -->
-            <div id="morningClockDisplay" class="font-digital text-3xl sm:text-4xl font-black text-amber-950 tracking-wider my-0.5 drop-shadow-xs">
-              07:30:00
-            </div>
-            <div class="flex items-center justify-between text-[11px] font-bold text-amber-900 pt-1.5 border-t border-amber-600/20">
-              <span id="morningClockDateText">📅 載入中...</span>
-              <span id="morningCountdownNotice" class="font-black text-amber-950">🔔 請盡速完成打卡</span>
+        <!-- ★ v79 全寬上下兩欄版面 (雙日與單日模式)：上欄 100% 全寬特大字聯絡簿，下欄左側 3×9 打卡 ＋ 右側早自修和重要提醒 ★ -->
+        <div id="morningBoard2DaysContainer" class="flex flex-col space-y-4 w-full">
+          <!-- 【上欄 100% 全寬】：聯絡簿作業抄寫大看板 (滿版寬度＋後排超大字體) -->
+          <div id="contactBoardContainer" class="w-full contact-book-board p-3.5 sm:p-5 space-y-3 shadow-xl flex flex-col">
+            <div class="space-y-2 flex-1">
+              <div class="flex items-center justify-between pb-1.5 border-b border-amber-300/80">
+                <span class="text-sm sm:text-base font-black text-amber-900 flex items-center space-x-1.5">
+                  <span>✍️ 聯絡簿作業抄寫項目</span>
+                  <span class="text-[11px] text-amber-800 font-bold bg-amber-200/80 px-2 py-0.5 rounded-md">全寬特大字・後排清晰</span>
+                </span>
+                <span class="text-xs font-bold text-amber-800 hidden sm:inline">
+                  📜 照實體聯絡簿直行由右至左認真抄寫
+                </span>
+              </div>
+              <!-- 作業抄寫網格 (由 JavaScript 動態渲染，100% 全寬特大字) -->
+              <div id="contactHomeworkList">
+                <!-- 動態由 JavaScript 渲染 -->
+              </div>
             </div>
           </div>
-          <!-- 打卡區卡片 (在時鐘下方) -->
-          <div class="parchment-card p-3 sm:p-4 space-y-3 shadow-md">
-            <div class="flex items-center justify-between pb-2 border-b-2 border-amber-300">
-              <div>
-                <span class="text-[11px] text-amber-800 font-bold block">點擊座號打卡 / 再次點擊快速更改</span>
-                <h3 class="text-base font-black text-amber-950 flex items-center space-x-1.5">
-                  <span>⏱️ 小小兵晨檢打卡</span>
-                </h3>
-              </div>
-              <div class="flex items-center space-x-1.5">
-                <button type="button" id="btnCheckInGuardStatus" onclick="openCheckInGuardModal()" class="text-[11px] font-black px-2 py-0.5 rounded-full border shadow-2xs transition cursor-pointer bg-rose-100 text-rose-800 border-rose-300 hover:bg-rose-200" title="防家長提前代打卡保護設定與教室打卡機授權（需導師密碼）">
-                  🔒 防代打卡
-                </button>
-                <span id="morningCheckedCount" class="text-xs sm:text-sm font-black text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full border border-emerald-300">
-                  0 / 27 人
-                </span>
-                <button type="button" onclick="location.reload(true)" class="p-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 shadow-2xs" title="強制重新整理載入最新版本">
-                  <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
-                </button>
-              </div>
-            </div>
-            <!-- 防家長提前代打卡保護狀態提示列 (未授權裝置或未到開放時段時顯示) -->
-            <div id="checkInGuardNoticeBar" class="hidden px-2.5 py-1.5 rounded-xl bg-rose-50 border border-rose-300 text-[11px] font-bold text-rose-900 flex items-center justify-between gap-2">
-              <span id="checkInGuardNoticeText">🔒 防代打卡保護中：僅限教室授權裝置可打卡，家長端僅供查看。</span>
-              <button type="button" onclick="openCheckInGuardModal()" class="px-2 py-0.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-black text-[10px] shrink-0">
-                導師授權
-              </button>
-            </div>
-            <!-- 27 位小小兵座號打卡按鈕網格 (每一橫排 5 個座號，僅顯示 01~27 座號，大按鈕省空間免滾輪) -->
-            <div id="checkInGrid" class="grid grid-cols-5 gap-1.5 sm:gap-2">
-              <!-- 動態由 JavaScript 渲染 1 ~ 27 號按鈕 (每一橫排 5 個座號) -->
-            </div>
-            <div class="pt-2 border-t border-amber-200 text-[11px] text-amber-900 space-y-1 font-bold">
-              <div class="grid grid-cols-2 gap-1 text-[11px]">
-                <span class="flex items-center space-x-1.5 p-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200">
-                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block shadow-xs"></span>
-                  <span>🟢 準時 (07:40前)</span>
-                </span>
-                <span class="flex items-center space-x-1.5 p-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200">
-                  <span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block shadow-xs"></span>
-                  <span>🟡 遲到 (07:40後)</span>
-                </span>
-                <span class="flex items-center space-x-1.5 p-1 rounded-lg bg-rose-50 text-rose-800 border border-rose-200">
-                  <span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block shadow-xs"></span>
-                  <span>🔴 缺席 (尚未打卡)</span>
-                </span>
-                <span class="flex items-center space-x-1.5 p-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-300">
-                  <span class="w-2.5 h-2.5 rounded-full bg-slate-400 inline-block shadow-xs"></span>
-                  <span>🏖️ 請假在府</span>
-                </span>
-              </div>
-              <p class="text-[10px] text-slate-600 font-bold">
-                💡 晨檢打卡免打勾，點擊即記錄時間並以紅綠燈自動標記狀態！
-              </p>
-            </div>
-          </div>
-        </div>
-        <!-- 【右側剩下的部分】：7 欄寬 (早自修與重要提醒置頂於聯絡簿上方，下方為聯絡簿作業抄寫項目) -->
-        <div id="contactBoardContainer" class="lg:col-span-7 contact-book-board p-3 sm:p-4 space-y-2.5 shadow-xl flex flex-col justify-between">
-          <!-- 早自修與重要提醒醒目金黃色卡 (v73：移至聯絡簿正上方，一抬頭最先看到早自修重點) -->
-          <div class="bg-gradient-to-r from-amber-100 to-yellow-100 border-2 border-amber-400 p-3 sm:p-4 rounded-2xl space-y-2 shadow-sm min-h-[175px] sm:min-h-[195px] flex flex-col justify-between">
-            <div>
-              <div class="flex items-center justify-between pb-1.5 border-b border-amber-300/80 mb-2 gap-2 flex-wrap">
-                <div class="flex items-center space-x-1.5 text-amber-950 font-black text-base sm:text-lg lg:text-xl flex-wrap gap-y-1">
-                  <span class="text-lg sm:text-xl">🔔</span>
-                  <span>早自修和重要提醒：</span>
-                  <!-- v77：早自修提醒獨立檢視日期選擇器（自由切換檢視與編輯任何日期） -->
-                  <div class="inline-flex items-center space-x-1 bg-white/85 border border-amber-400 rounded-xl px-1.5 py-0.5 text-xs font-black shadow-2xs">
-                    <button type="button" onclick="adjustReminderViewDate(-1)" class="w-5 h-5 sm:w-6 sm:h-6 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 flex items-center justify-center transition active:scale-95" title="檢視前一天早自修提醒">◀</button>
-                    <input type="date" id="reminderViewDatePicker" onchange="setReminderViewDate(this.value)" class="bg-transparent text-amber-950 font-black text-xs sm:text-sm cursor-pointer focus:outline-none max-w-[125px]" title="選擇要檢視的早自修提醒日期">
-                    <span id="reminderViewWeekdayBadge" class="text-[11px] text-amber-800 bg-amber-200/80 px-1.5 py-0.5 rounded-md hidden sm:inline"></span>
-                    <button type="button" onclick="adjustReminderViewDate(1)" class="w-5 h-5 sm:w-6 sm:h-6 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 flex items-center justify-center transition active:scale-95" title="檢視後一天早自修提醒">▶</button>
-                    <button type="button" onclick="resetReminderViewDateToToday()" class="px-1.5 py-0.5 rounded-lg bg-amber-200/90 hover:bg-amber-300 text-amber-950 text-[11px] font-black transition" title="回到今日提醒">今日</button>
+
+          <!-- 【下欄 12 欄並列】：左側 5 欄為即時時鐘＋3×9 晨檢打卡，右側 7 欄為早自修和重要提醒 -->
+          <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 items-stretch">
+            <!-- 下欄左側 (5 欄)：即時朝會時鐘 ＋ 27 位小小兵 3×9 晨檢打卡 -->
+            <div class="lg:col-span-5 parchment-card p-3 sm:p-3.5 flex flex-col justify-between space-y-2.5 shadow-md">
+              <!-- ⏰ 精巧整合版即時朝會時鐘橫條 -->
+              <div class="bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-400 border-2 border-amber-600/70 px-3 py-2 rounded-xl shadow-xs text-amber-950">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <div class="flex items-center space-x-1.5 text-xs font-black">
+                    <span class="text-base">⏰</span>
+                    <span>朝會時鐘</span>
+                    <span id="morningClockBadge" class="text-[10px] font-black bg-amber-950/15 text-amber-950 px-1.5 py-0.5 rounded-full">
+                      07:40 晨檢截止
+                    </span>
+                  </div>
+                  <div id="morningClockDisplay" class="font-digital text-2xl sm:text-3xl font-black text-amber-950 tracking-wider leading-none drop-shadow-xs">
+                    07:30:00
                   </div>
                 </div>
-                <div class="flex items-center space-x-2">
-                  <button type="button" onclick="openEditRemindersModal()" class="px-2.5 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs sm:text-sm border border-amber-500 shadow-2xs flex items-center space-x-1 transition hover:scale-105 active:scale-95" title="編輯目前所選日期的早自修與重要提醒">
-                    <span>✏️ 編輯此日</span>
-                  </button>
-                  <p id="contactQueenMotto" class="text-xs sm:text-sm font-black text-amber-900/90 italic hidden xl:block">
-                    👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！
-                  </p>
+                <div class="flex items-center justify-between text-[11px] font-bold text-amber-900 pt-1 mt-1 border-t border-amber-600/20">
+                  <span id="morningClockDateText">📅 載入中...</span>
+                  <span id="morningCountdownNotice" class="font-black text-amber-950">🔔 請盡速完成打卡</span>
                 </div>
               </div>
-              <ul id="contactReminderList" class="space-y-2 text-base sm:text-lg lg:text-xl font-black text-amber-950 list-none pl-0">
-                <!-- 動態渲染提醒項目 (字體放大和聯絡簿一樣) -->
-              </ul>
+
+              <!-- 打卡區標題與防代打卡／人數統計 -->
+              <div class="flex items-center justify-between pb-1 border-b border-amber-300/80 gap-1.5 flex-wrap">
+                <h3 class="text-sm font-black text-amber-950 flex items-center space-x-1">
+                  <span>⏱️ 小小兵晨檢打卡</span>
+                  <span class="text-[10px] text-amber-800 font-bold">(3×9)</span>
+                </h3>
+                <div class="flex items-center space-x-1.5">
+                  <button type="button" id="btnCheckInGuardStatus" onclick="openCheckInGuardModal()" class="text-[10px] font-black px-2 py-0.5 rounded-full border shadow-2xs transition cursor-pointer bg-rose-100 text-rose-800 border-rose-300 hover:bg-rose-200" title="防家長提前代打卡保護設定與教室打卡機授權（需導師密碼）">
+                    🔒 防代打卡
+                  </button>
+                  <span id="morningCheckedCount" class="text-xs font-black text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full border border-emerald-300">
+                    0 / 27 人
+                  </span>
+                  <button type="button" onclick="location.reload(true)" class="p-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 shadow-2xs" title="強制重新整理載入最新版本">
+                    <i data-lucide="rotate-cw" class="w-3 h-3"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- 防家長提前代打卡保護狀態提示列 -->
+              <div id="checkInGuardNoticeBar" class="hidden px-2.5 py-1 rounded-xl bg-rose-50 border border-rose-300 text-[11px] font-bold text-rose-900 flex items-center justify-between gap-2">
+                <span id="checkInGuardNoticeText">🔒 防代打卡保護中：僅限教室授權裝置可打卡，家長端僅供查看。</span>
+                <button type="button" onclick="openCheckInGuardModal()" class="px-2 py-0.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-black text-[10px] shrink-0">
+                  導師授權
+                </button>
+              </div>
+
+              <!-- 27 位小小兵座號打卡按鈕網格 (v79：改為 3 列 9 欄 3×9 格式，精巧省空間讓上方聯絡簿變超大！) -->
+              <div id="checkInGrid" class="grid grid-cols-9 gap-1 sm:gap-1.5">
+                <!-- 動態由 JavaScript 渲染 1 ~ 27 號按鈕 (3 列 9 欄) -->
+              </div>
+
+              <!-- 紅綠燈圖例 -->
+              <div class="pt-1.5 border-t border-amber-200 flex items-center justify-between flex-wrap gap-1 text-[10px] sm:text-[11px] font-bold text-amber-900">
+                <span class="text-emerald-700 font-black">🟢 準時</span>
+                <span class="text-amber-700 font-black">🟡 遲到</span>
+                <span class="text-rose-700 font-black">🔴 未到</span>
+                <span class="text-purple-700 font-black">🏖️ 請假</span>
+                <span class="text-slate-500 hidden sm:inline">點擊座號打卡／更改</span>
+              </div>
             </div>
-            <!-- 底部裝飾與加強提示標籤 -->
-            <div class="pt-1.5 border-t border-amber-300/60 flex items-center justify-between text-[11px] sm:text-xs font-bold text-amber-900/80">
-              <span>📌 晨間時段請注意以上要點並專注落實</span>
-              <span class="hidden md:inline font-mono">Xining Minions Kingdom • Morning Focus</span>
+
+            <!-- 下欄右側 (7 欄)：🔔 早自修和重要提醒醒目金黃色卡 (v79：移至聯絡簿下方) -->
+            <div class="lg:col-span-7 bg-gradient-to-r from-amber-100 to-yellow-100 border-2 border-amber-400 p-3.5 sm:p-4 rounded-2xl space-y-2 shadow-md min-h-[175px] sm:min-h-[195px] flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between pb-1.5 border-b border-amber-300/80 mb-2 gap-2 flex-wrap">
+                  <div class="flex items-center space-x-1.5 text-amber-950 font-black text-base sm:text-lg lg:text-xl flex-wrap gap-y-1">
+                    <span class="text-lg sm:text-xl">🔔</span>
+                    <span>早自修和重要提醒：</span>
+                    <!-- v77：早自修提醒獨立檢視日期選擇器 -->
+                    <div class="inline-flex items-center space-x-1 bg-white/85 border border-amber-400 rounded-xl px-1.5 py-0.5 text-xs font-black shadow-2xs">
+                      <button type="button" onclick="adjustReminderViewDate(-1)" class="w-5 h-5 sm:w-6 sm:h-6 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 flex items-center justify-center transition active:scale-95" title="檢視前一天早自修提醒">◀</button>
+                      <input type="date" id="reminderViewDatePicker" onchange="setReminderViewDate(this.value)" class="bg-transparent text-amber-950 font-black text-xs sm:text-sm cursor-pointer focus:outline-none max-w-[125px]" title="選擇要檢視的早自修提醒日期">
+                      <span id="reminderViewWeekdayBadge" class="text-[11px] text-amber-800 bg-amber-200/80 px-1.5 py-0.5 rounded-md hidden sm:inline"></span>
+                      <button type="button" onclick="adjustReminderViewDate(1)" class="w-5 h-5 sm:w-6 sm:h-6 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 flex items-center justify-center transition active:scale-95" title="檢視後一天早自修提醒">▶</button>
+                      <button type="button" onclick="resetReminderViewDateToToday()" class="px-1.5 py-0.5 rounded-lg bg-amber-200/90 hover:bg-amber-300 text-amber-950 text-[11px] font-black transition" title="回到今日提醒">今日</button>
+                    </div>
+                  </div>
+                  <div class="flex items-center space-x-2">
+                    <button type="button" onclick="openEditRemindersModal()" class="px-2.5 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs sm:text-sm border border-amber-500 shadow-2xs flex items-center space-x-1 transition hover:scale-105 active:scale-95" title="編輯目前所選日期的早自修與重要提醒">
+                      <span>✏️ 編輯此日</span>
+                    </button>
+                    <p id="contactQueenMotto" class="text-xs sm:text-sm font-black text-amber-900/90 italic hidden xl:block">
+                      👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！
+                    </p>
+                  </div>
+                </div>
+                <ul id="contactReminderList" class="space-y-2 text-base sm:text-lg lg:text-xl font-black text-amber-950 list-none pl-0">
+                  <!-- 動態渲染提醒項目 -->
+                </ul>
+              </div>
+              <!-- 底部裝飾與加強提示標籤 -->
+              <div class="pt-1.5 border-t border-amber-300/60 flex items-center justify-between text-[11px] sm:text-xs font-bold text-amber-900/80">
+                <span>📌 晨間時段請注意以上要點並專注落實</span>
+                <span class="hidden md:inline font-mono">Xining Minions Kingdom • Morning Focus</span>
+              </div>
             </div>
           </div>
-          <!-- 聯絡簿條目 (位於早自修及重要提醒下方，大字體超清晰) -->
-          <div class="space-y-1.5 flex-1">
-            <div class="flex items-center justify-between pb-1 border-b border-amber-300/80">
-              <span class="text-xs sm:text-sm font-black text-amber-900 flex items-center space-x-1.5">
-                <span>✍️ 聯絡簿作業抄寫項目</span>
-                <span class="text-[10px] text-amber-800 font-bold bg-amber-200/80 px-2 py-0.5 rounded-md">雙欄直書大字</span>
-              </span>
-              <span class="text-[11px] font-bold text-amber-800 hidden sm:inline">
-                📜 照實體聯絡簿直行由右至左認真抄寫
-              </span>
-            </div>
-            <!-- 左右二欄作業抄寫網格 (由 JavaScript 動態渲染) -->
-            <div id="contactHomeworkList">
-              <!-- 動態由 JavaScript 渲染左欄與右欄 -->
-            </div>
-          </div>
-          <!-- 📜 歷日聯絡簿歷史存檔簿 (按日存檔總覽，預設收合以讓出空間同時顯示打卡與提醒) -->
-          <div class="mt-3 pt-3 border-t-2 border-dashed border-amber-300 space-y-2">
+
+          <!-- 📜 歷日聯絡簿歷史存檔簿 (預設收合於最底部，不佔主版面空間) -->
+          <div class="parchment-card p-3 sm:px-4 space-y-2 shadow-sm">
             <div class="flex items-center justify-between">
               <div class="flex items-center space-x-2">
                 <span class="text-base">📜</span>
@@ -457,14 +447,29 @@
               <!-- 動態由 renderContactBookHistoryList() 渲染各日聯絡簿 -->
             </div>
           </div>
-        </div>
         <!-- 關閉 morningBoard2DaysContainer -->
         </div>
-        <!-- ★ 三天並排模式：上下兩欄專屬版面容器 (v73：上方為晨檢打卡與早自修重要提醒，下方為三天聯絡簿作業) ★ -->
+        <!-- ★ 三天並排模式：上下兩欄專屬版面容器 (v79：上欄為 100% 全寬三天特大字聯絡簿，下欄為 3×9 打卡與早自修重要提醒) ★ -->
         <div id="morningBoard3DaysContainer" class="hidden flex flex-col space-y-4 w-full">
-          <!-- 【上欄】：晨檢打卡 ＆ 早自修重要提醒 橫向雙欄並列 (置於聯絡簿上方) -->
+          <!-- 【上欄】：三天並排 100% 全寬特大字作業看板 -->
+          <div class="contact-book-board p-3.5 sm:p-4 space-y-2.5 shadow-xl w-full contact-3days-board">
+            <div class="flex items-center justify-between pb-1 border-b border-amber-300/80">
+              <span class="text-xs sm:text-sm font-black text-amber-900 flex items-center space-x-1.5">
+                <span>✍️ 聯絡簿三天作業抄寫項目 (三天並排 ‧ 每天六行特大字)</span>
+                <span class="text-[10px] text-amber-800 font-bold bg-amber-200/80 px-2 py-0.5 rounded-md">全寬放大・後排清晰</span>
+              </span>
+              <span class="text-[11px] font-bold text-amber-800 hidden sm:inline">
+                📜 照實體聯絡簿直行由右至左認真抄寫
+              </span>
+            </div>
+            <!-- 三天作業清單容器 -->
+            <div id="contactHomeworkList3Days">
+              <!-- 由 renderMorningBoard() 動態渲染 -->
+            </div>
+          </div>
+          <!-- 【下欄】：晨檢打卡 (3×9) ＆ 早自修重要提醒 橫向雙欄並列 (置於聯絡簿下方) -->
           <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 items-stretch">
-            <!-- 上欄左側 (約 42% 寬度)：即時時鐘 ＋ 27 位小小兵晨檢打卡 (3 列 9 欄) -->
+            <!-- 下欄左側 (約 42% 寬度)：即時時鐘 ＋ 27 位小小兵晨檢打卡 (3 列 9 欄) -->
             <div class="lg:col-span-5 flex flex-col justify-between space-y-2 bg-gradient-to-br from-amber-50 to-yellow-50/50 p-3 rounded-2xl border-2 border-amber-300 shadow-sm">
               <div class="flex items-center justify-between bg-gradient-to-r from-amber-400 to-amber-500 p-2 px-3 rounded-xl border border-amber-600/40 text-amber-950 shadow-2xs">
                 <div class="flex items-center space-x-1.5">
@@ -490,7 +495,7 @@
                 <span class="text-slate-500 hidden sm:inline">免打勾・點擊即記錄</span>
               </div>
             </div>
-            <!-- 上欄右側 (約 58% 寬度)：早自修與重要提醒 (三天重點匯總) ＋ 每日聖諭 -->
+            <!-- 下欄右側 (約 58% 寬度)：早自修與重要提醒 ＋ 小小兵每週佳句 -->
             <div class="lg:col-span-7 bg-gradient-to-r from-amber-100 to-yellow-100 border-2 border-amber-400 p-3 rounded-2xl shadow-sm flex flex-col justify-between space-y-2">
               <div>
                 <div class="flex items-center justify-between pb-1.5 border-b border-amber-300/80 mb-1.5 gap-2 flex-wrap">
@@ -515,29 +520,13 @@
                   </div>
                 </div>
                 <ul id="contactReminderList3Days" class="space-y-2 text-base sm:text-lg lg:text-xl font-black text-amber-950 list-none pl-0 max-h-[165px] overflow-y-auto pr-1">
-                  <!-- 由 renderMorningBoard() 動態渲染 (字體放大和聯絡簿一樣) -->
+                  <!-- 由 renderMorningBoard() 動態渲染 -->
                 </ul>
               </div>
               <div class="pt-1.5 border-t border-amber-300/60 flex items-center justify-between text-[11px] sm:text-xs font-bold text-amber-900/80">
                 <span>📌 晨間時段請注意以上要點並專注落實</span>
                 <span class="hidden md:inline font-mono">Xining Minions Kingdom • Morning Focus</span>
               </div>
-            </div>
-          </div>
-          <!-- 【下欄】：三天並排 100% 全寬作業看板 -->
-          <div class="contact-book-board p-3 sm:p-4 space-y-2.5 shadow-xl w-full contact-3days-board">
-            <div class="flex items-center justify-between pb-1 border-b border-amber-300/80">
-              <span class="text-xs sm:text-sm font-black text-amber-900 flex items-center space-x-1.5">
-                <span>✍️ 聯絡簿三天作業抄寫項目 (三天並排 ‧ 每天六行大字)</span>
-                <span class="text-[10px] text-amber-800 font-bold bg-amber-200/80 px-2 py-0.5 rounded-md">上下兩欄全覽免滾輪</span>
-              </span>
-              <span class="text-[11px] font-bold text-amber-800 hidden sm:inline">
-                📜 照實體聯絡簿直行由右至左認真抄寫
-              </span>
-            </div>
-            <!-- 三天作業清單容器 -->
-            <div id="contactHomeworkList3Days">
-              <!-- 由 renderMorningBoard() 動態渲染 -->
             </div>
           </div>
         </div>
@@ -2968,97 +2957,100 @@
     </div>
     <!-- 中央核心區：支援雙天/單天模式與三天並排上下兩欄全覽模式 -->
     <div id="contactProjMainGrid" class="flex-1 my-3 w-full max-w-[1600px] mx-auto">
-      <!-- 預設 3 : 7 左右雙欄版面容器 (雙天與單天模式) -->
-      <div id="contactProj2DaysContainer" class="grid grid-cols-1 lg:grid-cols-10 gap-4 sm:gap-6 items-stretch w-full">
-      <!-- 【左側 30%】：即時時鐘 ＋ 小小兵到校打卡區 (時鐘置頂於打卡上方，與右方第一欄、第二欄水平切齊) -->
-      <div class="lg:col-span-3 flex flex-col space-y-4">
-        <!-- ⏰ 大屏投影即時朝會時鐘看板 (置頂於打卡區上方，頂部與右側第一欄第二欄完全切齊) -->
-        <div class="bg-gradient-to-br from-amber-500 via-amber-400 to-yellow-400 border-2 border-amber-600 p-3.5 sm:p-4 rounded-3xl shadow-xl text-amber-950 text-center relative overflow-hidden flex-shrink-0">
-          <div class="flex items-center justify-between pb-1.5 mb-1.5 border-b border-amber-600/30 text-xs font-black">
-            <span class="flex items-center space-x-1.5">
-              <span class="text-base sm:text-lg">⏰</span>
-              <span>即時朝會時間</span>
-            </span>
-            <span id="contactProjClockBadge" class="text-[11px] font-black bg-amber-950/15 text-amber-950 px-2 py-0.5 rounded-full">
-              07:40 晨檢截止
-            </span>
-          </div>
-          <!-- 大時鐘主顯示 -->
-          <div id="contactProjectionLiveClock" class="font-digital text-3xl sm:text-4xl lg:text-5xl font-black text-amber-950 tracking-wider my-0.5 drop-shadow-xs">
-            07:30:00
-          </div>
-          <div class="flex items-center justify-between text-[11px] sm:text-xs font-bold text-amber-900 pt-1.5 border-t border-amber-600/20">
-            <span id="contactProjClockDateText">📅 載入中...</span>
-            <span id="contactProjCountdownNotice" class="font-black text-amber-950">🔔 請盡速完成打卡</span>
+      <!-- ★ v79 大屏全寬上下兩欄版面容器 (雙天與單天模式)：上欄 100% 全寬超大字聯絡簿，下欄左側 3×9 打卡 ＋ 右側早自修和重要提醒 ★ -->
+      <div id="contactProj2DaysContainer" class="flex flex-col space-y-3.5 w-full">
+        <!-- 【上欄 100% 全寬】：大屏超大字體聯絡簿作業看板 (後排清晰可見) -->
+        <div class="w-full contact-book-board p-3.5 sm:p-4 space-y-2 shadow-2xl">
+          <div id="contactProjHomeworkList" class="space-y-4">
+            <!-- 由 ui.js 動態渲染雙天或單天對照六行特大字看板 -->
           </div>
         </div>
-        <!-- ⏱️ 小小兵晨檢打卡區 (在大屏投影下完整保留 27 位小小兵打卡功能，緊接在時鐘下方) -->
-        <div class="bg-slate-900/80 border-2 border-amber-500/60 rounded-3xl p-3.5 sm:p-4 space-y-3 shadow-2xl backdrop-blur-md flex-1 flex flex-col justify-between">
-          <div>
-            <div class="flex items-center justify-between pb-2 border-b border-amber-500/40">
-              <div>
-                <span class="text-[11px] text-amber-300/80 font-bold block">點擊座號打卡 / 再次點擊快速更動</span>
-                <h3 class="text-base sm:text-lg font-black text-amber-200 flex items-center space-x-1.5">
-                  <span>⏱️ 小小兵晨檢打卡</span>
-                </h3>
+
+        <!-- 【下欄 12 欄並列】：左側 5 欄 3×9 打卡與時鐘，右側 7 欄早自修和重要提醒＋佳句 -->
+        <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
+          <!-- 下欄左側 (5 cols)：大屏即時時鐘 ＋ 3×9 晨檢打卡 -->
+          <div class="lg:col-span-5 bg-slate-900/85 border-2 border-amber-500/60 rounded-2xl p-3 space-y-2 shadow-xl backdrop-blur-md flex flex-col justify-between">
+            <div class="flex items-center justify-between bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-400 px-3 py-1.5 rounded-xl text-amber-950 font-black gap-2 flex-wrap">
+              <div class="flex items-center space-x-1.5 text-xs">
+                <span>⏰</span>
+                <span>朝會時鐘</span>
+                <span id="contactProjClockBadge" class="text-[10px] bg-amber-950/15 px-1.5 py-0.5 rounded-full">07:40 晨檢截止</span>
               </div>
-              <button type="button" id="btnProjCheckInGuardStatus" onclick="openCheckInGuardModal()" class="text-[11px] bg-amber-400/20 hover:bg-amber-400/35 text-amber-300 font-black px-2.5 py-0.5 rounded-full border border-amber-400/40 transition cursor-pointer" title="防家長提前代打卡保護設定與教室打卡機授權（需導師密碼）">
-                🔒 防代打卡
-              </button>
+              <div id="contactProjectionLiveClock" class="font-digital text-2xl sm:text-3xl font-black tracking-wider leading-none">07:30:00</div>
             </div>
-            <!-- 27 位座號打卡網格 (每橫排 5 個座號，5*5+2) -->
-            <div id="contactProjCheckInGrid" class="grid grid-cols-5 gap-1.5 sm:gap-2 pt-2">
-              <!-- 由 ui.js 動態渲染 1 ~ 27 號大按鈕 -->
-            </div>
-          </div>
-          <!-- 打卡狀態圖例說明 -->
-          <div class="pt-2 border-t border-slate-700/80 flex flex-wrap items-center justify-between gap-1 text-[11px] font-bold">
-            <span class="text-emerald-400 flex items-center space-x-1"><span>🟢</span><span>準時</span></span>
-            <span class="text-amber-300 flex items-center space-x-1"><span>🟡</span><span>遲到</span></span>
-            <span class="text-rose-400 flex items-center space-x-1"><span>🔴</span><span>未到</span></span>
-            <span class="text-purple-300 flex items-center space-x-1"><span>🏖️</span><span>請假</span></span>
-          </div>
-        </div>
-      </div>
-      <!-- 【右側聯絡簿看板】：大屏超大字體 (v73：早自修與重要提醒移至聯絡簿正上方) -->
-      <div class="lg:col-span-7 flex flex-col space-y-4">
-        <!-- 早自修與重要提醒 (移至聯絡簿上方，字體放大和聯絡簿一樣，附獨立編輯按鈕) -->
-        <div class="bg-gradient-to-r from-amber-100 to-yellow-100 border-2 border-amber-400 p-3.5 sm:p-4 rounded-2xl space-y-1 shadow-sm">
-          <div class="flex items-center justify-between pb-1 border-b border-amber-300/80 gap-2 flex-wrap">
-            <div class="flex items-center space-x-2 text-amber-950 font-black text-lg sm:text-xl lg:text-2xl flex-wrap gap-y-1">
-              <span>🔔 早自修和重要提醒：</span>
-              <div class="inline-flex items-center space-x-1 bg-white/90 border border-amber-400 rounded-xl px-2 py-0.5 text-xs sm:text-sm font-black shadow-2xs">
-                <button type="button" onclick="adjustReminderViewDate(-1)" class="w-6 h-6 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 flex items-center justify-center" title="前一天">◀</button>
-                <input type="date" id="projReminderViewDatePicker" onchange="setReminderViewDate(this.value)" class="bg-transparent text-amber-950 font-black text-xs sm:text-sm cursor-pointer focus:outline-none max-w-[130px]" title="選擇早自修提醒檢視日期">
-                <span id="projReminderViewWeekdayBadge" class="text-xs text-amber-800 bg-amber-200/80 px-1.5 py-0.5 rounded-md hidden sm:inline"></span>
-                <button type="button" onclick="adjustReminderViewDate(1)" class="w-6 h-6 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 flex items-center justify-center" title="後一天">▶</button>
-                <button type="button" onclick="resetReminderViewDateToToday()" class="px-1.5 py-0.5 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 text-xs font-black" title="回到今日">今日</button>
+            <div class="flex items-center justify-between text-[11px] font-bold text-amber-200/90 px-0.5">
+              <span id="contactProjClockDateText">📅 載入中...</span>
+              <div class="flex items-center space-x-1.5">
+                <span id="contactProjCountdownNotice" class="font-black text-amber-300">🔔 請盡速完成打卡</span>
+                <button type="button" id="btnProjCheckInGuardStatus" onclick="openCheckInGuardModal()" class="text-[10px] bg-amber-400/20 hover:bg-amber-400/35 text-amber-300 font-black px-2 py-0.5 rounded-full border border-amber-400/40 transition cursor-pointer" title="防家長提前代打卡保護設定與教室打卡機授權（需導師密碼）">
+                  🔒 防代打卡
+                </button>
               </div>
             </div>
-            <button type="button" onclick="openEditRemindersModal()" class="px-3 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs sm:text-sm border border-amber-500 shadow-2xs flex items-center space-x-1 transition hover:scale-105 active:scale-95" title="編輯目前所選日期的早自修與重要提醒">
-              <span>✏️ 編輯此日</span>
-            </button>
+            <!-- 27 位座號打卡網格 (v79：改為 3 列 9 欄 3×9 格式) -->
+            <div id="contactProjCheckInGrid" class="grid grid-cols-9 gap-1 sm:gap-1.5">
+              <!-- 由 ui.js 動態渲染 1 ~ 27 號 3×9 大按鈕 -->
+            </div>
+            <!-- 打卡狀態圖例說明 -->
+            <div class="pt-1 border-t border-slate-700/80 flex flex-wrap items-center justify-between gap-1 text-[11px] font-bold">
+              <span class="text-emerald-400 flex items-center space-x-1"><span>🟢</span><span>準時</span></span>
+              <span class="text-amber-300 flex items-center space-x-1"><span>🟡</span><span>遲到</span></span>
+              <span class="text-rose-400 flex items-center space-x-1"><span>🔴</span><span>未到</span></span>
+              <span class="text-purple-300 flex items-center space-x-1"><span>🏖️</span><span>請假</span></span>
+              <span class="text-slate-400 hidden sm:inline">3×9 即時觸控打卡</span>
+            </div>
           </div>
-          <ul id="contactProjReminderList" class="space-y-1 text-lg sm:text-2xl lg:text-3xl font-black text-amber-900 list-disc list-inside">
-            <!-- 動態渲染提醒項目 (大屏超大字展示) -->
-          </ul>
+
+          <!-- 下欄右側 (7 cols)：🔔 早自修和重要提醒 ＋ 小小兵每週佳句 (移至聯絡簿下方) -->
+          <div class="lg:col-span-7 bg-gradient-to-r from-amber-100 to-yellow-100 border-2 border-amber-400 p-3.5 sm:p-4 rounded-2xl space-y-2 shadow-md flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between pb-1.5 border-b border-amber-300/80 mb-1.5 gap-2 flex-wrap">
+                <div class="flex items-center space-x-2 text-amber-950 font-black text-base sm:text-xl lg:text-2xl flex-wrap gap-y-1">
+                  <span>🔔 早自修和重要提醒：</span>
+                  <div class="inline-flex items-center space-x-1 bg-white/90 border border-amber-400 rounded-xl px-2 py-0.5 text-xs sm:text-sm font-black shadow-2xs">
+                    <button type="button" onclick="adjustReminderViewDate(-1)" class="w-6 h-6 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 flex items-center justify-center" title="前一天">◀</button>
+                    <input type="date" id="projReminderViewDatePicker" onchange="setReminderViewDate(this.value)" class="bg-transparent text-amber-950 font-black text-xs sm:text-sm cursor-pointer focus:outline-none max-w-[130px]" title="選擇早自修提醒檢視日期">
+                    <span id="projReminderViewWeekdayBadge" class="text-xs text-amber-800 bg-amber-200/80 px-1.5 py-0.5 rounded-md hidden sm:inline"></span>
+                    <button type="button" onclick="adjustReminderViewDate(1)" class="w-6 h-6 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 flex items-center justify-center" title="後一天">▶</button>
+                    <button type="button" onclick="resetReminderViewDateToToday()" class="px-1.5 py-0.5 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 text-xs font-black" title="回到今日">今日</button>
+                  </div>
+                </div>
+                <button type="button" onclick="openEditRemindersModal()" class="px-3 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs sm:text-sm border border-amber-500 shadow-2xs flex items-center space-x-1 transition hover:scale-105 active:scale-95" title="編輯目前所選日期的早自修與重要提醒">
+                  <span>✏️ 編輯此日</span>
+                </button>
+              </div>
+              <ul id="contactProjReminderList" class="space-y-1 text-lg sm:text-2xl lg:text-3xl font-black text-amber-900 list-disc list-inside max-h-[165px] overflow-y-auto pr-1">
+                <!-- 動態渲染提醒項目 (大屏超大字展示) -->
+              </ul>
+            </div>
+            <!-- 小小兵每週佳句 -->
+            <div class="bg-white/85 border border-amber-300 px-3 py-1.5 rounded-xl text-center shadow-2xs">
+              <p id="contactProjQueenMotto" class="text-xs sm:text-sm font-black text-amber-950 italic">
+                👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！
+              </p>
+            </div>
+          </div>
         </div>
-        <!-- 作業抄寫項目 (緊接於早自修與重要提醒下方) -->
-        <div id="contactProjHomeworkList" class="space-y-4 flex-1">
-          <!-- 由 ui.js 動態渲染雙天或三天對照六行大字看板（📌 第一欄 ＆ 📌 第二欄） -->
-        </div>
-        <!-- 每日聖諭 / 格言 -->
-        <div class="bg-white/90 border-2 border-amber-300 p-2.5 rounded-xl text-center shadow-xs">
-          <p id="contactProjQueenMotto" class="text-sm sm:text-base font-black text-amber-950 italic">
-            👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！
-          </p>
-        </div>
-      </div>
       <!-- 關閉 contactProj2DaysContainer -->
       </div>
-      <!-- ★ 大屏三天並排上下兩欄全覽容器 (v73：上欄為打卡與早自修重點提醒，下欄為三天聯絡簿作業) ★ -->
+      <!-- ★ 大屏三天並排上下兩欄全覽容器 (v79：上欄為 100% 全寬三天特大字聯絡簿，下欄為 3×9 打卡與早自修重要提醒) ★ -->
       <div id="contactProj3DaysContainer" class="hidden flex flex-col space-y-3 w-full">
-        <!-- 【上欄】：左側 3x9 打卡 + 時鐘，右側三天重點匯總提醒 + 聖諭 (置於聯絡簿上方) -->
+        <!-- 【上欄】：三天並排 100% 全寬作業大屏看板 -->
+        <div class="contact-book-board p-3 space-y-2 shadow-2xl w-full contact-3days-board">
+          <div class="flex items-center justify-between pb-1 border-b border-amber-300/80">
+            <span class="text-xs sm:text-sm font-black text-amber-900 flex items-center space-x-1.5">
+              <span>✍️ 聯絡簿三天作業抄寫項目 (三天並排 ‧ 每天六行特大字)</span>
+              <span class="text-[10px] text-amber-800 font-bold bg-amber-200/80 px-2 py-0.5 rounded-md">大屏全寬特大字・後排清晰</span>
+            </span>
+            <span class="text-[11px] font-bold text-amber-800 hidden sm:inline">
+              📜 照實體聯絡簿直行由右至左認真抄寫
+            </span>
+          </div>
+          <div id="contactProjHomeworkList3Days">
+            <!-- 由 ui.js 動態渲染三欄作業 -->
+          </div>
+        </div>
+        <!-- 【下欄】：左側 3x9 打卡 + 時鐘，右側早自修和重要提醒 + 佳句 (置於聯絡簿下方) -->
         <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
           <!-- 左側打卡與時鐘 (5 cols) -->
           <div class="lg:col-span-5 bg-slate-900/85 border-2 border-amber-500/60 rounded-2xl p-2.5 sm:p-3 space-y-2 shadow-xl backdrop-blur-md flex flex-col justify-between">
@@ -3085,7 +3077,7 @@
               <span class="text-slate-400 hidden sm:inline">大屏即時觸控打卡</span>
             </div>
           </div>
-          <!-- 右側提醒與聖諭 (7 cols) -->
+          <!-- 右側提醒與佳句 (7 cols) -->
           <div class="lg:col-span-7 bg-gradient-to-r from-amber-100 to-yellow-100 border-2 border-amber-400 p-3 rounded-2xl space-y-1.5 shadow-md flex flex-col justify-between">
             <div>
               <div class="flex items-center justify-between pb-1 border-b border-amber-300/80 mb-1 gap-2 flex-wrap">
@@ -3109,28 +3101,13 @@
                 </div>
               </div>
               <ul id="contactProjReminderList3Days" class="space-y-1 text-base sm:text-xl lg:text-2xl font-black text-amber-900 list-disc list-inside max-h-[160px] overflow-y-auto pr-1">
-                <!-- 動態渲染三天匯總提醒 (大屏超大字展示) -->
+                <!-- 動態渲染提醒 (大屏超大字展示) -->
               </ul>
             </div>
             <div class="pt-1 border-t border-amber-300/60 flex items-center justify-between text-[11px] font-bold text-amber-900/80">
               <span>📌 晨間時段請注意以上要點並專注落實</span>
               <span class="hidden md:inline font-mono">Xining Minions Kingdom • Morning Focus</span>
             </div>
-          </div>
-        </div>
-        <!-- 【下欄】：三天並排 100% 全寬作業大屏看板 (255px 大字) -->
-        <div class="contact-book-board p-3 space-y-2 shadow-2xl w-full contact-3days-board">
-          <div class="flex items-center justify-between pb-1 border-b border-amber-300/80">
-            <span class="text-xs sm:text-sm font-black text-amber-900 flex items-center space-x-1.5">
-              <span>✍️ 聯絡簿三天作業抄寫項目 (三天並排 ‧ 每天六行大字)</span>
-              <span class="text-[10px] text-amber-800 font-bold bg-amber-200/80 px-2 py-0.5 rounded-md">大屏上下兩欄全覽免滾輪</span>
-            </span>
-            <span class="text-[11px] font-bold text-amber-800 hidden sm:inline">
-              📜 照實體聯絡簿直行由右至左認真抄寫
-            </span>
-          </div>
-          <div id="contactProjHomeworkList3Days">
-            <!-- 由 ui.js 動態渲染三欄作業 -->
           </div>
         </div>
       </div>
@@ -5258,8 +5235,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261208_v78"></script>
-  <script src="ui.js?v=20261208_v78"></script>
+  <script src="app.js?v=20261210_v79"></script>
+  <script src="ui.js?v=20261210_v79"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {
@@ -6247,18 +6224,18 @@
         var renderCardItem = function(slotIdx, text) {
           var isFilled = Boolean(text && String(text).trim());
           if (isFilled) {
-            var textFit = 'text-base sm:text-lg lg:text-xl';
+            var textFit = 'text-xl sm:text-2xl lg:text-3xl';
             var htmlText = (typeof window.formatHorizontalContactHtml === 'function')
               ? window.formatHorizontalContactHtml(text)
               : safeEscape(typeof window.formatContactPageNumbers === 'function' ? window.formatContactPageNumbers(text) : text);
-            return '<div class="flex items-center space-x-2 py-1.5 px-2.5 rounded-xl bg-white/95 border-2 border-amber-300 shadow-2xs transition hover:border-amber-500 min-h-[2.5rem]">' +
-              '<span class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-gradient-to-br from-amber-400 to-amber-500 text-amber-950 flex items-center justify-center text-base sm:text-lg font-black shrink-0 shadow-2xs border border-amber-500/40">' + slotIdx + '</span>' +
+            return '<div class="flex items-center space-x-2.5 py-2 px-3 rounded-xl bg-white/95 border-2 border-amber-300 shadow-2xs transition hover:border-amber-500 min-h-[3.2rem]">' +
+              '<span class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-500 text-amber-950 flex items-center justify-center text-lg sm:text-xl font-black shrink-0 shadow-2xs border border-amber-500/40">' + slotIdx + '</span>' +
               '<span class="' + textFit + ' font-black text-slate-900 tracking-wide leading-tight whitespace-nowrap overflow-hidden text-ellipsis flex-1">' + htmlText + '</span>' +
               '</div>';
           } else {
-            return '<div class="flex items-center space-x-2 py-1.5 px-2.5 rounded-xl bg-amber-50/50 border-2 border-dashed border-amber-200/80 min-h-[2.5rem]">' +
-              '<span class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-amber-200/40 text-amber-800/40 flex items-center justify-center text-base sm:text-lg font-black shrink-0">' + slotIdx + '</span>' +
-              '<span class="text-sm sm:text-base font-bold text-amber-900/35 italic">（留白）</span>' +
+            return '<div class="flex items-center space-x-2.5 py-2 px-3 rounded-xl bg-amber-50/50 border-2 border-dashed border-amber-200/80 min-h-[3.2rem]">' +
+              '<span class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-amber-200/40 text-amber-800/40 flex items-center justify-center text-lg sm:text-xl font-black shrink-0">' + slotIdx + '</span>' +
+              '<span class="text-base sm:text-lg font-bold text-amber-900/35 italic">（留白）</span>' +
               '</div>';
           }
         };
@@ -6303,9 +6280,9 @@
           '<button type="button" onclick="openEditContactModalForDate(\'' + dateStr + '\')" class="px-2 py-0.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-black border border-amber-500 shadow-2xs flex items-center space-x-0.5 transition hover:scale-105 active:scale-95" title="編輯【' + dateStr + '】聯絡簿"><span>✏️</span><span class="hidden sm:inline">編輯</span></button>' +
           '</div>' +
           '</div>' +
-          dayReminderNoticeHtml +
           '<div class="mt-2">' + mainBodyHtml + '</div>' +
           extraRowsHtml +
+          dayReminderNoticeHtml +
           '</div>' +
           '</div>';
       };
@@ -6322,10 +6299,10 @@
         var isThreeCols = totalCols === 3;
         var isSingleCol = totalCols === 1;
 
-        var cardPad = isThreeCols ? 'p-2 sm:p-2.5' : 'p-2.5 sm:p-3.5';
-        var minHeight = isThreeCols ? 'min-h-[3.8rem]' : (isSingleCol ? 'min-h-[4.5rem]' : 'min-h-[4.2rem]');
-        var numBadgeSize = isThreeCols ? 'w-9 h-9 sm:w-10 sm:h-10 text-lg sm:text-xl' : (isSingleCol ? 'w-11 h-11 sm:w-13 sm:h-13 text-2xl sm:text-3xl' : 'w-10 h-10 sm:w-12 sm:h-12 text-xl sm:text-2xl');
-        var textClass = isThreeCols ? 'text-base sm:text-lg lg:text-xl font-black text-slate-900 tracking-wide leading-snug break-words flex-1' : (isSingleCol ? 'text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 tracking-wide leading-snug break-words flex-1' : 'text-lg sm:text-xl lg:text-2xl font-black text-slate-900 tracking-wide leading-snug break-words flex-1');
+        var cardPad = isThreeCols ? 'p-2.5 sm:p-3' : 'p-3 sm:p-4';
+        var minHeight = isThreeCols ? 'min-h-[4.1rem]' : (isSingleCol ? 'min-h-[4.8rem]' : 'min-h-[4.4rem]');
+        var numBadgeSize = isThreeCols ? 'w-10 h-10 sm:w-11 sm:h-11 text-xl sm:text-2xl' : (isSingleCol ? 'w-12 h-12 sm:w-14 sm:h-14 text-2xl sm:text-3xl' : 'w-11 h-11 sm:w-12 sm:h-12 text-xl sm:text-2xl');
+        var textClass = isThreeCols ? 'text-xl sm:text-2xl lg:text-3xl font-black text-slate-900 tracking-wide leading-snug break-words flex-1' : (isSingleCol ? 'text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-wide leading-snug break-words flex-1' : 'text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 tracking-wide leading-snug break-words flex-1');
         var dateTextSize = isThreeCols ? 'text-2xl sm:text-3xl lg:text-4xl font-black text-amber-950 tracking-wider' : (isSingleCol ? 'text-3xl sm:text-4xl lg:text-5xl font-black text-amber-950 tracking-wider' : 'text-2xl sm:text-3xl lg:text-4xl font-black text-amber-950 tracking-wider');
 
         var renderCardItem = function(slotIdx, text) {
@@ -6386,9 +6363,9 @@
           '<button type="button" onclick="openEditContactModalForDate(\'' + dateStr + '\')" class="px-2.5 sm:px-3 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs sm:text-sm font-black border border-amber-500 shadow-2xs flex items-center space-x-1 transition hover:scale-105 active:scale-95" title="編輯【' + dateStr + '】聯絡簿"><span>✏️</span><span class="hidden sm:inline">編輯</span></button>' +
           '</div>' +
           '</div>' +
-          dayReminderNoticeHtml +
           '<div class="pt-2.5">' + mainBodyHtml + extraRowsHtml + '</div>' +
           '</div>' +
+          dayReminderNoticeHtml +
           '</div>';
       };
 

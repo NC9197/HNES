@@ -914,7 +914,7 @@ function formatVerticalContactText(rawText) {
 function renderVerticalContactGrid(items, format = 'vertical-rtl', isProjection = false) {
   const isRtl = format === 'vertical-rtl';
   const gridClass = isRtl ? 'contact-vertical-grid-rtl' : 'contact-vertical-grid-ltr';
-  const colMinHeight = isProjection ? 'min-h-[460px] sm:min-h-[520px]' : 'h-[280px] min-h-[280px] max-h-[280px]';
+  const colMinHeight = isProjection ? 'min-h-[380px] sm:min-h-[420px]' : 'h-[345px] sm:h-[355px] lg:h-[365px] min-h-[345px]';
   const numSize = isProjection ? 'w-10 h-10 sm:w-12 sm:h-12 text-xl sm:text-2xl' : 'w-7 h-7 sm:w-8 sm:h-8 text-sm sm:text-base';
   const textSize = isProjection ? 'text-xl sm:text-2xl lg:text-3xl' : 'text-lg sm:text-xl lg:text-2xl';
 
@@ -1096,11 +1096,11 @@ function renderMorningContactDayColumn(colIndex, dateStr) {
   const renderCardItem = (slotIdx, text) => {
     const isFilled = Boolean(text && String(text).trim());
     if (isFilled) {
-      // v65：聯絡簿橫式作業字體一律統一相同大小（僅頁碼透過 .contact-page-num 維持獨立字級）
-      const textFit = 'text-base sm:text-lg lg:text-xl';
+      // v65/v79：聯絡簿橫式作業字體一律統一特大字級（全寬版面讓後排學生也清晰可見，僅頁碼透過 .contact-page-num 維持獨立字級）
+      const textFit = 'text-xl sm:text-2xl lg:text-3xl';
       return `
-        <div class="flex items-center space-x-2 py-1.5 px-2.5 rounded-xl bg-white/95 border-2 border-amber-300 shadow-2xs transition hover:border-amber-500 min-h-[2.5rem]">
-          <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-gradient-to-br from-amber-400 to-amber-500 text-amber-950 flex items-center justify-center text-base sm:text-lg font-black shrink-0 shadow-2xs border border-amber-500/40">
+        <div class="flex items-center space-x-2.5 py-2 px-3 rounded-xl bg-white/95 border-2 border-amber-300 shadow-2xs transition hover:border-amber-500 min-h-[3.2rem]">
+          <span class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-500 text-amber-950 flex items-center justify-center text-lg sm:text-xl font-black shrink-0 shadow-2xs border border-amber-500/40">
             ${slotIdx}
           </span>
           <span class="${textFit} font-black text-slate-900 tracking-wide leading-tight whitespace-nowrap overflow-hidden text-ellipsis flex-1">
@@ -1110,11 +1110,11 @@ function renderMorningContactDayColumn(colIndex, dateStr) {
       `;
     } else {
       return `
-        <div class="flex items-center space-x-2 py-1.5 px-2.5 rounded-xl bg-amber-50/50 border-2 border-dashed border-amber-200/80 min-h-[2.5rem]">
-          <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-amber-100/60 text-amber-800/40 flex items-center justify-center text-base sm:text-lg font-black shrink-0">
+        <div class="flex items-center space-x-2.5 py-2 px-3 rounded-xl bg-amber-50/50 border-2 border-dashed border-amber-200/80 min-h-[3.2rem]">
+          <span class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-amber-100/60 text-amber-800/40 flex items-center justify-center text-lg sm:text-xl font-black shrink-0">
             ${slotIdx}
           </span>
-          <span class="text-sm sm:text-base font-bold text-amber-900/35 italic">
+          <span class="text-base sm:text-lg font-bold text-amber-900/35 italic">
             （留白）
           </span>
         </div>
@@ -1177,10 +1177,7 @@ function renderMorningContactDayColumn(colIndex, dateStr) {
           </div>
         </div>
 
-        <!-- 此日個別提醒 (v75：移至聯絡簿作業正上方) -->
-        ${dayReminderNoticeHtml}
-
-        <!-- 作業標準六行大字 (支援直式 1~6 行直書與橫式卡片切換) -->
+        <!-- 作業標準六行特大字 (支援直式 1~6 行直書與橫式卡片切換) -->
         <div class="mt-2">
           ${(morningContactFormat === 'vertical-rtl' || morningContactFormat === 'vertical-ltr')
             ? renderVerticalContactGrid(items, morningContactFormat, false)
@@ -1188,6 +1185,8 @@ function renderMorningContactDayColumn(colIndex, dateStr) {
         </div>
 
         ${extraRowsHtml}
+        <!-- 此日個別提醒 (v79：移至聯絡簿作業正下方) -->
+        ${dayReminderNoticeHtml}
       </div>
     </div>
   `;
@@ -1227,9 +1226,10 @@ function renderMorningBoard() {
       }
     }
 
-    const hClass = isCompact ? "h-8 sm:h-9" : "h-11";
-    const textClass = isCompact ? "text-sm sm:text-base font-black tracking-wider leading-none" : "text-lg sm:text-xl font-black tracking-wider";
-    const roundedClass = isCompact ? "rounded-lg" : "rounded-xl";
+    // v79：晨檢打卡全面採 3×9 格式 (grid-cols-9)，按鈕高雅緊湊、座號清晰好按
+    const hClass = isCompact ? "h-8 sm:h-9" : "h-9 sm:h-10";
+    const textClass = isCompact ? "text-sm sm:text-base font-black tracking-wider leading-none" : "text-base sm:text-lg font-black tracking-wider leading-none";
+    const roundedClass = "rounded-lg";
 
     return `
       <button onclick="handleMorningSeatCheckIn(${st.id}, ${st.seatNo})" 
@@ -1415,11 +1415,11 @@ function renderMorningBoard() {
         const renderCardItem = (slotIdx, text) => {
           const isFilled = Boolean(text && text.trim());
           if (isFilled) {
-            // v65：聯絡簿單天橫式字體一律統一相同大小（僅頁碼保留獨立字級）
-            const textFit = 'text-base sm:text-lg lg:text-xl';
+            // v65/v79：聯絡簿單天橫式字體一律統一特大字級（全寬版面後排清晰，僅頁碼保留獨立字級）
+            const textFit = 'text-xl sm:text-2xl lg:text-3xl';
             return `
-              <div class="flex items-center space-x-2 py-1.5 px-2.5 rounded-xl bg-white/95 border-2 border-amber-300 shadow-2xs transition hover:border-amber-500 min-h-[2.5rem]">
-                <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-gradient-to-br from-amber-400 to-amber-500 text-amber-950 flex items-center justify-center text-base sm:text-lg font-black shrink-0 shadow-2xs border border-amber-500/40">
+              <div class="flex items-center space-x-2.5 py-2 px-3 rounded-xl bg-white/95 border-2 border-amber-300 shadow-2xs transition hover:border-amber-500 min-h-[3.2rem]">
+                <span class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-500 text-amber-950 flex items-center justify-center text-lg sm:text-xl font-black shrink-0 shadow-2xs border border-amber-500/40">
                   ${slotIdx}
                 </span>
                 <span class="${textFit} font-black text-slate-900 tracking-wide leading-tight whitespace-nowrap overflow-hidden text-ellipsis flex-1">
@@ -1429,11 +1429,11 @@ function renderMorningBoard() {
             `;
           } else {
             return `
-              <div class="flex items-center space-x-2 py-1.5 px-2.5 rounded-xl bg-amber-50/50 border-2 border-dashed border-amber-200/80 min-h-[2.5rem]">
-                <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-amber-100/60 text-amber-800/40 flex items-center justify-center text-base sm:text-lg font-black shrink-0">
+              <div class="flex items-center space-x-2.5 py-2 px-3 rounded-xl bg-amber-50/50 border-2 border-dashed border-amber-200/80 min-h-[3.2rem]">
+                <span class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-amber-100/60 text-amber-800/40 flex items-center justify-center text-lg sm:text-xl font-black shrink-0">
                   ${slotIdx}
                 </span>
-                <span class="text-sm sm:text-base font-bold text-amber-900/35 italic">
+                <span class="text-base sm:text-lg font-bold text-amber-900/35 italic">
                   （留白）
                 </span>
               </div>
@@ -9726,20 +9726,20 @@ function renderDayColumn(colIndex, dateStr, totalCols) {
   const isThreeCols = totalCols === 3;
   const isSingleCol = totalCols === 1;
 
-  // 字體配置 (依據欄數適應大屏，字體超大加粗)
-  const cardPad = isThreeCols ? 'p-2 sm:p-2.5' : 'p-2.5 sm:p-3.5';
-  const minHeight = isThreeCols ? 'min-h-[3.8rem]' : (isSingleCol ? 'min-h-[4.5rem]' : 'min-h-[4.2rem]');
-  const numBadgeSize = isThreeCols ? 'w-9 h-9 sm:w-10 sm:h-10 text-lg sm:text-xl' : (isSingleCol ? 'w-11 h-11 sm:w-13 sm:h-13 text-2xl sm:text-3xl' : 'w-10 h-10 sm:w-12 sm:h-12 text-xl sm:text-2xl');
-  const textClass = isThreeCols ? 'text-base sm:text-lg lg:text-xl font-black text-slate-900 tracking-wide leading-snug break-words flex-1' : (isSingleCol ? 'text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 tracking-wide leading-snug break-words flex-1' : 'text-lg sm:text-xl lg:text-2xl font-black text-slate-900 tracking-wide leading-snug break-words flex-1');
+  // 字體配置 (v79：100% 全寬大屏特大字體，後排學生清晰可見)
+  const cardPad = isThreeCols ? 'p-2.5 sm:p-3' : 'p-3 sm:p-4';
+  const minHeight = isThreeCols ? 'min-h-[4.1rem]' : (isSingleCol ? 'min-h-[4.8rem]' : 'min-h-[4.4rem]');
+  const numBadgeSize = isThreeCols ? 'w-10 h-10 sm:w-11 sm:h-11 text-xl sm:text-2xl' : (isSingleCol ? 'w-12 h-12 sm:w-14 sm:h-14 text-2xl sm:text-3xl' : 'w-11 h-11 sm:w-12 sm:h-12 text-xl sm:text-2xl');
+  const textClass = isThreeCols ? 'text-xl sm:text-2xl lg:text-3xl font-black text-slate-900 tracking-wide leading-snug break-words flex-1' : (isSingleCol ? 'text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-wide leading-snug break-words flex-1' : 'text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 tracking-wide leading-snug break-words flex-1');
   const dateTextSize = isThreeCols ? 'text-2xl sm:text-3xl lg:text-4xl font-black text-amber-950 tracking-wider' : (isSingleCol ? 'text-3xl sm:text-4xl lg:text-5xl font-black text-amber-950 tracking-wider' : 'text-2xl sm:text-3xl lg:text-4xl font-black text-amber-950 tracking-wider');
 
   const renderCardItem = (slotIdx, text) => {
     const isFilled = Boolean(text && String(text).trim());
     if (isFilled) {
-      // v65：大屏投影橫式模式 1~6 行統一相同字體大小（僅頁碼透過 .contact-page-num 維持獨立字級）
+      // v65/v79：大屏投影橫式模式 1~6 行統一特大字體大小（僅頁碼透過 .contact-page-num 維持獨立字級）
       const textFit = isThreeCols
-        ? 'text-base sm:text-lg lg:text-xl'
-        : (isSingleCol ? 'text-2xl sm:text-3xl lg:text-4xl' : 'text-lg sm:text-xl lg:text-2xl');
+        ? 'text-xl sm:text-2xl lg:text-3xl'
+        : (isSingleCol ? 'text-3xl sm:text-4xl lg:text-5xl' : 'text-2xl sm:text-3xl lg:text-4xl');
       return `
         <div class="flex items-center space-x-3 ${cardPad} rounded-2xl bg-white border-2 border-amber-300 shadow-md transition hover:border-amber-500 ${minHeight}">
           <span class="${numBadgeSize} rounded-2xl bg-gradient-to-br from-amber-400 to-amber-500 text-amber-950 flex items-center justify-center font-black shrink-0 shadow-xs border border-amber-500/50">
@@ -9821,10 +9821,7 @@ function renderDayColumn(colIndex, dateStr, totalCols) {
           </div>
         </div>
 
-        <!-- 此日備忘提醒 (v75：移至大屏投影聯絡簿作業正上方) -->
-        ${dayReminderNoticeHtml}
-
-        <!-- 6 行標準大字作業抄寫項目 (支援直式 1~6 行直書與橫式卡片切換) -->
+        <!-- 6 行標準特大字作業抄寫項目 (支援直式 1~6 行直書與橫式卡片切換) -->
         <div class="pt-2.5">
           ${(morningContactFormat === 'vertical-rtl' || morningContactFormat === 'vertical-ltr')
             ? renderVerticalContactGrid(items, morningContactFormat, true)
@@ -9832,6 +9829,9 @@ function renderDayColumn(colIndex, dateStr, totalCols) {
           ${extraRowsHtml}
         </div>
       </div>
+
+      <!-- 此日備忘提醒 (v79：移至大屏投影聯絡簿作業正下方) -->
+      ${dayReminderNoticeHtml}
     </div>
   `;
 }
@@ -9878,10 +9878,9 @@ function renderContactProjectionView() {
 
       return `
         <button onclick="handleMorningSeatCheckIn(${st.id}, ${st.seatNo})" 
-          class="checkin-seat-btn ${statusClass} h-11 sm:h-12 w-full rounded-2xl text-center flex flex-col items-center justify-center border-2 transition shadow-md hover:scale-105 active:scale-95"
+          class="checkin-seat-btn ${statusClass} h-9 sm:h-10 w-full rounded-xl text-center flex items-center justify-center border-2 transition shadow-sm hover:scale-105 active:scale-95"
           title="${st.seatNo}號 ${st.name} | ${statusBadge} ${timeText ? '(' + timeText + ')' : ''}（點擊打卡 / 更改狀態）">
-          <span class="font-mono text-lg sm:text-xl font-black tracking-wider leading-none">${String(st.seatNo).padStart(2, '0')}</span>
-          <span class="text-[10px] font-bold mt-0.5 leading-none opacity-90 truncate max-w-full px-1">${timeText || statusBadge.slice(2)}</span>
+          <span class="font-mono text-base sm:text-lg font-black tracking-wider leading-none">${String(st.seatNo).padStart(2, '0')}</span>
         </button>
       `;
     }).join('');
