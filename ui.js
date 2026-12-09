@@ -914,7 +914,7 @@ function formatVerticalContactText(rawText) {
 function renderVerticalContactGrid(items, format = 'vertical-rtl', isProjection = false) {
   const isRtl = format === 'vertical-rtl';
   const gridClass = isRtl ? 'contact-vertical-grid-rtl' : 'contact-vertical-grid-ltr';
-  const colMinHeight = isProjection ? 'min-h-[380px] sm:min-h-[420px]' : 'h-[345px] sm:h-[355px] lg:h-[365px] min-h-[345px]';
+  const colMinHeight = isProjection ? 'h-[310px] sm:h-[320px] min-h-[300px]' : 'h-[285px] sm:h-[295px] lg:h-[300px] min-h-[280px]';
   const numSize = isProjection ? 'w-10 h-10 sm:w-12 sm:h-12 text-xl sm:text-2xl' : 'w-7 h-7 sm:w-8 sm:h-8 text-sm sm:text-base';
   const textSize = isProjection ? 'text-xl sm:text-2xl lg:text-3xl' : 'text-lg sm:text-xl lg:text-2xl';
 

@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261210_v79">
+  <link rel="stylesheet" href="styles.css?v=20261210_v80">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v79 (更新確認標籤)">v79</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v80 (更新確認標籤)">v80</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -304,12 +304,12 @@
       </div>
       <!-- ★ 核心版面容器 (支援雙天/單天模式與三天並排上下兩欄全覽模式) ★ -->
       <div id="morningBoardMainGrid">
-        <!-- ★ v79 全寬上下兩欄版面 (雙日與單日模式)：上欄 100% 全寬特大字聯絡簿，下欄左側 3×9 打卡 ＋ 右側早自修和重要提醒 ★ -->
-        <div id="morningBoard2DaysContainer" class="flex flex-col space-y-4 w-full">
-          <!-- 【上欄 100% 全寬】：聯絡簿作業抄寫大看板 (滿版寬度＋後排超大字體) -->
-          <div id="contactBoardContainer" class="w-full contact-book-board p-3.5 sm:p-5 space-y-3 shadow-xl flex flex-col">
-            <div class="space-y-2 flex-1">
-              <div class="flex items-center justify-between pb-1.5 border-b border-amber-300/80">
+        <!-- ★ v80 全寬上下兩欄緊湊版面 (雙日與單日模式)：上欄 100% 全寬特大字聯絡簿（縮小底部留白），下欄緊貼 3×9 打卡 ＋ 早自修和重要提醒 ★ -->
+        <div id="morningBoard2DaysContainer" class="flex flex-col space-y-2.5 w-full">
+          <!-- 【上欄 100% 全寬】：聯絡簿作業抄寫大看板 (滿版寬度＋後排超大字體＋緊湊底部留白) -->
+          <div id="contactBoardContainer" class="w-full contact-book-board p-2.5 sm:p-3 space-y-1.5 shadow-xl flex flex-col">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between pb-1 border-b border-amber-300/80">
                 <span class="text-sm sm:text-base font-black text-amber-900 flex items-center space-x-1.5">
                   <span>✍️ 聯絡簿作業抄寫項目</span>
                   <span class="text-[11px] text-amber-800 font-bold bg-amber-200/80 px-2 py-0.5 rounded-md">全寬特大字・後排清晰</span>
@@ -449,10 +449,10 @@
           </div>
         <!-- 關閉 morningBoard2DaysContainer -->
         </div>
-        <!-- ★ 三天並排模式：上下兩欄專屬版面容器 (v79：上欄為 100% 全寬三天特大字聯絡簿，下欄為 3×9 打卡與早自修重要提醒) ★ -->
-        <div id="morningBoard3DaysContainer" class="hidden flex flex-col space-y-4 w-full">
+        <!-- ★ 三天並排模式：上下兩欄專屬緊湊版面容器 (v80：上欄為 100% 全寬三天特大字聯絡簿，下欄緊貼 3×9 打卡與早自修重要提醒) ★ -->
+        <div id="morningBoard3DaysContainer" class="hidden flex flex-col space-y-2.5 w-full">
           <!-- 【上欄】：三天並排 100% 全寬特大字作業看板 -->
-          <div class="contact-book-board p-3.5 sm:p-4 space-y-2.5 shadow-xl w-full contact-3days-board">
+          <div class="contact-book-board p-2.5 sm:p-3 space-y-1.5 shadow-xl w-full contact-3days-board">
             <div class="flex items-center justify-between pb-1 border-b border-amber-300/80">
               <span class="text-xs sm:text-sm font-black text-amber-900 flex items-center space-x-1.5">
                 <span>✍️ 聯絡簿三天作業抄寫項目 (三天並排 ‧ 每天六行特大字)</span>
@@ -2957,11 +2957,11 @@
     </div>
     <!-- 中央核心區：支援雙天/單天模式與三天並排上下兩欄全覽模式 -->
     <div id="contactProjMainGrid" class="flex-1 my-3 w-full max-w-[1600px] mx-auto">
-      <!-- ★ v79 大屏全寬上下兩欄版面容器 (雙天與單天模式)：上欄 100% 全寬超大字聯絡簿，下欄左側 3×9 打卡 ＋ 右側早自修和重要提醒 ★ -->
-      <div id="contactProj2DaysContainer" class="flex flex-col space-y-3.5 w-full">
+      <!-- ★ v80 大屏全寬上下兩欄緊湊版面容器 (雙天與單天模式)：上欄 100% 全寬超大字聯絡簿（縮小底部留白），下欄緊貼 3×9 打卡 ＋ 早自修和重要提醒 ★ -->
+      <div id="contactProj2DaysContainer" class="flex flex-col space-y-2.5 w-full">
         <!-- 【上欄 100% 全寬】：大屏超大字體聯絡簿作業看板 (後排清晰可見) -->
-        <div class="w-full contact-book-board p-3.5 sm:p-4 space-y-2 shadow-2xl">
-          <div id="contactProjHomeworkList" class="space-y-4">
+        <div class="w-full contact-book-board p-2.5 sm:p-3 space-y-1.5 shadow-2xl">
+          <div id="contactProjHomeworkList" class="space-y-2">
             <!-- 由 ui.js 動態渲染雙天或單天對照六行特大字看板 -->
           </div>
         </div>
@@ -3033,10 +3033,10 @@
         </div>
       <!-- 關閉 contactProj2DaysContainer -->
       </div>
-      <!-- ★ 大屏三天並排上下兩欄全覽容器 (v79：上欄為 100% 全寬三天特大字聯絡簿，下欄為 3×9 打卡與早自修重要提醒) ★ -->
-      <div id="contactProj3DaysContainer" class="hidden flex flex-col space-y-3 w-full">
+      <!-- ★ 大屏三天並排上下兩欄全覽容器 (v80：上欄為 100% 全寬三天特大字聯絡簿，下欄緊貼 3×9 打卡與早自修重要提醒) ★ -->
+      <div id="contactProj3DaysContainer" class="hidden flex flex-col space-y-2 w-full">
         <!-- 【上欄】：三天並排 100% 全寬作業大屏看板 -->
-        <div class="contact-book-board p-3 space-y-2 shadow-2xl w-full contact-3days-board">
+        <div class="contact-book-board p-2.5 space-y-1.5 shadow-2xl w-full contact-3days-board">
           <div class="flex items-center justify-between pb-1 border-b border-amber-300/80">
             <span class="text-xs sm:text-sm font-black text-amber-900 flex items-center space-x-1.5">
               <span>✍️ 聯絡簿三天作業抄寫項目 (三天並排 ‧ 每天六行特大字)</span>
@@ -5235,8 +5235,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261210_v79"></script>
-  <script src="ui.js?v=20261210_v79"></script>
+  <script src="app.js?v=20261210_v80"></script>
+  <script src="ui.js?v=20261210_v80"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {
@@ -6266,7 +6266,7 @@
           ? renderVerticalContactGrid(items, curFormat, false)
           : '<div class="space-y-1.5 sm:space-y-2">' + rowsHtml + '</div>';
 
-        return '<div class="space-y-2 bg-gradient-to-b from-amber-100/50 via-white/80 to-yellow-50/30 p-2.5 sm:p-3 rounded-2xl border-2 border-amber-400 shadow-md flex flex-col justify-between">' +
+        return '<div class="space-y-1.5 bg-gradient-to-b from-amber-100/50 via-white/80 to-yellow-50/30 p-2 sm:p-2.5 rounded-2xl border-2 border-amber-400 shadow-md flex flex-col justify-between">' +
           '<div>' +
           '<div class="flex items-center justify-between pb-1.5 border-b-2 border-amber-400/80 text-xs font-black text-amber-950 gap-1.5 flex-wrap">' +
           '<div class="flex items-center space-x-2 shrink-0">' +
