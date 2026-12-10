@@ -918,7 +918,7 @@ function formatVerticalContactText(rawText) {
 function renderVerticalContactGrid(items, format = 'vertical-rtl', isProjection = false) {
   const isRtl = format === 'vertical-rtl';
   const gridClass = isRtl ? 'contact-vertical-grid-rtl' : 'contact-vertical-grid-ltr';
-  const colMinHeight = isProjection ? '' : 'h-[415px] sm:h-[430px] lg:h-[455px] min-h-[415px]';
+  const colMinHeight = isProjection ? '' : 'h-[435px] sm:h-[455px] lg:h-[485px] min-h-[435px]';
   const numSize = isProjection ? 'w-10 h-10 sm:w-12 sm:h-12 text-xl sm:text-2xl' : 'w-7 h-7 sm:w-8 sm:h-8 text-sm sm:text-base';
   const textSize = isProjection ? 'text-xl sm:text-2xl lg:text-3xl' : 'text-lg sm:text-xl lg:text-2xl';
 
@@ -1334,14 +1334,14 @@ function renderMorningBoard() {
 
     if (remItems3.length === 0) {
       reminderList3Days.innerHTML = `
-        <li class="text-amber-900/80 text-lg sm:text-xl lg:text-2xl font-black list-none py-2 flex items-center space-x-2">
+        <li class="text-amber-900/80 text-xl sm:text-2xl lg:text-3xl font-black list-none py-2 flex items-center space-x-2">
           <span class="text-xl sm:text-2xl">✨</span>
           <span>${remViewDate3} (${remViewWeekday3}) 早自修各司其職，無特殊附加提醒，請全班保持專注靜心自習！</span>
         </li>
       `;
     } else {
       reminderList3Days.innerHTML = remItems3.map(item => `
-        <li class="leading-relaxed py-1.5 text-xl sm:text-2xl lg:text-3xl flex items-start space-x-2 text-amber-950 font-black">
+        <li class="leading-relaxed py-1.5 text-2xl sm:text-3xl lg:text-4xl flex items-start space-x-2 text-amber-950 font-black">
           <span class="text-amber-600 mt-1 shrink-0 text-xl sm:text-2xl">📌</span>
           <span class="flex-1 break-words">${escapeContactHtml(item)}</span>
         </li>
@@ -1491,14 +1491,14 @@ function renderMorningBoard() {
 
     if (reminders.length === 0) {
       reminderList.innerHTML = `
-        <li class="text-amber-900/80 text-lg sm:text-xl lg:text-2xl font-black list-none py-2 flex items-center space-x-2">
+        <li class="text-amber-900/80 text-xl sm:text-2xl lg:text-3xl font-black list-none py-2 flex items-center space-x-2">
           <span class="text-xl sm:text-2xl">✨</span>
           <span>${remViewDate} (${remViewWeekday}) 早自修各司其職，無特殊附加提醒，請全班保持專注靜心自習！</span>
         </li>
       `;
     } else {
       reminderList.innerHTML = reminders.map(item => `
-        <li class="leading-relaxed py-1.5 text-xl sm:text-2xl lg:text-3xl flex items-start space-x-2 text-amber-950 font-black">
+        <li class="leading-relaxed py-1.5 text-2xl sm:text-3xl lg:text-4xl flex items-start space-x-2 text-amber-950 font-black">
           <span class="text-amber-600 mt-1 shrink-0 text-xl sm:text-2xl">📌</span>
           <span class="flex-1 break-words">${escapeContactHtml(item)}</span>
         </li>
@@ -6093,7 +6093,287 @@ function renderTrafficView() {
     }).join('');
   }
 
+  if (typeof renderTrafficHomeworkDrawer === 'function') {
+    renderTrafficHomeworkDrawer();
+  }
   initLucideIcons();
+}
+
+// ===================================================================
+// v88：下課紅綠燈座位表上方「各項作業缺交＆訂正名單」抽屜控制器
+// ===================================================================
+let trafficHwDrawerOpen = false;
+let trafficHwDrawerSelectedId = null;
+let trafficHwDrawerShowAll = false;
+
+function toggleTrafficHomeworkDrawer(forceOpen) {
+  if (typeof forceOpen === 'boolean') {
+    trafficHwDrawerOpen = forceOpen;
+  } else {
+    trafficHwDrawerOpen = !trafficHwDrawerOpen;
+  }
+  if (!trafficHwDrawerOpen) {
+    trafficHwDrawerSelectedId = null;
+  }
+  renderTrafficHomeworkDrawer();
+}
+
+function selectTrafficHwDrawerItem(hwId) {
+  if (!hwId) {
+    trafficHwDrawerSelectedId = null;
+    trafficHwDrawerOpen = true;
+    renderTrafficHomeworkDrawer();
+    return;
+  }
+  const targetStr = String(hwId);
+  if (trafficHwDrawerOpen && trafficHwDrawerSelectedId === targetStr) {
+    trafficHwDrawerOpen = false;
+    trafficHwDrawerSelectedId = null;
+  } else {
+    trafficHwDrawerOpen = true;
+    trafficHwDrawerSelectedId = targetStr;
+  }
+  renderTrafficHomeworkDrawer();
+}
+
+function toggleTrafficHwDrawerShowAll() {
+  trafficHwDrawerShowAll = !trafficHwDrawerShowAll;
+  if (trafficHwDrawerShowAll) {
+    trafficHwDrawerSelectedId = null;
+    trafficHwDrawerOpen = true;
+  }
+  renderTrafficHomeworkDrawer();
+}
+
+function quickCompleteTrafficHw(hwId, studentId, fromType) {
+  if (!checkTeacherAuth("登記作業已繳交／訂正完成")) return;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || !store.data) return;
+  const hw = (store.data.homework || []).find(h => String(h.id) === String(hwId));
+  const st = (store.data.students || []).find(s => Number(s.id) === Number(studentId) || Number(s.seatNo) === Number(studentId));
+  const stLabel = st ? `${String(st.seatNo).padStart(2, '0')}號 ${st.name}` : `座號${studentId}`;
+  const hwTitle = hw ? hw.title : '作業';
+  setStudentHomeworkStatus(hwId, studentId, 'submitted');
+  const actionText = fromType === 'revision' ? '訂正完成' : '補交完成';
+  showToast(`✅ 已登記 ${stLabel}【${hwTitle}】${actionText}！`, "🎉");
+}
+
+function renderTrafficHomeworkDrawer() {
+  const section = document.getElementById("trafficHomeworkDrawerSection");
+  if (!section) return;
+
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || !store.data) return;
+
+  const today = (window.KingdomApp && typeof window.KingdomApp.getTodayDateString === 'function')
+    ? window.KingdomApp.getTodayDateString()
+    : new Date().toISOString().slice(0, 10);
+  const students = store.data.students || [];
+  const allHomework = (store.data.homework || []).filter(hw => {
+    if (!hw) return false;
+    // 與 evaluateTrafficStatus 保持 100% 一致：排除未來時間的作業
+    const isFuture = (hw.dueDate && hw.dueDate > today) || (!hw.dueDate && hw.date && hw.date > today);
+    return !isFuture;
+  }).sort((a, b) => String(b.dueDate || b.date || '').localeCompare(String(a.dueDate || a.date || '')));
+
+  let totalMissing = 0;
+  let totalRevision = 0;
+
+  const hwStats = allHomework.map(hw => {
+    const missingStudents = [];
+    const revisionStudents = [];
+    const hwDate = hw.dueDate || hw.date || today;
+
+    students.forEach(st => {
+      const rec = (hw.records && (hw.records[st.seatNo] !== undefined ? hw.records[st.seatNo] : hw.records[st.id])) || 'pending';
+      if (rec === 'pending' || rec === 'missing') {
+        const isOnLeave = (typeof store.isStudentOnLeaveOnDate === 'function') && (
+          store.isStudentOnLeaveOnDate(st, hwDate) ||
+          store.isStudentOnLeaveOnDate(st, hw.date) ||
+          store.isStudentOnLeaveOnDate(st, hw.dueDate)
+        );
+        if (!isOnLeave) {
+          missingStudents.push(st);
+        }
+      } else if (rec === 'revision') {
+        revisionStudents.push(st);
+      }
+    });
+
+    totalMissing += missingStudents.length;
+    totalRevision += revisionStudents.length;
+
+    return {
+      hw,
+      missingStudents,
+      revisionStudents,
+      pendingTotal: missingStudents.length + revisionStudents.length
+    };
+  });
+
+  // 1. 更新頂部總計徽章
+  const missTotalEl = document.getElementById("trafficHwDrawerMissingTotal");
+  const revTotalEl = document.getElementById("trafficHwDrawerRevisionTotal");
+  if (missTotalEl) missTotalEl.textContent = totalMissing;
+  if (revTotalEl) revTotalEl.textContent = totalRevision;
+
+  // 2. 更新頂部各作業快捷標籤（預設顯示有缺交或訂正的項目，點擊單項立刻滑開該項抽屜）
+  const quickChipsEl = document.getElementById("trafficHwDrawerQuickChips");
+  const actionableStats = hwStats.filter(item => item.pendingTotal > 0);
+  if (quickChipsEl) {
+    if (actionableStats.length === 0) {
+      quickChipsEl.innerHTML = `<span class="text-xs font-black text-emerald-700 bg-emerald-100/90 border border-emerald-300 px-2.5 py-0.5 rounded-full">🎉 目前各項作業皆已收齊與訂正完成！</span>`;
+    } else {
+      quickChipsEl.innerHTML = actionableStats.map(item => {
+        const hid = String(item.hw.id);
+        const isSelected = trafficHwDrawerOpen && trafficHwDrawerSelectedId === hid;
+        const safeTitle = escapeContactHtml(item.hw.title || item.hw.presetName || '作業');
+        const chipCls = isSelected
+          ? 'bg-amber-950 text-amber-200 border-amber-950 ring-2 ring-amber-400'
+          : 'bg-white hover:bg-amber-100 text-amber-950 border-amber-300';
+        const mBadge = item.missingStudents.length > 0
+          ? `<span class="px-1.5 py-0.2 rounded-full ${isSelected ? 'bg-rose-500 text-white' : 'bg-rose-100 text-rose-800'} font-mono text-[10px] font-black">缺${item.missingStudents.length}</span>`
+          : '';
+        const rBadge = item.revisionStudents.length > 0
+          ? `<span class="px-1.5 py-0.2 rounded-full ${isSelected ? 'bg-amber-400 text-amber-950' : 'bg-amber-200 text-amber-950'} font-mono text-[10px] font-black">訂${item.revisionStudents.length}</span>`
+          : '';
+        return `
+          <button type="button" onclick="selectTrafficHwDrawerItem('${escapeContactHtml(hid)}')" class="px-2 py-0.5 rounded-full border text-[11px] font-black transition shadow-2xs flex items-center space-x-1 cursor-pointer ${chipCls}" title="點擊展開／收合【${safeTitle}】缺交與訂正名單">
+            <span class="max-w-[140px] truncate">${safeTitle}</span>
+            ${mBadge}
+            ${rBadge}
+          </button>
+        `;
+      }).join('');
+    }
+  }
+
+  // 3. 同步展開／收合按鈕與篩選按鈕狀態
+  const toggleBtn = document.getElementById("btnTrafficHwDrawerToggle");
+  if (toggleBtn) {
+    toggleBtn.innerHTML = trafficHwDrawerOpen ? '<span>🔼 收合抽屜 ▴</span>' : '<span>📂 展開抽屜 ▾</span>';
+  }
+  const showAllBtn = document.getElementById("btnTrafficHwDrawerShowAll");
+  if (showAllBtn) {
+    showAllBtn.textContent = trafficHwDrawerShowAll ? '顯示全部作業' : '僅看未完成';
+    showAllBtn.className = trafficHwDrawerShowAll
+      ? 'px-2 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-amber-950 border border-amber-500 text-[11px] font-black transition shadow-2xs'
+      : 'px-2 py-1 rounded-lg bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold transition shadow-2xs';
+  }
+
+  // 4. 控制抽屜內容開合與渲染卡片
+  const bodyEl = document.getElementById("trafficHwDrawerBody");
+  const gridEl = document.getElementById("trafficHwDrawerCardsGrid");
+  const filterBanner = document.getElementById("trafficHwDrawerFilterBanner");
+  const filterLabel = document.getElementById("trafficHwDrawerFilterLabel");
+  if (!bodyEl || !gridEl) return;
+
+  if (!trafficHwDrawerOpen) {
+    bodyEl.classList.add("hidden");
+    return;
+  }
+  bodyEl.classList.remove("hidden");
+
+  let displayList = trafficHwDrawerShowAll ? hwStats : actionableStats;
+  if (trafficHwDrawerSelectedId) {
+    const matched = hwStats.filter(item => String(item.hw.id) === String(trafficHwDrawerSelectedId));
+    if (matched.length > 0) {
+      displayList = matched;
+      if (filterBanner) filterBanner.classList.remove("hidden");
+      if (filterLabel) filterLabel.textContent = `📌 目前聚焦檢視：【${matched[0].hw.title || '作業'}】缺交與訂正名單`;
+    } else {
+      trafficHwDrawerSelectedId = null;
+      if (filterBanner) filterBanner.classList.add("hidden");
+    }
+  } else {
+    if (filterBanner) filterBanner.classList.add("hidden");
+  }
+
+  if (displayList.length === 0) {
+    gridEl.className = "grid grid-cols-1 gap-2.5";
+    gridEl.innerHTML = `
+      <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-300 text-center text-sm font-black text-emerald-800">
+        🎉 太棒了！目前所有作業都已經收齊且訂正完畢，沒有缺交或待訂正的小小兵！
+      </div>
+    `;
+    return;
+  }
+
+  gridEl.className = displayList.length === 1
+    ? "grid grid-cols-1 gap-2.5"
+    : "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5";
+
+  gridEl.innerHTML = displayList.map(item => {
+    const hw = item.hw;
+    const safeHid = escapeContactHtml(String(hw.id));
+    const safeTitle = escapeContactHtml(hw.title || hw.presetName || '作業');
+    const safeSubj = escapeContactHtml(hw.subject || '作業');
+    const dateLabel = escapeContactHtml(hw.dueDate || hw.date || '');
+    const missCount = item.missingStudents.length;
+    const revCount = item.revisionStudents.length;
+    const isAllDone = missCount === 0 && revCount === 0;
+
+    const missingPillsHtml = missCount === 0
+      ? `<span class="text-xs font-bold text-emerald-700">✨ 全部已繳交</span>`
+      : item.missingStudents.map(st => `
+          <span class="inline-flex items-center rounded-lg bg-rose-100 border border-rose-300 overflow-hidden shadow-2xs">
+            <button type="button" onclick="openTrafficDetailModal(${st.id})" class="px-2 py-0.5 text-xs sm:text-sm font-black text-rose-950 hover:bg-rose-200 transition cursor-pointer" title="查看 ${st.seatNo}號 ${st.name} 下課通行詳情">
+              ${String(st.seatNo).padStart(2, '0')} ${escapeContactHtml(st.name)}
+            </button>
+            <button type="button" onclick="quickCompleteTrafficHw('${safeHid}', ${st.id}, 'missing')" class="px-1.5 py-0.5 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black transition cursor-pointer" title="一鍵登記 ${st.seatNo}號 ${st.name} 補交完成">
+              ✓
+            </button>
+          </span>
+        `).join('');
+
+    const revisionPillsHtml = revCount === 0
+      ? `<span class="text-xs font-bold text-emerald-700">✨ 無待訂正</span>`
+      : item.revisionStudents.map(st => `
+          <span class="inline-flex items-center rounded-lg bg-amber-100 border border-amber-400 overflow-hidden shadow-2xs">
+            <button type="button" onclick="openTrafficDetailModal(${st.id})" class="px-2 py-0.5 text-xs sm:text-sm font-black text-amber-950 hover:bg-amber-200 transition cursor-pointer" title="查看 ${st.seatNo}號 ${st.name} 下課通行詳情">
+              ${String(st.seatNo).padStart(2, '0')} ${escapeContactHtml(st.name)}
+            </button>
+            <button type="button" onclick="quickCompleteTrafficHw('${safeHid}', ${st.id}, 'revision')" class="px-1.5 py-0.5 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black transition cursor-pointer" title="一鍵登記 ${st.seatNo}號 ${st.name} 訂正完成">
+              ✓
+            </button>
+          </span>
+        `).join('');
+
+    return `
+      <div class="rounded-xl border-2 ${isAllDone ? 'border-emerald-300 bg-emerald-50/40' : 'border-amber-300 bg-amber-50/40'} p-2.5 space-y-2 shadow-2xs">
+        <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-amber-200/80 flex-wrap">
+          <div class="flex items-center space-x-1.5 min-w-0">
+            <span class="px-1.5 py-0.5 rounded-md bg-amber-950 text-amber-200 text-[10px] font-black shrink-0">${safeSubj}</span>
+            <span class="font-black text-sm text-amber-950 truncate" title="${safeTitle}">${safeTitle}</span>
+            ${dateLabel ? `<span class="text-[10px] font-mono font-bold text-amber-800/80 shrink-0">${dateLabel}</span>` : ''}
+          </div>
+          <div class="flex items-center space-x-1 shrink-0 text-[11px] font-black">
+            ${missCount > 0 ? `<span class="px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300">❌ 缺交 ${missCount}</span>` : ''}
+            ${revCount > 0 ? `<span class="px-1.5 py-0.5 rounded-full bg-amber-200 text-amber-950 border border-amber-400">🟡 訂正 ${revCount}</span>` : ''}
+            ${isAllDone ? `<span class="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">✅ 已全數完成</span>` : ''}
+          </div>
+        </div>
+        <div class="space-y-1.5">
+          <div class="bg-rose-50/80 border border-rose-200/90 rounded-lg p-2">
+            <div class="text-[11px] font-black text-rose-900 mb-1">❌ 缺交名單（點名字看詳情／按 ✓ 登記已交）：</div>
+            <div class="flex flex-wrap gap-1.5">${missingPillsHtml}</div>
+          </div>
+          <div class="bg-amber-50/90 border border-amber-300/80 rounded-lg p-2">
+            <div class="text-[11px] font-black text-amber-900 mb-1">🟡 需訂正名單（點名字看詳情／按 ✓ 登記訂正畢）：</div>
+            <div class="flex flex-wrap gap-1.5">${revisionPillsHtml}</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+if (typeof window !== 'undefined') {
+  window.toggleTrafficHomeworkDrawer = toggleTrafficHomeworkDrawer;
+  window.selectTrafficHwDrawerItem = selectTrafficHwDrawerItem;
+  window.toggleTrafficHwDrawerShowAll = toggleTrafficHwDrawerShowAll;
+  window.quickCompleteTrafficHw = quickCompleteTrafficHw;
+  window.renderTrafficHomeworkDrawer = renderTrafficHomeworkDrawer;
 }
 
 function filterTrafficLight(type) {
@@ -10065,20 +10345,20 @@ function renderContactProjectionView() {
       }).join('');
     }
 
-    // 【下欄】：右側當日重要提醒與佳句 (v84：聚焦顯示當天提醒，清爽大字呈現)
+    // 【下欄】：右側當日重要提醒與佳句 (v87：聚焦顯示當天提醒，再放大特大字體)
     const projReminderList3Days = document.getElementById("contactProjReminderList3Days");
     if (projReminderList3Days) {
       if (allReminders.length === 0) {
         projReminderList3Days.innerHTML = `
-          <li class="text-amber-900/80 text-xl sm:text-2xl lg:text-3xl font-black list-none py-1.5 flex items-center space-x-2">
+          <li class="text-amber-900/80 text-2xl sm:text-3xl lg:text-4xl font-black list-none py-1.5 flex items-center space-x-2">
             <span>✨</span>
             <span>${projRemViewDate} (${projRemViewWeekday}) 無特殊附加提醒，請全班保持專注！</span>
           </li>
         `;
       } else {
         projReminderList3Days.innerHTML = allReminders.map(item => `
-          <li class="leading-relaxed py-1.5 text-2xl sm:text-3xl lg:text-4xl font-black text-amber-950 flex items-start space-x-2.5 list-none">
-            <span class="text-amber-600 mt-1 shrink-0 text-xl sm:text-2xl">📌</span>
+          <li class="leading-relaxed py-1.5 text-3xl sm:text-4xl lg:text-5xl font-black text-amber-950 flex items-start space-x-2.5 list-none">
+            <span class="text-amber-600 mt-1 shrink-0 text-2xl sm:text-3xl">📌</span>
             <span class="flex-1 break-words">${escapeContactHtml(item.text)}</span>
           </li>
         `).join('');
@@ -10114,20 +10394,20 @@ function renderContactProjectionView() {
     }
   }
 
-  // 4. 顯示當日早自修與重要提醒 (v84：聚焦顯示當天提醒，大字清晰免重複日期標籤)
+  // 4. 顯示當日早自修與重要提醒 (v87：聚焦顯示當天提醒，再放大特大字體)
   const projReminderList = document.getElementById("contactProjReminderList");
   if (projReminderList && contactProjDaysMode !== '3days') {
     if (allReminders.length === 0) {
       projReminderList.innerHTML = `
-        <li class="text-amber-900/80 text-xl sm:text-2xl lg:text-3xl font-black list-none py-1.5 flex items-center space-x-2">
+        <li class="text-amber-900/80 text-2xl sm:text-3xl lg:text-4xl font-black list-none py-1.5 flex items-center space-x-2">
           <span>✨</span>
           <span>${projRemViewDate} (${projRemViewWeekday}) 無特殊附加提醒，請全班保持專注！</span>
         </li>
       `;
     } else {
       projReminderList.innerHTML = allReminders.map(item => `
-        <li class="leading-relaxed py-1.5 text-2xl sm:text-3xl lg:text-4xl font-black text-amber-950 flex items-start space-x-2.5 list-none">
-          <span class="text-amber-600 mt-1 shrink-0 text-xl sm:text-2xl">📌</span>
+        <li class="leading-relaxed py-1.5 text-3xl sm:text-4xl lg:text-5xl font-black text-amber-950 flex items-start space-x-2.5 list-none">
+          <span class="text-amber-600 mt-1 shrink-0 text-2xl sm:text-3xl">📌</span>
           <span class="flex-1 break-words">${escapeContactHtml(item.text)}</span>
         </li>
       `).join('');

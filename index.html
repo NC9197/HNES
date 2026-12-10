@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261210_v86">
+  <link rel="stylesheet" href="styles.css?v=20261210_v89">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v86 (更新確認標籤)">v86</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v89 (更新確認標籤)">v89</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -420,19 +420,17 @@
                     <button type="button" onclick="openEditRemindersModal()" class="px-2.5 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs sm:text-sm border border-amber-500 shadow-2xs flex items-center space-x-1 transition hover:scale-105 active:scale-95" title="編輯目前所選日期的早自修與重要提醒">
                       <span>✏️ 編輯此日</span>
                     </button>
-                    <p id="contactQueenMotto" class="text-xs sm:text-sm font-black text-amber-900/90 italic hidden xl:block">
-                      👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！
-                    </p>
                   </div>
                 </div>
-                <ul id="contactReminderList" class="space-y-2.5 text-xl sm:text-2xl lg:text-3xl font-black text-amber-950 list-none pl-0 max-h-[260px] overflow-y-auto pr-1">
+                <ul id="contactReminderList" class="space-y-2.5 text-2xl sm:text-3xl lg:text-4xl font-black text-amber-950 list-none pl-0 max-h-[270px] overflow-y-auto pr-1">
                   <!-- 動態渲染提醒項目 -->
                 </ul>
               </div>
-              <!-- 底部裝飾與加強提示標籤 -->
-              <div class="pt-1.5 border-t border-amber-300/60 flex items-center justify-between text-[11px] sm:text-xs font-bold text-amber-900/80">
-                <span>📌 晨間時段請注意以上要點並專注落實</span>
-                <span class="hidden md:inline font-mono">Xining Minions Kingdom • Morning Focus</span>
+              <!-- v89：小小兵每週佳句移至重要事項最下方並放大字體，讓全班學生清楚看見 -->
+              <div class="bg-white/90 border-2 border-amber-300 px-3.5 py-2 rounded-xl shadow-2xs">
+                <p id="contactQueenMotto" class="text-lg sm:text-xl lg:text-2xl font-black text-amber-950 leading-snug">
+                  👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！
+                </p>
               </div>
             </div>
           </div>
@@ -523,18 +521,17 @@
                     <button type="button" onclick="openEditRemindersModal()" class="px-2 py-0.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs border border-amber-500 shadow-2xs flex items-center space-x-1 transition hover:scale-105 active:scale-95" title="編輯目前所選日期的早自修與重要提醒">
                       <span>✏️ 編輯此日</span>
                     </button>
-                    <p id="contactQueenMotto3Days" class="text-xs font-black text-amber-900/90 italic hidden xl:block">
-                      👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！
-                    </p>
                   </div>
                 </div>
-                <ul id="contactReminderList3Days" class="space-y-2 text-xl sm:text-2xl lg:text-3xl font-black text-amber-950 list-none pl-0 max-h-[250px] overflow-y-auto pr-1">
+                <ul id="contactReminderList3Days" class="space-y-2 text-2xl sm:text-3xl lg:text-4xl font-black text-amber-950 list-none pl-0 max-h-[260px] overflow-y-auto pr-1">
                   <!-- 由 renderMorningBoard() 動態渲染 -->
                 </ul>
               </div>
-              <div class="pt-1.5 border-t border-amber-300/60 flex items-center justify-between text-[11px] sm:text-xs font-bold text-amber-900/80">
-                <span>📌 晨間時段請注意以上要點並專注落實</span>
-                <span class="hidden md:inline font-mono">Xining Minions Kingdom • Morning Focus</span>
+              <!-- v89：小小兵每週佳句移至三日重要事項最下方並放大字體 -->
+              <div class="bg-white/90 border-2 border-amber-300 px-3.5 py-2 rounded-xl shadow-2xs">
+                <p id="contactQueenMotto3Days" class="text-lg sm:text-xl lg:text-2xl font-black text-amber-950 leading-snug">
+                  👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！
+                </p>
               </div>
             </div>
           </div>
@@ -823,6 +820,49 @@
             <div id="zoneReminderStudentPills" class="flex flex-wrap gap-1.5">
               <!-- 動態由 renderTrafficView() 渲染 -->
             </div>
+          </div>
+        </div>
+      </div>
+      <!-- ★ v88：各項作業缺交＆需訂正名單抽屜（置於下課紅綠燈座位表正上方，預設收合省空間，點一下作業標籤或展開鈕立刻展開！） ★ -->
+      <div id="trafficHomeworkDrawerSection" class="bg-gradient-to-r from-amber-50 via-white to-yellow-50 border-2 border-amber-400 rounded-2xl shadow-sm overflow-hidden">
+        <!-- 頂部精巧抽屜橫條（常駐顯示統計與各作業快捷標籤） -->
+        <div class="px-3 py-2 flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-amber-100/90 via-yellow-50 to-amber-100/80">
+          <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
+            <button type="button" onclick="toggleTrafficHomeworkDrawer()" class="flex items-center space-x-1.5 font-black text-xs sm:text-sm text-amber-950 hover:text-amber-700 transition cursor-pointer shrink-0" title="展開或收合各項作業缺交與需訂正名單抽屜">
+              <span class="text-base">📚</span>
+              <span>各項作業缺交＆訂正名單</span>
+            </button>
+            <span class="px-2 py-0.5 rounded-full bg-rose-100 border border-rose-300 text-rose-800 font-black text-[11px] shrink-0">
+              ❌ 缺交 <span id="trafficHwDrawerMissingTotal" class="font-digital text-xs">0</span>
+            </span>
+            <span class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-400 text-amber-900 font-black text-[11px] shrink-0">
+              🟡 訂正 <span id="trafficHwDrawerRevisionTotal" class="font-digital text-xs">0</span>
+            </span>
+            <span class="text-amber-400/70 hidden sm:inline">|</span>
+            <!-- 各項作業快捷抽屜標籤列（點擊單項作業立刻展開該項缺交與訂正名單） -->
+            <div id="trafficHwDrawerQuickChips" class="flex flex-wrap items-center gap-1.5">
+              <!-- 動態由 renderTrafficHomeworkDrawer() 渲染 -->
+            </div>
+          </div>
+          <div class="flex items-center space-x-1.5 shrink-0">
+            <button type="button" id="btnTrafficHwDrawerShowAll" onclick="toggleTrafficHwDrawerShowAll()" class="px-2 py-1 rounded-lg bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold transition shadow-2xs" title="切換僅顯示有缺交／訂正的作業，或顯示全部作業">
+              僅看未完成
+            </button>
+            <button type="button" id="btnTrafficHwDrawerToggle" onclick="toggleTrafficHomeworkDrawer()" class="px-2.5 py-1 rounded-lg bg-amber-950 hover:bg-amber-900 text-amber-300 text-xs font-black transition shadow-2xs flex items-center space-x-1" title="展開或收合全部作業缺交與訂正抽屜">
+              <span>📂 展開抽屜 ▾</span>
+            </button>
+          </div>
+        </div>
+        <!-- 抽屜展開內容區（預設收合 hidden，避免佔用座位表版面；展開後可點擊學生看詳情或按 ✓ 一鍵登記補交／訂正完成） -->
+        <div id="trafficHwDrawerBody" class="hidden p-3 bg-white/95 border-t border-amber-300/80 max-h-[340px] overflow-y-auto space-y-2.5">
+          <div id="trafficHwDrawerFilterBanner" class="hidden flex items-center justify-between bg-amber-50 border border-amber-300 px-3 py-1.5 rounded-xl text-xs font-bold text-amber-950">
+            <span id="trafficHwDrawerFilterLabel">📌 目前聚焦檢視單項作業</span>
+            <button type="button" onclick="selectTrafficHwDrawerItem(null)" class="px-2 py-0.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-[11px] shadow-2xs">
+              📋 顯示全部作業
+            </button>
+          </div>
+          <div id="trafficHwDrawerCardsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
+            <!-- 動態渲染各作業缺交＆訂正名單卡片 -->
           </div>
         </div>
       </div>
@@ -3029,13 +3069,13 @@
                   <span>✏️ 編輯此日</span>
                 </button>
               </div>
-              <ul id="contactProjReminderList" class="space-y-1.5 text-2xl sm:text-3xl lg:text-4xl font-black text-amber-900 list-none pl-0 max-h-[240px] overflow-y-auto pr-1">
+              <ul id="contactProjReminderList" class="space-y-1.5 text-3xl sm:text-4xl lg:text-5xl font-black text-amber-900 list-none pl-0 max-h-[250px] overflow-y-auto pr-1">
                 <!-- 動態渲染當日提醒項目 (大屏特大字展示) -->
               </ul>
             </div>
-            <!-- 小小兵每週佳句 -->
-            <div class="bg-white/85 border border-amber-300 px-3 py-1.5 rounded-xl text-center shadow-2xs">
-              <p id="contactProjQueenMotto" class="text-sm sm:text-base font-black text-amber-950 italic">
+            <!-- 小小兵每週佳句 (v89：置於最下方並放大字體，全班清晰可見) -->
+            <div class="bg-white/90 border-2 border-amber-300 px-3.5 py-2 rounded-xl text-center shadow-2xs">
+              <p id="contactProjQueenMotto" class="text-xl sm:text-2xl lg:text-3xl font-black text-amber-950 leading-snug">
                 👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！
               </p>
             </div>
@@ -3105,18 +3145,17 @@
                   <button type="button" onclick="openEditRemindersModal()" class="px-2 py-0.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs border border-amber-500 shadow-2xs flex items-center space-x-1 transition hover:scale-105 active:scale-95" title="編輯目前所選日期的早自修與重要提醒">
                     <span>✏️ 編輯此日</span>
                   </button>
-                  <p id="contactProjQueenMotto3Days" class="text-xs sm:text-sm font-black text-amber-900/90 italic hidden xl:block">
-                    👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！
-                  </p>
                 </div>
               </div>
-              <ul id="contactProjReminderList3Days" class="space-y-1.5 text-2xl sm:text-3xl lg:text-4xl font-black text-amber-900 list-none pl-0 max-h-[235px] overflow-y-auto pr-1">
+              <ul id="contactProjReminderList3Days" class="space-y-1.5 text-3xl sm:text-4xl lg:text-5xl font-black text-amber-900 list-none pl-0 max-h-[245px] overflow-y-auto pr-1">
                 <!-- 動態渲染當日提醒 (大屏特大字展示) -->
               </ul>
             </div>
-            <div class="pt-1 border-t border-amber-300/60 flex items-center justify-between text-[11px] sm:text-xs font-bold text-amber-900/80">
-              <span>📌 晨間時段請注意以上要點並專注落實</span>
-              <span class="hidden md:inline font-mono">Xining Minions Kingdom • Morning Focus</span>
+            <!-- 小小兵每週佳句 (v89：移至大屏三日重要事項最下方並放大字體) -->
+            <div class="bg-white/90 border-2 border-amber-300 px-3.5 py-2 rounded-xl text-center shadow-2xs">
+              <p id="contactProjQueenMotto3Days" class="text-xl sm:text-2xl lg:text-3xl font-black text-amber-950 leading-snug">
+                👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！
+              </p>
             </div>
           </div>
         </div>
@@ -5289,8 +5328,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261210_v86"></script>
-  <script src="ui.js?v=20261210_v86"></script>
+  <script src="app.js?v=20261210_v89"></script>
+  <script src="ui.js?v=20261210_v89"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {

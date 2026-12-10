@@ -1280,9 +1280,9 @@ header .nav-btn-wordbreak > span {
 }
 
 #contactBoardContainer .contact-vertical-col {
-  height: 415px;
-  min-height: 415px;
-  max-height: 415px;
+  height: 435px;
+  min-height: 435px;
+  max-height: 435px;
   padding: 0.4rem 0.25rem 0.35rem 0.25rem;
   border-radius: 0.9rem;
   overflow-y: auto;
@@ -1307,15 +1307,15 @@ header .nav-btn-wordbreak > span {
 }
 
 #contactBoardContainer .contact-vertical-text {
-  font-size: 1.8rem;
-  line-height: 1.15;
+  font-size: 1.95rem;
+  line-height: 1.12;
   letter-spacing: 0.02em;
   font-weight: 900;
   white-space: nowrap !important;
   word-break: keep-all !important;
 }
 
-/* v65/v82：聯絡簿 1~6 行全部統一大字體 (除頁碼 .tcy 外)，精確確保每直行穩穩完整容納 12 個中文字！ */
+/* v65/v87：聯絡簿 1~6 行全部統一大字體 (除頁碼 .tcy 外)，再放大一階同時穩穩容納 12 個中文字！ */
 #contactBoardContainer .contact-vertical-text.font-fit-normal,
 #contactBoardContainer .contact-vertical-text.font-fit-semi,
 #contactBoardContainer .contact-vertical-text.font-fit-medium,
@@ -1324,28 +1324,28 @@ header .nav-btn-wordbreak > span {
 .contact-vertical-text.font-fit-semi,
 .contact-vertical-text.font-fit-medium,
 .contact-vertical-text.font-fit-compact {
-  font-size: 1.8rem !important;
-  line-height: 1.15 !important;
+  font-size: 1.95rem !important;
+  line-height: 1.12 !important;
   letter-spacing: 0.02em !important;
 }
 
-/* 三日並排模式直式特大字體（完整容納 12 個字） */
+/* 三日並排模式直式特大字體（再放大一階並完整容納 12 個字） */
 .contact-3days-board .contact-vertical-text.font-fit-normal,
 .contact-3days-board .contact-vertical-text.font-fit-semi,
 .contact-3days-board .contact-vertical-text.font-fit-medium,
 .contact-3days-board .contact-vertical-text.font-fit-compact {
-  font-size: 1.65rem !important;
-  line-height: 1.15 !important;
+  font-size: 1.8rem !important;
+  line-height: 1.12 !important;
   letter-spacing: 0.02em !important;
 }
 
-/* v65/v82：大屏全螢幕投影模式 1~6 行統一特大字體 (精準比例容納 12 個大字) */
+/* v65/v87：大屏全螢幕投影模式 1~6 行統一特大字體 (再放大一階並穩穩容納 12 個大字) */
 .contact-vertical-text.proj-fit-normal,
 .contact-vertical-text.proj-fit-semi,
 .contact-vertical-text.proj-fit-medium,
 .contact-vertical-text.proj-fit-compact {
-  font-size: 2.05rem !important;
-  line-height: 1.15 !important;
+  font-size: 2.25rem !important;
+  line-height: 1.12 !important;
   letter-spacing: 0.02em !important;
 }
 
@@ -1353,42 +1353,42 @@ header .nav-btn-wordbreak > span {
 .contact-3days-board .contact-vertical-text.proj-fit-semi,
 .contact-3days-board .contact-vertical-text.proj-fit-medium,
 .contact-3days-board .contact-vertical-text.proj-fit-compact {
-  font-size: 1.8rem !important;
-  line-height: 1.15 !important;
+  font-size: 1.95rem !important;
+  line-height: 1.12 !important;
   letter-spacing: 0.02em !important;
 }
 
 @media (min-width: 640px) {
-  #contactBoardContainer .contact-vertical-col {
-    height: 430px;
-    min-height: 430px;
-    max-height: 430px;
-  }
-  #contactBoardContainer .contact-vertical-text:not([class*="font-fit-"]) {
-    font-size: 1.85rem;
-  }
-  #contactBoardContainer .contact-vertical-text.font-fit-normal,
-  #contactBoardContainer .contact-vertical-text.font-fit-semi,
-  #contactBoardContainer .contact-vertical-text.font-fit-medium,
-  #contactBoardContainer .contact-vertical-text.font-fit-compact {
-    font-size: 1.85rem !important;
-  }
-}
-
-@media (min-width: 1024px) {
   #contactBoardContainer .contact-vertical-col {
     height: 455px;
     min-height: 455px;
     max-height: 455px;
   }
   #contactBoardContainer .contact-vertical-text:not([class*="font-fit-"]) {
-    font-size: 1.95rem;
+    font-size: 2.05rem;
   }
   #contactBoardContainer .contact-vertical-text.font-fit-normal,
   #contactBoardContainer .contact-vertical-text.font-fit-semi,
   #contactBoardContainer .contact-vertical-text.font-fit-medium,
   #contactBoardContainer .contact-vertical-text.font-fit-compact {
-    font-size: 1.95rem !important;
+    font-size: 2.05rem !important;
+  }
+}
+
+@media (min-width: 1024px) {
+  #contactBoardContainer .contact-vertical-col {
+    height: 485px;
+    min-height: 485px;
+    max-height: 485px;
+  }
+  #contactBoardContainer .contact-vertical-text:not([class*="font-fit-"]) {
+    font-size: 2.2rem;
+  }
+  #contactBoardContainer .contact-vertical-text.font-fit-normal,
+  #contactBoardContainer .contact-vertical-text.font-fit-semi,
+  #contactBoardContainer .contact-vertical-text.font-fit-medium,
+  #contactBoardContainer .contact-vertical-text.font-fit-compact {
+    font-size: 2.2rem !important;
   }
 }
 
@@ -1496,18 +1496,18 @@ header .nav-btn-wordbreak > span {
   }
 }
 
-/* 大屏投影單日/雙日模式（一般視窗模式）：自適應高度，容納 12 個大字且零重疊 */
+/* 大屏投影單日/雙日模式（一般視窗模式）：再放大一階，自適應高度容納 12 個超大字且零重疊 (v87) */
 #contactProj2DaysContainer .contact-vertical-col {
-  height: clamp(340px, 47vh, 470px) !important;
-  min-height: 330px !important;
-  max-height: 485px !important;
+  height: clamp(370px, 49vh, 495px) !important;
+  min-height: 360px !important;
+  max-height: 510px !important;
   padding: 0.4rem 0.25rem 0.35rem 0.25rem;
 }
 
 #contactProj3DaysContainer .contact-vertical-col {
-  height: clamp(325px, 45vh, 445px) !important;
-  min-height: 315px !important;
-  max-height: 460px !important;
+  height: clamp(355px, 47vh, 470px) !important;
+  min-height: 345px !important;
+  max-height: 485px !important;
 }
 
 /* 大屏投影後排超大字體 (與欄位高度連動縮放，任何解析度皆穩穩容納 12 字無截斷) */
@@ -1515,8 +1515,8 @@ header .nav-btn-wordbreak > span {
 #contactProj2DaysContainer .contact-vertical-text.proj-fit-semi,
 #contactProj2DaysContainer .contact-vertical-text.proj-fit-medium,
 #contactProj2DaysContainer .contact-vertical-text.proj-fit-compact {
-  font-size: clamp(1.45rem, 2.75vh, 2.2rem) !important;
-  line-height: 1.15 !important;
+  font-size: clamp(1.65rem, 3.15vh, 2.45rem) !important;
+  line-height: 1.12 !important;
   letter-spacing: 0.02em !important;
 }
 
@@ -1524,8 +1524,8 @@ header .nav-btn-wordbreak > span {
 #contactProj3DaysContainer .contact-vertical-text.proj-fit-semi,
 #contactProj3DaysContainer .contact-vertical-text.proj-fit-medium,
 #contactProj3DaysContainer .contact-vertical-text.proj-fit-compact {
-  font-size: clamp(1.35rem, 2.5vh, 2rem) !important;
-  line-height: 1.15 !important;
+  font-size: clamp(1.55rem, 2.9vh, 2.25rem) !important;
+  line-height: 1.12 !important;
   letter-spacing: 0.02em !important;
 }
 
@@ -1728,7 +1728,7 @@ header .nav-btn-wordbreak > span {
   margin-bottom: 0.2rem !important;
 }
 
-/* 全螢幕 12 字黃金等比字級：720p~4K 皆穩穩容納 12 個全形大字且不切字、免滾輪！ */
+/* 全螢幕 12 字黃金等比字級 (v87)：再放大一階，720p~4K 皆穩穩容納 12 個全形超大字且不切字、免滾輪！ */
 #contactProjectionModal:fullscreen #contactProj2DaysContainer .contact-vertical-text.proj-fit-normal,
 #contactProjectionModal:fullscreen #contactProj2DaysContainer .contact-vertical-text.proj-fit-semi,
 #contactProjectionModal:fullscreen #contactProj2DaysContainer .contact-vertical-text.proj-fit-medium,
@@ -1737,8 +1737,8 @@ header .nav-btn-wordbreak > span {
 #contactProjectionModal.proj-compact-header #contactProj2DaysContainer .contact-vertical-text.proj-fit-semi,
 #contactProjectionModal.proj-compact-header #contactProj2DaysContainer .contact-vertical-text.proj-fit-medium,
 #contactProjectionModal.proj-compact-header #contactProj2DaysContainer .contact-vertical-text.proj-fit-compact {
-  font-size: clamp(1.15rem, 2.95vh, 2.45rem) !important;
-  line-height: 1.05 !important;
+  font-size: clamp(1.35rem, 3.6vh, 2.75rem) !important;
+  line-height: 1.04 !important;
   letter-spacing: 0.01em !important;
 }
 
@@ -1750,8 +1750,8 @@ header .nav-btn-wordbreak > span {
 #contactProjectionModal.proj-compact-header #contactProj3DaysContainer .contact-vertical-text.proj-fit-semi,
 #contactProjectionModal.proj-compact-header #contactProj3DaysContainer .contact-vertical-text.proj-fit-medium,
 #contactProjectionModal.proj-compact-header #contactProj3DaysContainer .contact-vertical-text.proj-fit-compact {
-  font-size: clamp(1.1rem, 2.75vh, 2.2rem) !important;
-  line-height: 1.05 !important;
+  font-size: clamp(1.25rem, 3.35vh, 2.5rem) !important;
+  line-height: 1.04 !important;
   letter-spacing: 0.01em !important;
 }
 
@@ -1845,7 +1845,7 @@ header .nav-btn-wordbreak > span {
 #contactProjectionModal.proj-compact-header #contactProjReminderList3Days {
   flex: 1 1 0 !important;
   min-height: 0 !important;
-  max-height: clamp(5.5rem, 18vh, 15rem) !important;
+  max-height: clamp(6.5rem, 21vh, 16.5rem) !important;
   overflow-y: auto !important;
   margin: 0 !important;
 }
@@ -1854,15 +1854,18 @@ header .nav-btn-wordbreak > span {
 #contactProjectionModal.proj-compact-header #contactProjReminderList li,
 #contactProjectionModal:fullscreen #contactProjReminderList3Days li,
 #contactProjectionModal.proj-compact-header #contactProjReminderList3Days li {
-  font-size: clamp(1.1rem, 2.35vh, 2.1rem) !important;
-  line-height: 1.25 !important;
-  padding-top: 0.12rem !important;
-  padding-bottom: 0.12rem !important;
+  font-size: clamp(1.4rem, 3.1vh, 2.75rem) !important;
+  line-height: 1.22 !important;
+  padding-top: 0.14rem !important;
+  padding-bottom: 0.14rem !important;
 }
 #contactProjectionModal:fullscreen #contactProjQueenMotto,
-#contactProjectionModal.proj-compact-header #contactProjQueenMotto {
+#contactProjectionModal.proj-compact-header #contactProjQueenMotto,
+#contactProjectionModal:fullscreen #contactProjQueenMotto3Days,
+#contactProjectionModal.proj-compact-header #contactProjQueenMotto3Days {
   margin: 0 !important;
-  font-size: clamp(0.75rem, 1.35vh, 0.95rem) !important;
+  font-size: clamp(1.05rem, 2.15vh, 1.7rem) !important;
+  line-height: 1.25 !important;
 }
 
 /* 超低視窗高度保底（如筆電 720p 或高倍率縮放）：微調直式字級與時鐘列高，連 620px 矮螢幕也能 12 字完整免滾輪！ */
@@ -1883,7 +1886,7 @@ header .nav-btn-wordbreak > span {
   #contactProjectionModal.proj-compact-header #contactProj3DaysContainer .contact-vertical-text.proj-fit-semi,
   #contactProjectionModal.proj-compact-header #contactProj3DaysContainer .contact-vertical-text.proj-fit-medium,
   #contactProjectionModal.proj-compact-header #contactProj3DaysContainer .contact-vertical-text.proj-fit-compact {
-    font-size: clamp(0.95rem, 2.35vh, 1.45rem) !important;
+    font-size: clamp(1rem, 2.45vh, 1.6rem) !important;
   }
   #contactProjectionModal:fullscreen #contactProjCheckInGrid .checkin-seat-btn,
   #contactProjectionModal.proj-compact-header #contactProjCheckInGrid .checkin-seat-btn,
