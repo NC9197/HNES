@@ -1462,7 +1462,41 @@ header .nav-btn-wordbreak > span {
   display: none !important;
 }
 
-/* 大屏投影單日/雙日模式：自適應任何螢幕高度 (720p~4K)，精準容納 12 個大字且絕不重疊跑版！(v85) */
+/* 純 CSS 結構網格保底（大螢幕 1024px+ 永遠並排顯示，絕不因樣式延遲而縱向堆疊跑版） */
+#contactProjCheckInGrid,
+#contactProjCheckInGrid3Days {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.3rem;
+}
+@media (min-width: 1024px) {
+  .proj-days-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+    align-items: stretch;
+  }
+  .proj-days-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+    align-items: stretch;
+  }
+  .proj-bottom-grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 0.6rem;
+    align-items: stretch;
+  }
+  .proj-checkin-col {
+    grid-column: span 4 / span 4;
+  }
+  .proj-reminder-col {
+    grid-column: span 8 / span 8;
+  }
+}
+
+/* 大屏投影單日/雙日模式（一般視窗模式）：自適應高度，容納 12 個大字且零重疊 */
 #contactProj2DaysContainer .contact-vertical-col {
   height: clamp(340px, 47vh, 470px) !important;
   min-height: 330px !important;
@@ -1495,12 +1529,22 @@ header .nav-btn-wordbreak > span {
   letter-spacing: 0.02em !important;
 }
 
-/* 全螢幕模式或收合控制列時：高度與字體等比放大，剛剛好完整容納 12 個超大字且單屏無縫貼合！ */
+/* ============================================================================
+ * v86：全螢幕 / 收合工具列「100vh 單屏免滾輪」精準鎖定引擎
+ * 讓聯絡簿（12字大字）＋ 6×4 打卡 ＋ 當日重要事項 同時完整呈現在同一個螢幕內，完全不用滾動滑鼠！
+ * ============================================================================ */
 #contactProjectionModal:fullscreen,
 #contactProjectionModal.proj-compact-header {
-  padding: 0.45rem 0.75rem !important;
-  overflow-y: auto !important;
+  padding: 0.35rem 0.65rem !important;
+  height: 100vh !important;
+  max-height: 100vh !important;
   overflow-x: hidden !important;
+}
+@media (min-height: 620px) {
+  #contactProjectionModal:fullscreen,
+  #contactProjectionModal.proj-compact-header {
+    overflow: hidden !important;
+  }
 }
 
 #contactProjectionModal:fullscreen .proj-max-wrap,
@@ -1508,22 +1552,183 @@ header .nav-btn-wordbreak > span {
   max-width: 100% !important;
 }
 
+#contactProjectionModal:fullscreen #contactProjHeaderBar,
+#contactProjectionModal.proj-compact-header #contactProjHeaderBar {
+  padding: 0.25rem 0.65rem !important;
+  border-radius: 0.85rem !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: nowrap !important;
+  gap: 0.5rem !important;
+}
+#contactProjectionModal:fullscreen #contactProjHeaderBar > div,
+#contactProjectionModal.proj-compact-header #contactProjHeaderBar > div {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.4rem !important;
+  flex-wrap: nowrap !important;
+}
+#contactProjectionModal:fullscreen #contactProjHeaderBar h2,
+#contactProjectionModal.proj-compact-header #contactProjHeaderBar h2 {
+  font-size: 1.05rem !important;
+  margin: 0 !important;
+  line-height: 1.2 !important;
+}
+
+#contactProjectionModal:fullscreen #contactProjControlBar,
 #contactProjectionModal.proj-compact-header #contactProjControlBar {
   display: none !important;
 }
 
-#contactProjectionModal:fullscreen #contactProj2DaysContainer .contact-vertical-col,
-#contactProjectionModal.proj-compact-header #contactProj2DaysContainer .contact-vertical-col {
-  height: clamp(395px, 56vh, 540px) !important;
-  max-height: 555px !important;
+#contactProjectionModal:fullscreen #contactProjMainGrid,
+#contactProjectionModal.proj-compact-header #contactProjMainGrid {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  margin: 0.3rem auto 0 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
 }
 
+#contactProjectionModal:fullscreen #contactProj2DaysContainer:not(.hidden),
+#contactProjectionModal.proj-compact-header #contactProj2DaysContainer:not(.hidden),
+#contactProjectionModal:fullscreen #contactProj3DaysContainer:not(.hidden),
+#contactProjectionModal.proj-compact-header #contactProj3DaysContainer:not(.hidden) {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0.35rem !important;
+  overflow: hidden !important;
+}
+
+#contactProjectionModal:fullscreen .proj-contact-top-panel,
+#contactProjectionModal.proj-compact-header .proj-contact-top-panel {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  padding: 0.35rem 0.45rem !important;
+}
+
+#contactProjectionModal:fullscreen .proj-3days-banner,
+#contactProjectionModal.proj-compact-header .proj-3days-banner {
+  display: none !important;
+}
+
+#contactProjectionModal:fullscreen #contactProjHomeworkList,
+#contactProjectionModal.proj-compact-header #contactProjHomeworkList,
+#contactProjectionModal:fullscreen #contactProjHomeworkList3Days,
+#contactProjectionModal.proj-compact-header #contactProjHomeworkList3Days {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+#contactProjectionModal:fullscreen .proj-days-grid-1,
+#contactProjectionModal.proj-compact-header .proj-days-grid-1,
+#contactProjectionModal:fullscreen .proj-days-grid-2,
+#contactProjectionModal.proj-compact-header .proj-days-grid-2,
+#contactProjectionModal:fullscreen .proj-days-grid-3,
+#contactProjectionModal.proj-compact-header .proj-days-grid-3 {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  gap: 0.5rem !important;
+}
+
+#contactProjectionModal:fullscreen .proj-day-card,
+#contactProjectionModal.proj-compact-header .proj-day-card {
+  height: 100% !important;
+  min-height: 0 !important;
+  padding: 0.35rem 0.5rem !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0 !important;
+}
+
+#contactProjectionModal:fullscreen .proj-day-inner,
+#contactProjectionModal.proj-compact-header .proj-day-inner {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+#contactProjectionModal:fullscreen .proj-day-header,
+#contactProjectionModal.proj-compact-header .proj-day-header {
+  flex: 0 0 auto !important;
+  padding-bottom: 0.2rem !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: nowrap !important;
+  gap: 0.35rem !important;
+}
+#contactProjectionModal:fullscreen .proj-day-header > div,
+#contactProjectionModal.proj-compact-header .proj-day-header > div {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.25rem !important;
+  flex-wrap: nowrap !important;
+}
+#contactProjectionModal:fullscreen .proj-day-header span,
+#contactProjectionModal.proj-compact-header .proj-day-header span {
+  font-size: clamp(0.95rem, 2.1vh, 1.45rem) !important;
+  line-height: 1.15 !important;
+}
+
+#contactProjectionModal:fullscreen .proj-day-body,
+#contactProjectionModal.proj-compact-header .proj-day-body {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  padding-top: 0.25rem !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+#contactProjectionModal:fullscreen .contact-vertical-board,
+#contactProjectionModal.proj-compact-header .contact-vertical-board {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  padding: 0.2rem !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+#contactProjectionModal:fullscreen .contact-vertical-grid-rtl,
+#contactProjectionModal:fullscreen .contact-vertical-grid-ltr,
+#contactProjectionModal.proj-compact-header .contact-vertical-grid-rtl,
+#contactProjectionModal.proj-compact-header .contact-vertical-grid-ltr {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  align-items: stretch !important;
+}
+
+/* 全螢幕直欄自動填滿「頂部列與下方打卡之間」100% 精準高度，不多不少零滾輪！ */
+#contactProjectionModal:fullscreen #contactProj2DaysContainer .contact-vertical-col,
+#contactProjectionModal.proj-compact-header #contactProj2DaysContainer .contact-vertical-col,
 #contactProjectionModal:fullscreen #contactProj3DaysContainer .contact-vertical-col,
 #contactProjectionModal.proj-compact-header #contactProj3DaysContainer .contact-vertical-col {
-  height: clamp(370px, 52vh, 505px) !important;
-  max-height: 520px !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  padding: 0.3rem 0.2rem 0.25rem 0.2rem !important;
 }
 
+#contactProjectionModal:fullscreen #contactProjMainGrid .contact-vertical-num,
+#contactProjectionModal.proj-compact-header #contactProjMainGrid .contact-vertical-num {
+  width: clamp(1.45rem, 2.6vh, 2.15rem) !important;
+  height: clamp(1.45rem, 2.6vh, 2.15rem) !important;
+  font-size: clamp(0.8rem, 1.45vh, 1.15rem) !important;
+  margin-bottom: 0.2rem !important;
+}
+
+/* 全螢幕 12 字黃金等比字級：720p~4K 皆穩穩容納 12 個全形大字且不切字、免滾輪！ */
 #contactProjectionModal:fullscreen #contactProj2DaysContainer .contact-vertical-text.proj-fit-normal,
 #contactProjectionModal:fullscreen #contactProj2DaysContainer .contact-vertical-text.proj-fit-semi,
 #contactProjectionModal:fullscreen #contactProj2DaysContainer .contact-vertical-text.proj-fit-medium,
@@ -1532,7 +1737,160 @@ header .nav-btn-wordbreak > span {
 #contactProjectionModal.proj-compact-header #contactProj2DaysContainer .contact-vertical-text.proj-fit-semi,
 #contactProjectionModal.proj-compact-header #contactProj2DaysContainer .contact-vertical-text.proj-fit-medium,
 #contactProjectionModal.proj-compact-header #contactProj2DaysContainer .contact-vertical-text.proj-fit-compact {
-  font-size: clamp(1.75rem, 3.35vh, 2.5rem) !important;
+  font-size: clamp(1.15rem, 2.95vh, 2.45rem) !important;
+  line-height: 1.05 !important;
+  letter-spacing: 0.01em !important;
+}
+
+#contactProjectionModal:fullscreen #contactProj3DaysContainer .contact-vertical-text.proj-fit-normal,
+#contactProjectionModal:fullscreen #contactProj3DaysContainer .contact-vertical-text.proj-fit-semi,
+#contactProjectionModal:fullscreen #contactProj3DaysContainer .contact-vertical-text.proj-fit-medium,
+#contactProjectionModal:fullscreen #contactProj3DaysContainer .contact-vertical-text.proj-fit-compact,
+#contactProjectionModal.proj-compact-header #contactProj3DaysContainer .contact-vertical-text.proj-fit-normal,
+#contactProjectionModal.proj-compact-header #contactProj3DaysContainer .contact-vertical-text.proj-fit-semi,
+#contactProjectionModal.proj-compact-header #contactProj3DaysContainer .contact-vertical-text.proj-fit-medium,
+#contactProjectionModal.proj-compact-header #contactProj3DaysContainer .contact-vertical-text.proj-fit-compact {
+  font-size: clamp(1.1rem, 2.75vh, 2.2rem) !important;
+  line-height: 1.05 !important;
+  letter-spacing: 0.01em !important;
+}
+
+/* 全螢幕底部 6×4 打卡 ＋ 當日大字重要提醒：精巧等比自適應，確保與聯絡簿完整同屏免滾輪！ */
+#contactProjectionModal:fullscreen .proj-bottom-grid,
+#contactProjectionModal.proj-compact-header .proj-bottom-grid {
+  flex: 0 0 auto !important;
+  gap: 0.45rem !important;
+}
+
+#contactProjectionModal:fullscreen .proj-checkin-col,
+#contactProjectionModal.proj-compact-header .proj-checkin-col {
+  padding: 0.35rem 0.45rem !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  gap: 0.2rem !important;
+}
+#contactProjectionModal:fullscreen .proj-checkin-col > div:not(#contactProjCheckInGrid):not(#contactProjCheckInGrid3Days),
+#contactProjectionModal.proj-compact-header .proj-checkin-col > div:not(#contactProjCheckInGrid):not(#contactProjCheckInGrid3Days) {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 0.25rem !important;
+  margin: 0 !important;
+  padding-top: 0.12rem !important;
+  padding-bottom: 0.12rem !important;
+}
+
+#contactProjectionModal:fullscreen #contactProjCheckInGrid,
+#contactProjectionModal.proj-compact-header #contactProjCheckInGrid,
+#contactProjectionModal:fullscreen #contactProjCheckInGrid3Days,
+#contactProjectionModal.proj-compact-header #contactProjCheckInGrid3Days {
+  gap: 0.2rem !important;
+  margin: 0 !important;
+}
+
+#contactProjectionModal:fullscreen #contactProjCheckInGrid .checkin-seat-btn,
+#contactProjectionModal.proj-compact-header #contactProjCheckInGrid .checkin-seat-btn,
+#contactProjectionModal:fullscreen #contactProjCheckInGrid3Days .checkin-seat-btn,
+#contactProjectionModal.proj-compact-header #contactProjCheckInGrid3Days .checkin-seat-btn {
+  height: clamp(1.45rem, 3.15vh, 2.3rem) !important;
+  border-radius: 0.5rem !important;
+}
+
+#contactProjectionModal:fullscreen #contactProjCheckInGrid .checkin-seat-btn span,
+#contactProjectionModal.proj-compact-header #contactProjCheckInGrid .checkin-seat-btn span,
+#contactProjectionModal:fullscreen #contactProjCheckInGrid3Days .checkin-seat-btn span,
+#contactProjectionModal.proj-compact-header #contactProjCheckInGrid3Days .checkin-seat-btn span {
+  font-size: clamp(0.75rem, 1.55vh, 1.1rem) !important;
+}
+
+#contactProjectionModal:fullscreen .proj-reminder-col,
+#contactProjectionModal.proj-compact-header .proj-reminder-col {
+  padding: 0.4rem 0.65rem !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  min-height: 0 !important;
+  gap: 0.2rem !important;
+}
+
+#contactProjectionModal:fullscreen .proj-reminder-top,
+#contactProjectionModal.proj-compact-header .proj-reminder-top {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+#contactProjectionModal:fullscreen .proj-reminder-top > div:first-child,
+#contactProjectionModal.proj-compact-header .proj-reminder-top > div:first-child {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: nowrap !important;
+  gap: 0.35rem !important;
+  padding-bottom: 0.2rem !important;
+  margin-bottom: 0.2rem !important;
+}
+#contactProjectionModal:fullscreen .proj-reminder-top > div:first-child > div,
+#contactProjectionModal.proj-compact-header .proj-reminder-top > div:first-child > div {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.3rem !important;
+  flex-wrap: nowrap !important;
+}
+
+#contactProjectionModal:fullscreen #contactProjReminderList,
+#contactProjectionModal.proj-compact-header #contactProjReminderList,
+#contactProjectionModal:fullscreen #contactProjReminderList3Days,
+#contactProjectionModal.proj-compact-header #contactProjReminderList3Days {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  max-height: clamp(5.5rem, 18vh, 15rem) !important;
+  overflow-y: auto !important;
+  margin: 0 !important;
+}
+
+#contactProjectionModal:fullscreen #contactProjReminderList li,
+#contactProjectionModal.proj-compact-header #contactProjReminderList li,
+#contactProjectionModal:fullscreen #contactProjReminderList3Days li,
+#contactProjectionModal.proj-compact-header #contactProjReminderList3Days li {
+  font-size: clamp(1.1rem, 2.35vh, 2.1rem) !important;
+  line-height: 1.25 !important;
+  padding-top: 0.12rem !important;
+  padding-bottom: 0.12rem !important;
+}
+#contactProjectionModal:fullscreen #contactProjQueenMotto,
+#contactProjectionModal.proj-compact-header #contactProjQueenMotto {
+  margin: 0 !important;
+  font-size: clamp(0.75rem, 1.35vh, 0.95rem) !important;
+}
+
+/* 超低視窗高度保底（如筆電 720p 或高倍率縮放）：微調直式字級與時鐘列高，連 620px 矮螢幕也能 12 字完整免滾輪！ */
+@media (max-height: 740px) {
+  #contactProjectionModal:fullscreen #contactProj2DaysContainer .contact-vertical-text.proj-fit-normal,
+  #contactProjectionModal:fullscreen #contactProj2DaysContainer .contact-vertical-text.proj-fit-semi,
+  #contactProjectionModal:fullscreen #contactProj2DaysContainer .contact-vertical-text.proj-fit-medium,
+  #contactProjectionModal:fullscreen #contactProj2DaysContainer .contact-vertical-text.proj-fit-compact,
+  #contactProjectionModal.proj-compact-header #contactProj2DaysContainer .contact-vertical-text.proj-fit-normal,
+  #contactProjectionModal.proj-compact-header #contactProj2DaysContainer .contact-vertical-text.proj-fit-semi,
+  #contactProjectionModal.proj-compact-header #contactProj2DaysContainer .contact-vertical-text.proj-fit-medium,
+  #contactProjectionModal.proj-compact-header #contactProj2DaysContainer .contact-vertical-text.proj-fit-compact,
+  #contactProjectionModal:fullscreen #contactProj3DaysContainer .contact-vertical-text.proj-fit-normal,
+  #contactProjectionModal:fullscreen #contactProj3DaysContainer .contact-vertical-text.proj-fit-semi,
+  #contactProjectionModal:fullscreen #contactProj3DaysContainer .contact-vertical-text.proj-fit-medium,
+  #contactProjectionModal:fullscreen #contactProj3DaysContainer .contact-vertical-text.proj-fit-compact,
+  #contactProjectionModal.proj-compact-header #contactProj3DaysContainer .contact-vertical-text.proj-fit-normal,
+  #contactProjectionModal.proj-compact-header #contactProj3DaysContainer .contact-vertical-text.proj-fit-semi,
+  #contactProjectionModal.proj-compact-header #contactProj3DaysContainer .contact-vertical-text.proj-fit-medium,
+  #contactProjectionModal.proj-compact-header #contactProj3DaysContainer .contact-vertical-text.proj-fit-compact {
+    font-size: clamp(0.95rem, 2.35vh, 1.45rem) !important;
+  }
+  #contactProjectionModal:fullscreen #contactProjCheckInGrid .checkin-seat-btn,
+  #contactProjectionModal.proj-compact-header #contactProjCheckInGrid .checkin-seat-btn,
+  #contactProjectionModal:fullscreen #contactProjCheckInGrid3Days .checkin-seat-btn,
+  #contactProjectionModal.proj-compact-header #contactProjCheckInGrid3Days .checkin-seat-btn {
+    height: clamp(1.3rem, 2.8vh, 1.85rem) !important;
+  }
 }
 
 .contact-3days-board .contact-vertical-num,

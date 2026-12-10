@@ -9850,12 +9850,12 @@ function renderDayColumn(colIndex, dateStr, totalCols) {
     `;
   }
 
-  // v84：移除大屏投影每日欄內重複的「此日提醒」，統一由下方大型「早自修和重要提醒」專區聚焦顯示當天事項，釋放最大版面給聯絡簿
+  // v84/v86：移除大屏投影每日欄內重複的「此日提醒」，並加上 proj-day-card 結構類別讓全螢幕精準單屏免滾輪
   return `
-    <div class="space-y-2 bg-gradient-to-b from-amber-100/50 via-white/80 to-amber-50/50 p-2.5 sm:p-3 rounded-2xl border-2 border-amber-400 shadow-md flex flex-col justify-between">
-      <div>
+    <div class="proj-day-card space-y-2 bg-gradient-to-b from-amber-100/50 via-white/80 to-amber-50/50 p-2.5 sm:p-3 rounded-2xl border-2 border-amber-400 shadow-md flex flex-col justify-between">
+      <div class="proj-day-inner">
         <!-- 頂部日期與導師控制橫列 (已刪除第幾欄與今天明天，日期字體超大加粗) -->
-        <div class="flex items-center justify-between pb-1.5 border-b-2 border-amber-400/80 gap-2 flex-wrap">
+        <div class="proj-day-header flex items-center justify-between pb-1.5 border-b-2 border-amber-400/80 gap-2 flex-wrap">
           <div class="flex items-center space-x-2.5 flex-wrap">
             <span class="${dateTextSize}">
               📅 ${dateStr}
@@ -9877,7 +9877,7 @@ function renderDayColumn(colIndex, dateStr, totalCols) {
         </div>
 
         <!-- 6 行標準特大字作業抄寫項目 (支援直式 1~6 行直書與橫式卡片切換) -->
-        <div class="pt-1.5">
+        <div class="proj-day-body pt-1.5">
           ${(morningContactFormat === 'vertical-rtl' || morningContactFormat === 'vertical-ltr')
             ? renderVerticalContactGrid(items, morningContactFormat, true)
             : `<div class="space-y-2 sm:space-y-2.5">${rowsHtml}</div>`}
@@ -10007,7 +10007,7 @@ function renderContactProjectionView() {
     const projHwList3Days = document.getElementById("contactProjHomeworkList3Days");
     if (projHwList3Days) {
       projHwList3Days.innerHTML = `
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-stretch">
+        <div class="proj-days-grid-3 grid grid-cols-1 md:grid-cols-3 gap-3 items-stretch">
           ${renderDayColumn(1, contactProjDateCol1, 3)}
           ${renderDayColumn(2, contactProjDateCol2, 3)}
           ${renderDayColumn(3, contactProjDateCol3, 3)}
@@ -10094,18 +10094,18 @@ function renderContactProjectionView() {
     if (projBoard2Days) projBoard2Days.classList.remove("hidden");
     if (projBoard3Days) projBoard3Days.classList.add("hidden");
 
-    // 渲染雙天或單天模式作業看板 (v81：善用 100% 全寬大屏，消除左右與底部多餘空白)
+    // 渲染雙天或單天模式作業看板 (v86：加上 proj-days-grid 類別，全螢幕精準單屏免滾輪)
     const projHwList = document.getElementById("contactProjHomeworkList");
     if (projHwList) {
       if (contactProjDaysMode === '1day') {
         projHwList.innerHTML = `
-          <div class="w-full max-w-6xl mx-auto">
+          <div class="proj-days-grid-1 w-full max-w-6xl mx-auto">
             ${renderDayColumn(1, contactProjDateCol1, 1)}
           </div>
         `;
       } else {
         projHwList.innerHTML = `
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 items-stretch">
+          <div class="proj-days-grid-2 grid grid-cols-1 lg:grid-cols-2 gap-3 items-stretch">
             ${renderDayColumn(1, contactProjDateCol1, 2)}
             ${renderDayColumn(2, contactProjDateCol2, 2)}
           </div>
