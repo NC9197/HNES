@@ -9501,7 +9501,10 @@ function openContactProjectionModal() {
 
   initContactProjDates();
   modal.classList.remove("hidden");
+  modal.scrollTop = 0;
+  try { document.body.style.overflow = "hidden"; } catch (_) {}
   renderContactProjectionView();
+  if (typeof updateContactProjFullscreenBtn === 'function') updateContactProjFullscreenBtn();
 
   function updateContactProjClock() {
     const clockEl = document.getElementById("contactProjectionLiveClock");
@@ -9542,13 +9545,28 @@ function openContactProjectionModal() {
 function closeContactProjectionModal() {
   const modal = document.getElementById("contactProjectionModal");
   if (modal) modal.classList.add("hidden");
+  try { document.body.style.overflow = ""; } catch (_) {}
   if (contactProjectionClockInterval) {
     clearInterval(contactProjectionClockInterval);
     contactProjectionClockInterval = null;
   }
-  if (document.fullscreenElement) {
-    document.exitFullscreen().catch(() => {});
+  const fsEl = document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement;
+  if (fsEl) {
+    const exitFn = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+    if (exitFn) {
+      try {
+        const res = exitFn.call(document);
+        if (res && typeof res.catch === 'function') res.catch(() => {});
+      } catch (_) {}
+    }
   }
+}
+
+function updateContactProjFullscreenBtn() {
+  const btn = document.getElementById("btnContactProjFullscreen");
+  if (!btn) return;
+  const fsEl = document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement;
+  btn.innerHTML = fsEl ? '<span>🗗 退出全螢幕</span>' : '<span>⛶ 全螢幕</span>';
 }
 
 function toggleContactProjToolbar(forceCompact) {
@@ -9563,36 +9581,73 @@ function toggleContactProjToolbar(forceCompact) {
 }
 window.toggleContactProjToolbar = toggleContactProjToolbar;
 if (typeof document !== 'undefined') {
-  document.addEventListener("fullscreenchange", () => {
+  const onFsChange = () => {
     const modal = document.getElementById("contactProjectionModal");
-    if (modal && !modal.classList.contains("hidden") && !document.fullscreenElement) {
-      toggleContactProjToolbar(false);
+    const fsEl = document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement;
+    updateContactProjFullscreenBtn();
+    if (modal && !modal.classList.contains("hidden")) {
+      if (!fsEl) {
+        toggleContactProjToolbar(false);
+      } else {
+        toggleContactProjToolbar(true);
+        modal.scrollTop = 0;
+      }
     }
-  });
+  };
+  document.addEventListener("fullscreenchange", onFsChange);
+  document.addEventListener("webkitfullscreenchange", onFsChange);
 }
 
 function toggleContactProjectionFullscreen() {
   const modal = document.getElementById("contactProjectionModal");
-  if (!document.fullscreenElement) {
+  const fsEl = document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement;
+  if (!fsEl) {
     const target = modal || document.documentElement;
-    if (target.requestFullscreen) {
-      target.requestFullscreen().then(() => {
-        // v81：進入全螢幕自動收合模式切換列，最大化聯絡簿版面並消除留白（隨時可點「展開工具列」還原）
+    const reqFn = target.requestFullscreen || target.webkitRequestFullscreen || target.msRequestFullscreen;
+    if (reqFn) {
+      try {
+        const res = reqFn.call(target);
+        if (res && typeof res.then === 'function') {
+          res.then(() => {
+            toggleContactProjToolbar(true);
+            updateContactProjFullscreenBtn();
+            if (modal) modal.scrollTop = 0;
+          }).catch(err => {
+            console.warn("Contact projection fullscreen request failed:", err);
+            toggleContactProjToolbar(true);
+            showToast("💡 瀏覽器限制自動全螢幕，已為您收合工具列（亦可按 F11 全螢幕）！", "🖥️");
+          });
+        } else {
+          toggleContactProjToolbar(true);
+          updateContactProjFullscreenBtn();
+        }
+      } catch (err) {
         toggleContactProjToolbar(true);
-      }).catch(err => {
-        console.warn("Contact projection fullscreen request failed:", err);
-      });
+        showToast("💡 已為您收合工具列最大化畫面（亦可按 F11 進入全螢幕）！", "🖥️");
+      }
+    } else {
+      toggleContactProjToolbar(true);
+      showToast("💡 此裝置不支援網頁自動全螢幕，已收合工具列最大化畫面！", "🖥️");
     }
   } else {
-    if (document.exitFullscreen) {
-      document.exitFullscreen().then(() => {
-        toggleContactProjToolbar(false);
-      }).catch(err => {
-        console.warn("Exit fullscreen failed:", err);
-      });
+    const exitFn = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+    if (exitFn) {
+      try {
+        const res = exitFn.call(document);
+        if (res && typeof res.then === 'function') {
+          res.then(() => {
+            toggleContactProjToolbar(false);
+            updateContactProjFullscreenBtn();
+          }).catch(() => {});
+        } else {
+          toggleContactProjToolbar(false);
+          updateContactProjFullscreenBtn();
+        }
+      } catch (_) {}
     }
   }
 }
+window.toggleContactProjectionFullscreen = toggleContactProjectionFullscreen;
 
 // ===================================================================
 // 大屏聯絡簿多天對照與每天六行大字排版狀態與控制器

@@ -1419,26 +1419,69 @@ header .nav-btn-wordbreak > span {
   scrollbar-width: none;
 }
 
-/* 大屏投影單日/雙日模式：移除各日重複提醒後，精準運用釋放空間完整容納 12 個大字且零多餘留白！(v84) */
+/* v85：大屏聯絡簿投影視窗純 CSS 固若金湯全螢幕定位（即使外部樣式載入慢或任意縮放，絕不跑版、頂部全螢幕鍵永久最頂層可點！） */
+#contactProjectionModal {
+  position: fixed !important;
+  inset: 0 !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  z-index: 99999 !important;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  box-sizing: border-box;
+}
+#contactProjectionModal.hidden {
+  display: none !important;
+}
+#contactProjHeaderBar {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 60 !important;
+  flex-shrink: 0 !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+#contactProjControlBar {
+  position: relative;
+  z-index: 30;
+  flex-shrink: 0;
+}
+#contactProjMainGrid {
+  position: relative;
+  z-index: 10;
+  flex-shrink: 0;
+}
+#contactProj2DaysContainer.hidden,
+#contactProj3DaysContainer.hidden {
+  display: none !important;
+}
+
+/* 大屏投影單日/雙日模式：自適應任何螢幕高度 (720p~4K)，精準容納 12 個大字且絕不重疊跑版！(v85) */
 #contactProj2DaysContainer .contact-vertical-col {
-  height: clamp(430px, 52vh, 505px) !important;
-  min-height: 415px !important;
-  max-height: 515px !important;
+  height: clamp(340px, 47vh, 470px) !important;
+  min-height: 330px !important;
+  max-height: 485px !important;
   padding: 0.4rem 0.25rem 0.35rem 0.25rem;
 }
 
 #contactProj3DaysContainer .contact-vertical-col {
-  height: clamp(405px, 49vh, 475px) !important;
-  min-height: 390px !important;
-  max-height: 490px !important;
+  height: clamp(325px, 45vh, 445px) !important;
+  min-height: 315px !important;
+  max-height: 460px !important;
 }
 
-/* 大屏投影後排超大字體 (12 字完整無截斷) */
+/* 大屏投影後排超大字體 (與欄位高度連動縮放，任何解析度皆穩穩容納 12 字無截斷) */
 #contactProj2DaysContainer .contact-vertical-text.proj-fit-normal,
 #contactProj2DaysContainer .contact-vertical-text.proj-fit-semi,
 #contactProj2DaysContainer .contact-vertical-text.proj-fit-medium,
 #contactProj2DaysContainer .contact-vertical-text.proj-fit-compact {
-  font-size: clamp(1.9rem, 3.05vh, 2.25rem) !important;
+  font-size: clamp(1.45rem, 2.75vh, 2.2rem) !important;
   line-height: 1.15 !important;
   letter-spacing: 0.02em !important;
 }
@@ -1447,15 +1490,17 @@ header .nav-btn-wordbreak > span {
 #contactProj3DaysContainer .contact-vertical-text.proj-fit-semi,
 #contactProj3DaysContainer .contact-vertical-text.proj-fit-medium,
 #contactProj3DaysContainer .contact-vertical-text.proj-fit-compact {
-  font-size: clamp(1.75rem, 2.75vh, 2.05rem) !important;
+  font-size: clamp(1.35rem, 2.5vh, 2rem) !important;
   line-height: 1.15 !important;
   letter-spacing: 0.02em !important;
 }
 
-/* 全螢幕模式或收合控制列時：高度與字體等比放大，剛剛好完整容納 12 個超大字！ */
+/* 全螢幕模式或收合控制列時：高度與字體等比放大，剛剛好完整容納 12 個超大字且單屏無縫貼合！ */
 #contactProjectionModal:fullscreen,
 #contactProjectionModal.proj-compact-header {
-  padding: 0.5rem 0.75rem !important;
+  padding: 0.45rem 0.75rem !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
 }
 
 #contactProjectionModal:fullscreen .proj-max-wrap,
@@ -1469,14 +1514,14 @@ header .nav-btn-wordbreak > span {
 
 #contactProjectionModal:fullscreen #contactProj2DaysContainer .contact-vertical-col,
 #contactProjectionModal.proj-compact-header #contactProj2DaysContainer .contact-vertical-col {
-  height: clamp(465px, 59vh, 565px) !important;
-  max-height: 575px !important;
+  height: clamp(395px, 56vh, 540px) !important;
+  max-height: 555px !important;
 }
 
 #contactProjectionModal:fullscreen #contactProj3DaysContainer .contact-vertical-col,
 #contactProjectionModal.proj-compact-header #contactProj3DaysContainer .contact-vertical-col {
-  height: clamp(435px, 55vh, 525px) !important;
-  max-height: 535px !important;
+  height: clamp(370px, 52vh, 505px) !important;
+  max-height: 520px !important;
 }
 
 #contactProjectionModal:fullscreen #contactProj2DaysContainer .contact-vertical-text.proj-fit-normal,
@@ -1487,7 +1532,7 @@ header .nav-btn-wordbreak > span {
 #contactProjectionModal.proj-compact-header #contactProj2DaysContainer .contact-vertical-text.proj-fit-semi,
 #contactProjectionModal.proj-compact-header #contactProj2DaysContainer .contact-vertical-text.proj-fit-medium,
 #contactProjectionModal.proj-compact-header #contactProj2DaysContainer .contact-vertical-text.proj-fit-compact {
-  font-size: clamp(2.05rem, 3.45vh, 2.5rem) !important;
+  font-size: clamp(1.75rem, 3.35vh, 2.5rem) !important;
 }
 
 .contact-3days-board .contact-vertical-num,
