@@ -1142,22 +1142,9 @@ function renderMorningContactDayColumn(colIndex, dateStr) {
     `;
   }
 
-  let dayReminderNoticeHtml = '';
-  if (reminders.length > 0) {
-    dayReminderNoticeHtml = `
-      <div class="mt-2 p-2 rounded-xl bg-amber-100/80 border border-amber-300 text-xs font-bold text-amber-950 space-y-0.5">
-        <div class="font-black text-amber-900 flex items-center space-x-1">
-          <span>🔔 此日提醒：</span>
-        </div>
-        <ul class="list-disc list-inside space-y-0.5">
-          ${reminders.map(r => `<li>${escapeContactHtml(r)}</li>`).join('')}
-        </ul>
-      </div>
-    `;
-  }
-
+  // v84：移除每日聯絡簿欄內重複的「此日提醒」，統一由下方大型「早自修和重要提醒」區塊顯示當日重點，讓版面更清爽寬敞
   return `
-    <div class="space-y-2 bg-gradient-to-b from-amber-100/50 via-white/80 to-yellow-50/30 p-2.5 sm:p-3 rounded-2xl border-2 border-amber-400 shadow-md flex flex-col justify-between">
+    <div class="space-y-1.5 bg-gradient-to-b from-amber-100/50 via-white/80 to-yellow-50/30 p-2 sm:p-2.5 rounded-2xl border-2 border-amber-400 shadow-md flex flex-col justify-between">
       <div>
         <!-- 頂部欄位與日期整合橫列 (已刪除第幾欄與今天明天，日期字體放大加粗) -->
         <div class="flex items-center justify-between pb-1.5 border-b-2 border-amber-400/80 text-xs font-black text-amber-950 gap-1.5 flex-wrap">
@@ -1182,15 +1169,13 @@ function renderMorningContactDayColumn(colIndex, dateStr) {
         </div>
 
         <!-- 作業標準六行特大字 (支援直式 1~6 行直書與橫式卡片切換) -->
-        <div class="mt-2">
+        <div class="mt-1.5">
           ${(morningContactFormat === 'vertical-rtl' || morningContactFormat === 'vertical-ltr')
             ? renderVerticalContactGrid(items, morningContactFormat, false)
             : `<div class="space-y-1.5 sm:space-y-2">${rowsHtml}</div>`}
         </div>
 
         ${extraRowsHtml}
-        <!-- 此日個別提醒 (v79：移至聯絡簿作業正下方) -->
-        ${dayReminderNoticeHtml}
       </div>
     </div>
   `;
@@ -9810,31 +9795,17 @@ function renderDayColumn(colIndex, dateStr, totalCols) {
     `;
   }
 
-  // 該日個別提醒備忘
-  let dayReminderNoticeHtml = '';
-  if (reminders.length > 0) {
-    dayReminderNoticeHtml = `
-      <div class="mt-2.5 p-2.5 rounded-2xl bg-amber-100/90 border border-amber-300 text-xs sm:text-sm font-bold text-amber-950 space-y-1 shadow-2xs">
-        <div class="font-black text-amber-900 flex items-center space-x-1">
-          <span>🔔 此日提醒：</span>
-        </div>
-        <ul class="list-disc list-inside space-y-0.5">
-          ${reminders.map(r => `<li>${escapeContactHtml(r)}</li>`).join('')}
-        </ul>
-      </div>
-    `;
-  }
-
+  // v84：移除大屏投影每日欄內重複的「此日提醒」，統一由下方大型「早自修和重要提醒」專區聚焦顯示當天事項，釋放最大版面給聯絡簿
   return `
-    <div class="space-y-3 bg-gradient-to-b from-amber-100/50 via-white/80 to-amber-50/50 p-3 sm:p-4 rounded-3xl border-2 border-amber-400 shadow-md flex flex-col justify-between">
+    <div class="space-y-2 bg-gradient-to-b from-amber-100/50 via-white/80 to-amber-50/50 p-2.5 sm:p-3 rounded-2xl border-2 border-amber-400 shadow-md flex flex-col justify-between">
       <div>
         <!-- 頂部日期與導師控制橫列 (已刪除第幾欄與今天明天，日期字體超大加粗) -->
-        <div class="flex items-center justify-between pb-2 border-b-2 border-amber-400/80 gap-2 flex-wrap">
+        <div class="flex items-center justify-between pb-1.5 border-b-2 border-amber-400/80 gap-2 flex-wrap">
           <div class="flex items-center space-x-2.5 flex-wrap">
             <span class="${dateTextSize}">
               📅 ${dateStr}
             </span>
-            <span class="text-base sm:text-lg lg:text-xl font-black px-3 py-1 rounded-xl bg-amber-300 text-amber-950 border border-amber-500/60 shadow-2xs">
+            <span class="text-base sm:text-lg lg:text-xl font-black px-3 py-0.5 rounded-xl bg-amber-300 text-amber-950 border border-amber-500/60 shadow-2xs">
               ${weekday}
             </span>
           </div>
@@ -9851,16 +9822,13 @@ function renderDayColumn(colIndex, dateStr, totalCols) {
         </div>
 
         <!-- 6 行標準特大字作業抄寫項目 (支援直式 1~6 行直書與橫式卡片切換) -->
-        <div class="pt-2.5">
+        <div class="pt-1.5">
           ${(morningContactFormat === 'vertical-rtl' || morningContactFormat === 'vertical-ltr')
             ? renderVerticalContactGrid(items, morningContactFormat, true)
             : `<div class="space-y-2 sm:space-y-2.5">${rowsHtml}</div>`}
           ${extraRowsHtml}
         </div>
       </div>
-
-      <!-- 此日備忘提醒 (v79：移至大屏投影聯絡簿作業正下方) -->
-      ${dayReminderNoticeHtml}
     </div>
   `;
 }
@@ -10042,20 +10010,21 @@ function renderContactProjectionView() {
       }).join('');
     }
 
-    // 【下欄】：右側三天匯總提醒與佳句 (v82：拉大版面並放大特大字體)
+    // 【下欄】：右側當日重要提醒與佳句 (v84：聚焦顯示當天提醒，清爽大字呈現)
     const projReminderList3Days = document.getElementById("contactProjReminderList3Days");
     if (projReminderList3Days) {
       if (allReminders.length === 0) {
         projReminderList3Days.innerHTML = `
-          <li class="text-amber-900/80 text-xl sm:text-2xl lg:text-3xl font-black list-none py-1.5">（目前所選日期無特殊早自修或重要提醒）</li>
+          <li class="text-amber-900/80 text-xl sm:text-2xl lg:text-3xl font-black list-none py-1.5 flex items-center space-x-2">
+            <span>✨</span>
+            <span>${projRemViewDate} (${projRemViewWeekday}) 無特殊附加提醒，請全班保持專注！</span>
+          </li>
         `;
       } else {
         projReminderList3Days.innerHTML = allReminders.map(item => `
-          <li class="leading-relaxed py-1.5 text-2xl sm:text-3xl lg:text-4xl font-black text-amber-950">
-            <span class="font-black text-amber-950 bg-amber-200/90 px-2.5 py-0.5 rounded-lg border border-amber-300 text-sm sm:text-base mr-2">
-              📅 ${item.date} (${item.weekday})
-            </span>
-            <span>${escapeContactHtml(item.text)}</span>
+          <li class="leading-relaxed py-1.5 text-2xl sm:text-3xl lg:text-4xl font-black text-amber-950 flex items-start space-x-2.5 list-none">
+            <span class="text-amber-600 mt-1 shrink-0 text-xl sm:text-2xl">📌</span>
+            <span class="flex-1 break-words">${escapeContactHtml(item.text)}</span>
           </li>
         `).join('');
       }
@@ -10090,20 +10059,21 @@ function renderContactProjectionView() {
     }
   }
 
-  // 4. 匯總顯示雙天/單天模式之早自修與重要提醒 (v82：拉大版面並放大特大字體)
+  // 4. 顯示當日早自修與重要提醒 (v84：聚焦顯示當天提醒，大字清晰免重複日期標籤)
   const projReminderList = document.getElementById("contactProjReminderList");
   if (projReminderList && contactProjDaysMode !== '3days') {
     if (allReminders.length === 0) {
       projReminderList.innerHTML = `
-        <li class="text-amber-900/80 text-xl sm:text-2xl lg:text-3xl font-black list-none py-1.5">（目前所選日期無特殊早自修或重要提醒）</li>
+        <li class="text-amber-900/80 text-xl sm:text-2xl lg:text-3xl font-black list-none py-1.5 flex items-center space-x-2">
+          <span>✨</span>
+          <span>${projRemViewDate} (${projRemViewWeekday}) 無特殊附加提醒，請全班保持專注！</span>
+        </li>
       `;
     } else {
       projReminderList.innerHTML = allReminders.map(item => `
-        <li class="leading-relaxed py-1.5 text-2xl sm:text-3xl lg:text-4xl font-black text-amber-950">
-          <span class="font-black text-amber-950 bg-amber-200/90 px-2.5 py-0.5 rounded-lg border border-amber-300 text-sm sm:text-base mr-2">
-            📅 ${item.date} (${item.weekday})
-          </span>
-          <span>${escapeContactHtml(item.text)}</span>
+        <li class="leading-relaxed py-1.5 text-2xl sm:text-3xl lg:text-4xl font-black text-amber-950 flex items-start space-x-2.5 list-none">
+          <span class="text-amber-600 mt-1 shrink-0 text-xl sm:text-2xl">📌</span>
+          <span class="flex-1 break-words">${escapeContactHtml(item.text)}</span>
         </li>
       `).join('');
     }

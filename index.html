@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261210_v83">
+  <link rel="stylesheet" href="styles.css?v=20261210_v84">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v83 (更新確認標籤)">v83</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v84 (更新確認標籤)">v84</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -3029,8 +3029,8 @@
                   <span>✏️ 編輯此日</span>
                 </button>
               </div>
-              <ul id="contactProjReminderList" class="space-y-1.5 text-2xl sm:text-3xl lg:text-4xl font-black text-amber-900 list-disc list-inside max-h-[240px] overflow-y-auto pr-1">
-                <!-- 動態渲染提醒項目 (大屏特大字展示) -->
+              <ul id="contactProjReminderList" class="space-y-1.5 text-2xl sm:text-3xl lg:text-4xl font-black text-amber-900 list-none pl-0 max-h-[240px] overflow-y-auto pr-1">
+                <!-- 動態渲染當日提醒項目 (大屏特大字展示) -->
               </ul>
             </div>
             <!-- 小小兵每週佳句 -->
@@ -3110,8 +3110,8 @@
                   </p>
                 </div>
               </div>
-              <ul id="contactProjReminderList3Days" class="space-y-1.5 text-2xl sm:text-3xl lg:text-4xl font-black text-amber-900 list-disc list-inside max-h-[235px] overflow-y-auto pr-1">
-                <!-- 動態渲染提醒 (大屏特大字展示) -->
+              <ul id="contactProjReminderList3Days" class="space-y-1.5 text-2xl sm:text-3xl lg:text-4xl font-black text-amber-900 list-none pl-0 max-h-[235px] overflow-y-auto pr-1">
+                <!-- 動態渲染當日提醒 (大屏特大字展示) -->
               </ul>
             </div>
             <div class="pt-1 border-t border-amber-300/60 flex items-center justify-between text-[11px] sm:text-xs font-bold text-amber-900/80">
@@ -5289,8 +5289,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261210_v83"></script>
-  <script src="ui.js?v=20261210_v83"></script>
+  <script src="app.js?v=20261210_v84"></script>
+  <script src="ui.js?v=20261210_v84"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {
@@ -6306,15 +6306,7 @@
             '</div></div>';
         }
 
-        var dayReminderNoticeHtml = '';
-        if (reminders.length > 0) {
-          dayReminderNoticeHtml = '<div class="mt-2 p-2 rounded-xl bg-amber-100/80 border border-amber-300 text-xs font-bold text-amber-950 space-y-0.5">' +
-            '<div class="font-black text-amber-900 flex items-center space-x-1"><span>🔔 此日提醒：</span></div>' +
-            '<ul class="list-disc list-inside space-y-0.5">' +
-            reminders.map(function(r) { return '<li>' + safeEscape(r) + '</li>'; }).join('') +
-            '</ul></div>';
-        }
-
+        // v84：移除每日聯絡簿欄內重複的「此日提醒」，統一由下方大型「早自修和重要提醒」專區聚焦顯示當日重點
         var curFormat = (typeof morningContactFormat !== 'undefined') ? morningContactFormat : 'vertical-rtl';
         var mainBodyHtml = (curFormat === 'vertical-rtl' || curFormat === 'vertical-ltr') && (typeof renderVerticalContactGrid === 'function')
           ? renderVerticalContactGrid(items, curFormat, false)
@@ -6334,9 +6326,8 @@
           '<button type="button" onclick="openEditContactModalForDate(\'' + dateStr + '\')" class="px-2 py-0.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-black border border-amber-500 shadow-2xs flex items-center space-x-0.5 transition hover:scale-105 active:scale-95" title="編輯【' + dateStr + '】聯絡簿"><span>✏️</span><span class="hidden sm:inline">編輯</span></button>' +
           '</div>' +
           '</div>' +
-          '<div class="mt-2">' + mainBodyHtml + '</div>' +
+          '<div class="mt-1.5">' + mainBodyHtml + '</div>' +
           extraRowsHtml +
-          dayReminderNoticeHtml +
           '</div>' +
           '</div>';
       };
@@ -6389,26 +6380,18 @@
             '</div></div>';
         }
 
-        var dayReminderNoticeHtml = '';
-        if (reminders.length > 0) {
-          dayReminderNoticeHtml = '<div class="mt-2.5 p-2.5 rounded-2xl bg-amber-100/90 border border-amber-300 text-xs sm:text-sm font-bold text-amber-950 space-y-1 shadow-2xs">' +
-            '<div class="font-black text-amber-900 flex items-center space-x-1"><span>🔔 此日提醒：</span></div>' +
-            '<ul class="list-disc list-inside space-y-0.5">' +
-            reminders.map(function(r) { return '<li>' + safeEscape(r) + '</li>'; }).join('') +
-            '</ul></div>';
-        }
-
+        // v84：移除大屏投影每日欄內重複的「此日提醒」，統一由下方大型「早自修和重要提醒」專區聚焦顯示當日重點
         var curFormat = (typeof morningContactFormat !== 'undefined') ? morningContactFormat : 'vertical-rtl';
         var mainBodyHtml = (curFormat === 'vertical-rtl' || curFormat === 'vertical-ltr') && (typeof renderVerticalContactGrid === 'function')
           ? renderVerticalContactGrid(items, curFormat, true)
           : '<div class="space-y-2 sm:space-y-2.5">' + rowsHtml + '</div>';
 
-        return '<div class="space-y-3 bg-gradient-to-b from-amber-100/50 via-white/80 to-amber-50/50 p-3 sm:p-4 rounded-3xl border-2 border-amber-400 shadow-md flex flex-col justify-between">' +
+        return '<div class="space-y-2 bg-gradient-to-b from-amber-100/50 via-white/80 to-amber-50/50 p-2.5 sm:p-3 rounded-2xl border-2 border-amber-400 shadow-md flex flex-col justify-between">' +
           '<div>' +
-          '<div class="flex items-center justify-between pb-2 border-b-2 border-amber-400/80 gap-2 flex-wrap">' +
+          '<div class="flex items-center justify-between pb-1.5 border-b-2 border-amber-400/80 gap-2 flex-wrap">' +
           '<div class="flex items-center space-x-2.5 flex-wrap">' +
           '<span class="' + dateTextSize + '">📅 ' + dateStr + '</span>' +
-          '<span class="text-base sm:text-lg lg:text-xl font-black px-3 py-1 rounded-xl bg-amber-300 text-amber-950 border border-amber-500/60 shadow-2xs">' + weekday + '</span>' +
+          '<span class="text-base sm:text-lg lg:text-xl font-black px-3 py-0.5 rounded-xl bg-amber-300 text-amber-950 border border-amber-500/60 shadow-2xs">' + weekday + '</span>' +
           '</div>' +
           '<div class="flex items-center space-x-1.5 shrink-0">' +
           '<button type="button" onclick="adjustContactProjColDate(' + colIndex + ', -1)" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white/95 hover:bg-amber-100 text-amber-950 font-black border border-amber-300 shadow-2xs flex items-center justify-center transition active:scale-95" title="前一天">◀</button>' +
@@ -6417,9 +6400,8 @@
           '<button type="button" onclick="openEditContactModalForDate(\'' + dateStr + '\')" class="px-2.5 sm:px-3 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs sm:text-sm font-black border border-amber-500 shadow-2xs flex items-center space-x-1 transition hover:scale-105 active:scale-95" title="編輯【' + dateStr + '】聯絡簿"><span>✏️</span><span class="hidden sm:inline">編輯</span></button>' +
           '</div>' +
           '</div>' +
-          '<div class="pt-2.5">' + mainBodyHtml + extraRowsHtml + '</div>' +
+          '<div class="pt-1.5">' + mainBodyHtml + extraRowsHtml + '</div>' +
           '</div>' +
-          dayReminderNoticeHtml +
           '</div>';
       };
 

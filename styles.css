@@ -1419,18 +1419,18 @@ header .nav-btn-wordbreak > span {
   scrollbar-width: none;
 }
 
-/* 大屏投影單日/雙日模式：精準比例確保每行完整容納 12 個大字且不留多餘空白！ */
+/* 大屏投影單日/雙日模式：移除各日重複提醒後，精準運用釋放空間完整容納 12 個大字且零多餘留白！(v84) */
 #contactProj2DaysContainer .contact-vertical-col {
-  height: clamp(420px, 50vh, 485px) !important;
-  min-height: 410px !important;
-  max-height: 500px !important;
+  height: clamp(430px, 52vh, 505px) !important;
+  min-height: 415px !important;
+  max-height: 515px !important;
   padding: 0.4rem 0.25rem 0.35rem 0.25rem;
 }
 
 #contactProj3DaysContainer .contact-vertical-col {
-  height: clamp(395px, 47vh, 460px) !important;
-  min-height: 385px !important;
-  max-height: 475px !important;
+  height: clamp(405px, 49vh, 475px) !important;
+  min-height: 390px !important;
+  max-height: 490px !important;
 }
 
 /* 大屏投影後排超大字體 (12 字完整無截斷) */
@@ -1469,14 +1469,14 @@ header .nav-btn-wordbreak > span {
 
 #contactProjectionModal:fullscreen #contactProj2DaysContainer .contact-vertical-col,
 #contactProjectionModal.proj-compact-header #contactProj2DaysContainer .contact-vertical-col {
-  height: clamp(455px, 57vh, 550px) !important;
-  max-height: 560px !important;
+  height: clamp(465px, 59vh, 565px) !important;
+  max-height: 575px !important;
 }
 
 #contactProjectionModal:fullscreen #contactProj3DaysContainer .contact-vertical-col,
 #contactProjectionModal.proj-compact-header #contactProj3DaysContainer .contact-vertical-col {
-  height: clamp(420px, 53vh, 510px) !important;
-  max-height: 520px !important;
+  height: clamp(435px, 55vh, 525px) !important;
+  max-height: 535px !important;
 }
 
 #contactProjectionModal:fullscreen #contactProj2DaysContainer .contact-vertical-text.proj-fit-normal,
