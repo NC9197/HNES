@@ -914,7 +914,7 @@ function formatVerticalContactText(rawText) {
 function renderVerticalContactGrid(items, format = 'vertical-rtl', isProjection = false) {
   const isRtl = format === 'vertical-rtl';
   const gridClass = isRtl ? 'contact-vertical-grid-rtl' : 'contact-vertical-grid-ltr';
-  const colMinHeight = isProjection ? 'h-[310px] sm:h-[320px] min-h-[300px]' : 'h-[285px] sm:h-[295px] lg:h-[300px] min-h-[280px]';
+  const colMinHeight = isProjection ? '' : 'h-[285px] sm:h-[295px] lg:h-[300px] min-h-[280px]';
   const numSize = isProjection ? 'w-10 h-10 sm:w-12 sm:h-12 text-xl sm:text-2xl' : 'w-7 h-7 sm:w-8 sm:h-8 text-sm sm:text-base';
   const textSize = isProjection ? 'text-xl sm:text-2xl lg:text-3xl' : 'text-lg sm:text-xl lg:text-2xl';
 
@@ -9562,18 +9562,43 @@ function closeContactProjectionModal() {
   }
 }
 
+function toggleContactProjToolbar(forceCompact) {
+  const modal = document.getElementById("contactProjectionModal");
+  const btn = document.getElementById("btnToggleProjControlBar");
+  if (!modal) return;
+  const nextCompact = (typeof forceCompact === 'boolean') ? forceCompact : !modal.classList.contains("proj-compact-header");
+  modal.classList.toggle("proj-compact-header", nextCompact);
+  if (btn) {
+    btn.innerHTML = nextCompact ? '<span>🔽 展開工具列</span>' : '<span>🔼 收合工具列</span>';
+  }
+}
+window.toggleContactProjToolbar = toggleContactProjToolbar;
+if (typeof document !== 'undefined') {
+  document.addEventListener("fullscreenchange", () => {
+    const modal = document.getElementById("contactProjectionModal");
+    if (modal && !modal.classList.contains("hidden") && !document.fullscreenElement) {
+      toggleContactProjToolbar(false);
+    }
+  });
+}
+
 function toggleContactProjectionFullscreen() {
   const modal = document.getElementById("contactProjectionModal");
   if (!document.fullscreenElement) {
     const target = modal || document.documentElement;
     if (target.requestFullscreen) {
-      target.requestFullscreen().catch(err => {
+      target.requestFullscreen().then(() => {
+        // v81：進入全螢幕自動收合模式切換列，最大化聯絡簿版面並消除留白（隨時可點「展開工具列」還原）
+        toggleContactProjToolbar(true);
+      }).catch(err => {
         console.warn("Contact projection fullscreen request failed:", err);
       });
     }
   } else {
     if (document.exitFullscreen) {
-      document.exitFullscreen().catch(err => {
+      document.exitFullscreen().then(() => {
+        toggleContactProjToolbar(false);
+      }).catch(err => {
         console.warn("Exit fullscreen failed:", err);
       });
     }
@@ -10041,18 +10066,18 @@ function renderContactProjectionView() {
     if (projBoard2Days) projBoard2Days.classList.remove("hidden");
     if (projBoard3Days) projBoard3Days.classList.add("hidden");
 
-    // 渲染雙天或單天模式作業看板
+    // 渲染雙天或單天模式作業看板 (v81：善用 100% 全寬大屏，消除左右與底部多餘空白)
     const projHwList = document.getElementById("contactProjHomeworkList");
     if (projHwList) {
       if (contactProjDaysMode === '1day') {
         projHwList.innerHTML = `
-          <div class="max-w-4xl mx-auto space-y-4">
+          <div class="w-full max-w-6xl mx-auto">
             ${renderDayColumn(1, contactProjDateCol1, 1)}
           </div>
         `;
       } else {
         projHwList.innerHTML = `
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-5 items-stretch">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 items-stretch">
             ${renderDayColumn(1, contactProjDateCol1, 2)}
             ${renderDayColumn(2, contactProjDateCol2, 2)}
           </div>

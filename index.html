@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261210_v80">
+  <link rel="stylesheet" href="styles.css?v=20261210_v81">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v80 (更新確認標籤)">v80</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v81 (更新確認標籤)">v81</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -2875,102 +2875,103 @@
     </div>
   </div>
   <!-- MODAL: 晨間朝會 ‧ 聯絡簿與小小兵晨檢打卡大屏全螢幕投影看板 (Contact Book & Check-In Projection) -->
-  <!-- 左右雙欄：左側 27 位小小兵 5*5+2 打卡網格，右側超大字聯絡簿左右二欄作業抄寫與早自修提醒 -->
-  <div id="contactProjectionModal" class="hidden fixed inset-0 z-[75] projection-overlay flex flex-col p-3 sm:p-5 text-white overflow-y-auto">
-    <!-- 頂部導航列：大標題、即時時鐘、打卡統計、全螢幕與關閉鍵 -->
-    <div class="flex items-center justify-between pb-3 border-b border-amber-500/40 flex-shrink-0 w-full max-w-[1600px] mx-auto gap-3">
-      <div class="flex items-center space-x-3 shrink-0">
-        <span class="text-3xl sm:text-4xl animate-bounce">🌅</span>
-        <div>
-          <div class="flex items-center space-x-2">
-            <span class="bg-amber-400 text-amber-950 text-xs px-2.5 py-0.5 rounded-full font-black shadow">
-              西寧小小兵王國 ‧ 晨間朝會大屏投影
-            </span>
-            <span class="text-xs text-amber-300/80 font-bold hidden md:inline">聯絡簿抄寫 ＆ 小小兵晨檢打卡</span>
-          </div>
-          <h2 class="text-lg sm:text-2xl font-black text-amber-200 mt-0.5 tracking-wide">
-            五年二班 每日聯絡簿看板 ‧ 大屏到校打卡
+  <!-- MODAL: 晨間朝會 ‧ 聯絡簿與小小兵晨檢打卡大屏全螢幕投影看板 (Contact Book & Check-In Projection v81 滿版空間最佳化) -->
+  <div id="contactProjectionModal" class="hidden fixed inset-0 z-[75] projection-overlay flex flex-col p-2 sm:p-3 text-white overflow-y-auto">
+    <!-- 頂部導航列：緊湊單行化，釋放最大垂直空間給聯絡簿與打卡 -->
+    <div class="flex items-center justify-between pb-1.5 border-b border-amber-500/40 flex-shrink-0 w-full max-w-[1800px] proj-max-wrap mx-auto gap-2 flex-wrap">
+      <div class="flex items-center space-x-2.5 shrink-0">
+        <span class="text-2xl sm:text-3xl">🌅</span>
+        <div class="flex items-center space-x-2 flex-wrap">
+          <h2 class="text-base sm:text-xl font-black text-amber-200 tracking-wide">
+            五年二班 每日聯絡簿大屏看板
           </h2>
+          <span class="bg-amber-400 text-amber-950 text-[11px] px-2 py-0.5 rounded-full font-black shadow hidden md:inline">
+            聯絡簿抄寫 ＆ 3×9 到校打卡
+          </span>
         </div>
       </div>
-      <div class="flex items-center space-x-2 sm:space-x-3 shrink-0">
+      <div class="flex items-center space-x-1.5 sm:space-x-2 shrink-0">
         <!-- 即時打卡統計人數徽章 -->
-        <div class="bg-emerald-950/80 border-2 border-emerald-400 px-3.5 py-1.5 rounded-xl text-center shadow-md">
-          <span class="text-[10px] text-emerald-300 font-bold block">到校打卡進度</span>
-          <span id="contactProjCheckedCount" class="font-mono text-sm sm:text-base font-black text-emerald-300">0 / 27 人</span>
+        <div class="bg-emerald-950/80 border border-emerald-400 px-2.5 py-1 rounded-xl flex items-center space-x-1.5 shadow-sm">
+          <span class="text-[11px] text-emerald-300 font-bold hidden sm:inline">到校：</span>
+          <span id="contactProjCheckedCount" class="font-mono text-xs sm:text-sm font-black text-emerald-300">0 / 27 人</span>
         </div>
         <!-- 鐘聲提醒 -->
-        <button type="button" onclick="playBroadcastChime()" class="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs sm:text-sm shadow flex items-center space-x-1" title="響起鐘聲提醒全班專心">
+        <button type="button" onclick="playBroadcastChime()" class="px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs sm:text-sm shadow flex items-center space-x-1" title="響起鐘聲提醒全班專心">
           <span>🔔 鐘聲</span>
         </button>
+        <!-- 一鍵收合/展開控制列（讓大屏與全螢幕版面 95%+ 全給聯絡簿與打卡！） -->
+        <button type="button" id="btnToggleProjControlBar" onclick="toggleContactProjToolbar()" class="px-2.5 py-1.5 rounded-xl bg-amber-500/25 hover:bg-amber-500/40 text-amber-200 border border-amber-400/50 font-black text-xs sm:text-sm shadow flex items-center space-x-1" title="收合或展開模式切換工具列，最大化聯絡簿畫面">
+          <span>🔼 收合工具列</span>
+        </button>
         <!-- 切換全螢幕 -->
-        <button type="button" onclick="toggleContactProjectionFullscreen()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-amber-200 border border-amber-400/50 font-black text-xs sm:text-sm shadow flex items-center space-x-1" title="切換大屏投影全螢幕 (F11)">
+        <button type="button" onclick="toggleContactProjectionFullscreen()" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-amber-200 border border-amber-400/50 font-black text-xs sm:text-sm shadow flex items-center space-x-1" title="切換大屏投影全螢幕 (F11)">
           <span>⛶ 全螢幕</span>
         </button>
         <!-- 關閉投影按鈕 -->
-        <button type="button" onclick="closeContactProjectionModal()" class="w-10 h-10 rounded-xl bg-rose-600/80 hover:bg-rose-600 text-white font-black text-lg flex items-center justify-center shadow transition hover:scale-105 active:scale-95 cursor-pointer relative z-30 pointer-events-auto" title="結束投影 (Esc)">
+        <button type="button" onclick="closeContactProjectionModal()" class="w-9 h-9 rounded-xl bg-rose-600/85 hover:bg-rose-600 text-white font-black text-base flex items-center justify-center shadow transition hover:scale-105 active:scale-95 cursor-pointer relative z-30 pointer-events-auto" title="結束投影 (Esc)">
           ✕
         </button>
       </div>
     </div>
-    <!-- 🖥️ 大屏控制工具列 (分兩行清晰排列：第一行「單日/雙日/三日模式」，第二行「橫式/直式排版」) -->
-    <div class="flex flex-col gap-2 bg-slate-900/80 border-2 border-amber-500/50 p-2.5 sm:p-3 rounded-2xl shadow-xl w-full max-w-[1600px] mx-auto backdrop-blur-md flex-shrink-0 mt-2">
+    <!-- 🖥️ 大屏控制工具列 (可一鍵收合，分兩行清晰排列：第一行「單日/雙日/三日模式」，第二行「橫式/直式排版」) -->
+    <div id="contactProjControlBar" class="flex flex-col gap-1.5 bg-slate-900/80 border border-amber-500/50 p-2 rounded-2xl shadow-lg w-full max-w-[1800px] proj-max-wrap mx-auto backdrop-blur-md flex-shrink-0 mt-1.5">
       <!-- 第一行：單日模式、雙日模式、三日模式 ＋ 朝會日期標籤 -->
       <div id="contactProjDaysRow" class="flex flex-wrap items-center justify-between gap-2 w-full">
         <div class="flex items-center space-x-1.5 flex-wrap">
           <span class="text-xs font-black text-amber-300 flex items-center space-x-1">
             <span>🖥️ 顯示模式：</span>
           </span>
-          <button type="button" id="btnProjMode1Day" onclick="setContactProjDaysMode('1day')" class="px-3 py-1.5 rounded-xl font-black text-xs sm:text-sm shadow-xs transition bg-white/95 text-amber-950 hover:bg-amber-100 border border-amber-300" title="單日超大字全版顯示">
+          <button type="button" id="btnProjMode1Day" onclick="setContactProjDaysMode('1day')" class="px-2.5 py-1 rounded-xl font-black text-xs sm:text-sm shadow-xs transition bg-white/95 text-amber-950 hover:bg-amber-100 border border-amber-300" title="單日超大字全版顯示">
             📄 單日模式
           </button>
-          <button type="button" id="btnProjMode2Days" onclick="setContactProjDaysMode('2days')" class="px-3 py-1.5 rounded-xl font-black text-xs sm:text-sm shadow-xs transition bg-amber-500 text-amber-950 border-2 border-amber-600" title="對照兩日份聯絡簿（各完整六行大字）">
+          <button type="button" id="btnProjMode2Days" onclick="setContactProjDaysMode('2days')" class="px-2.5 py-1 rounded-xl font-black text-xs sm:text-sm shadow-xs transition bg-amber-500 text-amber-950 border-2 border-amber-600" title="對照兩日份聯絡簿（各完整六行大字）">
             📅 雙日模式
           </button>
-          <button type="button" id="btnProjMode3Days" onclick="setContactProjDaysMode('3days')" class="px-3 py-1.5 rounded-xl font-black text-xs sm:text-sm shadow-xs transition bg-white/95 text-amber-950 hover:bg-amber-100 border border-amber-300" title="三欄並排顯示三日聯絡簿">
+          <button type="button" id="btnProjMode3Days" onclick="setContactProjDaysMode('3days')" class="px-2.5 py-1 rounded-xl font-black text-xs sm:text-sm shadow-xs transition bg-white/95 text-amber-950 hover:bg-amber-100 border border-amber-300" title="三欄並排顯示三日聯絡簿">
             📅 三日模式
           </button>
         </div>
         <!-- 朝會日期與格式標籤 -->
         <div class="flex items-center space-x-2 shrink-0">
-          <span class="text-xs font-black text-amber-950 bg-amber-300 px-2.5 py-1 rounded-xl border border-amber-400 shadow-2xs">
+          <span class="text-xs font-black text-amber-950 bg-amber-300 px-2.5 py-0.5 rounded-xl border border-amber-400 shadow-2xs">
             📅 <span id="contactProjDateDisplay">載入中</span>
           </span>
-          <span id="contactProjModeBadge" class="text-xs font-black text-amber-200 bg-amber-950/60 px-2.5 py-1 rounded-xl border border-amber-500/40 shadow-2xs hidden sm:inline">
+          <span id="contactProjModeBadge" class="text-xs font-black text-amber-200 bg-amber-950/60 px-2.5 py-0.5 rounded-xl border border-amber-500/40 shadow-2xs hidden sm:inline">
             雙日模式 ‧ 每天六行大字格式
           </span>
         </div>
       </div>
       <!-- 第二行：橫式、直式聯絡簿排版獨立一行 -->
-      <div id="contactProjFormatRow" class="flex items-center space-x-1.5 flex-wrap pt-1.5 border-t border-amber-500/30 w-full">
+      <div id="contactProjFormatRow" class="flex items-center space-x-1.5 flex-wrap pt-1 border-t border-amber-500/30 w-full">
         <span class="text-xs font-black text-amber-300">📐 排版格式：</span>
-        <button type="button" id="btnProjFormatHorizontal" onclick="setMorningContactFormat('horizontal')" class="px-3 py-1 rounded-xl font-bold text-xs shadow-2xs transition bg-white/95 text-amber-950 hover:bg-amber-100 border border-amber-300" title="橫向長條卡片模式">
+        <button type="button" id="btnProjFormatHorizontal" onclick="setMorningContactFormat('horizontal')" class="px-2.5 py-0.5 rounded-xl font-bold text-xs shadow-2xs transition bg-white/95 text-amber-950 hover:bg-amber-100 border border-amber-300" title="橫向長條卡片模式">
           📄 橫式卡片
         </button>
-        <button type="button" id="btnProjFormatVerticalRtl" onclick="setMorningContactFormat('vertical-rtl')" class="px-3 py-1 rounded-xl font-black text-xs shadow-2xs transition bg-amber-500 text-amber-950 border-2 border-amber-600" title="配合學生真實聯絡簿格式（由右至左 1~6 直行，完全對照學生手邊聯絡簿）">
+        <button type="button" id="btnProjFormatVerticalRtl" onclick="setMorningContactFormat('vertical-rtl')" class="px-2.5 py-0.5 rounded-xl font-black text-xs shadow-2xs transition bg-amber-500 text-amber-950 border-2 border-amber-600" title="配合學生真實聯絡簿格式（由右至左 1~6 直行，完全對照學生手邊聯絡簿）">
           📜 直式 (右至左)
         </button>
-        <button type="button" id="btnProjFormatVerticalLtr" onclick="setMorningContactFormat('vertical-ltr')" class="px-3 py-1 rounded-xl font-bold text-xs shadow-2xs transition bg-white/95 text-amber-950 hover:bg-amber-100 border border-amber-300" title="直式聯絡簿格式（由左至右 1~6 直行）">
+        <button type="button" id="btnProjFormatVerticalLtr" onclick="setMorningContactFormat('vertical-ltr')" class="px-2.5 py-0.5 rounded-xl font-bold text-xs shadow-2xs transition bg-white/95 text-amber-950 hover:bg-amber-100 border border-amber-300" title="直式聯絡簿格式（由左至右 1~6 直行）">
           📜 直式 (左至右)
         </button>
       </div>
     </div>
-    <!-- 中央核心區：支援雙天/單天模式與三天並排上下兩欄全覽模式 -->
-    <div id="contactProjMainGrid" class="flex-1 my-3 w-full max-w-[1600px] mx-auto">
-      <!-- ★ v80 大屏全寬上下兩欄緊湊版面容器 (雙天與單天模式)：上欄 100% 全寬超大字聯絡簿（縮小底部留白），下欄緊貼 3×9 打卡 ＋ 早自修和重要提醒 ★ -->
-      <div id="contactProj2DaysContainer" class="flex flex-col space-y-2.5 w-full">
-        <!-- 【上欄 100% 全寬】：大屏超大字體聯絡簿作業看板 (後排清晰可見) -->
-        <div class="w-full contact-book-board p-2.5 sm:p-3 space-y-1.5 shadow-2xl">
-          <div id="contactProjHomeworkList" class="space-y-2">
+    <!-- 中央核心區：v81 滿版黃金配置（零多餘空白、聯絡簿自適應填滿＋下方 3×9 打卡與早自修緊密貼合） -->
+    <div id="contactProjMainGrid" class="flex-1 min-h-0 flex flex-col my-1.5 w-full max-w-[1800px] proj-max-wrap mx-auto">
+      <!-- ★ v81 大屏全寬上下兩欄滿版最佳化容器 (雙天與單天模式) ★ -->
+      <div id="contactProj2DaysContainer" class="flex-1 min-h-0 flex flex-col gap-2 w-full">
+        <!-- 【上欄 100% 全寬】：大屏超大字體聯絡簿作業看板 (自適應螢幕高度，零浪費留白，後排清晰可見) -->
+        <div class="w-full contact-book-board p-2 sm:p-2.5 shadow-2xl flex-1 min-h-0 flex flex-col justify-center">
+          <div id="contactProjHomeworkList" class="w-full">
             <!-- 由 ui.js 動態渲染雙天或單天對照六行特大字看板 -->
           </div>
         </div>
 
-        <!-- 【下欄 12 欄並列】：左側 5 欄 3×9 打卡與時鐘，右側 7 欄早自修和重要提醒＋佳句 -->
-        <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
+        <!-- 【下欄 12 欄並列】：緊密貼合聯絡簿正下方，左側 5 欄 3×9 打卡與時鐘，右側 7 欄早自修和重要提醒＋佳句 -->
+        <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-stretch flex-shrink-0">
           <!-- 下欄左側 (5 cols)：大屏即時時鐘 ＋ 3×9 晨檢打卡 -->
-          <div class="lg:col-span-5 bg-slate-900/85 border-2 border-amber-500/60 rounded-2xl p-3 space-y-2 shadow-xl backdrop-blur-md flex flex-col justify-between">
-            <div class="flex items-center justify-between bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-400 px-3 py-1.5 rounded-xl text-amber-950 font-black gap-2 flex-wrap">
+          <div class="lg:col-span-5 bg-slate-900/85 border-2 border-amber-500/60 rounded-2xl p-2.5 space-y-1.5 shadow-xl backdrop-blur-md flex flex-col justify-between">
+            <div class="flex items-center justify-between bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-400 px-3 py-1 rounded-xl text-amber-950 font-black gap-2 flex-wrap">
               <div class="flex items-center space-x-1.5 text-xs">
                 <span>⏰</span>
                 <span>朝會時鐘</span>
@@ -2987,7 +2988,7 @@
                 </button>
               </div>
             </div>
-            <!-- 27 位座號打卡網格 (v79：改為 3 列 9 欄 3×9 格式) -->
+            <!-- 27 位座號打卡網格 (3 列 9 欄 3×9 格式) -->
             <div id="contactProjCheckInGrid" class="grid grid-cols-9 gap-1 sm:gap-1.5">
               <!-- 由 ui.js 動態渲染 1 ~ 27 號 3×9 大按鈕 -->
             </div>
@@ -3001,10 +3002,10 @@
             </div>
           </div>
 
-          <!-- 下欄右側 (7 cols)：🔔 早自修和重要提醒 ＋ 小小兵每週佳句 (移至聯絡簿下方) -->
-          <div class="lg:col-span-7 bg-gradient-to-r from-amber-100 to-yellow-100 border-2 border-amber-400 p-3.5 sm:p-4 rounded-2xl space-y-2 shadow-md flex flex-col justify-between">
+          <!-- 下欄右側 (7 cols)：🔔 早自修和重要提醒 ＋ 小小兵每週佳句 (緊貼聯絡簿正下方) -->
+          <div class="lg:col-span-7 bg-gradient-to-r from-amber-100 to-yellow-100 border-2 border-amber-400 p-2.5 sm:p-3 rounded-2xl space-y-1.5 shadow-md flex flex-col justify-between">
             <div>
-              <div class="flex items-center justify-between pb-1.5 border-b border-amber-300/80 mb-1.5 gap-2 flex-wrap">
+              <div class="flex items-center justify-between pb-1 border-b border-amber-300/80 mb-1 gap-2 flex-wrap">
                 <div class="flex items-center space-x-2 text-amber-950 font-black text-base sm:text-xl lg:text-2xl flex-wrap gap-y-1">
                   <span>🔔 早自修和重要提醒：</span>
                   <div class="inline-flex items-center space-x-1 bg-white/90 border border-amber-400 rounded-xl px-2 py-0.5 text-xs sm:text-sm font-black shadow-2xs">
@@ -3015,16 +3016,16 @@
                     <button type="button" onclick="resetReminderViewDateToToday()" class="px-1.5 py-0.5 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 text-xs font-black" title="回到今日">今日</button>
                   </div>
                 </div>
-                <button type="button" onclick="openEditRemindersModal()" class="px-3 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs sm:text-sm border border-amber-500 shadow-2xs flex items-center space-x-1 transition hover:scale-105 active:scale-95" title="編輯目前所選日期的早自修與重要提醒">
+                <button type="button" onclick="openEditRemindersModal()" class="px-2.5 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs sm:text-sm border border-amber-500 shadow-2xs flex items-center space-x-1 transition hover:scale-105 active:scale-95" title="編輯目前所選日期的早自修與重要提醒">
                   <span>✏️ 編輯此日</span>
                 </button>
               </div>
-              <ul id="contactProjReminderList" class="space-y-1 text-lg sm:text-2xl lg:text-3xl font-black text-amber-900 list-disc list-inside max-h-[165px] overflow-y-auto pr-1">
+              <ul id="contactProjReminderList" class="space-y-1 text-lg sm:text-2xl lg:text-3xl font-black text-amber-900 list-disc list-inside max-h-[155px] overflow-y-auto pr-1">
                 <!-- 動態渲染提醒項目 (大屏超大字展示) -->
               </ul>
             </div>
             <!-- 小小兵每週佳句 -->
-            <div class="bg-white/85 border border-amber-300 px-3 py-1.5 rounded-xl text-center shadow-2xs">
+            <div class="bg-white/85 border border-amber-300 px-3 py-1 rounded-xl text-center shadow-2xs">
               <p id="contactProjQueenMotto" class="text-xs sm:text-sm font-black text-amber-950 italic">
                 👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！
               </p>
@@ -3033,10 +3034,10 @@
         </div>
       <!-- 關閉 contactProj2DaysContainer -->
       </div>
-      <!-- ★ 大屏三天並排上下兩欄全覽容器 (v80：上欄為 100% 全寬三天特大字聯絡簿，下欄緊貼 3×9 打卡與早自修重要提醒) ★ -->
-      <div id="contactProj3DaysContainer" class="hidden flex flex-col space-y-2 w-full">
+      <!-- ★ 大屏三天並排上下兩欄滿版容器 (v81：上欄自適應填滿三天特大字聯絡簿，下欄緊貼 3×9 打卡與早自修重要提醒) ★ -->
+      <div id="contactProj3DaysContainer" class="hidden flex-1 min-h-0 flex flex-col gap-2 w-full">
         <!-- 【上欄】：三天並排 100% 全寬作業大屏看板 -->
-        <div class="contact-book-board p-2.5 space-y-1.5 shadow-2xl w-full contact-3days-board">
+        <div class="contact-book-board p-2 sm:p-2.5 space-y-1 shadow-2xl w-full contact-3days-board flex-1 min-h-0 flex flex-col justify-center">
           <div class="flex items-center justify-between pb-1 border-b border-amber-300/80">
             <span class="text-xs sm:text-sm font-black text-amber-900 flex items-center space-x-1.5">
               <span>✍️ 聯絡簿三天作業抄寫項目 (三天並排 ‧ 每天六行特大字)</span>
@@ -3050,8 +3051,8 @@
             <!-- 由 ui.js 動態渲染三欄作業 -->
           </div>
         </div>
-        <!-- 【下欄】：左側 3x9 打卡 + 時鐘，右側早自修和重要提醒 + 佳句 (置於聯絡簿下方) -->
-        <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+        <!-- 【下欄】：左側 3x9 打卡 + 時鐘，右側早自修和重要提醒 + 佳句 (緊貼聯絡簿正下方) -->
+        <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-stretch flex-shrink-0">
           <!-- 左側打卡與時鐘 (5 cols) -->
           <div class="lg:col-span-5 bg-slate-900/85 border-2 border-amber-500/60 rounded-2xl p-2.5 sm:p-3 space-y-2 shadow-xl backdrop-blur-md flex flex-col justify-between">
             <div class="flex items-center justify-between bg-gradient-to-r from-amber-500 to-amber-600 p-2 rounded-xl text-amber-950 font-black">
@@ -5235,8 +5236,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261210_v80"></script>
-  <script src="ui.js?v=20261210_v80"></script>
+  <script src="app.js?v=20261210_v81"></script>
+  <script src="ui.js?v=20261210_v81"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {
