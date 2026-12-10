@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261210_v81">
+  <link rel="stylesheet" href="styles.css?v=20261210_v83">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v81 (更新確認標籤)">v81</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v83 (更新確認標籤)">v83</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -124,6 +124,11 @@
             <span>🧚‍♀️</span>
             <span class="whitespace-nowrap font-black">仙女大白板</span>
           </button>
+          <!-- 💾 一鍵下載資料備份到電腦快捷鈕 (v83：防止資料遺失，隨時下載 JSON 存檔) -->
+          <button id="btnNavQuickBackup" onclick="exportDataJSON()" class="px-2.5 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 border-2 border-emerald-500 text-emerald-950 font-black transition shadow-sm flex items-center space-x-1 text-xs whitespace-nowrap shrink-0" title="一鍵將目前所有班級資料（聯絡簿、點名、蘋果、座位表等）下載備份檔存到電腦">
+            <span>💾</span>
+            <span class="whitespace-nowrap font-black">下載備份</span>
+          </button>
           <!-- 雲端同步狀態徽章按鈕 -->
           <button id="btnCloudSyncStatus" onclick="openCloudSyncModal()" class="px-2.5 py-1.5 rounded-xl bg-amber-950 text-amber-300 border border-amber-400 font-bold hover:bg-amber-900 transition shadow-sm flex items-center space-x-1 text-xs whitespace-nowrap shrink-0" title="跨裝置雲端同步狀態與設定">
             <span id="cloudSyncDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block animate-pulse"></span>
@@ -134,12 +139,12 @@
         <button onclick="toggleSound()" id="soundToggleBtn" class="p-2 rounded-xl bg-white/80 border border-amber-500 text-amber-900 hover:bg-white transition shadow-sm shrink-0" title="切換音效">
           <i data-lucide="volume-2" class="w-5 h-5"></i>
         </button>
-        <!-- 系統管理選單 -->
+        <!-- 系統管理選單 (v83：使用 fixed 定位徹底防止被導航列 overflow-x-auto 裁切看不見) -->
         <div class="relative shrink-0">
-          <button onclick="toggleSystemMenu()" class="p-2 rounded-xl bg-white/80 border border-amber-500 text-amber-900 hover:bg-white transition shadow-sm shrink-0" title="系統備份與名冊設定">
+          <button onclick="toggleSystemMenu()" class="p-2 rounded-xl bg-white/80 border border-amber-500 text-amber-900 hover:bg-white transition shadow-sm shrink-0" title="系統備份、還原與名冊設定">
             <i data-lucide="settings" class="w-5 h-5"></i>
           </button>
-          <div id="systemDropdown" class="hidden absolute right-0 mt-2 w-64 bg-white border-2 border-amber-400 rounded-2xl shadow-2xl py-2 z-50 text-sm font-bold">
+          <div id="systemDropdown" class="hidden fixed top-[4.85rem] right-3 sm:right-5 w-72 bg-white border-2 border-amber-400 rounded-2xl shadow-2xl py-2 z-[85] text-sm font-bold whitespace-normal">
             <div class="px-4 py-1 text-[10px] font-black text-amber-700 uppercase tracking-wider">名冊與集點維護</div>
             <button onclick="openBatchCenterModal('names')" class="w-full text-left px-4 py-2 hover:bg-amber-100 text-amber-950 flex items-center space-x-2">
               <i data-lucide="edit-3" class="w-4 h-4 text-amber-600"></i>
@@ -150,18 +155,18 @@
               <span>批次重置全班蘋果數量</span>
             </button>
             <div class="border-t border-amber-200 my-1.5"></div>
-            <div class="px-4 py-1 text-[10px] font-black text-amber-700 uppercase tracking-wider">備份、還原與列印</div>
+            <div class="px-4 py-1 text-[10px] font-black text-emerald-700 uppercase tracking-wider">電腦備份、還原與列印</div>
             <button onclick="openTimeMachineModal()" class="w-full text-left px-4 py-2 hover:bg-amber-100 text-amber-950 flex items-center space-x-2 font-black">
               <i data-lucide="history" class="w-4 h-4 text-amber-600"></i>
               <span>🕰️ 時光機 ‧ 歷史存檔救援</span>
             </button>
-            <button onclick="exportDataJSON()" class="w-full text-left px-4 py-2 hover:bg-amber-100 text-amber-950 flex items-center space-x-2">
-              <i data-lucide="download" class="w-4 h-4 text-amber-600"></i>
-              <span>💾 導出王國備份檔 (JSON)</span>
+            <button onclick="exportDataJSON()" class="w-full text-left px-4 py-2 hover:bg-emerald-100 text-emerald-950 flex items-center space-x-2 font-black">
+              <i data-lucide="download" class="w-4 h-4 text-emerald-600"></i>
+              <span>💾 下載資料備份到電腦 (JSON)</span>
             </button>
-            <label class="w-full text-left px-4 py-2 hover:bg-amber-100 text-amber-950 flex items-center space-x-2 cursor-pointer">
-              <i data-lucide="upload" class="w-4 h-4 text-amber-600"></i>
-              <span>📂 導入王國備份檔</span>
+            <label class="w-full text-left px-4 py-2 hover:bg-sky-100 text-sky-950 flex items-center space-x-2 cursor-pointer font-black">
+              <i data-lucide="upload" class="w-4 h-4 text-sky-600"></i>
+              <span>📂 從電腦備份檔還原資料</span>
               <input type="file" id="importFileInput" onchange="importDataJSON(event)" class="hidden" accept=".json">
             </label>
             <button onclick="window.print()" class="w-full text-left px-4 py-2 hover:bg-amber-100 text-slate-700 flex items-center space-x-2 font-normal">
@@ -226,7 +231,11 @@
             </p>
           </div>
         </div>
-        <div class="flex items-center space-x-2.5 shrink-0">
+        <div class="flex items-center space-x-2 sm:space-x-2.5 shrink-0 flex-wrap gap-y-1.5">
+          <!-- 💾 一鍵下載班級資料備份到電腦 (v83：醒目直達，不怕資料消失) -->
+          <button type="button" id="btnMorningQuickBackup" onclick="exportDataJSON()" class="px-3 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-950 border-2 border-emerald-500 text-xs sm:text-sm font-black flex items-center space-x-1.5 shadow-sm transform hover:scale-105 active:scale-95 transition shrink-0" title="立即將目前所有班級資料（聯絡簿、點名、蘋果、座位表等）下載備份檔存到電腦">
+            <span>💾 下載備份</span>
+          </button>
           <!-- 大屏聯絡簿投影切換按鈕 (含到校打卡功能) -->
           <button onclick="openContactProjectionModal()" class="btn-royal-gold px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black flex items-center space-x-1.5 shadow-md transform hover:scale-105 active:scale-95 transition shrink-0" title="開啟聯絡簿超大字大屏投影（含座號晨檢打卡功能）">
             <span>🖥️ 大屏聯絡簿投影</span>
@@ -327,8 +336,8 @@
 
           <!-- 【下欄 12 欄並列】：左側 5 欄為即時時鐘＋3×9 晨檢打卡，右側 7 欄為早自修和重要提醒 -->
           <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 items-stretch">
-            <!-- 下欄左側 (5 欄)：即時朝會時鐘 ＋ 27 位小小兵 3×9 晨檢打卡 -->
-            <div class="lg:col-span-5 parchment-card p-3 sm:p-3.5 flex flex-col justify-between space-y-2.5 shadow-md">
+            <!-- 下欄左側 (4 欄)：即時朝會時鐘 ＋ 27 位小小兵 6×4 晨檢打卡 -->
+            <div class="lg:col-span-4 parchment-card p-3 sm:p-3.5 flex flex-col justify-between space-y-2.5 shadow-md">
               <!-- ⏰ 精巧整合版即時朝會時鐘橫條 -->
               <div class="bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-400 border-2 border-amber-600/70 px-3 py-2 rounded-xl shadow-xs text-amber-950">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -353,7 +362,7 @@
               <div class="flex items-center justify-between pb-1 border-b border-amber-300/80 gap-1.5 flex-wrap">
                 <h3 class="text-sm font-black text-amber-950 flex items-center space-x-1">
                   <span>⏱️ 小小兵晨檢打卡</span>
-                  <span class="text-[10px] text-amber-800 font-bold">(3×9)</span>
+                  <span class="text-[10px] text-amber-800 font-bold">(6×4)</span>
                 </h3>
                 <div class="flex items-center space-x-1.5">
                   <button type="button" id="btnCheckInGuardStatus" onclick="openCheckInGuardModal()" class="text-[10px] font-black px-2 py-0.5 rounded-full border shadow-2xs transition cursor-pointer bg-rose-100 text-rose-800 border-rose-300 hover:bg-rose-200" title="防家長提前代打卡保護設定與教室打卡機授權（需導師密碼）">
@@ -376,9 +385,9 @@
                 </button>
               </div>
 
-              <!-- 27 位小小兵座號打卡按鈕網格 (v79：改為 3 列 9 欄 3×9 格式，精巧省空間讓上方聯絡簿變超大！) -->
-              <div id="checkInGrid" class="grid grid-cols-9 gap-1 sm:gap-1.5">
-                <!-- 動態由 JavaScript 渲染 1 ~ 27 號按鈕 (3 列 9 欄) -->
+              <!-- 27 位小小兵座號打卡按鈕網格 (v82：6×4 格式 grid-cols-6，每排 6 號清楚好按，釋放右側大空間給重要提醒！) -->
+              <div id="checkInGrid" class="grid grid-cols-6 gap-1.5">
+                <!-- 動態由 JavaScript 渲染 1 ~ 27 號按鈕 (6 欄 × 4 滿列 + 3) -->
               </div>
 
               <!-- 紅綠燈圖例 -->
@@ -391,12 +400,12 @@
               </div>
             </div>
 
-            <!-- 下欄右側 (7 欄)：🔔 早自修和重要提醒醒目金黃色卡 (v79：移至聯絡簿下方) -->
-            <div class="lg:col-span-7 bg-gradient-to-r from-amber-100 to-yellow-100 border-2 border-amber-400 p-3.5 sm:p-4 rounded-2xl space-y-2 shadow-md min-h-[175px] sm:min-h-[195px] flex flex-col justify-between">
+            <!-- 下欄右側 (8 欄)：🔔 早自修和重要提醒醒目金黃色卡 (v82：拉大至 8 欄 67% 寬度並大幅放大字體，後排清晰可見) -->
+            <div class="lg:col-span-8 bg-gradient-to-r from-amber-100 to-yellow-100 border-2 border-amber-400 p-4 sm:p-5 rounded-2xl space-y-2.5 shadow-md min-h-[175px] sm:min-h-[225px] flex flex-col justify-between">
               <div>
-                <div class="flex items-center justify-between pb-1.5 border-b border-amber-300/80 mb-2 gap-2 flex-wrap">
-                  <div class="flex items-center space-x-1.5 text-amber-950 font-black text-base sm:text-lg lg:text-xl flex-wrap gap-y-1">
-                    <span class="text-lg sm:text-xl">🔔</span>
+                <div class="flex items-center justify-between pb-2 border-b border-amber-300/80 mb-2.5 gap-2 flex-wrap">
+                  <div class="flex items-center space-x-1.5 text-amber-950 font-black text-lg sm:text-xl lg:text-2xl flex-wrap gap-y-1">
+                    <span class="text-xl sm:text-2xl">🔔</span>
                     <span>早自修和重要提醒：</span>
                     <!-- v77：早自修提醒獨立檢視日期選擇器 -->
                     <div class="inline-flex items-center space-x-1 bg-white/85 border border-amber-400 rounded-xl px-1.5 py-0.5 text-xs font-black shadow-2xs">
@@ -416,7 +425,7 @@
                     </p>
                   </div>
                 </div>
-                <ul id="contactReminderList" class="space-y-2 text-base sm:text-lg lg:text-xl font-black text-amber-950 list-none pl-0">
+                <ul id="contactReminderList" class="space-y-2.5 text-xl sm:text-2xl lg:text-3xl font-black text-amber-950 list-none pl-0 max-h-[260px] overflow-y-auto pr-1">
                   <!-- 動態渲染提醒項目 -->
                 </ul>
               </div>
@@ -467,10 +476,10 @@
               <!-- 由 renderMorningBoard() 動態渲染 -->
             </div>
           </div>
-          <!-- 【下欄】：晨檢打卡 (3×9) ＆ 早自修重要提醒 橫向雙欄並列 (置於聯絡簿下方) -->
+          <!-- 【下欄】：晨檢打卡 (6×4) ＆ 早自修重要提醒 橫向雙欄並列 (置於聯絡簿下方) -->
           <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 items-stretch">
-            <!-- 下欄左側 (約 42% 寬度)：即時時鐘 ＋ 27 位小小兵晨檢打卡 (3 列 9 欄) -->
-            <div class="lg:col-span-5 flex flex-col justify-between space-y-2 bg-gradient-to-br from-amber-50 to-yellow-50/50 p-3 rounded-2xl border-2 border-amber-300 shadow-sm">
+            <!-- 下欄左側 (約 33% 寬度)：即時時鐘 ＋ 27 位小小兵晨檢打卡 (6×4 格式) -->
+            <div class="lg:col-span-4 flex flex-col justify-between space-y-2 bg-gradient-to-br from-amber-50 to-yellow-50/50 p-3 rounded-2xl border-2 border-amber-300 shadow-sm">
               <div class="flex items-center justify-between bg-gradient-to-r from-amber-400 to-amber-500 p-2 px-3 rounded-xl border border-amber-600/40 text-amber-950 shadow-2xs">
                 <div class="flex items-center space-x-1.5">
                   <span class="text-base">⏰</span>
@@ -483,8 +492,8 @@
                   <button type="button" onclick="location.reload(true)" class="p-0.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 shadow-2xs" title="強制重新整理"><i data-lucide="rotate-cw" class="w-3 h-3"></i></button>
                 </div>
               </div>
-              <!-- 27 位座號打卡按鈕 (3 列 9 欄) -->
-              <div id="checkInGrid3Days" class="grid grid-cols-9 gap-1 sm:gap-1.5">
+              <!-- 27 位座號打卡按鈕 (6×4 格式 grid-cols-6) -->
+              <div id="checkInGrid3Days" class="grid grid-cols-6 gap-1.5">
                 <!-- 由 renderMorningBoard() 動態渲染 -->
               </div>
               <div class="flex items-center justify-between text-[10px] sm:text-[11px] font-bold text-amber-900 pt-1 border-t border-amber-200/80">
@@ -495,12 +504,12 @@
                 <span class="text-slate-500 hidden sm:inline">免打勾・點擊即記錄</span>
               </div>
             </div>
-            <!-- 下欄右側 (約 58% 寬度)：早自修與重要提醒 ＋ 小小兵每週佳句 -->
-            <div class="lg:col-span-7 bg-gradient-to-r from-amber-100 to-yellow-100 border-2 border-amber-400 p-3 rounded-2xl shadow-sm flex flex-col justify-between space-y-2">
+            <!-- 下欄右側 (約 67% 寬度)：早自修與重要提醒 ＋ 小小兵每週佳句 (v82：拉大版面並放大字體) -->
+            <div class="lg:col-span-8 bg-gradient-to-r from-amber-100 to-yellow-100 border-2 border-amber-400 p-3.5 sm:p-4 rounded-2xl shadow-sm flex flex-col justify-between space-y-2.5 min-h-[210px]">
               <div>
-                <div class="flex items-center justify-between pb-1.5 border-b border-amber-300/80 mb-1.5 gap-2 flex-wrap">
-                  <div class="flex items-center space-x-1.5 text-amber-950 font-black text-sm sm:text-base lg:text-lg flex-wrap gap-y-1">
-                    <span class="text-base sm:text-lg">🔔</span>
+                <div class="flex items-center justify-between pb-1.5 border-b border-amber-300/80 mb-2 gap-2 flex-wrap">
+                  <div class="flex items-center space-x-1.5 text-amber-950 font-black text-base sm:text-lg lg:text-xl flex-wrap gap-y-1">
+                    <span class="text-lg sm:text-xl">🔔</span>
                     <span>早自修和重要提醒：</span>
                     <div class="inline-flex items-center space-x-1 bg-white/85 border border-amber-400 rounded-xl px-1.5 py-0.5 text-xs font-black shadow-2xs">
                       <button type="button" onclick="adjustReminderViewDate(-1)" class="w-5 h-5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 flex items-center justify-center transition active:scale-95" title="檢視前一天">◀</button>
@@ -519,7 +528,7 @@
                     </p>
                   </div>
                 </div>
-                <ul id="contactReminderList3Days" class="space-y-2 text-base sm:text-lg lg:text-xl font-black text-amber-950 list-none pl-0 max-h-[165px] overflow-y-auto pr-1">
+                <ul id="contactReminderList3Days" class="space-y-2 text-xl sm:text-2xl lg:text-3xl font-black text-amber-950 list-none pl-0 max-h-[250px] overflow-y-auto pr-1">
                   <!-- 由 renderMorningBoard() 動態渲染 -->
                 </ul>
               </div>
@@ -2886,7 +2895,7 @@
             五年二班 每日聯絡簿大屏看板
           </h2>
           <span class="bg-amber-400 text-amber-950 text-[11px] px-2 py-0.5 rounded-full font-black shadow hidden md:inline">
-            聯絡簿抄寫 ＆ 3×9 到校打卡
+            聯絡簿抄寫 ＆ 6×4 到校打卡
           </span>
         </div>
       </div>
@@ -2967,10 +2976,10 @@
           </div>
         </div>
 
-        <!-- 【下欄 12 欄並列】：緊密貼合聯絡簿正下方，左側 5 欄 3×9 打卡與時鐘，右側 7 欄早自修和重要提醒＋佳句 -->
+        <!-- 【下欄 12 欄並列】：緊密貼合聯絡簿正下方，左側 4 欄 6×4 打卡與時鐘，右側 8 欄加大版早自修和重要提醒＋佳句 -->
         <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-stretch flex-shrink-0">
-          <!-- 下欄左側 (5 cols)：大屏即時時鐘 ＋ 3×9 晨檢打卡 -->
-          <div class="lg:col-span-5 bg-slate-900/85 border-2 border-amber-500/60 rounded-2xl p-2.5 space-y-1.5 shadow-xl backdrop-blur-md flex flex-col justify-between">
+          <!-- 下欄左側 (4 cols)：大屏即時時鐘 ＋ 6×4 晨檢打卡 -->
+          <div class="lg:col-span-4 bg-slate-900/85 border-2 border-amber-500/60 rounded-2xl p-2.5 space-y-1.5 shadow-xl backdrop-blur-md flex flex-col justify-between">
             <div class="flex items-center justify-between bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-400 px-3 py-1 rounded-xl text-amber-950 font-black gap-2 flex-wrap">
               <div class="flex items-center space-x-1.5 text-xs">
                 <span>⏰</span>
@@ -2988,9 +2997,9 @@
                 </button>
               </div>
             </div>
-            <!-- 27 位座號打卡網格 (3 列 9 欄 3×9 格式) -->
-            <div id="contactProjCheckInGrid" class="grid grid-cols-9 gap-1 sm:gap-1.5">
-              <!-- 由 ui.js 動態渲染 1 ~ 27 號 3×9 大按鈕 -->
+            <!-- 27 位座號打卡網格 (6×4 格式 grid-cols-6) -->
+            <div id="contactProjCheckInGrid" class="grid grid-cols-6 gap-1.5">
+              <!-- 由 ui.js 動態渲染 1 ~ 27 號 6×4 大按鈕 -->
             </div>
             <!-- 打卡狀態圖例說明 -->
             <div class="pt-1 border-t border-slate-700/80 flex flex-wrap items-center justify-between gap-1 text-[11px] font-bold">
@@ -2998,15 +3007,15 @@
               <span class="text-amber-300 flex items-center space-x-1"><span>🟡</span><span>遲到</span></span>
               <span class="text-rose-400 flex items-center space-x-1"><span>🔴</span><span>未到</span></span>
               <span class="text-purple-300 flex items-center space-x-1"><span>🏖️</span><span>請假</span></span>
-              <span class="text-slate-400 hidden sm:inline">3×9 即時觸控打卡</span>
+              <span class="text-slate-400 hidden sm:inline">6×4 即時觸控打卡</span>
             </div>
           </div>
 
-          <!-- 下欄右側 (7 cols)：🔔 早自修和重要提醒 ＋ 小小兵每週佳句 (緊貼聯絡簿正下方) -->
-          <div class="lg:col-span-7 bg-gradient-to-r from-amber-100 to-yellow-100 border-2 border-amber-400 p-2.5 sm:p-3 rounded-2xl space-y-1.5 shadow-md flex flex-col justify-between">
+          <!-- 下欄右側 (8 cols)：🔔 早自修和重要提醒 ＋ 小小兵每週佳句 (v82：拉大至 8 欄寬度並放大字體，後排清晰可見) -->
+          <div class="lg:col-span-8 bg-gradient-to-r from-amber-100 to-yellow-100 border-2 border-amber-400 p-3 sm:p-4 rounded-2xl space-y-2 shadow-md flex flex-col justify-between">
             <div>
-              <div class="flex items-center justify-between pb-1 border-b border-amber-300/80 mb-1 gap-2 flex-wrap">
-                <div class="flex items-center space-x-2 text-amber-950 font-black text-base sm:text-xl lg:text-2xl flex-wrap gap-y-1">
+              <div class="flex items-center justify-between pb-1.5 border-b border-amber-300/80 mb-1.5 gap-2 flex-wrap">
+                <div class="flex items-center space-x-2 text-amber-950 font-black text-lg sm:text-2xl lg:text-3xl flex-wrap gap-y-1">
                   <span>🔔 早自修和重要提醒：</span>
                   <div class="inline-flex items-center space-x-1 bg-white/90 border border-amber-400 rounded-xl px-2 py-0.5 text-xs sm:text-sm font-black shadow-2xs">
                     <button type="button" onclick="adjustReminderViewDate(-1)" class="w-6 h-6 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 flex items-center justify-center" title="前一天">◀</button>
@@ -3020,13 +3029,13 @@
                   <span>✏️ 編輯此日</span>
                 </button>
               </div>
-              <ul id="contactProjReminderList" class="space-y-1 text-lg sm:text-2xl lg:text-3xl font-black text-amber-900 list-disc list-inside max-h-[155px] overflow-y-auto pr-1">
-                <!-- 動態渲染提醒項目 (大屏超大字展示) -->
+              <ul id="contactProjReminderList" class="space-y-1.5 text-2xl sm:text-3xl lg:text-4xl font-black text-amber-900 list-disc list-inside max-h-[240px] overflow-y-auto pr-1">
+                <!-- 動態渲染提醒項目 (大屏特大字展示) -->
               </ul>
             </div>
             <!-- 小小兵每週佳句 -->
-            <div class="bg-white/85 border border-amber-300 px-3 py-1 rounded-xl text-center shadow-2xs">
-              <p id="contactProjQueenMotto" class="text-xs sm:text-sm font-black text-amber-950 italic">
+            <div class="bg-white/85 border border-amber-300 px-3 py-1.5 rounded-xl text-center shadow-2xs">
+              <p id="contactProjQueenMotto" class="text-sm sm:text-base font-black text-amber-950 italic">
                 👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！
               </p>
             </div>
@@ -3034,7 +3043,7 @@
         </div>
       <!-- 關閉 contactProj2DaysContainer -->
       </div>
-      <!-- ★ 大屏三天並排上下兩欄滿版容器 (v81：上欄自適應填滿三天特大字聯絡簿，下欄緊貼 3×9 打卡與早自修重要提醒) ★ -->
+      <!-- ★ 大屏三天並排上下兩欄滿版容器 (v82：12字直式聯絡簿＋下方 6×4 打卡與超大字早自修重要提醒) ★ -->
       <div id="contactProj3DaysContainer" class="hidden flex-1 min-h-0 flex flex-col gap-2 w-full">
         <!-- 【上欄】：三天並排 100% 全寬作業大屏看板 -->
         <div class="contact-book-board p-2 sm:p-2.5 space-y-1 shadow-2xl w-full contact-3days-board flex-1 min-h-0 flex flex-col justify-center">
@@ -3051,10 +3060,10 @@
             <!-- 由 ui.js 動態渲染三欄作業 -->
           </div>
         </div>
-        <!-- 【下欄】：左側 3x9 打卡 + 時鐘，右側早自修和重要提醒 + 佳句 (緊貼聯絡簿正下方) -->
+        <!-- 【下欄】：左側 6×4 打卡 + 時鐘 (4 cols)，右側加大版早自修和重要提醒 + 佳句 (8 cols) -->
         <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-stretch flex-shrink-0">
-          <!-- 左側打卡與時鐘 (5 cols) -->
-          <div class="lg:col-span-5 bg-slate-900/85 border-2 border-amber-500/60 rounded-2xl p-2.5 sm:p-3 space-y-2 shadow-xl backdrop-blur-md flex flex-col justify-between">
+          <!-- 左側打卡與時鐘 (4 cols) -->
+          <div class="lg:col-span-4 bg-slate-900/85 border-2 border-amber-500/60 rounded-2xl p-2.5 sm:p-3 space-y-2 shadow-xl backdrop-blur-md flex flex-col justify-between">
             <div class="flex items-center justify-between bg-gradient-to-r from-amber-500 to-amber-600 p-2 rounded-xl text-amber-950 font-black">
               <div class="flex items-center space-x-1.5 text-xs">
                 <span>⏰</span>
@@ -3066,8 +3075,8 @@
                 <span id="contactProjCheckedCount3Days" class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full border border-emerald-300">0 / 27 人</span>
               </div>
             </div>
-            <!-- 3x9 打卡網格 -->
-            <div id="contactProjCheckInGrid3Days" class="grid grid-cols-9 gap-1 sm:gap-1.5">
+            <!-- 6×4 打卡網格 -->
+            <div id="contactProjCheckInGrid3Days" class="grid grid-cols-6 gap-1.5">
               <!-- 由 ui.js 動態渲染 27 位小小兵 -->
             </div>
             <div class="flex items-center justify-between text-[10px] sm:text-[11px] font-bold text-amber-200 pt-1 border-t border-slate-700/80">
@@ -3075,14 +3084,14 @@
               <span class="text-amber-300">🟡 遲到</span>
               <span class="text-rose-400">🔴 未到</span>
               <span class="text-purple-300">🏖️ 請假</span>
-              <span class="text-slate-400 hidden sm:inline">大屏即時觸控打卡</span>
+              <span class="text-slate-400 hidden sm:inline">6×4 即時觸控打卡</span>
             </div>
           </div>
-          <!-- 右側提醒與佳句 (7 cols) -->
-          <div class="lg:col-span-7 bg-gradient-to-r from-amber-100 to-yellow-100 border-2 border-amber-400 p-3 rounded-2xl space-y-1.5 shadow-md flex flex-col justify-between">
+          <!-- 右側提醒與佳句 (8 cols) -->
+          <div class="lg:col-span-8 bg-gradient-to-r from-amber-100 to-yellow-100 border-2 border-amber-400 p-3 sm:p-4 rounded-2xl space-y-2 shadow-md flex flex-col justify-between">
             <div>
-              <div class="flex items-center justify-between pb-1 border-b border-amber-300/80 mb-1 gap-2 flex-wrap">
-                <div class="flex items-center space-x-1.5 text-amber-950 font-black text-sm sm:text-base lg:text-lg flex-wrap gap-y-1">
+              <div class="flex items-center justify-between pb-1.5 border-b border-amber-300/80 mb-1.5 gap-2 flex-wrap">
+                <div class="flex items-center space-x-1.5 text-amber-950 font-black text-base sm:text-xl lg:text-2xl flex-wrap gap-y-1">
                   <span>🔔 早自修和重要提醒：</span>
                   <div class="inline-flex items-center space-x-1 bg-white/90 border border-amber-400 rounded-xl px-1.5 py-0.5 text-xs font-black shadow-2xs">
                     <button type="button" onclick="adjustReminderViewDate(-1)" class="w-5 h-5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 flex items-center justify-center" title="前一天">◀</button>
@@ -3096,16 +3105,16 @@
                   <button type="button" onclick="openEditRemindersModal()" class="px-2 py-0.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs border border-amber-500 shadow-2xs flex items-center space-x-1 transition hover:scale-105 active:scale-95" title="編輯目前所選日期的早自修與重要提醒">
                     <span>✏️ 編輯此日</span>
                   </button>
-                  <p id="contactProjQueenMotto3Days" class="text-xs font-black text-amber-900/90 italic hidden xl:block">
+                  <p id="contactProjQueenMotto3Days" class="text-xs sm:text-sm font-black text-amber-900/90 italic hidden xl:block">
                     👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！
                   </p>
                 </div>
               </div>
-              <ul id="contactProjReminderList3Days" class="space-y-1 text-base sm:text-xl lg:text-2xl font-black text-amber-900 list-disc list-inside max-h-[160px] overflow-y-auto pr-1">
-                <!-- 動態渲染提醒 (大屏超大字展示) -->
+              <ul id="contactProjReminderList3Days" class="space-y-1.5 text-2xl sm:text-3xl lg:text-4xl font-black text-amber-900 list-disc list-inside max-h-[235px] overflow-y-auto pr-1">
+                <!-- 動態渲染提醒 (大屏特大字展示) -->
               </ul>
             </div>
-            <div class="pt-1 border-t border-amber-300/60 flex items-center justify-between text-[11px] font-bold text-amber-900/80">
+            <div class="pt-1 border-t border-amber-300/60 flex items-center justify-between text-[11px] sm:text-xs font-bold text-amber-900/80">
               <span>📌 晨間時段請注意以上要點並專注落實</span>
               <span class="hidden md:inline font-mono">Xining Minions Kingdom • Morning Focus</span>
             </div>
@@ -4558,6 +4567,32 @@
           </div>
         </div>
       </details>
+      <!-- 💾 電腦本機資料備份與還原專區 (v83：隨時一鍵下載 .json 存檔到電腦，防止資料突然消失) -->
+      <div class="bg-gradient-to-r from-emerald-50 to-teal-50 border-2 border-emerald-400 p-3.5 rounded-2xl space-y-2.5 shadow-sm">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center space-x-1.5 text-sm font-black text-emerald-950">
+            <span>💾</span>
+            <span>電腦本機資料備份與還原（防資料遺失保險箱）</span>
+          </div>
+          <span id="lastManualBackupTimeBadge" class="text-[11px] font-bold text-emerald-800 bg-white/90 border border-emerald-300 px-2 py-0.5 rounded-full">
+            上次下載備份：尚未紀錄
+          </span>
+        </div>
+        <p class="text-[11px] font-bold text-emerald-900/90 leading-relaxed">
+          建議定期點擊下方按鈕，將聯絡簿、早自修提醒、出缺席打卡、紅蘋果集點、作業點收、座位表與仙女大白板完整下載成 <code class="bg-white px-1 rounded">.json</code> 備份檔保存在電腦裡，隨時可一鍵還原！
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button type="button" onclick="exportDataJSON()" class="w-full px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm shadow flex items-center justify-center space-x-1.5 transition active:scale-95">
+            <span>💾</span>
+            <span>立即下載備份到電腦 (.json)</span>
+          </button>
+          <label class="w-full px-3.5 py-2.5 rounded-xl bg-white hover:bg-sky-50 text-sky-900 border-2 border-sky-400 font-black text-xs sm:text-sm shadow flex items-center justify-center space-x-1.5 cursor-pointer transition active:scale-95">
+            <span>📂</span>
+            <span>從電腦備份檔還原資料</span>
+            <input type="file" id="cloudModalImportFileInput" onchange="importDataJSON(event)" class="hidden" accept=".json">
+          </label>
+        </div>
+      </div>
       <!-- 底部操作列：時光機救援、一鍵修復連線與關閉 -->
       <div class="border-t border-amber-200 pt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div class="flex flex-wrap items-center gap-1.5">
@@ -4593,6 +4628,24 @@
         <p class="text-[11px] text-amber-900 leading-relaxed">
           每次進行加扣點、點名、修改座位或雲端拉取前，系統皆會自動建立快照留底。若不同裝置發生衝突，伺服器會自動以欄位級融合保護最新操作。
         </p>
+      </div>
+      <!-- 💾 電腦本機快速下載與還原列 (v83) -->
+      <div class="bg-emerald-50 border-2 border-emerald-300 p-3 rounded-xl space-y-2">
+        <div class="flex items-center justify-between text-xs font-black text-emerald-950 flex-wrap gap-1">
+          <span>💾 電腦本機備份檔 (.json)</span>
+          <span id="timeMachineLastBackupBadge" class="text-[10px] font-bold text-emerald-800 bg-white px-2 py-0.5 rounded-full border border-emerald-300">上次下載：尚未紀錄</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="exportDataJSON()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow flex items-center justify-center space-x-1">
+            <span>💾</span>
+            <span>下載備份到電腦</span>
+          </button>
+          <label class="px-3 py-2 rounded-xl bg-white hover:bg-sky-50 text-sky-900 border-2 border-sky-400 font-black text-xs shadow flex items-center justify-center space-x-1 cursor-pointer">
+            <span>📂</span>
+            <span>匯入備份檔還原</span>
+            <input type="file" id="timeMachineImportFileInput" onchange="importDataJSON(event)" class="hidden" accept=".json">
+          </label>
+        </div>
       </div>
       <!-- 滾動快照清單 -->
       <div class="space-y-2">
@@ -5236,8 +5289,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261210_v81"></script>
-  <script src="ui.js?v=20261210_v81"></script>
+  <script src="app.js?v=20261210_v83"></script>
+  <script src="ui.js?v=20261210_v83"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {

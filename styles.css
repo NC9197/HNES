@@ -1274,16 +1274,16 @@ header .nav-btn-wordbreak > span {
   }
 }
 
-/* v79/v80：全寬特大字聯絡簿直書樣式（保留後排特大字體 1.9~2.05rem，同時收緊直行底部留白讓打卡與早自修緊密貼合聯絡簿！） */
+/* v82：全寬 12 字特大字聯絡簿直書樣式（精確計算 12 個全形大字完整容納不切字！） */
 #contactBoardContainer .contact-vertical-board {
-  padding: 0.2rem 0.35rem;
+  padding: 0.25rem 0.35rem;
 }
 
 #contactBoardContainer .contact-vertical-col {
-  height: 285px;
-  min-height: 285px;
-  max-height: 285px;
-  padding: 0.35rem 0.25rem 0.3rem 0.25rem;
+  height: 415px;
+  min-height: 415px;
+  max-height: 415px;
+  padding: 0.4rem 0.25rem 0.35rem 0.25rem;
   border-radius: 0.9rem;
   overflow-y: auto;
   overflow-x: hidden;
@@ -1297,25 +1297,25 @@ header .nav-btn-wordbreak > span {
 }
 
 #contactBoardContainer .contact-vertical-num {
-  width: 2.25rem;
-  height: 2.25rem;
-  font-size: 1.25rem;
-  margin-bottom: 0.4rem;
-  border-radius: 0.6rem;
+  width: 2.2rem;
+  height: 2.2rem;
+  font-size: 1.2rem;
+  margin-bottom: 0.35rem;
+  border-radius: 0.55rem;
   font-weight: 900;
   flex-shrink: 0;
 }
 
 #contactBoardContainer .contact-vertical-text {
-  font-size: 1.9rem;
-  line-height: 1.18;
-  letter-spacing: 0.03em;
+  font-size: 1.8rem;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
   font-weight: 900;
   white-space: nowrap !important;
   word-break: keep-all !important;
 }
 
-/* v65/v79：聯絡簿 1~6 行全部統一特大字體 (除頁碼 .tcy 外，不再因字數長短而忽大忽小，讓後排學生也能看得一清二楚) */
+/* v65/v82：聯絡簿 1~6 行全部統一大字體 (除頁碼 .tcy 外)，精確確保每直行穩穩完整容納 12 個中文字！ */
 #contactBoardContainer .contact-vertical-text.font-fit-normal,
 #contactBoardContainer .contact-vertical-text.font-fit-semi,
 #contactBoardContainer .contact-vertical-text.font-fit-medium,
@@ -1324,65 +1324,71 @@ header .nav-btn-wordbreak > span {
 .contact-vertical-text.font-fit-semi,
 .contact-vertical-text.font-fit-medium,
 .contact-vertical-text.font-fit-compact {
-  font-size: 1.9rem !important;
-  line-height: 1.18 !important;
-  letter-spacing: 0.03em !important;
+  font-size: 1.8rem !important;
+  line-height: 1.15 !important;
+  letter-spacing: 0.02em !important;
 }
 
-/* 三日並排模式直式特大字體（100% 全寬三欄各自寬敞） */
+/* 三日並排模式直式特大字體（完整容納 12 個字） */
 .contact-3days-board .contact-vertical-text.font-fit-normal,
 .contact-3days-board .contact-vertical-text.font-fit-semi,
 .contact-3days-board .contact-vertical-text.font-fit-medium,
 .contact-3days-board .contact-vertical-text.font-fit-compact {
-  font-size: 1.7rem !important;
-  line-height: 1.16 !important;
+  font-size: 1.65rem !important;
+  line-height: 1.15 !important;
   letter-spacing: 0.02em !important;
 }
 
-/* v65/v79：大屏全螢幕投影模式 1~6 行全部統一超大字體 (除頁碼 .tcy 外，後排清晰無壓力) */
+/* v65/v82：大屏全螢幕投影模式 1~6 行統一特大字體 (精準比例容納 12 個大字) */
 .contact-vertical-text.proj-fit-normal,
 .contact-vertical-text.proj-fit-semi,
 .contact-vertical-text.proj-fit-medium,
 .contact-vertical-text.proj-fit-compact {
-  font-size: 2.15rem !important;
-  line-height: 1.18 !important;
-  letter-spacing: 0.03em !important;
+  font-size: 2.05rem !important;
+  line-height: 1.15 !important;
+  letter-spacing: 0.02em !important;
 }
 
 .contact-3days-board .contact-vertical-text.proj-fit-normal,
 .contact-3days-board .contact-vertical-text.proj-fit-semi,
 .contact-3days-board .contact-vertical-text.proj-fit-medium,
 .contact-3days-board .contact-vertical-text.proj-fit-compact {
-  font-size: 1.85rem !important;
-  line-height: 1.16 !important;
+  font-size: 1.8rem !important;
+  line-height: 1.15 !important;
   letter-spacing: 0.02em !important;
 }
 
 @media (min-width: 640px) {
   #contactBoardContainer .contact-vertical-col {
-    height: 295px;
-    min-height: 295px;
-    max-height: 295px;
+    height: 430px;
+    min-height: 430px;
+    max-height: 430px;
   }
   #contactBoardContainer .contact-vertical-text:not([class*="font-fit-"]) {
-    font-size: 1.9rem;
-  }
-}
-
-@media (min-width: 1024px) {
-  #contactBoardContainer .contact-vertical-col {
-    height: 300px;
-    min-height: 300px;
-    max-height: 300px;
-  }
-  #contactBoardContainer .contact-vertical-text:not([class*="font-fit-"]) {
-    font-size: 2.05rem;
+    font-size: 1.85rem;
   }
   #contactBoardContainer .contact-vertical-text.font-fit-normal,
   #contactBoardContainer .contact-vertical-text.font-fit-semi,
   #contactBoardContainer .contact-vertical-text.font-fit-medium,
   #contactBoardContainer .contact-vertical-text.font-fit-compact {
-    font-size: 2.05rem !important;
+    font-size: 1.85rem !important;
+  }
+}
+
+@media (min-width: 1024px) {
+  #contactBoardContainer .contact-vertical-col {
+    height: 455px;
+    min-height: 455px;
+    max-height: 455px;
+  }
+  #contactBoardContainer .contact-vertical-text:not([class*="font-fit-"]) {
+    font-size: 1.95rem;
+  }
+  #contactBoardContainer .contact-vertical-text.font-fit-normal,
+  #contactBoardContainer .contact-vertical-text.font-fit-semi,
+  #contactBoardContainer .contact-vertical-text.font-fit-medium,
+  #contactBoardContainer .contact-vertical-text.font-fit-compact {
+    font-size: 1.95rem !important;
   }
 }
 
@@ -1399,13 +1405,13 @@ header .nav-btn-wordbreak > span {
   justify-content: center;
 }
 
-/* 聯絡簿三天並排與大屏投影上下兩欄直式行高與後排特大字排版 (v81：修正選擇器並徹底消滅聯絡簿與重要事項中間的大片空白) */
+/* 聯絡簿三天並排與大屏投影上下兩欄直式行高與後排 12 字特大字排版 (v82) */
 .contact-3days-board .contact-vertical-col,
 #contactProjMainGrid .contact-vertical-col,
 #contactProjMainContainer .contact-vertical-col {
-  height: 275px;
-  min-height: 275px;
-  max-height: 275px;
+  height: 395px;
+  min-height: 395px;
+  max-height: 395px;
   padding: 0.35rem 0.25rem 0.3rem 0.25rem;
   border-radius: 0.85rem;
   overflow-y: auto;
@@ -1413,40 +1419,40 @@ header .nav-btn-wordbreak > span {
   scrollbar-width: none;
 }
 
-/* 大屏投影單日/雙日模式：依螢幕高度自適應黃金比例，零多餘留白＋後排超大字體！ */
+/* 大屏投影單日/雙日模式：精準比例確保每行完整容納 12 個大字且不留多餘空白！ */
 #contactProj2DaysContainer .contact-vertical-col {
-  height: clamp(290px, 46vh, 390px) !important;
-  min-height: 280px !important;
-  max-height: 420px !important;
-  padding: 0.45rem 0.25rem 0.35rem 0.25rem;
+  height: clamp(420px, 50vh, 485px) !important;
+  min-height: 410px !important;
+  max-height: 500px !important;
+  padding: 0.4rem 0.25rem 0.35rem 0.25rem;
 }
 
 #contactProj3DaysContainer .contact-vertical-col {
-  height: clamp(275px, 43vh, 360px) !important;
-  min-height: 265px !important;
-  max-height: 390px !important;
+  height: clamp(395px, 47vh, 460px) !important;
+  min-height: 385px !important;
+  max-height: 475px !important;
 }
 
-/* 大屏投影後排超大字體強化 (v81：善用釋放出的滿版高度與寬度，讓後排學生輕鬆看清每個字) */
+/* 大屏投影後排超大字體 (12 字完整無截斷) */
 #contactProj2DaysContainer .contact-vertical-text.proj-fit-normal,
 #contactProj2DaysContainer .contact-vertical-text.proj-fit-semi,
 #contactProj2DaysContainer .contact-vertical-text.proj-fit-medium,
 #contactProj2DaysContainer .contact-vertical-text.proj-fit-compact {
-  font-size: clamp(2.15rem, 3.5vh, 2.7rem) !important;
+  font-size: clamp(1.9rem, 3.05vh, 2.25rem) !important;
   line-height: 1.15 !important;
-  letter-spacing: 0.03em !important;
+  letter-spacing: 0.02em !important;
 }
 
 #contactProj3DaysContainer .contact-vertical-text.proj-fit-normal,
 #contactProj3DaysContainer .contact-vertical-text.proj-fit-semi,
 #contactProj3DaysContainer .contact-vertical-text.proj-fit-medium,
 #contactProj3DaysContainer .contact-vertical-text.proj-fit-compact {
-  font-size: clamp(1.85rem, 3.0vh, 2.3rem) !important;
+  font-size: clamp(1.75rem, 2.75vh, 2.05rem) !important;
   line-height: 1.15 !important;
   letter-spacing: 0.02em !important;
 }
 
-/* 全螢幕模式或收合控制列時：釋放頂部空間，聯絡簿直行再自動長高並加大字體、底部與打卡/重要事項依然緊密貼合！ */
+/* 全螢幕模式或收合控制列時：高度與字體等比放大，剛剛好完整容納 12 個超大字！ */
 #contactProjectionModal:fullscreen,
 #contactProjectionModal.proj-compact-header {
   padding: 0.5rem 0.75rem !important;
@@ -1463,14 +1469,14 @@ header .nav-btn-wordbreak > span {
 
 #contactProjectionModal:fullscreen #contactProj2DaysContainer .contact-vertical-col,
 #contactProjectionModal.proj-compact-header #contactProj2DaysContainer .contact-vertical-col {
-  height: clamp(325px, 54vh, 470px) !important;
-  max-height: 490px !important;
+  height: clamp(455px, 57vh, 550px) !important;
+  max-height: 560px !important;
 }
 
 #contactProjectionModal:fullscreen #contactProj3DaysContainer .contact-vertical-col,
 #contactProjectionModal.proj-compact-header #contactProj3DaysContainer .contact-vertical-col {
-  height: clamp(305px, 50vh, 430px) !important;
-  max-height: 450px !important;
+  height: clamp(420px, 53vh, 510px) !important;
+  max-height: 520px !important;
 }
 
 #contactProjectionModal:fullscreen #contactProj2DaysContainer .contact-vertical-text.proj-fit-normal,
@@ -1481,7 +1487,7 @@ header .nav-btn-wordbreak > span {
 #contactProjectionModal.proj-compact-header #contactProj2DaysContainer .contact-vertical-text.proj-fit-semi,
 #contactProjectionModal.proj-compact-header #contactProj2DaysContainer .contact-vertical-text.proj-fit-medium,
 #contactProjectionModal.proj-compact-header #contactProj2DaysContainer .contact-vertical-text.proj-fit-compact {
-  font-size: clamp(2.3rem, 3.9vh, 2.95rem) !important;
+  font-size: clamp(2.05rem, 3.45vh, 2.5rem) !important;
 }
 
 .contact-3days-board .contact-vertical-num,
@@ -1499,8 +1505,8 @@ header .nav-btn-wordbreak > span {
 .contact-3days-board .contact-vertical-text,
 #contactProjMainGrid .contact-vertical-text,
 #contactProjMainContainer .contact-vertical-text {
-  font-size: 1.7rem;
-  line-height: 1.16;
+  font-size: 1.65rem;
+  line-height: 1.15;
   letter-spacing: 0.02em;
   font-weight: 900;
   white-space: nowrap !important;
@@ -1511,9 +1517,9 @@ header .nav-btn-wordbreak > span {
   .contact-3days-board .contact-vertical-col,
   #contactProjMainGrid .contact-vertical-col,
   #contactProjMainContainer .contact-vertical-col {
-    height: 280px;
-    min-height: 280px;
-    max-height: 280px;
+    height: 400px;
+    min-height: 400px;
+    max-height: 400px;
   }
   .contact-3days-board .contact-vertical-text:not([class*="font-fit-"]),
   #contactProjMainGrid .contact-vertical-text:not([class*="font-fit-"]),
@@ -1526,14 +1532,14 @@ header .nav-btn-wordbreak > span {
   .contact-3days-board .contact-vertical-col,
   #contactProjMainGrid .contact-vertical-col,
   #contactProjMainContainer .contact-vertical-col {
-    height: 285px;
-    min-height: 285px;
-    max-height: 285px;
+    height: 410px;
+    min-height: 410px;
+    max-height: 410px;
   }
   .contact-3days-board .contact-vertical-text:not([class*="font-fit-"]),
   #contactProjMainGrid .contact-vertical-text:not([class*="font-fit-"]),
   #contactProjMainContainer .contact-vertical-text:not([class*="font-fit-"]) {
-    font-size: 1.8rem;
+    font-size: 1.75rem;
   }
 }
 

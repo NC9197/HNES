@@ -262,6 +262,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const navTeacher = document.getElementById("btnNavTeacher");
     const sysDropdownWrapper = document.getElementById("systemDropdown") ? document.getElementById("systemDropdown").parentElement : null;
     const syncBtn = document.getElementById("btnCloudSyncStatus");
+    const quickBackupBtn = document.getElementById("btnNavQuickBackup");
+    const morningBackupBtn = document.getElementById("btnMorningQuickBackup");
     const silenceBtn = document.querySelector("button[onclick='openSilenceModal()']");
     const timerBtn = document.querySelector("button[onclick='openTimerModal()']");
 
@@ -271,6 +273,8 @@ document.addEventListener("DOMContentLoaded", () => {
     if (navTeacher) navTeacher.classList.add("hidden");
     if (sysDropdownWrapper) sysDropdownWrapper.classList.add("hidden");
     if (syncBtn) syncBtn.classList.add("hidden");
+    if (quickBackupBtn) quickBackupBtn.classList.add("hidden");
+    if (morningBackupBtn) morningBackupBtn.classList.add("hidden");
     if (silenceBtn) silenceBtn.classList.add("hidden");
     if (timerBtn) timerBtn.classList.add("hidden");
 
@@ -914,7 +918,7 @@ function formatVerticalContactText(rawText) {
 function renderVerticalContactGrid(items, format = 'vertical-rtl', isProjection = false) {
   const isRtl = format === 'vertical-rtl';
   const gridClass = isRtl ? 'contact-vertical-grid-rtl' : 'contact-vertical-grid-ltr';
-  const colMinHeight = isProjection ? '' : 'h-[285px] sm:h-[295px] lg:h-[300px] min-h-[280px]';
+  const colMinHeight = isProjection ? '' : 'h-[415px] sm:h-[430px] lg:h-[455px] min-h-[415px]';
   const numSize = isProjection ? 'w-10 h-10 sm:w-12 sm:h-12 text-xl sm:text-2xl' : 'w-7 h-7 sm:w-8 sm:h-8 text-sm sm:text-base';
   const textSize = isProjection ? 'text-xl sm:text-2xl lg:text-3xl' : 'text-lg sm:text-xl lg:text-2xl';
 
@@ -1226,9 +1230,9 @@ function renderMorningBoard() {
       }
     }
 
-    // v79：晨檢打卡全面採 3×9 格式 (grid-cols-9)，按鈕高雅緊湊、座號清晰好按
-    const hClass = isCompact ? "h-8 sm:h-9" : "h-9 sm:h-10";
-    const textClass = isCompact ? "text-sm sm:text-base font-black tracking-wider leading-none" : "text-base sm:text-lg font-black tracking-wider leading-none";
+    // v82：晨檢打卡全面採 6×4 格式 (grid-cols-6)，每列 6 號大按鈕好點擊，釋放右側寬幅給重要提醒
+    const hClass = isCompact ? "h-9 sm:h-10" : "h-9 sm:h-10";
+    const textClass = isCompact ? "text-base sm:text-lg font-black tracking-wider leading-none" : "text-base sm:text-lg font-black tracking-wider leading-none";
     const roundedClass = "rounded-lg";
 
     return `
@@ -1345,15 +1349,15 @@ function renderMorningBoard() {
 
     if (remItems3.length === 0) {
       reminderList3Days.innerHTML = `
-        <li class="text-amber-900/80 text-sm sm:text-base lg:text-lg font-black list-none py-1.5 flex items-center space-x-2">
-          <span class="text-base sm:text-lg">✨</span>
+        <li class="text-amber-900/80 text-lg sm:text-xl lg:text-2xl font-black list-none py-2 flex items-center space-x-2">
+          <span class="text-xl sm:text-2xl">✨</span>
           <span>${remViewDate3} (${remViewWeekday3}) 早自修各司其職，無特殊附加提醒，請全班保持專注靜心自習！</span>
         </li>
       `;
     } else {
       reminderList3Days.innerHTML = remItems3.map(item => `
-        <li class="leading-relaxed py-1 text-base sm:text-lg lg:text-xl flex items-start space-x-2 text-amber-950 font-black">
-          <span class="text-amber-600 mt-0.5 shrink-0 text-base sm:text-lg">📌</span>
+        <li class="leading-relaxed py-1.5 text-xl sm:text-2xl lg:text-3xl flex items-start space-x-2 text-amber-950 font-black">
+          <span class="text-amber-600 mt-1 shrink-0 text-xl sm:text-2xl">📌</span>
           <span class="flex-1 break-words">${escapeContactHtml(item)}</span>
         </li>
       `).join('');
@@ -1502,15 +1506,15 @@ function renderMorningBoard() {
 
     if (reminders.length === 0) {
       reminderList.innerHTML = `
-        <li class="text-amber-900/80 text-base sm:text-lg lg:text-xl font-black list-none py-2 flex items-center space-x-2">
-          <span class="text-lg sm:text-xl">✨</span>
+        <li class="text-amber-900/80 text-lg sm:text-xl lg:text-2xl font-black list-none py-2 flex items-center space-x-2">
+          <span class="text-xl sm:text-2xl">✨</span>
           <span>${remViewDate} (${remViewWeekday}) 早自修各司其職，無特殊附加提醒，請全班保持專注靜心自習！</span>
         </li>
       `;
     } else {
       reminderList.innerHTML = reminders.map(item => `
-        <li class="leading-relaxed py-1.5 text-base sm:text-lg lg:text-xl flex items-start space-x-2 text-amber-950 font-black">
-          <span class="text-amber-600 mt-0.5 shrink-0 text-lg sm:text-xl">📌</span>
+        <li class="leading-relaxed py-1.5 text-xl sm:text-2xl lg:text-3xl flex items-start space-x-2 text-amber-950 font-black">
+          <span class="text-amber-600 mt-1 shrink-0 text-xl sm:text-2xl">📌</span>
           <span class="flex-1 break-words">${escapeContactHtml(item)}</span>
         </li>
       `).join('');
@@ -10038,17 +10042,17 @@ function renderContactProjectionView() {
       }).join('');
     }
 
-    // 【下欄】：右側三天匯總提醒與聖諭
+    // 【下欄】：右側三天匯總提醒與佳句 (v82：拉大版面並放大特大字體)
     const projReminderList3Days = document.getElementById("contactProjReminderList3Days");
     if (projReminderList3Days) {
       if (allReminders.length === 0) {
         projReminderList3Days.innerHTML = `
-          <li class="text-amber-900/80 text-base sm:text-xl font-black list-none py-1">（目前所選日期無特殊早自修或重要提醒）</li>
+          <li class="text-amber-900/80 text-xl sm:text-2xl lg:text-3xl font-black list-none py-1.5">（目前所選日期無特殊早自修或重要提醒）</li>
         `;
       } else {
         projReminderList3Days.innerHTML = allReminders.map(item => `
-          <li class="leading-relaxed py-1 text-base sm:text-xl lg:text-2xl font-black text-amber-950">
-            <span class="font-black text-amber-950 bg-amber-200/90 px-2.5 py-0.5 rounded-lg border border-amber-300 text-xs sm:text-sm mr-1.5">
+          <li class="leading-relaxed py-1.5 text-2xl sm:text-3xl lg:text-4xl font-black text-amber-950">
+            <span class="font-black text-amber-950 bg-amber-200/90 px-2.5 py-0.5 rounded-lg border border-amber-300 text-sm sm:text-base mr-2">
               📅 ${item.date} (${item.weekday})
             </span>
             <span>${escapeContactHtml(item.text)}</span>
@@ -10086,17 +10090,17 @@ function renderContactProjectionView() {
     }
   }
 
-  // 4. 匯總顯示雙天/單天模式之早自修與重要提醒
+  // 4. 匯總顯示雙天/單天模式之早自修與重要提醒 (v82：拉大版面並放大特大字體)
   const projReminderList = document.getElementById("contactProjReminderList");
   if (projReminderList && contactProjDaysMode !== '3days') {
     if (allReminders.length === 0) {
       projReminderList.innerHTML = `
-        <li class="text-amber-900/80 text-lg sm:text-2xl font-black list-none py-1">（目前所選日期無特殊早自修或重要提醒）</li>
+        <li class="text-amber-900/80 text-xl sm:text-2xl lg:text-3xl font-black list-none py-1.5">（目前所選日期無特殊早自修或重要提醒）</li>
       `;
     } else {
       projReminderList.innerHTML = allReminders.map(item => `
-        <li class="leading-relaxed py-1 text-lg sm:text-2xl lg:text-3xl font-black text-amber-950">
-          <span class="font-black text-amber-950 bg-amber-200/90 px-2.5 py-0.5 rounded-lg border border-amber-300 text-sm sm:text-base mr-1.5">
+        <li class="leading-relaxed py-1.5 text-2xl sm:text-3xl lg:text-4xl font-black text-amber-950">
+          <span class="font-black text-amber-950 bg-amber-200/90 px-2.5 py-0.5 rounded-lg border border-amber-300 text-sm sm:text-base mr-2">
             📅 ${item.date} (${item.weekday})
           </span>
           <span>${escapeContactHtml(item.text)}</span>
@@ -11006,41 +11010,121 @@ function toggleSystemMenu() {
   }
 }
 
+function updateLastManualBackupBadge() {
+  let saved = '';
+  try {
+    saved = localStorage.getItem('xining_last_manual_backup_at') || '';
+  } catch (_) {}
+  const cloudBadge = document.getElementById("lastManualBackupTimeBadge");
+  if (cloudBadge) {
+    cloudBadge.textContent = saved ? `上次下載備份：${saved}` : "上次下載備份：尚未紀錄";
+  }
+  const tmBadge = document.getElementById("timeMachineLastBackupBadge");
+  if (tmBadge) {
+    tmBadge.textContent = saved ? `上次下載：${saved}` : "上次下載：尚未紀錄";
+  }
+}
+
 function exportDataJSON() {
-  const data = window.KingdomApp.store.data;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || !store.data) {
+    alert("目前無法讀取班級資料，請重新整理頁面後再試！");
+    return;
+  }
+  const data = store.data;
+  const now = new Date();
+  const dateStr = (window.KingdomApp && typeof window.KingdomApp.getTodayDateString === 'function')
+    ? window.KingdomApp.getTodayDateString()
+    : now.toISOString().slice(0, 10);
+  const hh = String(now.getHours()).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  const filename = `西寧小小兵王國_班級資料備份_${dateStr}_${hh}${mm}.json`;
+
   const jsonStr = JSON.stringify(data, null, 2);
-  const blob = new Blob([jsonStr], { type: "application/json" });
+  const blob = new Blob([jsonStr], { type: "application/json;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `西寧小小兵王國_班級資料備份_${window.KingdomApp.getTodayDateString()}.json`;
+  a.download = filename;
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(url);
-  showToast("💾 王國資料已成功匯出備份！");
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+
+  const timeLabel = `${dateStr} ${hh}:${mm}`;
+  try {
+    localStorage.setItem('xining_last_manual_backup_at', timeLabel);
+  } catch (_) {}
+  updateLastManualBackupBadge();
+
+  const dropdown = document.getElementById("systemDropdown");
+  if (dropdown) dropdown.classList.add("hidden");
+
+  showToast(`💾 已下載完整備份檔至電腦：${filename}`, "✅");
 }
 
 function importDataJSON(event) {
-  const file = event.target.files[0];
+  const inputEl = event && event.target;
+  const file = inputEl && inputEl.files && inputEl.files[0];
   if (!file) return;
 
   const reader = new FileReader();
-  reader.onload = (e) => {
+  reader.onload = async (e) => {
     try {
       const parsed = JSON.parse(e.target.result);
-      if (parsed.students && parsed.attendance) {
-        window.KingdomApp.store.data = parsed;
-        window.KingdomApp.store.save();
-        showToast("📥 備份資料已成功導入！");
-        renderCurrentTeacherTab();
-        renderMorningBoard();
-      } else {
-        alert("資料格式不正確，無法導入！");
+      if (!parsed || !Array.isArray(parsed.students) || parsed.students.length === 0) {
+        alert("檔案格式不正確（找不到學生名冊），請確認這是「西寧小小兵王國」匯出的 .json 備份檔！");
+        return;
       }
+      const cbCount = parsed.contactBooks ? Object.keys(parsed.contactBooks).length : 0;
+      const attCount = parsed.attendance ? Object.keys(parsed.attendance).length : 0;
+      const ok = confirm(
+        `📂 確定要還原這份電腦備份檔嗎？\n\n` +
+        `• 檔名：${file.name}\n` +
+        `• 內含資料：${parsed.students.length} 位小小兵、${cbCount} 天聯絡簿、${attCount} 天出缺席紀錄\n\n` +
+        `🛡️ 系統會先自動把「目前畫面上的資料」留存一份到時光機，再執行還原！`
+      );
+      if (!ok) return;
+
+      const store = window.KingdomApp.store;
+      if (typeof store.recordLocalSnapshot === 'function') {
+        store.recordLocalSnapshot('匯入電腦備份檔前自動留存');
+      }
+      parsed.lastModified = Date.now();
+      store.data = parsed;
+      store.save('從電腦備份檔還原資料');
+
+      if (typeof renderMorningBoard === 'function') renderMorningBoard();
+      if (typeof renderCurrentTeacherTab === 'function') renderCurrentTeacherTab();
+      if (typeof renderSeatingView === 'function') renderSeatingView();
+      if (typeof renderTrafficLightView === 'function') renderTrafficLightView();
+      if (typeof renderFairyWhiteboardPinnedBanner === 'function') renderFairyWhiteboardPinnedBanner();
+
+      if (window.KingdomApp.cloudSync && typeof window.KingdomApp.cloudSync.push === 'function') {
+        try {
+          await window.KingdomApp.cloudSync.push({ silent: true, force: true, forceOverwrite: true });
+        } catch (_) {}
+      }
+
+      const dropdown = document.getElementById("systemDropdown");
+      if (dropdown) dropdown.classList.add("hidden");
+      if (typeof closeCloudSyncModal === 'function') closeCloudSyncModal();
+      if (typeof closeTimeMachineModal === 'function') closeTimeMachineModal();
+
+      showToast(`📂 備份檔已成功還原（共 ${parsed.students.length} 位小小兵）！`, "🎉");
     } catch (err) {
-      alert("檔案讀取錯誤，請確保為有效的 JSON 格式！");
+      alert("檔案讀取錯誤，請確保為有效的 JSON 格式備份檔！");
+    } finally {
+      if (inputEl) inputEl.value = "";
     }
   };
   reader.readAsText(file);
+}
+
+if (typeof window !== 'undefined') {
+  window.exportDataJSON = exportDataJSON;
+  window.importDataJSON = importDataJSON;
+  window.updateLastManualBackupBadge = updateLastManualBackupBadge;
 }
 
 function confirmResetData() {
@@ -12374,6 +12458,7 @@ function openCloudSyncModal() {
   const modal = document.getElementById("cloudSyncModal");
   if (!modal) return;
   modal.classList.remove("hidden");
+  if (typeof updateLastManualBackupBadge === 'function') updateLastManualBackupBadge();
 
   const sync = window.KingdomApp.cloudSync;
   if (!sync) return;
@@ -13977,8 +14062,7 @@ async function triggerManualSync() {
 }
 
 function exportBackupJSON() {
-  window.KingdomApp.cloudSync.exportBackupJSON();
-  showToast("💾 班級資料備份檔下載中...", "👑");
+  exportDataJSON();
 }
 
 async function importBackupJSON(event) {
@@ -13998,6 +14082,7 @@ function openTimeMachineModal() {
   const modal = document.getElementById("timeMachineModal");
   if (!modal) return;
   modal.classList.remove("hidden");
+  if (typeof updateLastManualBackupBadge === 'function') updateLastManualBackupBadge();
   renderTimeMachineSnapshots();
 }
 
