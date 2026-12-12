@@ -628,7 +628,8 @@ function mergeDatasets(base, incoming, opts) {
     return Object.assign({}, rootObj, {
       homeworkItems: incHwWins ? (iEnt.homeworkItems || []) : (bEnt.homeworkItems || []),
       reminders: incRemWins ? (iEnt.reminders || []) : (bEnt.reminders || []),
-      queenMotto: incRemWins ? (iEnt.queenMotto || bEnt.queenMotto || '') : (bEnt.queenMotto || iEnt.queenMotto || ''),
+      fairyNote: incRemWins ? (iEnt.fairyNote !== undefined ? String(iEnt.fairyNote) : '') : (bEnt.fairyNote !== undefined ? String(bEnt.fairyNote) : ''),
+      queenMotto: incRemWins ? (iEnt.queenMotto !== undefined ? String(iEnt.queenMotto) : '') : (bEnt.queenMotto !== undefined ? String(bEnt.queenMotto) : ''),
       hwUpdatedAt: Math.max(bHwU, iHwU),
       remUpdatedAt: Math.max(bRemU, iRemU),
       updatedAt: Math.max(bU, iU)
@@ -741,7 +742,12 @@ function mergeDatasets(base, incoming, opts) {
     alarmPresets: fieldIncomingWins('alarmPresets') ? (incoming.alarmPresets || base.alarmPresets) : (base.alarmPresets || incoming.alarmPresets),
     timerPresets: fieldIncomingWins('timerPresets') ? (incoming.timerPresets || base.timerPresets) : (base.timerPresets || incoming.timerPresets),
     bellSchedule: fieldIncomingWins('bellSchedule') ? (incoming.bellSchedule || base.bellSchedule) : (base.bellSchedule || incoming.bellSchedule),
-    reminderPresets: fieldIncomingWins('reminderPresets') ? (incoming.reminderPresets || base.reminderPresets) : (base.reminderPresets || incoming.reminderPresets),
+    reminderPresets: fieldIncomingWins('reminderPresets')
+      ? (Array.isArray(incoming.reminderPresets) ? incoming.reminderPresets : (base.reminderPresets || []))
+      : (Array.isArray(base.reminderPresets) ? base.reminderPresets : (incoming.reminderPresets || [])),
+    deletedReminderPresetIds: fieldIncomingWins('deletedReminderPresetIds')
+      ? (Array.isArray(incoming.deletedReminderPresetIds) ? incoming.deletedReminderPresetIds : (base.deletedReminderPresetIds || []))
+      : (Array.isArray(base.deletedReminderPresetIds) ? base.deletedReminderPresetIds : (incoming.deletedReminderPresetIds || [])),
     breakBellConfig: fieldIncomingWins('breakBellConfig') ? (incoming.breakBellConfig || base.breakBellConfig) : (base.breakBellConfig || incoming.breakBellConfig),
     checkInGuard: fieldIncomingWins('checkInGuard') ? (incoming.checkInGuard || base.checkInGuard) : (base.checkInGuard || incoming.checkInGuard),
     fairyWhiteboard: fieldIncomingWins('fairyWhiteboard') ? (incoming.fairyWhiteboard || base.fairyWhiteboard) : (base.fairyWhiteboard || incoming.fairyWhiteboard),

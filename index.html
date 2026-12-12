@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261210_v93">
+  <link rel="stylesheet" href="styles.css?v=20261210_v94">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v93 (更新確認標籤)">v93</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v94 (更新確認標籤)">v94</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -5406,8 +5406,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261210_v93"></script>
-  <script src="ui.js?v=20261210_v93"></script>
+  <script src="app.js?v=20261210_v94"></script>
+  <script src="ui.js?v=20261210_v94"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {
@@ -5677,18 +5677,25 @@
         }
         try {
           var saved = localStorage.getItem('xining_reminder_presets');
-          if (saved) return JSON.parse(saved);
+          if (saved !== null) {
+            var parsed = JSON.parse(saved);
+            if (Array.isArray(parsed)) return parsed;
+          }
         } catch (_) {}
         return DEFAULT_REMINDER_PRESETS;
       }
 
       function saveActiveReminderPresets(presets) {
+        var cloned = Array.isArray(presets) ? JSON.parse(JSON.stringify(presets)) : [];
         if (window.KingdomApp && window.KingdomApp.store) {
-          window.KingdomApp.store.data.reminderPresets = presets;
+          window.KingdomApp.store.data.reminderPresets = cloned;
           window.KingdomApp.store.save('自訂早自修快捷');
+          if (window.KingdomApp.cloudSync && typeof window.KingdomApp.cloudSync.schedulePush === 'function') {
+            window.KingdomApp.cloudSync.schedulePush({ force: true });
+          }
         }
         try {
-          localStorage.setItem('xining_reminder_presets', JSON.stringify(presets));
+          localStorage.setItem('xining_reminder_presets', JSON.stringify(cloned));
         } catch (_) {}
       }
 
@@ -5845,23 +5852,33 @@
           return;
         }
 
-        var presets = getActiveReminderPresets();
-        if (editId) {
-          var target = presets.find(function(p) { return p.id === editId; });
-          if (target) {
-            target.label = label;
-            target.text = text;
+        if (window.KingdomApp && window.KingdomApp.store && typeof window.KingdomApp.store.addReminderPreset === 'function') {
+          if (editId) {
+            window.KingdomApp.store.updateReminderPreset(editId, { label: label, text: text });
+            if (typeof showToast === 'function') showToast("✅ 已更新早自修快捷【" + label + "】！", "✨");
+          } else {
+            window.KingdomApp.store.addReminderPreset({ label: label, text: text });
+            if (typeof showToast === 'function') showToast("✅ 已新增早自修快捷【" + label + "】！", "✨");
           }
-          if (typeof showToast === 'function') showToast("✅ 已更新早自修快捷【" + label + "】！", "✨");
         } else {
-          presets.push({
-            id: 'rem_pre_' + Date.now(),
-            label: label,
-            text: text
-          });
-          if (typeof showToast === 'function') showToast("✅ 已新增早自修快捷【" + label + "】！", "✨");
+          var presets = getActiveReminderPresets().slice();
+          if (editId) {
+            var target = presets.find(function(p) { return p.id === editId; });
+            if (target) {
+              target.label = label;
+              target.text = text;
+            }
+            if (typeof showToast === 'function') showToast("✅ 已更新早自修快捷【" + label + "】！", "✨");
+          } else {
+            presets.push({
+              id: 'rem_pre_' + Date.now(),
+              label: label,
+              text: text
+            });
+            if (typeof showToast === 'function') showToast("✅ 已新增早自修快捷【" + label + "】！", "✨");
+          }
+          saveActiveReminderPresets(presets);
         }
-        saveActiveReminderPresets(presets);
         window.closeManageReminderPresetModal();
         window.renderReminderPresetButtons();
       };
@@ -5871,10 +5888,11 @@
         var preset = presets.find(function(p) { return p.id === presetId; });
         var name = preset ? preset.label : "此快捷";
         if (!confirm("確定要刪除快捷【" + name + "】嗎？")) return;
-        var idx = presets.findIndex(function(p) { return p.id === presetId; });
-        if (idx !== -1) {
-          presets.splice(idx, 1);
-          saveActiveReminderPresets(presets);
+        if (window.KingdomApp && window.KingdomApp.store && typeof window.KingdomApp.store.deleteReminderPreset === 'function') {
+          window.KingdomApp.store.deleteReminderPreset(presetId);
+        } else {
+          var nextPresets = presets.filter(function(p) { return p && p.id !== presetId; });
+          saveActiveReminderPresets(nextPresets);
         }
         if (typeof showToast === 'function') showToast("🗑️ 已刪除早自修快捷【" + name + "】", "✨");
         window.renderReminderPresetButtons();
@@ -5882,8 +5900,12 @@
 
       window.confirmResetReminderPresetsToDefault = function() {
         if (!confirm("確定要將早自修與提醒快捷恢復為系統預設 8 項範本嗎？自訂的項目將被重置。")) return;
-        var presets = JSON.parse(JSON.stringify(DEFAULT_REMINDER_PRESETS));
-        saveActiveReminderPresets(presets);
+        if (window.KingdomApp && window.KingdomApp.store && typeof window.KingdomApp.store.resetReminderPresets === 'function') {
+          window.KingdomApp.store.resetReminderPresets();
+        } else {
+          var presets = JSON.parse(JSON.stringify(DEFAULT_REMINDER_PRESETS));
+          saveActiveReminderPresets(presets);
+        }
         if (typeof showToast === 'function') showToast("🔄 已成功恢復預設早自修與提醒快捷！", "🔔");
         window.renderReminderPresetButtons();
       };

@@ -165,7 +165,8 @@ const DEFAULT_CONTACT_BOOK = {
   date: getTodayDateString(),
   homeworkItems: [],
   reminders: [],
-  queenMotto: "👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！"
+  fairyNote: "",
+  queenMotto: ""
 };
 
 // 歷日聯絡簿歷史紀錄 (全手動純淨版，完全由導師手動發布與保存)
@@ -657,7 +658,7 @@ class KingdomStore {
       'students', 'attendance', 'homework', 'deletedHomeworkIds',
       'contactBook', 'contactBookHistory', 'pointLogs',
       'pointPresets', 'homeworkPresets', 'behaviorReasons',
-      'alarmPresets', 'timerPresets', 'bellSchedule', 'reminderPresets', 'breakBellConfig', 'checkInGuard', 'fairyWhiteboard',
+      'alarmPresets', 'timerPresets', 'bellSchedule', 'reminderPresets', 'deletedReminderPresetIds', 'breakBellConfig', 'checkInGuard', 'fairyWhiteboard',
       'announcements', 'rewardCards', 'rewardRedemptions',
       'behaviorCards', 'trafficOverrides',
       'seatingChart', 'seatingLayout', 'lateThreshold', 'queenPassword'
@@ -740,7 +741,8 @@ class KingdomStore {
         cur.contactBook.hwUpdatedAt = nowTs;
       }
       if (JSON.stringify(cur.contactBook.reminders || []) !== JSON.stringify(pCb.reminders || []) ||
-          String(cur.contactBook.queenMotto || '') !== String(pCb.queenMotto || '')) {
+          String(cur.contactBook.queenMotto || '') !== String(pCb.queenMotto || '') ||
+          String(cur.contactBook.fairyNote || '') !== String(pCb.fairyNote || '')) {
         cur.contactBook.remUpdatedAt = nowTs;
       }
     }
@@ -755,7 +757,8 @@ class KingdomStore {
             cEntry.hwUpdatedAt = nowTs;
           }
           if (!pEntry || JSON.stringify(cEntry.reminders || []) !== JSON.stringify(pEntry.reminders || []) ||
-              String(cEntry.queenMotto || '') !== String(pEntry.queenMotto || '')) {
+              String(cEntry.queenMotto || '') !== String(pEntry.queenMotto || '') ||
+              String(cEntry.fairyNote || '') !== String(pEntry.fairyNote || '')) {
             cEntry.remUpdatedAt = nowTs;
           }
         }
@@ -797,7 +800,7 @@ class KingdomStore {
       'students', 'attendance', 'homework', 'deletedHomeworkIds',
       'contactBook', 'contactBookHistory', 'pointLogs',
       'pointPresets', 'homeworkPresets', 'behaviorReasons',
-      'alarmPresets', 'timerPresets', 'bellSchedule', 'reminderPresets', 'breakBellConfig', 'checkInGuard', 'fairyWhiteboard',
+      'alarmPresets', 'timerPresets', 'bellSchedule', 'reminderPresets', 'deletedReminderPresetIds', 'breakBellConfig', 'checkInGuard', 'fairyWhiteboard',
       'announcements', 'rewardCards', 'rewardRedemptions',
       'behaviorCards', 'trafficOverrides',
       'seatingChart', 'seatingLayout', 'lateThreshold', 'queenPassword'
@@ -1326,7 +1329,12 @@ class KingdomStore {
         ...baseObj,
         homeworkItems: useRemoteHw ? (rEntry.homeworkItems || []) : (lEntry.homeworkItems || []),
         reminders: useRemoteRem ? (rEntry.reminders || []) : (lEntry.reminders || []),
-        queenMotto: useRemoteRem ? (rEntry.queenMotto || lEntry.queenMotto || '') : (lEntry.queenMotto || rEntry.queenMotto || ''),
+        fairyNote: useRemoteRem
+          ? (rEntry.fairyNote !== undefined ? String(rEntry.fairyNote) : '')
+          : (lEntry.fairyNote !== undefined ? String(lEntry.fairyNote) : ''),
+        queenMotto: useRemoteRem
+          ? (rEntry.queenMotto !== undefined ? String(rEntry.queenMotto) : '')
+          : (lEntry.queenMotto !== undefined ? String(lEntry.queenMotto) : ''),
         hwUpdatedAt: Math.max(lHwUpd, rHwUpd),
         remUpdatedAt: Math.max(lRemUpd, rRemUpd),
         updatedAt: Math.max(lUpd, rUpd)
@@ -1498,13 +1506,37 @@ class KingdomStore {
       mergedHwPresets = local.homeworkPresets;
     }
 
-    // 10.6 早自修與重要提醒快捷智能雙向融合
-    let mergedRemPresets = local.reminderPresets || remote.reminderPresets || DEFAULT_REMINDER_PRESETS;
-    if (local.reminderPresets && remote.reminderPresets) {
-      const remMap = new Map();
-      remote.reminderPresets.forEach(r => { if (r && r.label) remMap.set(r.label, r); });
-      local.reminderPresets.forEach(r => { if (r && r.label) remMap.set(r.label, r); });
-      mergedRemPresets = Array.from(remMap.values());
+    // 10.6 早自修與重要提醒快捷欄位級權威仲裁 ＋ 刪除墓碑防復原 (v94：徹底移除無條件 Union 聯集，避免已刪除的快捷在背景同步時自動復活！)
+    const localHasRemPresets = Array.isArray(local.reminderPresets);
+    const remoteHasRemPresets = Array.isArray(remote.reminderPresets);
+    const localRemUnsynced = !!(protectLocalUnsynced && (localDiff.changedFields.includes('reminderPresets') || localDiff.changedFields.includes('deletedReminderPresetIds')));
+    const remRemoteWins = !localRemUnsynced && remoteFieldWinsByTs('reminderPresets');
+
+    let mergedRemPresets;
+    if (remRemoteWins && remoteHasRemPresets) {
+      mergedRemPresets = JSON.parse(JSON.stringify(remote.reminderPresets));
+    } else if (!remRemoteWins && localHasRemPresets) {
+      mergedRemPresets = JSON.parse(JSON.stringify(local.reminderPresets));
+    } else if (localHasRemPresets) {
+      mergedRemPresets = JSON.parse(JSON.stringify(local.reminderPresets));
+    } else if (remoteHasRemPresets) {
+      mergedRemPresets = JSON.parse(JSON.stringify(remote.reminderPresets));
+    } else {
+      mergedRemPresets = JSON.parse(JSON.stringify(DEFAULT_REMINDER_PRESETS));
+    }
+
+    const localDelRem = Array.isArray(local.deletedReminderPresetIds) ? local.deletedReminderPresetIds : [];
+    const remoteDelRem = Array.isArray(remote.deletedReminderPresetIds) ? remote.deletedReminderPresetIds : [];
+    // 若勝出方剛按「恢復預設」清空墓碑且包含全部 8 項預設，以勝出方墓碑為準；否則雙向聯集墓碑徹底封殺已刪項目復活
+    const winningDelRem = remRemoteWins ? remoteDelRem : localDelRem;
+    const isWinningResetToDefault = winningDelRem.length === 0 && mergedRemPresets.length >= DEFAULT_REMINDER_PRESETS.length
+      && DEFAULT_REMINDER_PRESETS.every(dp => mergedRemPresets.some(p => p && p.id === dp.id));
+    const mergedDeletedRemIds = isWinningResetToDefault
+      ? []
+      : Array.from(new Set([...localDelRem, ...remoteDelRem])).slice(-200);
+    if (mergedDeletedRemIds.length > 0) {
+      const delRemSet = new Set(mergedDeletedRemIds);
+      mergedRemPresets = mergedRemPresets.filter(p => p && !delRemSet.has(p.id));
     }
 
     // 10.7 加扣點與常規事由快捷雙向融合
@@ -1536,6 +1568,7 @@ class KingdomStore {
       behaviorCards: mergedBehaviorCards,
       homeworkPresets: mergedHwPresets,
       reminderPresets: mergedRemPresets,
+      deletedReminderPresetIds: mergedDeletedRemIds,
       breakBellConfig: ((protectLocalUnsynced && localDiff.changedFields.includes('breakBellConfig')) || !remoteFieldWinsByTs('breakBellConfig'))
         ? (local.breakBellConfig || remote.breakBellConfig)
         : (isRemoteNewer ? (remote.breakBellConfig || local.breakBellConfig) : (local.breakBellConfig || remote.breakBellConfig)),
@@ -1618,8 +1651,12 @@ class KingdomStore {
     if (!parsed.bellSchedule || !Array.isArray(parsed.bellSchedule) || parsed.bellSchedule.length === 0) {
       parsed.bellSchedule = JSON.parse(JSON.stringify(DEFAULT_BELL_SCHEDULE));
     }
-    if (!parsed.reminderPresets || !Array.isArray(parsed.reminderPresets) || parsed.reminderPresets.length === 0) {
+    // v94：僅於 reminderPresets 尚未初始化（非陣列）時補上預設 8 項；若老師已全部刪除成空陣列 []，嚴禁自動復活預設項目！
+    if (!Array.isArray(parsed.reminderPresets)) {
       parsed.reminderPresets = JSON.parse(JSON.stringify(DEFAULT_REMINDER_PRESETS));
+    }
+    if (!Array.isArray(parsed.deletedReminderPresetIds)) {
+      parsed.deletedReminderPresetIds = [];
     }
     if (!parsed.breakBellConfig || typeof parsed.breakBellConfig !== 'object') {
       parsed.breakBellConfig = { mode: 'default', activeId: 'default', audioTracks: [], youtubeTracks: [] };
@@ -1658,35 +1695,44 @@ class KingdomStore {
       if (parsed.fairyWhiteboard.pinToTop === undefined) parsed.fairyWhiteboard.pinToTop = false;
     }
 
-    // --- 聯絡簿純淨全手動模式 (絕不自動生成假作業) ---
+    // --- 聯絡簿純淨全手動模式 (絕不自動生成假作業與預設佳句 v90) ---
+    const cleanMottoString = (raw) => {
+      if (typeof raw !== 'string') return '';
+      const updated = raw
+        .replace(/\u5c0f\u5175\u5927\u81e3/g, '小小兵')
+        .replace(/\u5927\u81e3/g, '小小兵')
+        .replace(/\u7687\u540e/g, '仙女')
+        .replace(/仙女每日聖諭|每日聖諭/g, '小小兵每週佳句')
+        .trim();
+      // v90：移除舊版內建預設佳句文字（導師指示不需要預設佳句，有自行填寫才顯示）
+      if (updated === '👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！' ||
+          updated === '細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！') {
+        return '';
+      }
+      return updated;
+    };
     const todayStr = getTodayDateString();
     if (!parsed.contactBook || typeof parsed.contactBook !== 'object') {
       parsed.contactBook = {
         date: todayStr,
         homeworkItems: [],
         reminders: [],
-        queenMotto: "👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！"
+        fairyNote: "",
+        queenMotto: ""
       };
     } else {
       if (!Array.isArray(parsed.contactBook.homeworkItems)) parsed.contactBook.homeworkItems = [];
       if (!Array.isArray(parsed.contactBook.reminders)) parsed.contactBook.reminders = [];
       if (!parsed.contactBook.date) parsed.contactBook.date = todayStr;
-      if (parsed.contactBook.queenMotto === undefined) {
-        parsed.contactBook.queenMotto = "👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！";
+      if (parsed.contactBook.fairyNote === undefined || parsed.contactBook.fairyNote === null) {
+        parsed.contactBook.fairyNote = "";
       }
       // 自動清理舊版預設假作業
       if (parsed.contactBook.homeworkItems.length > 0 && parsed.contactBook.homeworkItems[0] === "1. 國語習作第八課 P.58 ~ P.62") {
         parsed.contactBook.homeworkItems = [];
         parsed.contactBook.reminders = [];
       }
-      // 稱謂全面升級：自動將舊存檔聖諭中的舊稱謂更新為「仙女」、「小小兵」與「小小兵每週佳句」（不更動任何幹部職位名稱）
-      if (typeof parsed.contactBook.queenMotto === 'string') {
-        parsed.contactBook.queenMotto = parsed.contactBook.queenMotto
-          .replace(/\u5c0f\u5175\u5927\u81e3/g, '小小兵')
-          .replace(/\u5927\u81e3/g, '小小兵')
-          .replace(/\u7687\u540e/g, '仙女')
-          .replace(/仙女每日聖諭|每日聖諭/g, '小小兵每週佳句');
-      }
+      parsed.contactBook.queenMotto = cleanMottoString(parsed.contactBook.queenMotto || '');
     }
 
     if (!parsed.contactBookHistory || typeof parsed.contactBookHistory !== 'object') {
@@ -1703,12 +1749,13 @@ class KingdomStore {
       });
       Object.keys(parsed.contactBookHistory).forEach(dk => {
         const entry = parsed.contactBookHistory[dk];
-        if (entry && typeof entry.queenMotto === 'string') {
-          entry.queenMotto = entry.queenMotto
-            .replace(/\u5c0f\u5175\u5927\u81e3/g, '小小兵')
-            .replace(/\u5927\u81e3/g, '小小兵')
-            .replace(/\u7687\u540e/g, '仙女')
-            .replace(/仙女每日聖諭|每日聖諭/g, '小小兵每週佳句');
+        if (entry && typeof entry === 'object') {
+          if (typeof entry.queenMotto === 'string') {
+            entry.queenMotto = cleanMottoString(entry.queenMotto);
+          }
+          if (entry.fairyNote === undefined || entry.fairyNote === null) {
+            entry.fairyNote = "";
+          }
         }
       });
     }
@@ -2157,6 +2204,7 @@ class KingdomStore {
       timerPresets: JSON.parse(JSON.stringify(DEFAULT_TIMER_PRESETS)),
       bellSchedule: JSON.parse(JSON.stringify(DEFAULT_BELL_SCHEDULE)),
       reminderPresets: JSON.parse(JSON.stringify(DEFAULT_REMINDER_PRESETS)),
+      deletedReminderPresetIds: [],
       contactBook: JSON.parse(JSON.stringify(DEFAULT_CONTACT_BOOK)),
       contactBookHistory: {},
       attendance: {},
@@ -2335,12 +2383,13 @@ class KingdomStore {
         date: targetDate
       };
     }
-    // 若該特定日期尚未建立，返回純淨空白範本 (不跨日套用，方便多天聯絡簿獨立顯示)
+    // 若該特定日期尚未建立，返回純淨空白範本 (v90：無預設佳句、無預設仙女有話說，有填寫才顯示)
     return {
       date: targetDate,
       homeworkItems: [],
       reminders: [],
-      queenMotto: (this.data.contactBook && this.data.contactBook.queenMotto) || "👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！"
+      fairyNote: "",
+      queenMotto: ""
     };
   }
 
@@ -2355,24 +2404,30 @@ class KingdomStore {
       normalizedBook = {
         homeworkItems: bookData,
         reminders: Array.isArray(legacyReminders) ? legacyReminders : (prev.reminders || []),
-        queenMotto: (typeof legacyMotto === 'string' && legacyMotto.trim()) ? legacyMotto.trim() : (prev.queenMotto || "👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！")
+        queenMotto: (typeof legacyMotto === 'string') ? legacyMotto.trim() : (prev.queenMotto || "")
       };
     } else if (bookData && typeof bookData === 'object') {
       normalizedBook = { ...bookData };
     }
     const nextHw = Array.isArray(normalizedBook.homeworkItems) ? normalizedBook.homeworkItems : (prev.homeworkItems || []);
     const nextRem = Array.isArray(normalizedBook.reminders) ? normalizedBook.reminders : (prev.reminders || []);
-    const nextMotto = (normalizedBook.queenMotto !== undefined && normalizedBook.queenMotto !== null && String(normalizedBook.queenMotto).trim() !== '')
+    const nextMotto = (normalizedBook.queenMotto !== undefined && normalizedBook.queenMotto !== null)
       ? String(normalizedBook.queenMotto).trim()
-      : (prev.queenMotto || "👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！");
+      : (prev.queenMotto || "");
+    const nextFairyNote = (normalizedBook.fairyNote !== undefined && normalizedBook.fairyNote !== null)
+      ? String(normalizedBook.fairyNote).trim()
+      : (prev.fairyNote || "");
     const hwChanged = JSON.stringify(nextHw) !== JSON.stringify(prev.homeworkItems || []);
-    const remChanged = JSON.stringify(nextRem) !== JSON.stringify(prev.reminders || []) || nextMotto !== (prev.queenMotto || '');
+    const remChanged = JSON.stringify(nextRem) !== JSON.stringify(prev.reminders || [])
+      || nextMotto !== (prev.queenMotto || '')
+      || nextFairyNote !== (prev.fairyNote || '');
     const entry = {
       ...prev,
       ...normalizedBook,
       date: targetDate,
       homeworkItems: nextHw,
       reminders: nextRem,
+      fairyNote: nextFairyNote,
       queenMotto: nextMotto,
       hwUpdatedAt: hwChanged ? nowTs : (Number(prev.hwUpdatedAt) || Number(prev.updatedAt) || nowTs),
       remUpdatedAt: remChanged ? nowTs : (Number(prev.remUpdatedAt) || Number(prev.updatedAt) || nowTs),
@@ -3568,49 +3623,86 @@ class KingdomStore {
     return this.data.homeworkPresets;
   }
 
-  // --- 早自修與重要提醒快捷管理 (新增、編輯、刪除、恢復預設) ---
+  // --- 早自修與重要提醒快捷管理 (新增、編輯、刪除、恢復預設 - v94 防自動復原墓碑版) ---
   getReminderPresets() {
-    if (!this.data.reminderPresets || !Array.isArray(this.data.reminderPresets) || this.data.reminderPresets.length === 0) {
+    // v94：僅在尚未初始化（非陣列）時才給予預設 8 項；允許空陣列 []，絕不自動復活已刪除項目！
+    if (!Array.isArray(this.data.reminderPresets)) {
       this.data.reminderPresets = JSON.parse(JSON.stringify(DEFAULT_REMINDER_PRESETS));
+    }
+    if (!Array.isArray(this.data.deletedReminderPresetIds)) {
+      this.data.deletedReminderPresetIds = [];
     }
     return this.data.reminderPresets;
   }
 
+  _syncReminderPresetsLocalCache() {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('xining_reminder_presets', JSON.stringify(this.data.reminderPresets || []));
+      }
+    } catch (_) {}
+  }
+
   addReminderPreset({ label, text }) {
     if (!label) return null;
-    const presets = this.getReminderPresets();
+    const presets = this.getReminderPresets().slice();
     const newPreset = {
       id: "rem_pre_" + Date.now(),
       label: String(label).trim(),
       text: String(text || label).trim()
     };
     presets.push(newPreset);
+    this.data.reminderPresets = presets;
+    this._syncReminderPresetsLocalCache();
     this.save('新增早自修與提醒快捷: ' + newPreset.label);
+    if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync) {
+      window.KingdomApp.cloudSync.schedulePush({ force: true });
+    }
     return newPreset;
   }
 
   updateReminderPreset(id, { label, text }) {
-    const presets = this.getReminderPresets();
+    const presets = this.getReminderPresets().map(p => ({ ...p }));
     const target = presets.find(p => p.id === id);
     if (!target) return false;
     if (label) target.label = String(label).trim();
     if (text !== undefined) target.text = String(text).trim();
+    this.data.reminderPresets = presets;
+    this._syncReminderPresetsLocalCache();
     this.save('更新早自修與提醒快捷: ' + target.label);
+    if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync) {
+      window.KingdomApp.cloudSync.schedulePush({ force: true });
+    }
     return true;
   }
 
   deleteReminderPreset(id) {
     const presets = this.getReminderPresets();
-    const idx = presets.findIndex(p => p.id === id);
-    if (idx === -1) return false;
-    const removed = presets.splice(idx, 1)[0];
-    this.save('刪除早自修與提醒快捷: ' + (removed ? removed.label : id));
+    const removed = presets.find(p => p && p.id === id);
+    if (!removed) return false;
+    this.data.reminderPresets = presets.filter(p => p && p.id !== id);
+    if (!Array.isArray(this.data.deletedReminderPresetIds)) {
+      this.data.deletedReminderPresetIds = [];
+    }
+    if (!this.data.deletedReminderPresetIds.includes(id)) {
+      this.data.deletedReminderPresetIds = [...this.data.deletedReminderPresetIds, id].slice(-200);
+    }
+    this._syncReminderPresetsLocalCache();
+    this.save('刪除早自修與提醒快捷: ' + (removed.label || id));
+    if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync) {
+      window.KingdomApp.cloudSync.schedulePush({ force: true });
+    }
     return true;
   }
 
   resetReminderPresets() {
     this.data.reminderPresets = JSON.parse(JSON.stringify(DEFAULT_REMINDER_PRESETS));
+    this.data.deletedReminderPresetIds = [];
+    this._syncReminderPresetsLocalCache();
     this.save('恢復預設早自修與提醒快捷');
+    if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync) {
+      window.KingdomApp.cloudSync.schedulePush({ force: true });
+    }
     return this.data.reminderPresets;
   }
 
