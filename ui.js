@@ -6010,41 +6010,53 @@ function renderTrafficView() {
       const missText = missingTitles.join('、');
       const revText = revisionTitles.join('、');
 
+      // v93：名字下方第 1 行 — 作業繳交狀態（缺交顯示缺交作業；待訂正顯示訂正作業；全數完成顯示「準時繳交」）
+      let homeworkRowHtml = '';
+      if (item.light === 'leave') {
+        homeworkRowHtml = `<div class="traffic-card-hw-row text-xs sm:text-sm font-black text-slate-500 text-center">🏖️ 今日請假</div>`;
+      } else if (missingTitles.length > 0) {
+        const hwDetail = revText ? `❌ 缺交：${missText}｜🟡 訂正：${revText}` : `❌ 缺交：${missText}`;
+        homeworkRowHtml = `<div class="traffic-card-hw-row text-xs sm:text-sm font-black text-rose-800 bg-rose-100/85 border border-rose-300/70 rounded-lg px-1.5 py-0.5 text-center leading-snug break-words" title="${hwDetail}">${hwDetail}</div>`;
+      } else if (revisionTitles.length > 0) {
+        homeworkRowHtml = `<div class="traffic-card-hw-row text-xs sm:text-sm font-black text-amber-900 bg-amber-100/85 border border-amber-300/70 rounded-lg px-1.5 py-0.5 text-center leading-snug break-words" title="🟡 訂正：${revText}">🟡 訂正：${revText}</div>`;
+      } else {
+        homeworkRowHtml = `<div class="traffic-card-hw-row text-xs sm:text-sm font-black text-emerald-800 text-center">✅ 準時繳交</div>`;
+      }
+
+      // v93：名字下方第 2 行 — 愛班卡 / 自省卡 / 提醒單（三種皆無則完全不顯示）
+      const hasAnyCard = (sCount > 0 || rCount > 0 || remCount > 0);
+      const cardsRowHtml = hasAnyCard ? `
+        <div class="traffic-card-cards-row flex items-center justify-center flex-wrap gap-1 pt-0.5 text-[11px] sm:text-xs font-black">
+          ${sCount > 0 ? `<span class="bg-orange-200 text-orange-950 border border-orange-300 px-1.5 py-0.5 rounded-md shadow-2xs">🧹 愛班卡${sCount > 1 ? `*${sCount}` : ''}</span>` : ''}
+          ${rCount > 0 ? `<span class="bg-rose-200 text-rose-950 border border-rose-300 px-1.5 py-0.5 rounded-md shadow-2xs">🪑 自省卡${rCount > 1 ? `*${rCount}` : ''}</span>` : ''}
+          ${remCount > 0 ? `<span class="bg-yellow-200 text-yellow-950 border border-yellow-400 px-1.5 py-0.5 rounded-md shadow-2xs">📝 提醒單${remCount > 1 ? `*${remCount}` : ''}</span>` : ''}
+        </div>
+      ` : '';
+
       html += `
         <div onclick="openTrafficDetailModal(${st.id})" 
-          class="traffic-desk-card ${cardClass} p-2 rounded-2xl border-2 shadow-sm cursor-pointer transition transform hover:scale-[1.02] flex flex-col justify-between min-h-[95px] sm:min-h-[105px] ${matchesFilter ? '' : 'opacity-25 grayscale'}"
+          class="traffic-desk-card ${cardClass} relative p-2 sm:p-2.5 rounded-2xl border-2 shadow-sm cursor-pointer transition transform hover:scale-[1.02] flex flex-col items-center justify-center gap-1.5 min-h-[104px] sm:min-h-[116px] text-center ${matchesFilter ? '' : 'opacity-25 grayscale'}"
           title="${seatPad}號 ${st.name} (點擊開啟通行詳情)">
           
-          <!-- 頂部：座號與小小兵姓名 ＆ 狀態燈珠 (字體放大，確保後方學生清晰可見) -->
-          <div class="flex items-center justify-between pb-1 border-b border-black/10">
-            <div class="flex items-center space-x-1.5 min-w-0">
-              <span class="font-cute font-black text-xs sm:text-sm px-1.5 py-0.5 rounded-md shadow-2xs ${seatBgClass} font-mono flex-shrink-0">
-                ${seatPad}號
-              </span>
-              <span class="font-cute font-black text-sm sm:text-base lg:text-lg text-slate-950 truncate max-w-[80px] sm:max-w-[105px] tracking-wide filter drop-shadow-2xs">
-                ${st.name}
-              </span>
-            </div>
-            <div class="mini-orb ${miniOrbClass}" title="${orbTooltip}">
-              ${orbSymbol}
-            </div>
+          <!-- 右上角精巧狀態燈珠（不影響座號與姓名置中） -->
+          <div class="mini-orb ${miniOrbClass} absolute top-1.5 right-1.5" title="${orbTooltip}">
+            ${orbSymbol}
           </div>
 
-          <!-- 中間：主狀態與詳細事由 -->
-          <div class="py-1 flex-1 flex flex-col justify-center space-y-0.5">
-            <div class="text-[11px] font-black ${statusTextColor} flex items-center space-x-1 truncate" title="${statusMainText}">
-              <span class="truncate">${statusMainText}</span>
-            </div>
+          <!-- 頂部：座號與姓名放大並置中 -->
+          <div class="traffic-card-identity flex items-center justify-center gap-1.5 w-full px-4 pb-1 border-b border-black/10">
+            <span class="traffic-card-seatno font-cute font-black text-sm sm:text-base px-2 py-0.5 rounded-lg shadow-2xs ${seatBgClass} font-mono flex-shrink-0">
+              ${seatPad}號
+            </span>
+            <span class="traffic-card-name font-cute font-black text-lg sm:text-xl lg:text-2xl text-slate-950 tracking-wide whitespace-nowrap filter drop-shadow-2xs">
+              ${st.name}
+            </span>
+          </div>
 
-            <!-- 徽章列 (提醒單、自省卡、愛班卡、缺交、訂正) -->
-            <div class="flex items-center flex-wrap gap-1 text-[10px] font-bold pt-0.5">
-              ${remCount > 0 ? `<span class="bg-yellow-200 text-yellow-950 px-1 rounded shadow-2xs font-black">📝提醒*${remCount}</span>` : ''}
-              ${rCount > 0 ? `<span class="bg-rose-200 text-rose-950 px-1 rounded shadow-2xs font-black">🪑自省*${rCount}</span>` : ''}
-              ${sCount > 0 ? `<span class="bg-orange-200 text-orange-950 px-1 rounded shadow-2xs font-black">🧹愛班*${sCount}</span>` : ''}
-              ${missText ? `<span class="bg-rose-100 text-rose-900 px-1 rounded truncate max-w-[75px]" title="缺交：${missText}">缺:${missText}</span>` : ''}
-              ${revText ? `<span class="bg-amber-100 text-amber-900 px-1 rounded truncate max-w-[75px]" title="訂正：${revText}">訂:${revText}</span>` : ''}
-              ${remCount === 0 && rCount === 0 && sCount === 0 && !missText && !revText ? (item.light === 'green' ? '<span class="text-emerald-700/80 font-bold">✨暢行無阻</span>' : '') : ''}
-            </div>
+          <!-- 名字下方兩行：第 1 行為作業繳交狀態；第 2 行為三種卡牌（無則不顯示） -->
+          <div class="w-full flex flex-col items-center justify-center space-y-1">
+            ${homeworkRowHtml}
+            ${cardsRowHtml}
           </div>
         </div>
       `;
@@ -12699,6 +12711,21 @@ function setTimerPreset(label, seconds) {
   const input = document.getElementById("timerActivityInput");
   if (input) input.value = label;
   updateTimerUI();
+}
+
+// v93：整合自下課紅綠燈之「下課快速倒數」快捷啟動（一鍵同步啟動倒數計時器與下課紅綠燈倒數）
+function startQuickBreakTimer(minutes, label) {
+  const mins = Number(minutes) || 10;
+  const text = label || `${mins}分鐘下課`;
+  setTimerPreset(text, mins * 60);
+  if (typeof setManualTrafficCountdown === "function") {
+    setManualTrafficCountdown(mins, text);
+  }
+  startTimer();
+}
+
+if (typeof window !== "undefined") {
+  window.startQuickBreakTimer = startQuickBreakTimer;
 }
 
 function adjustTimerSeconds(deltaSec) {
