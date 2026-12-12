@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261210_v89">
+  <link rel="stylesheet" href="styles.css?v=20261210_v92">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v89 (更新確認標籤)">v89</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v92 (更新確認標籤)">v92</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -135,6 +135,11 @@
             <span id="cloudSyncLabel" class="whitespace-nowrap font-bold">雲端同步</span>
           </button>
         </div>
+        <!-- 全站通用全螢幕切換鈕 (v91：涵蓋晨間朝會、下課紅綠燈、座位表、仙女議政廳、家長專區等全站頁面) -->
+        <button type="button" id="btnNavFullscreen" data-fullscreen-toggle="page" onclick="toggleFullscreen()" class="px-2.5 py-1.5 rounded-xl bg-white/90 border border-amber-500 text-amber-950 font-black hover:bg-white transition shadow-sm flex items-center space-x-1 text-xs whitespace-nowrap shrink-0" title="切換目前頁面全螢幕／退出全螢幕 (亦可按 Esc 退出)">
+          <span class="fs-icon">⛶</span>
+          <span class="fs-label whitespace-nowrap font-black">全螢幕</span>
+        </button>
         <!-- 音效開關 -->
         <button onclick="toggleSound()" id="soundToggleBtn" class="p-2 rounded-xl bg-white/80 border border-amber-500 text-amber-900 hover:bg-white transition shadow-sm shrink-0" title="切換音效">
           <i data-lucide="volume-2" class="w-5 h-5"></i>
@@ -426,11 +431,16 @@
                   <!-- 動態渲染提醒項目 -->
                 </ul>
               </div>
-              <!-- v89：小小兵每週佳句移至重要事項最下方並放大字體，讓全班學生清楚看見 -->
-              <div class="bg-white/90 border-2 border-amber-300 px-3.5 py-2 rounded-xl shadow-2xs">
-                <p id="contactQueenMotto" class="text-lg sm:text-xl lg:text-2xl font-black text-amber-950 leading-snug">
-                  👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！
-                </p>
+              <!-- v90：🧚‍♀️ 仙女有話說（有內容時才顯示，無內容自動隱藏不佔版面） -->
+              <div id="contactFairyNoteBox" class="hidden bg-gradient-to-r from-pink-50 via-rose-50 to-amber-50 border-2 border-pink-300 px-3.5 py-2 rounded-xl shadow-2xs">
+                <div class="flex items-start space-x-2 text-xl sm:text-2xl lg:text-3xl font-black leading-snug">
+                  <span class="text-pink-700 shrink-0">🧚‍♀️ 仙女有話說：</span>
+                  <span id="contactFairyNoteText" class="text-rose-950 whitespace-pre-wrap break-words flex-1"></span>
+                </div>
+              </div>
+              <!-- v90：小小兵每週佳句（無預設佳句，有輸入才顯示於最下方） -->
+              <div id="contactQueenMottoBox" class="hidden bg-white/90 border-2 border-amber-300 px-3.5 py-2 rounded-xl shadow-2xs">
+                <p id="contactQueenMotto" class="text-lg sm:text-xl lg:text-2xl font-black text-amber-950 leading-snug"></p>
               </div>
             </div>
           </div>
@@ -527,11 +537,16 @@
                   <!-- 由 renderMorningBoard() 動態渲染 -->
                 </ul>
               </div>
-              <!-- v89：小小兵每週佳句移至三日重要事項最下方並放大字體 -->
-              <div class="bg-white/90 border-2 border-amber-300 px-3.5 py-2 rounded-xl shadow-2xs">
-                <p id="contactQueenMotto3Days" class="text-lg sm:text-xl lg:text-2xl font-black text-amber-950 leading-snug">
-                  👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！
-                </p>
+              <!-- v90：🧚‍♀️ 仙女有話說（三日模式，有內容才顯示） -->
+              <div id="contactFairyNoteBox3Days" class="hidden bg-gradient-to-r from-pink-50 via-rose-50 to-amber-50 border-2 border-pink-300 px-3.5 py-2 rounded-xl shadow-2xs">
+                <div class="flex items-start space-x-2 text-xl sm:text-2xl lg:text-3xl font-black leading-snug">
+                  <span class="text-pink-700 shrink-0">🧚‍♀️ 仙女有話說：</span>
+                  <span id="contactFairyNoteText3Days" class="text-rose-950 whitespace-pre-wrap break-words flex-1"></span>
+                </div>
+              </div>
+              <!-- v90：小小兵每週佳句（無預設佳句，有輸入才顯示於最下方） -->
+              <div id="contactQueenMottoBox3Days" class="hidden bg-white/90 border-2 border-amber-300 px-3.5 py-2 rounded-xl shadow-2xs">
+                <p id="contactQueenMotto3Days" class="text-lg sm:text-xl lg:text-2xl font-black text-amber-950 leading-snug"></p>
               </div>
             </div>
           </div>
@@ -676,8 +691,9 @@
               <button type="button" onclick="openBreakBellManagerModal()" class="px-2.5 py-1.5 rounded-xl bg-amber-100/95 hover:bg-white text-amber-950 border border-amber-400 text-xs font-black shadow flex items-center space-x-1 whitespace-nowrap active:scale-95" title="自行新增音檔或 YouTube 連結作為下課鐘聲音樂">
                 <span>🎵 自訂音樂</span>
               </button>
-              <button type="button" onclick="toggleFullscreen()" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 text-xs font-black shadow active:scale-95" title="投影全螢幕">
-                <span>⛶</span>
+              <button type="button" id="btnTrafficFullscreen" data-fullscreen-toggle="page" onclick="toggleFullscreen()" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 text-xs font-black shadow flex items-center space-x-1 whitespace-nowrap active:scale-95" title="切換下課紅綠燈全螢幕投影">
+                <span class="fs-icon">⛶</span>
+                <span class="fs-label">全螢幕</span>
               </button>
             </div>
           </div>
@@ -1065,8 +1081,12 @@
           <i data-lucide="megaphone" class="w-4 h-4"></i>
           <span>皇室告示欄</span>
         </button>
-        <!-- 導師專屬通行密碼與權限鎖定快捷鈕 -->
+        <!-- 導師專屬全螢幕、通行密碼與權限鎖定快捷鈕 -->
         <div class="ml-auto flex items-center space-x-1.5 sm:space-x-2">
+          <button type="button" id="btnTeacherFullscreen" data-fullscreen-toggle="page" onclick="toggleFullscreen()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-amber-100 text-amber-950 border border-amber-500 font-black text-xs flex items-center space-x-1 shadow-sm transition whitespace-nowrap" title="全螢幕檢視仙女議政廳（點名、作業、集點、動物園、名冊與告示欄）">
+            <span class="fs-icon">⛶</span>
+            <span class="fs-label">全螢幕</span>
+          </button>
           <button onclick="openChangePasswordModal()" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 font-black text-xs flex items-center space-x-1 shadow-sm transition" title="更改導師專屬通行密碼">
             <i data-lucide="key" class="w-3.5 h-3.5 text-amber-700"></i>
             <span>🔑 更改密碼</span>
@@ -1660,10 +1680,11 @@
               <label class="block text-xs font-black text-amber-950">2. 請輸入密碼 (座號2碼 + 國曆生日4碼)：</label>
               <span class="text-[11px] text-amber-700 font-bold">例：1號1月1日請輸入 010101</span>
             </div>
-            <div class="relative">
-              <input type="password" id="parentBirthdayInput" required placeholder="例如：010101 或 041104" maxlength="12" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-amber-300 bg-white text-slate-900 font-mono tracking-widest text-center text-lg font-bold focus:ring-2 focus:ring-amber-500 focus:outline-none">
-              <button type="button" onclick="toggleBirthdayVisibility()" class="absolute right-3 top-3 text-slate-400 hover:text-slate-600">
-                <i data-lucide="eye" id="eyeIcon" class="w-5 h-5"></i>
+            <div class="relative flex items-center gap-2">
+              <input type="password" id="parentBirthdayInput" required placeholder="例如：010101 或 041104" maxlength="12" class="flex-1 px-3.5 py-2.5 rounded-xl border-2 border-amber-300 bg-white text-slate-900 font-mono tracking-widest text-center text-lg font-bold focus:ring-2 focus:ring-amber-500 focus:outline-none">
+              <button type="button" id="btnToggleParentBirthday" onclick="toggleBirthdayVisibility()" class="px-3 py-2.5 rounded-xl border-2 border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 font-black text-xs flex items-center space-x-1 shrink-0 transition" title="切換顯示／隱藏密碼">
+                <i data-lucide="eye" id="eyeIcon" class="w-4 h-4"></i>
+                <span id="parentBirthdayToggleText">顯示密碼</span>
               </button>
             </div>
           </div>
@@ -1886,7 +1907,7 @@
           <label class="block font-black text-amber-950 mb-1">
             👑 小小兵每週佳句 / 班級格言：
           </label>
-          <input type="text" id="editContactMotto" placeholder="細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！" class="w-full px-3 py-2 rounded-xl border-2 border-amber-300 font-bold text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
+          <input type="text" id="editContactMotto" placeholder="選填（無預設佳句，留空即不顯示）" class="w-full px-3 py-2 rounded-xl border-2 border-amber-300 font-bold text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
         </div>
         <div class="flex items-center justify-end space-x-2 pt-2 border-t border-amber-200">
           <button type="button" onclick="closeEditContactModal()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 font-bold">
@@ -2130,11 +2151,22 @@
           <textarea id="editRemindersText" rows="5" placeholder="例如：&#10;早自修：國語隨堂生字造詞練習與成語訂正&#10;重要提醒：明天第二節有體育課，請穿著西寧王國運動服與運動鞋&#10;午餐提醒：請備妥個人環保餐具與餐後潔牙用品" class="w-full p-3.5 rounded-xl border-2 border-amber-400 bg-white font-black text-base leading-relaxed text-amber-950 shadow-inner focus:ring-2 focus:ring-amber-500 focus:outline-none"></textarea>
         </div>
         <div>
-          <label class="block font-black text-amber-950 mb-1 flex items-center justify-between">
-            <span>👑 小小兵每週佳句 / 班級勵志格言：</span>
-            <span class="text-[11px] text-amber-800 font-normal">可自訂每日金句</span>
+          <label class="block font-black text-pink-900 mb-1 flex items-center justify-between gap-2">
+            <span class="text-sm">🧚‍♀️ 仙女有話說：（導師臨時提醒或鼓勵的話，有內容才顯示）</span>
+            <button type="button" onclick="var el=document.getElementById('editRemindersFairyNote'); if(el){el.value=''; el.focus();}" class="px-2 py-0.5 rounded-lg bg-pink-100 hover:bg-pink-200 text-pink-900 text-[11px] font-black border border-pink-300 shrink-0" title="清空仙女有話說（清空後大螢幕將自動隱藏不佔版面）">
+              🧹 清空
+            </button>
           </label>
-          <input type="text" id="editRemindersMotto" placeholder="細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！" class="w-full px-3 py-2 rounded-xl border-2 border-amber-400 bg-white font-bold text-sm text-amber-950 focus:ring-2 focus:ring-amber-500 focus:outline-none shadow-xs">
+          <textarea id="editRemindersFairyNote" rows="2" placeholder="想臨時跟小小兵說的話或鼓勵的話（留空就不會顯示，完全不佔版面）" class="w-full p-2.5 rounded-xl border-2 border-pink-300 bg-pink-50/40 font-black text-sm leading-relaxed text-rose-950 shadow-inner focus:ring-2 focus:ring-pink-400 focus:outline-none"></textarea>
+        </div>
+        <div>
+          <label class="block font-black text-amber-950 mb-1 flex items-center justify-between gap-2">
+            <span>👑 小小兵每週佳句：（無預設佳句，有填寫才顯示）</span>
+            <button type="button" onclick="var el=document.getElementById('editRemindersMotto'); if(el){el.value=''; el.focus();}" class="px-2 py-0.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-black border border-amber-300 shrink-0" title="清空每週佳句（留空即不顯示）">
+              🧹 清空
+            </button>
+          </label>
+          <input type="text" id="editRemindersMotto" placeholder="選填（無預設佳句，留空即不顯示）" class="w-full px-3 py-2 rounded-xl border-2 border-amber-400 bg-white font-bold text-sm text-amber-950 focus:ring-2 focus:ring-amber-500 focus:outline-none shadow-xs">
         </div>
         <div class="flex items-center justify-end space-x-2 pt-2 border-t border-amber-200">
           <button type="button" onclick="closeEditRemindersModal()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 font-bold hover:bg-slate-100 transition">
@@ -2843,9 +2875,9 @@
   </div>
   <!-- MODAL: 教室座位表 ‧ 大屏全螢幕投影看板 (Seating Projection Broadcaster) -->
   <!-- 藍天白雲朝氣明亮背景・左右可愛小插圖・長方形無須滾輪一屏全覽 -->
-  <div id="seatingProjectionModal" class="hidden fixed inset-0 z-[99999] flex flex-col p-3 sm:p-4 text-slate-800 overflow-y-auto" style="position: fixed !important; inset: 0 !important; top: 0 !important; left: 0 !important; width: 100vw !important; height: 100vh !important; z-index: 99999 !important; background: linear-gradient(135deg, #38bdf8 0%, #7dd3fc 25%, #fef08a 65%, #facc15 100%) !important;">
+  <div id="seatingProjectionModal" class="hidden fixed inset-0 z-[99999] flex flex-col p-2.5 sm:p-3.5 text-slate-800 overflow-y-auto" style="position: fixed !important; inset: 0 !important; top: 0 !important; left: 0 !important; width: 100vw !important; height: 100vh !important; z-index: 99999 !important; background: linear-gradient(135deg, #38bdf8 0%, #7dd3fc 25%, #fef08a 65%, #facc15 100%) !important;">
     <!-- 頂部導航列：大時鐘、全螢幕與關閉鍵 (明亮白雲朝氣風格) -->
-    <div class="flex items-center justify-between pb-2.5 px-4 py-2 bg-white/85 backdrop-blur-md rounded-2xl border-2 border-sky-300 shadow-md flex-shrink-0 max-w-6xl w-full mx-auto">
+    <div id="seatingProjHeaderBar" class="flex items-center justify-between px-4 py-2 bg-white/85 backdrop-blur-md rounded-2xl border-2 border-sky-300 shadow-md flex-shrink-0 max-w-[1440px] w-full mx-auto">
       <div class="flex items-center space-x-3">
         <span class="text-3xl animate-bounce">💺</span>
         <div>
@@ -2856,28 +2888,29 @@
             <span id="seatingProjectionLayoutBadge" class="text-xs text-sky-900 font-black hidden sm:inline">5排 x 6列 (全班27席)</span>
           </div>
           <h2 class="text-lg sm:text-xl font-black text-sky-950 mt-0.5">
-            五年二班 內閣座席格局全螢幕投影 ☀️
+            五年二班 教室座位表全螢幕投影 ☀️
           </h2>
         </div>
       </div>
       <div class="flex items-center space-x-2 sm:space-x-3">
         <!-- 投影數位大時鐘 -->
-        <div class="bg-sky-50 px-3.5 py-1.5 rounded-xl border border-sky-300 text-center shadow-inner hidden sm:block">
+        <div class="bg-sky-50 px-3.5 py-1 rounded-xl border border-sky-300 text-center shadow-inner hidden sm:block">
           <span class="text-[10px] text-sky-800 font-bold block">目前時間</span>
           <span id="seatingProjectionLiveClock" class="font-digital text-xl sm:text-2xl font-black text-sky-950 tracking-wider">--:--:--</span>
         </div>
-        <button type="button" onclick="toggleSeatingProjectionFullscreen()" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-black text-xs sm:text-sm shadow flex items-center space-x-1" title="切換座位投影全螢幕">
-          <span>⛶ 全螢幕</span>
+        <button type="button" id="btnSeatingProjFullscreen" data-fullscreen-toggle="seating" onclick="toggleSeatingProjectionFullscreen()" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-black text-xs sm:text-sm shadow flex items-center space-x-1" title="切換座位投影全螢幕">
+          <span class="fs-icon">⛶</span>
+          <span class="fs-label">全螢幕</span>
         </button>
         <button type="button" onclick="closeSeatingProjectionModal()" class="w-10 h-10 rounded-xl bg-rose-600/90 hover:bg-rose-600 text-white font-black text-lg flex items-center justify-center shadow transition hover:scale-105 active:scale-95 cursor-pointer relative z-30 pointer-events-auto" title="結束投影 (Esc)">
           ✕
         </button>
       </div>
     </div>
-    <!-- 中央核心區：左右可愛小插圖 + 講台黑板 + 座位網格 (扁長方形一屏盡收眼底) -->
-    <div class="flex-1 flex items-start justify-center max-w-7xl w-full mx-auto my-2 gap-4">
+    <!-- 中央核心區：左右可愛小插圖 + 講台黑板 + 座位網格 (v92：放寬畫幅，超大座號＋姓名一屏全覽) -->
+    <div id="seatingProjBodyWrap" class="flex-1 flex items-stretch justify-center max-w-[1520px] w-full mx-auto my-2 gap-3 min-h-0">
       <!-- 左右兩側新增可愛小插圖：左翼插圖欄 (朝氣陽光風) -->
-      <div class="hidden xl:flex flex-col items-center justify-around w-16 py-4 space-y-6 pointer-events-none select-none flex-shrink-0">
+      <div class="seating-proj-side-deco hidden 2xl:flex flex-col items-center justify-around w-14 py-4 space-y-6 pointer-events-none select-none flex-shrink-0">
         <span class="text-4xl animate-sun-spin" title="小太陽">☀️</span>
         <span class="text-3xl animate-cute-float" title="彩虹">🌈</span>
         <span class="text-3xl animate-cute-float-slow" title="白雲">☁️</span>
@@ -2886,9 +2919,9 @@
         <span class="text-3xl animate-cute-float" title="向日葵">🌻</span>
       </div>
       <!-- 中央主投影區 -->
-      <div class="flex-1 flex flex-col items-center justify-start max-w-5xl w-full space-y-2">
+      <div id="seatingProjMainPanel" class="flex-1 flex flex-col items-center justify-start max-w-[1380px] w-full space-y-2 min-h-0">
         <!-- 黑板與講台指示區 (面向學生席位) -->
-        <div class="w-full bg-emerald-800 text-emerald-100 border-2 border-emerald-600 rounded-2xl py-2 px-4 shadow-md text-center font-black tracking-widest relative">
+        <div class="w-full bg-emerald-800 text-emerald-100 border-2 border-emerald-600 rounded-2xl py-2 px-4 shadow-md text-center font-black tracking-widest relative flex-shrink-0">
           <div class="absolute left-4 top-1/2 -translate-y-1/2 text-xs bg-emerald-700/90 px-2 py-0.5 rounded text-emerald-100 hidden sm:block">
             🚪 教室前門
           </div>
@@ -2900,20 +2933,20 @@
           </div>
         </div>
         <!-- 座位投影每排標頭 (最右邊第一排，向左依序為第二、三、四排，最左兩排皆為第五排) -->
-        <div id="seatingProjectionColHeadersBar" class="grid gap-2.5 w-full px-4 py-1 text-center font-black text-xs sm:text-sm text-sky-950 bg-white/80 rounded-xl border border-sky-300 shadow-xs"></div>
-        <!-- 座位網格容器 (大屏長方形卡片，一屏全覽無需上下滾輪) -->
-        <div id="seatingProjectionGrid" class="grid gap-2.5 w-full p-3 bg-white/75 backdrop-blur-md rounded-2xl border-2 border-sky-300/80 shadow-lg">
+        <div id="seatingProjectionColHeadersBar" class="grid gap-2.5 w-full px-3 py-1 text-center font-black text-sm sm:text-base text-sky-950 bg-white/80 rounded-xl border border-sky-300 shadow-xs flex-shrink-0"></div>
+        <!-- 座位網格容器 (v92：極簡特大座號＋姓名，一屏全覽無需上下滾輪) -->
+        <div id="seatingProjectionGrid" class="grid gap-2.5 w-full p-2.5 sm:p-3 bg-white/75 backdrop-blur-md rounded-2xl border-2 border-sky-300/80 shadow-lg flex-1 min-h-0">
           <!-- 由 ui.js renderSeatingProjectionGrid() 動態填入 -->
         </div>
         <!-- 教室後門與走廊標示 -->
-        <div class="w-full bg-white/70 border border-sky-300 rounded-xl py-1.5 px-4 text-center text-xs text-sky-900 font-bold flex items-center justify-between">
+        <div class="w-full bg-white/70 border border-sky-300 rounded-xl py-1.5 px-4 text-center text-xs text-sky-900 font-bold flex items-center justify-between flex-shrink-0">
           <span>🚪 教室後門（資源回收區）</span>
           <span>────── 教室中央走廊通道 ──────</span>
           <span>置物櫃 🎒</span>
         </div>
       </div>
       <!-- 左右兩側新增可愛小插圖：右翼插圖欄 (朝氣陽光風) -->
-      <div class="hidden xl:flex flex-col items-center justify-around w-16 py-4 space-y-6 pointer-events-none select-none flex-shrink-0">
+      <div class="seating-proj-side-deco hidden 2xl:flex flex-col items-center justify-around w-14 py-4 space-y-6 pointer-events-none select-none flex-shrink-0">
         <span class="text-4xl animate-cute-float" title="夢想起飛">🚀</span>
         <span class="text-3xl animate-cute-float-slow" title="歡樂紙飛機">✈️</span>
         <span class="text-3xl animate-cute-float" title="棉花糖雲">☁️</span>
@@ -3073,11 +3106,16 @@
                 <!-- 動態渲染當日提醒項目 (大屏特大字展示) -->
               </ul>
             </div>
-            <!-- 小小兵每週佳句 (v89：置於最下方並放大字體，全班清晰可見) -->
-            <div class="bg-white/90 border-2 border-amber-300 px-3.5 py-2 rounded-xl text-center shadow-2xs">
-              <p id="contactProjQueenMotto" class="text-xl sm:text-2xl lg:text-3xl font-black text-amber-950 leading-snug">
-                👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！
-              </p>
+            <!-- 🧚‍♀️ 仙女有話說 (v90：大屏單雙日，有內容時才顯示，無則隱藏不佔空間) -->
+            <div id="contactProjFairyNoteBox" class="hidden bg-gradient-to-r from-pink-50 via-rose-50 to-amber-50 border-2 border-pink-300 px-3.5 py-2 rounded-xl shadow-2xs">
+              <div class="flex items-start space-x-2 text-2xl sm:text-3xl lg:text-4xl font-black leading-snug">
+                <span class="text-pink-700 shrink-0">🧚‍♀️ 仙女有話說：</span>
+                <span id="contactProjFairyNoteText" class="text-rose-950 whitespace-pre-wrap break-words flex-1"></span>
+              </div>
+            </div>
+            <!-- 小小兵每週佳句 (v90：無預設佳句，有輸入才顯示於最下方) -->
+            <div id="contactProjQueenMottoBox" class="hidden bg-white/90 border-2 border-amber-300 px-3.5 py-2 rounded-xl text-center shadow-2xs">
+              <p id="contactProjQueenMotto" class="text-xl sm:text-2xl lg:text-3xl font-black text-amber-950 leading-snug"></p>
             </div>
           </div>
         </div>
@@ -3151,11 +3189,16 @@
                 <!-- 動態渲染當日提醒 (大屏特大字展示) -->
               </ul>
             </div>
-            <!-- 小小兵每週佳句 (v89：移至大屏三日重要事項最下方並放大字體) -->
-            <div class="bg-white/90 border-2 border-amber-300 px-3.5 py-2 rounded-xl text-center shadow-2xs">
-              <p id="contactProjQueenMotto3Days" class="text-xl sm:text-2xl lg:text-3xl font-black text-amber-950 leading-snug">
-                👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！
-              </p>
+            <!-- 🧚‍♀️ 仙女有話說 (v90：大屏三日，有內容時才顯示，無則隱藏不佔空間) -->
+            <div id="contactProjFairyNoteBox3Days" class="hidden bg-gradient-to-r from-pink-50 via-rose-50 to-amber-50 border-2 border-pink-300 px-3.5 py-2 rounded-xl shadow-2xs">
+              <div class="flex items-start space-x-2 text-2xl sm:text-3xl lg:text-4xl font-black leading-snug">
+                <span class="text-pink-700 shrink-0">🧚‍♀️ 仙女有話說：</span>
+                <span id="contactProjFairyNoteText3Days" class="text-rose-950 whitespace-pre-wrap break-words flex-1"></span>
+              </div>
+            </div>
+            <!-- 小小兵每週佳句 (v90：無預設佳句，有輸入才顯示於最下方) -->
+            <div id="contactProjQueenMottoBox3Days" class="hidden bg-white/90 border-2 border-amber-300 px-3.5 py-2 rounded-xl text-center shadow-2xs">
+              <p id="contactProjQueenMotto3Days" class="text-xl sm:text-2xl lg:text-3xl font-black text-amber-950 leading-snug"></p>
             </div>
           </div>
         </div>
@@ -4024,9 +4067,15 @@
         <h3 class="text-lg font-black text-amber-950 flex items-center space-x-2">
           <span>⏱️ 課堂活動計時與定時鬧鐘</span>
         </h3>
-        <button onclick="closeTimerModal()" class="text-slate-500 hover:text-slate-800 p-1 rounded-lg">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
+        <div class="flex items-center space-x-1.5">
+          <button type="button" id="btnTimerFullscreen" data-fullscreen-toggle="timerModal" onclick="toggleFullscreen(document.getElementById('timerModal'))" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 text-xs font-black flex items-center space-x-1 transition" title="將計時器與鬧鐘切換為全螢幕投影">
+            <span class="fs-icon">⛶</span>
+            <span class="fs-label">全螢幕</span>
+          </button>
+          <button onclick="closeTimerModal()" class="text-slate-500 hover:text-slate-800 p-1 rounded-lg">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
       </div>
       <!-- 分頁標籤切換：⏱️ 課堂活動倒數計時 vs ⏰ 課堂定時鬧鐘 -->
       <div class="flex border-b-2 border-amber-300 bg-amber-100/60 p-1 rounded-xl">
@@ -4373,9 +4422,15 @@
           <span>🤫</span>
           <span>王國課堂常規 ‧ 安靜提醒與音量守護者</span>
         </h3>
-        <button onclick="closeSilenceModal()" class="text-slate-500 hover:text-slate-800 p-1 rounded-lg">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
+        <div class="flex items-center space-x-1.5">
+          <button type="button" id="btnSilenceFullscreen" data-fullscreen-toggle="silenceModal" onclick="toggleFullscreen(document.getElementById('silenceModal'))" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 text-xs font-black flex items-center space-x-1 transition" title="將安靜提醒與音量監測切換為全螢幕投影">
+            <span class="fs-icon">⛶</span>
+            <span class="fs-label">全螢幕</span>
+          </button>
+          <button onclick="closeSilenceModal()" class="text-slate-500 hover:text-slate-800 p-1 rounded-lg">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
       </div>
       <!-- 區塊 A: 皇室全班安靜令 -->
       <div class="bg-gradient-to-r from-amber-100 via-yellow-100 to-amber-200 border-2 border-amber-400 p-4 rounded-2xl shadow-sm text-center space-y-2">
@@ -4726,6 +4781,65 @@
     </div>
     <button onclick="dismissToastNow()" class="text-amber-400 hover:text-white p-1 rounded-lg text-sm font-bold flex-shrink-0 cursor-pointer" title="關閉">✕</button>
   </div>
+  <!-- MODAL: 導師通行密碼隱碼驗證彈窗 (v91：全面取代明文 prompt()，避免學生於投影螢幕看見密碼，附「👁️ 顯示密碼」切換鍵) -->
+  <div id="teacherAuthModal" class="hidden fixed inset-0 z-[100001] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="teacherAuthModalTitle">
+    <div class="parchment-card max-w-md w-full p-6 space-y-4 shadow-2xl relative border-2 border-amber-500">
+      <div class="flex items-center justify-between border-b border-amber-300 pb-3">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 to-yellow-300 border-2 border-amber-500 flex items-center justify-center text-xl shadow-sm shrink-0">
+            🔐
+          </div>
+          <div>
+            <h3 id="teacherAuthModalTitle" class="text-lg font-black text-amber-950 leading-tight">
+              導師身分驗證
+            </h3>
+            <p id="teacherAuthActionLabel" class="text-xs font-bold text-amber-800 mt-0.5">
+              請輸入通行密碼以進入導師管理室
+            </p>
+          </div>
+        </div>
+        <button type="button" onclick="closeTeacherAuthModal()" class="text-slate-500 hover:text-slate-800 p-1 rounded-lg" title="取消驗證">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <!-- 隱碼保護提示 -->
+      <div class="bg-amber-50 border border-amber-300 rounded-xl px-3.5 py-2.5 text-xs text-amber-950 font-bold flex items-start space-x-2">
+        <span class="text-base shrink-0">🛡️</span>
+        <div class="leading-relaxed">
+          <span>已啟用<strong>隱碼保護</strong>（輸入字元將自動隱藏為圓點，不顯示明文），避免投影時學生看見密碼。</span>
+          <span id="teacherAuthDefaultHint" class="block text-[11px] text-amber-800 mt-0.5"></span>
+        </div>
+      </div>
+      <!-- 錯誤提示 -->
+      <div id="teacherAuthErrorAlert" class="hidden bg-rose-50 border-2 border-rose-300 text-rose-800 px-3.5 py-2.5 rounded-xl text-xs font-black flex items-center space-x-2">
+        <span>❌</span>
+        <span id="teacherAuthErrorText">密碼錯誤！請重新輸入導師專屬通行密碼。</span>
+      </div>
+      <!-- 隱碼輸入表單 -->
+      <form id="teacherAuthForm" onsubmit="submitTeacherAuthModal(event)" class="space-y-4">
+        <div>
+          <label for="teacherAuthPasswordInput" class="block text-xs font-black text-slate-800 mb-1.5">
+            導師專屬通行密碼：
+          </label>
+          <div class="flex items-center gap-2">
+            <input type="password" id="teacherAuthPasswordInput" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="請輸入通行密碼（已隱碼保護）" class="flex-1 min-w-0 px-3.5 py-2.5 border-2 border-amber-400 rounded-xl bg-white font-mono text-base font-black tracking-widest text-slate-900 focus:border-amber-600 focus:outline-none shadow-inner">
+            <button type="button" id="btnToggleTeacherAuthPass" data-password-label="true" onclick="togglePasswordVisibility('teacherAuthPasswordInput', this)" class="px-3 py-2.5 rounded-xl border-2 border-amber-400 bg-amber-100 hover:bg-amber-200 text-amber-950 font-black text-xs whitespace-nowrap shrink-0 shadow-xs transition" title="切換顯示或隱藏密碼明文">
+              👁️ 顯示密碼
+            </button>
+          </div>
+        </div>
+        <div class="flex items-center justify-end space-x-2.5 pt-2 border-t border-amber-200">
+          <button type="button" onclick="closeTeacherAuthModal()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs sm:text-sm transition">
+            取消
+          </button>
+          <button type="submit" id="btnSubmitTeacherAuth" class="btn-royal-gold px-5 py-2 rounded-xl font-black text-xs sm:text-sm shadow flex items-center space-x-1.5">
+            <span>🔓</span>
+            <span>確認驗證</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
   <!-- MODAL: 更改導師專屬通行密碼 (Change Teacher Passcode Modal) -->
   <div id="changePasswordModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="parchment-card max-w-md w-full p-6 space-y-4 shadow-2xl relative max-h-[90vh] overflow-y-auto">
@@ -4763,10 +4877,10 @@
           <label class="block text-slate-800 mb-1 flex items-center justify-between">
             <span>目前導師通行密碼 <span class="text-rose-600">*</span></span>
           </label>
-          <div class="relative">
-            <input type="password" id="oldTeacherPasswordInput" required autocomplete="current-password" placeholder="請輸入目前的通行密碼 (預設為 queen)" class="w-full pl-3 pr-10 py-2 border-2 border-amber-300 rounded-xl bg-white font-mono text-sm focus:border-amber-600 focus:outline-none transition shadow-inner">
-            <button type="button" onclick="togglePasswordVisibility('oldTeacherPasswordInput', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1" title="切換顯示/隱藏密碼">
-              <i data-lucide="eye" class="w-4 h-4"></i>
+          <div class="flex items-center gap-1.5">
+            <input type="password" id="oldTeacherPasswordInput" required autocomplete="current-password" placeholder="請輸入目前的通行密碼 (預設為 queen)" class="flex-1 min-w-0 px-3 py-2 border-2 border-amber-300 rounded-xl bg-white font-mono text-sm focus:border-amber-600 focus:outline-none transition shadow-inner">
+            <button type="button" data-password-label="true" onclick="togglePasswordVisibility('oldTeacherPasswordInput', this)" class="px-2.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 font-black text-xs whitespace-nowrap shrink-0 transition" title="切換顯示/隱藏密碼">
+              👁️ 顯示
             </button>
           </div>
         </div>
@@ -4776,10 +4890,10 @@
             <span>設定新通行密碼 <span class="text-rose-600">*</span></span>
             <span class="text-[11px] text-slate-500 font-normal">至少 3 個字元，英數皆可</span>
           </label>
-          <div class="relative">
-            <input type="password" id="newTeacherPasswordInput" required autocomplete="new-password" placeholder="請輸入新設定的通行密碼" class="w-full pl-3 pr-10 py-2 border-2 border-amber-300 rounded-xl bg-white font-mono text-sm focus:border-amber-600 focus:outline-none transition shadow-inner">
-            <button type="button" onclick="togglePasswordVisibility('newTeacherPasswordInput', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1" title="切換顯示/隱藏密碼">
-              <i data-lucide="eye" class="w-4 h-4"></i>
+          <div class="flex items-center gap-1.5">
+            <input type="password" id="newTeacherPasswordInput" required autocomplete="new-password" placeholder="請輸入新設定的通行密碼" class="flex-1 min-w-0 px-3 py-2 border-2 border-amber-300 rounded-xl bg-white font-mono text-sm focus:border-amber-600 focus:outline-none transition shadow-inner">
+            <button type="button" data-password-label="true" onclick="togglePasswordVisibility('newTeacherPasswordInput', this)" class="px-2.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 font-black text-xs whitespace-nowrap shrink-0 transition" title="切換顯示/隱藏密碼">
+              👁️ 顯示
             </button>
           </div>
         </div>
@@ -4789,10 +4903,10 @@
             <span>再次確認新通行密碼 <span class="text-rose-600">*</span></span>
             <span class="text-[11px] text-slate-500 font-normal">需與上方新密碼完全一致</span>
           </label>
-          <div class="relative">
-            <input type="password" id="confirmTeacherPasswordInput" required autocomplete="new-password" placeholder="請再次輸入新通行密碼以防打錯" class="w-full pl-3 pr-10 py-2 border-2 border-amber-300 rounded-xl bg-white font-mono text-sm focus:border-amber-600 focus:outline-none transition shadow-inner">
-            <button type="button" onclick="togglePasswordVisibility('confirmTeacherPasswordInput', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1" title="切換顯示/隱藏密碼">
-              <i data-lucide="eye" class="w-4 h-4"></i>
+          <div class="flex items-center gap-1.5">
+            <input type="password" id="confirmTeacherPasswordInput" required autocomplete="new-password" placeholder="請再次輸入新通行密碼以防打錯" class="flex-1 min-w-0 px-3 py-2 border-2 border-amber-300 rounded-xl bg-white font-mono text-sm focus:border-amber-600 focus:outline-none transition shadow-inner">
+            <button type="button" data-password-label="true" onclick="togglePasswordVisibility('confirmTeacherPasswordInput', this)" class="px-2.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 font-black text-xs whitespace-nowrap shrink-0 transition" title="切換顯示/隱藏密碼">
+              👁️ 顯示
             </button>
           </div>
         </div>
@@ -5328,8 +5442,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261210_v89"></script>
-  <script src="ui.js?v=20261210_v89"></script>
+  <script src="app.js?v=20261210_v92"></script>
+  <script src="ui.js?v=20261210_v92"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {
@@ -5661,11 +5775,15 @@
           : null;
 
         var textEl = document.getElementById("editRemindersText");
+        var fairyNoteEl = document.getElementById("editRemindersFairyNote");
         var mottoEl = document.getElementById("editRemindersMotto");
 
         if (textEl) {
           var remList = (cb && cb.reminders && Array.isArray(cb.reminders)) ? cb.reminders : [];
           textEl.value = remList.join('\n');
+        }
+        if (fairyNoteEl) {
+          fairyNoteEl.value = (cb && typeof cb.fairyNote === 'string') ? cb.fairyNote : "";
         }
         if (mottoEl) {
           mottoEl.value = (cb && (cb.queenMotto || cb.motto)) ? (cb.queenMotto || cb.motto) : "";
@@ -6265,23 +6383,25 @@
           || (typeof currentContactDate !== 'undefined' ? currentContactDate : null)
           || (window.KingdomApp && window.KingdomApp.getTodayDateString ? window.KingdomApp.getTodayDateString() : new Date().toISOString().slice(0, 10));
         var textEl = document.getElementById("editRemindersText");
+        var fairyNoteEl = document.getElementById("editRemindersFairyNote");
         var mottoEl = document.getElementById("editRemindersMotto");
 
         var reminders = [];
         if (textEl) {
           reminders = textEl.value.split('\n').map(function(s) { return s.trim(); }).filter(Boolean);
         }
+        var fairyNote = fairyNoteEl ? fairyNoteEl.value.trim() : "";
         var motto = mottoEl ? mottoEl.value.trim() : "";
 
-        // v77 核彈級修復：修正原本誤傳 4 參數 (targetDate, [], reminders, motto) 導致早自修提醒與作業全數遺失之致命 Bug！
+        // v77/v90：完整保存作業、早自修提醒、🧚‍♀️ 仙女有話說 與選填每週佳句（無預設佳句，留空即隱藏）
         if (window.KingdomApp && window.KingdomApp.store) {
           var existing = window.KingdomApp.store.getContactBook(targetDate);
           var hw = (existing && Array.isArray(existing.homeworkItems)) ? existing.homeworkItems : [];
-          var finalMotto = motto || (existing && existing.queenMotto) || "👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！";
           window.KingdomApp.store.saveContactBook(targetDate, {
             homeworkItems: hw,
             reminders: reminders,
-            queenMotto: finalMotto
+            fairyNote: fairyNote,
+            queenMotto: motto
           });
         }
 

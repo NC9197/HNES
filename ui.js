@@ -52,23 +52,185 @@ function openAlarmDirectModal() {
 
 // 導師密碼通行驗證狀態 (保障班級隱私與防竄改)
 let isTeacherAuthenticated = false;
+let _pendingTeacherAuthCallback = null;
+let _pendingTeacherAuthTrigger = null;
+let _lastUserInteraction = null;
+let _isReplayingTeacherAuthAction = false;
 
-function checkTeacherAuth(actionName = "進入導師管理室") {
-  if (isTeacherAuthenticated) return true;
-  const currentPassword = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.data.queenPassword) || 
-    (typeof localStorage !== 'undefined' && localStorage.getItem('xining_custom_queen_password')) || 
+// 記錄最近一次使用者按鈕點擊或表單提交，供隱碼驗證通過後自動續接原本操作
+if (typeof document !== "undefined" && !window.__teacherAuthTrackerBound) {
+  window.__teacherAuthTrackerBound = true;
+  document.addEventListener("click", (e) => {
+    if (_isReplayingTeacherAuthAction) return;
+    const modal = document.getElementById("teacherAuthModal");
+    if (modal && modal.contains(e.target)) return;
+    const clickable = e.target && e.target.closest ? e.target.closest("button, a, [onclick]") : null;
+    if (clickable) {
+      _lastUserInteraction = { type: "click", el: clickable, time: Date.now() };
+    }
+  }, true);
+
+  document.addEventListener("submit", (e) => {
+    if (_isReplayingTeacherAuthAction) return;
+    const modal = document.getElementById("teacherAuthModal");
+    if (modal && modal.contains(e.target)) return;
+    if (e.target && e.target.tagName === "FORM") {
+      _lastUserInteraction = { type: "submit", el: e.target, time: Date.now() };
+    }
+  }, true);
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      const modal = document.getElementById("teacherAuthModal");
+      if (modal && !modal.classList.contains("hidden")) {
+        closeTeacherAuthModal();
+      }
+    }
+  });
+}
+
+function getCurrentTeacherPassword() {
+  return (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.data.queenPassword) ||
+    (typeof localStorage !== "undefined" && localStorage.getItem("xining_custom_queen_password")) ||
     "queen";
-  const promptHint = (currentPassword === "queen") ? "（預設為 queen）" : "";
-  const input = prompt(`👑 請輸入導師專屬通行密碼以${actionName}${promptHint}：`);
-  if (input === null) return false;
-  if (input.trim() === currentPassword) {
-    isTeacherAuthenticated = true;
-    showToast("👑 導師身分驗證成功！", "🎉");
-    return true;
-  } else {
-    alert("❌ 密碼錯誤！此區域為西寧國小五年二班導師專屬管理權限。");
-    return false;
+}
+
+function openTeacherAuthModal(actionName = "進入導師管理室") {
+  const modal = document.getElementById("teacherAuthModal");
+  if (!modal) return;
+
+  const actionLabel = document.getElementById("teacherAuthActionLabel");
+  if (actionLabel) {
+    actionLabel.textContent = `請輸入導師通行密碼以${actionName}`;
   }
+
+  const currentPassword = getCurrentTeacherPassword();
+  const defaultHint = document.getElementById("teacherAuthDefaultHint");
+  if (defaultHint) {
+    defaultHint.textContent = (currentPassword === "queen")
+      ? "※ 初始預設密碼為 queen（可於議政廳右上角「🔑 更改密碼」自訂）"
+      : "";
+  }
+
+  const input = document.getElementById("teacherAuthPasswordInput");
+  if (input) {
+    input.value = "";
+    input.type = "password";
+  }
+
+  const toggleBtn = document.getElementById("btnToggleTeacherAuthPass");
+  if (toggleBtn) {
+    toggleBtn.textContent = "👁️ 顯示密碼";
+    toggleBtn.setAttribute("aria-pressed", "false");
+  }
+
+  const errorAlert = document.getElementById("teacherAuthErrorAlert");
+  if (errorAlert) {
+    errorAlert.classList.add("hidden");
+  }
+
+  modal.classList.remove("hidden");
+  initLucideIcons();
+
+  setTimeout(() => {
+    if (input) input.focus();
+  }, 60);
+}
+
+function closeTeacherAuthModal(keepPending = false) {
+  const modal = document.getElementById("teacherAuthModal");
+  const input = document.getElementById("teacherAuthPasswordInput");
+  if (input) {
+    input.value = "";
+    input.type = "password";
+  }
+  const toggleBtn = document.getElementById("btnToggleTeacherAuthPass");
+  if (toggleBtn) {
+    toggleBtn.textContent = "👁️ 顯示密碼";
+    toggleBtn.setAttribute("aria-pressed", "false");
+  }
+  if (modal) {
+    modal.classList.add("hidden");
+  }
+  if (!keepPending) {
+    _pendingTeacherAuthCallback = null;
+    _pendingTeacherAuthTrigger = null;
+  }
+}
+
+function submitTeacherAuthModal(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  const input = document.getElementById("teacherAuthPasswordInput");
+  const errorAlert = document.getElementById("teacherAuthErrorAlert");
+  const errorText = document.getElementById("teacherAuthErrorText");
+  if (!input) return;
+
+  const entered = input.value.trim();
+  const currentPassword = getCurrentTeacherPassword();
+
+  if (entered === currentPassword) {
+    isTeacherAuthenticated = true;
+    const cb = _pendingTeacherAuthCallback;
+    const trigger = _pendingTeacherAuthTrigger;
+    _pendingTeacherAuthCallback = null;
+    _pendingTeacherAuthTrigger = null;
+
+    closeTeacherAuthModal(false);
+    showToast("👑 導師身分驗證成功！", "🎉");
+
+    setTimeout(() => {
+      try {
+        _isReplayingTeacherAuthAction = true;
+        if (typeof cb === "function") {
+          cb();
+        } else if (trigger && trigger.el && document.contains(trigger.el)) {
+          if (trigger.type === "submit") {
+            if (typeof trigger.el.requestSubmit === "function") {
+              trigger.el.requestSubmit();
+            } else {
+              trigger.el.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+            }
+          } else if (trigger.type === "click" && typeof trigger.el.click === "function") {
+            trigger.el.click();
+          }
+        }
+      } catch (err) {
+        console.warn("Replay post-auth action failed:", err);
+      } finally {
+        _isReplayingTeacherAuthAction = false;
+      }
+    }, 30);
+  } else {
+    if (errorText) {
+      errorText.textContent = "密碼錯誤！此區域為西寧國小五年二班導師專屬管理權限。";
+    }
+    if (errorAlert) {
+      errorAlert.classList.remove("hidden");
+    }
+    input.select();
+    input.focus();
+  }
+}
+
+function checkTeacherAuth(actionName = "進入導師管理室", onSuccessCallback = null) {
+  if (isTeacherAuthenticated) return true;
+
+  _pendingTeacherAuthCallback = (typeof onSuccessCallback === "function") ? onSuccessCallback : null;
+  if (!_pendingTeacherAuthCallback && _lastUserInteraction && (Date.now() - _lastUserInteraction.time) < 1500) {
+    _pendingTeacherAuthTrigger = _lastUserInteraction;
+  } else {
+    _pendingTeacherAuthTrigger = null;
+  }
+
+  openTeacherAuthModal(actionName);
+  return false;
+}
+
+if (typeof window !== "undefined") {
+  window.openTeacherAuthModal = openTeacherAuthModal;
+  window.closeTeacherAuthModal = closeTeacherAuthModal;
+  window.submitTeacherAuthModal = submitTeacherAuthModal;
+  window.checkTeacherAuth = checkTeacherAuth;
 }
 
 function lockTeacherSession() {
@@ -107,10 +269,15 @@ function openChangePasswordModal() {
     errorAlert.classList.add("hidden");
   }
 
-  // 重置眼睛圖示
+  // 重置顯示密碼按鈕狀態
   const eyeButtons = modal.querySelectorAll("button[onclick*='togglePasswordVisibility']");
   eyeButtons.forEach(btn => {
-    btn.innerHTML = '<i data-lucide="eye" class="w-4 h-4 text-slate-400"></i>';
+    if (btn.dataset && btn.dataset.passwordLabel === "true") {
+      btn.textContent = "👁️ 顯示";
+      btn.setAttribute("aria-pressed", "false");
+    } else {
+      btn.innerHTML = '<i data-lucide="eye" class="w-4 h-4 text-slate-400"></i>';
+    }
   });
 
   modal.classList.remove("hidden");
@@ -134,10 +301,18 @@ function togglePasswordVisibility(inputId, btnEl) {
   const isPass = input.type === "password";
   input.type = isPass ? "text" : "password";
   if (btnEl) {
-    btnEl.innerHTML = isPass 
-      ? '<i data-lucide="eye-off" class="w-4 h-4 text-amber-700"></i>' 
-      : '<i data-lucide="eye" class="w-4 h-4 text-slate-400"></i>';
-    initLucideIcons();
+    if (btnEl.dataset && btnEl.dataset.passwordLabel === "true") {
+      const isLongLabel = btnEl.id === "btnToggleTeacherAuthPass";
+      btnEl.textContent = isPass
+        ? (isLongLabel ? "🙈 隱藏密碼" : "🙈 隱藏")
+        : (isLongLabel ? "👁️ 顯示密碼" : "👁️ 顯示");
+      btnEl.setAttribute("aria-pressed", isPass ? "true" : "false");
+    } else {
+      btnEl.innerHTML = isPass
+        ? '<i data-lucide="eye-off" class="w-4 h-4 text-amber-700"></i>'
+        : '<i data-lucide="eye" class="w-4 h-4 text-slate-400"></i>';
+      initLucideIcons();
+    }
   }
 }
 
@@ -405,7 +580,7 @@ function switchMainView(view) {
     if (btnSeating) btnSeating.className = activeBtnClass;
     renderSeatingChart();
   } else if (view === 'teacher') {
-    if (!checkTeacherAuth("進入導師管理室")) return;
+    if (!checkTeacherAuth("進入導師管理室", () => switchMainView('teacher'))) return;
     if (teacherView) teacherView.classList.remove("hidden");
     if (btnTeacher) btnTeacher.className = activeBtnClass;
     switchTeacherTab(currentTeacherTab || 'attendance');
@@ -1348,9 +1523,8 @@ function renderMorningBoard() {
       `).join('');
     }
 
-    const mottoEl3Days = document.getElementById("contactQueenMotto3Days");
-    if (mottoEl3Days) {
-      mottoEl3Days.textContent = (cbRem3 && cbRem3.queenMotto) || contactBook.queenMotto || "👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！";
+    if (typeof renderOptionalMottoAndFairyNote === 'function') {
+      renderOptionalMottoAndFairyNote("contactQueenMottoBox3Days", "contactQueenMotto3Days", "contactFairyNoteBox3Days", "contactFairyNoteText3Days", cbRem3);
     }
   }
 
@@ -1506,9 +1680,8 @@ function renderMorningBoard() {
     }
   }
 
-  const mottoEl = document.getElementById("contactQueenMotto");
-  if (mottoEl) {
-    mottoEl.textContent = (remViewBook && remViewBook.queenMotto) || contactBook.queenMotto || "👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！";
+  if (typeof renderOptionalMottoAndFairyNote === 'function') {
+    renderOptionalMottoAndFairyNote("contactQueenMottoBox", "contactQueenMotto", "contactFairyNoteBox", "contactFairyNoteText", remViewBook);
   }
 
   // 同步渲染歷日聯絡簿歷史紀錄簿 (各日奏章檔案庫)
@@ -1905,21 +2078,82 @@ function changeMorningAttendanceStatus(targetStatus) {
   renderTrafficView();
 }
 
+function updateAllFullscreenButtons() {
+  const fsEl = document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement;
+  const isFs = !!fsEl;
+  if (typeof document !== "undefined" && document.body) {
+    document.body.classList.toggle("is-page-fullscreen", isFs);
+  }
+  const buttons = document.querySelectorAll("[data-fullscreen-toggle]");
+  buttons.forEach(btn => {
+    const iconEl = btn.querySelector(".fs-icon");
+    const labelEl = btn.querySelector(".fs-label");
+    if (iconEl) iconEl.textContent = isFs ? "🗗" : "⛶";
+    if (labelEl) labelEl.textContent = isFs ? "退出全螢幕" : "全螢幕";
+    btn.setAttribute("aria-pressed", isFs ? "true" : "false");
+  });
+}
+
+if (typeof document !== "undefined" && !window.__globalFullscreenListenerBound) {
+  window.__globalFullscreenListenerBound = true;
+  document.addEventListener("fullscreenchange", updateAllFullscreenButtons);
+  document.addEventListener("webkitfullscreenchange", updateAllFullscreenButtons);
+  document.addEventListener("MSFullscreenChange", updateAllFullscreenButtons);
+}
+
 function toggleFullscreen(targetEl) {
-  if (!document.fullscreenElement) {
+  const fsEl = document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement;
+  if (!fsEl) {
     const el = targetEl || document.documentElement;
-    if (el && el.requestFullscreen) {
-      el.requestFullscreen().catch(err => {
-        console.warn(`無法進入全螢幕：${err.message}`);
-      });
+    const reqFn = el && (el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen);
+    if (reqFn) {
+      try {
+        const res = reqFn.call(el);
+        if (res && typeof res.then === "function") {
+          res.then(() => {
+            updateAllFullscreenButtons();
+          }).catch(err => {
+            console.warn(`無法進入全螢幕：${err && err.message ? err.message : err}`);
+            if (typeof showToast === "function") {
+              showToast("💡 瀏覽器限制自動全螢幕，您也可按鍵盤 F11 切換全螢幕！", "🖥️");
+            }
+          });
+        } else {
+          updateAllFullscreenButtons();
+        }
+      } catch (err) {
+        console.warn("Request fullscreen exception:", err);
+        if (typeof showToast === "function") {
+          showToast("💡 瀏覽器限制自動全螢幕，您也可按鍵盤 F11 切換全螢幕！", "🖥️");
+        }
+      }
+    } else if (typeof showToast === "function") {
+      showToast("💡 此裝置瀏覽器不支援一鍵全螢幕，可按 F11 切換！", "🖥️");
     }
   } else {
-    if (document.exitFullscreen) {
-      document.exitFullscreen().catch(err => {
-        console.warn(`無法退出全螢幕：${err.message}`);
-      });
+    const exitFn = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+    if (exitFn) {
+      try {
+        const res = exitFn.call(document);
+        if (res && typeof res.then === "function") {
+          res.then(() => {
+            updateAllFullscreenButtons();
+          }).catch(err => {
+            console.warn(`無法退出全螢幕：${err && err.message ? err.message : err}`);
+          });
+        } else {
+          updateAllFullscreenButtons();
+        }
+      } catch (err) {
+        console.warn("Exit fullscreen exception:", err);
+      }
     }
   }
+}
+
+if (typeof window !== "undefined") {
+  window.toggleFullscreen = toggleFullscreen;
+  window.updateAllFullscreenButtons = updateAllFullscreenButtons;
 }
 
 // 編輯聯絡簿項目 Modal
@@ -1987,7 +2221,7 @@ function saveContactBookData(e) {
   window.KingdomApp.store.saveContactBook(targetDate, {
     homeworkItems: homeworkItems,
     reminders: reminders,
-    queenMotto: motto.trim() || "👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！"
+    queenMotto: motto.trim()
   });
 
   if (window.KingdomApp.sound && window.KingdomApp.sound.playFanfare) {
@@ -2107,6 +2341,39 @@ window.adjustReminderViewDate = adjustReminderViewDate;
 window.resetReminderViewDateToToday = resetReminderViewDateToToday;
 window.adjustEditRemindersModalDate = adjustEditRemindersModalDate;
 
+function renderOptionalMottoAndFairyNote(mottoBoxId, mottoElId, fairyBoxId, fairyTextId, bookObj) {
+  const fairyBox = document.getElementById(fairyBoxId);
+  const fairyTextEl = document.getElementById(fairyTextId);
+  const rawFairy = (bookObj && typeof bookObj.fairyNote === 'string') ? bookObj.fairyNote.trim() : '';
+  if (fairyBox && fairyTextEl) {
+    if (rawFairy) {
+      fairyTextEl.textContent = rawFairy;
+      fairyBox.classList.remove("hidden");
+    } else {
+      fairyTextEl.textContent = "";
+      fairyBox.classList.add("hidden");
+    }
+  }
+
+  const mottoBox = document.getElementById(mottoBoxId);
+  const mottoEl = document.getElementById(mottoElId);
+  let rawMotto = (bookObj && typeof bookObj.queenMotto === 'string') ? bookObj.queenMotto.trim() : '';
+  if (rawMotto === '👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！' ||
+      rawMotto === '細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！') {
+    rawMotto = '';
+  }
+  if (mottoBox && mottoEl) {
+    if (rawMotto) {
+      mottoEl.textContent = (rawMotto.startsWith('👑') || rawMotto.includes('每週佳句')) ? rawMotto : `👑 小小兵每週佳句：${rawMotto}`;
+      mottoBox.classList.remove("hidden");
+    } else {
+      mottoEl.textContent = "";
+      mottoBox.classList.add("hidden");
+    }
+  }
+}
+window.renderOptionalMottoAndFairyNote = renderOptionalMottoAndFairyNote;
+
 function openEditRemindersModal(dateStr) {
   if (!checkTeacherAuth("編輯早自修與重要提醒")) return;
   const targetDate = dateStr || getActiveReminderViewDate() || currentContactDate || window.KingdomApp.getTodayDateString();
@@ -2133,13 +2400,16 @@ function openEditRemindersModal(dateStr) {
     : null;
 
   const textEl = document.getElementById("editRemindersText");
+  const fairyNoteEl = document.getElementById("editRemindersFairyNote");
   const mottoEl = document.getElementById("editRemindersMotto");
 
   if (textEl) {
     const remList = (cb && cb.reminders && Array.isArray(cb.reminders)) ? cb.reminders : [];
     textEl.value = remList.join('\n');
   }
-
+  if (fairyNoteEl) {
+    fairyNoteEl.value = (cb && typeof cb.fairyNote === 'string') ? cb.fairyNote : '';
+  }
   if (mottoEl) {
     mottoEl.value = (cb && cb.queenMotto) ? cb.queenMotto : '';
   }
@@ -2176,11 +2446,15 @@ function handleRemindersDatePickerChange(newDate) {
     : null;
 
   const textEl = document.getElementById("editRemindersText");
+  const fairyNoteEl = document.getElementById("editRemindersFairyNote");
   const mottoEl = document.getElementById("editRemindersMotto");
 
   if (textEl) {
     const remList = (cb && cb.reminders && Array.isArray(cb.reminders)) ? cb.reminders : [];
     textEl.value = remList.join('\n');
+  }
+  if (fairyNoteEl) {
+    fairyNoteEl.value = (cb && typeof cb.fairyNote === 'string') ? cb.fairyNote : '';
   }
   if (mottoEl) {
     mottoEl.value = (cb && cb.queenMotto) ? cb.queenMotto : '';
@@ -2206,10 +2480,12 @@ function saveRemindersData(e) {
   const targetDate = (document.getElementById("editRemindersDatePicker") && document.getElementById("editRemindersDatePicker").value)
     || window.currentRemindersEditDate || currentRemindersEditDate || getActiveReminderViewDate() || currentContactDate || window.KingdomApp.getTodayDateString();
   const textEl = document.getElementById("editRemindersText");
+  const fairyNoteEl = document.getElementById("editRemindersFairyNote");
   const mottoEl = document.getElementById("editRemindersMotto");
 
   const rawText = textEl ? textEl.value : "";
-  const motto = mottoEl ? mottoEl.value : "";
+  const fairyNote = fairyNoteEl ? fairyNoteEl.value.trim() : "";
+  const motto = mottoEl ? mottoEl.value.trim() : "";
 
   const reminders = rawText.split('\n').map(s => s.trim()).filter(Boolean);
 
@@ -2224,7 +2500,8 @@ function saveRemindersData(e) {
   window.KingdomApp.store.saveContactBook(targetDate, {
     homeworkItems: homeworkItems,
     reminders: reminders,
-    queenMotto: motto.trim() || (existingCb && existingCb.queenMotto) || "👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！"
+    fairyNote: fairyNote,
+    queenMotto: motto
   });
 
   setReminderViewDate(targetDate, { skipRender: true });
@@ -9546,19 +9823,7 @@ function openAnnouncementProjectionModal(initialData) {
 }
 
 function toggleAnnouncementProjectionFullscreen() {
-  if (!document.fullscreenElement) {
-    if (document.documentElement.requestFullscreen) {
-      document.documentElement.requestFullscreen().catch(err => {
-        console.warn("Announcement projection fullscreen request failed:", err);
-      });
-    }
-  } else {
-    if (document.exitFullscreen) {
-      document.exitFullscreen().catch(err => {
-        console.warn("Exit fullscreen failed:", err);
-      });
-    }
-  }
+  toggleFullscreen(document.documentElement);
 }
 
 function closeAnnouncementProjectionModal() {
@@ -9653,19 +9918,7 @@ if (typeof window !== 'undefined') {
 }
 
 function toggleSeatingProjectionFullscreen() {
-  if (!document.fullscreenElement) {
-    if (document.documentElement.requestFullscreen) {
-      document.documentElement.requestFullscreen().catch(err => {
-        console.warn("Seating projection fullscreen request failed:", err);
-      });
-    }
-  } else {
-    if (document.exitFullscreen) {
-      document.exitFullscreen().catch(err => {
-        console.warn("Exit fullscreen failed:", err);
-      });
-    }
-  }
+  toggleFullscreen(document.documentElement);
 }
 
 function renderSeatingProjectionGrid() {
@@ -9675,8 +9928,6 @@ function renderSeatingProjectionGrid() {
   const layout = window.KingdomApp.store.getSeatingLayout();
   const chart = window.KingdomApp.store.getSeatingChart();
   const students = window.KingdomApp.store.data.students || [];
-  const todayStr = window.KingdomApp.getTodayDateString();
-  const attendanceToday = (window.KingdomApp.store.data.attendance && window.KingdomApp.store.data.attendance[todayStr]) || {};
 
   grid.style.gridTemplateColumns = `repeat(${layout.cols}, minmax(0, 1fr))`;
 
@@ -9687,7 +9938,7 @@ function renderSeatingProjectionGrid() {
     let headersHtml = "";
     for (let c = 1; c <= layout.cols; c++) {
       const name = getSeatingColName(c, layout.cols);
-      headersHtml += `<div class="py-1.5 px-2 rounded-lg bg-slate-800/95 border border-amber-500/40 font-black text-amber-300 text-xs sm:text-sm shadow-xs">${name}</div>`;
+      headersHtml += `<div class="py-1.5 px-2 rounded-lg bg-slate-800/95 border border-amber-500/40 font-black text-amber-300 text-sm sm:text-base lg:text-lg shadow-xs">${name}</div>`;
     }
     projColHeadersBar.innerHTML = headersHtml;
   }
@@ -9697,69 +9948,25 @@ function renderSeatingProjectionGrid() {
     layoutBadge.textContent = `${layout.rows}列 x ${layout.cols}排 (最右為第一排，最左兩排皆為第五排)`;
   }
 
+  // v92：大屏全螢幕座位表極簡特大字模式 — 僅顯示「座號」與「姓名」，移除蘋果數量、幹部職稱與狀態標籤，確保後排學生一眼看清
   let html = "";
   for (let i = 0; i < chart.length; i++) {
     const seatNo = chart[i];
     const student = seatNo ? students.find(s => s.seatNo === seatNo) : null;
-    const row = Math.floor(i / layout.cols) + 1;
-    const col = (i % layout.cols) + 1;
-    const colName = getSeatingColName(col, layout.cols);
 
     if (student) {
-      const traffic = window.KingdomApp.store.evaluateTrafficStatus(student.id);
-      const att = attendanceToday[student.id] || attendanceToday[student.seatNo];
-
-      let attBadge = "";
-      if (att) {
-        if (att.status === "present") attBadge = `<span class="text-[10px] bg-emerald-900/80 text-emerald-200 border border-emerald-500/50 font-bold px-1.5 py-0.5 rounded">到 ${att.checkInTime || ''}</span>`;
-        else if (att.status === "late") attBadge = `<span class="text-[10px] bg-amber-900/80 text-amber-200 border border-amber-500/50 font-bold px-1.5 py-0.5 rounded">⚠️ 遲到</span>`;
-        else if (att.status === "leave") attBadge = `<span class="text-[10px] bg-sky-900/80 text-sky-200 border border-sky-500/50 font-bold px-1.5 py-0.5 rounded">🏖️ 請假</span>`;
-      } else {
-        attBadge = `<span class="text-[10px] bg-slate-800 text-slate-400 font-bold px-1.5 py-0.5 rounded">未到</span>`;
-      }
-
-      let lightBadge = "";
-      if (traffic && traffic.light === "green") lightBadge = `<span class="text-xs" title="准許下課">🟢</span>`;
-      else if (traffic && traffic.light === "yellow") lightBadge = `<span class="text-xs" title="待訂正">🟡</span>`;
-      else lightBadge = `<span class="text-xs" title="留座自省">🔴</span>`;
-
-      const refCount = traffic ? traffic.reflectionCount : 0;
-      const srvCount = traffic ? traffic.serviceCount : 0;
-      let refChip = refCount > 0 ? `<span class="text-[10px] bg-rose-600 text-white font-bold px-1.5 py-0.2 rounded shadow-xs">🪑 自省${refCount > 1 ? `*${refCount}` : ''}</span>` : "";
-      let srvChip = srvCount > 0 ? `<span class="text-[10px] bg-orange-600 text-white font-bold px-1.5 py-0.2 rounded shadow-xs">🧹 愛班${srvCount > 1 ? `*${srvCount}` : ''}</span>` : "";
-
       html += `
         <div class="seating-proj-desk">
-          <div class="flex items-center justify-between w-full text-xs">
-            <span class="inline-flex items-center justify-center px-2 py-0.2 rounded-full text-xs font-black bg-gradient-to-r from-amber-400 to-yellow-300 text-amber-950 shadow-xs font-mono whitespace-nowrap">
-              <span>${String(student.seatNo).padStart(2, '0')} 號</span>
-            </span>
-            <div class="flex items-center space-x-1">
-              ${lightBadge}
-              ${attBadge}
-            </div>
-          </div>
-          <div class="my-0.5 text-center flex items-center justify-center">
-            <span class="font-cute font-black text-slate-900 text-lg sm:text-xl tracking-wider truncate max-w-[125px] filter drop-shadow-xs">
-              ${student.name}
-            </span>
-          </div>
-          <div class="flex items-center justify-between w-full pt-0.5 border-t border-amber-300/60 text-[10px]">
-            <div class="flex items-center space-x-1">
-              ${refChip}
-              ${srvChip}
-              ${!refChip && !srvChip ? `<span class="text-amber-800 font-bold">👑 內閣小小兵</span>` : ''}
-            </div>
-            <span class="text-amber-900 font-mono font-bold">${student.points || 0} 🍎</span>
-          </div>
+          <span class="seating-proj-seatno font-mono whitespace-nowrap">${String(student.seatNo).padStart(2, '0')} 號</span>
+          <span class="seating-proj-name font-cute">${student.name}</span>
         </div>
       `;
     } else {
       html += `
         <div class="seating-proj-desk-empty">
           <div class="flex items-center space-x-1.5">
-            <span class="text-lg opacity-70">🪑</span>
-            <span class="text-xs font-bold text-slate-500">空席</span>
+            <span class="text-xl opacity-65">🪑</span>
+            <span class="text-sm font-bold text-slate-500">空席</span>
           </div>
         </div>
       `;
@@ -10365,10 +10572,8 @@ function renderContactProjectionView() {
       }
     }
 
-    const projMottoEl3Days = document.getElementById("contactProjQueenMotto3Days");
-    if (projMottoEl3Days) {
-      const primaryBook = window.KingdomApp.store.getContactBook(contactProjDateCol1);
-      projMottoEl3Days.textContent = (primaryBook && primaryBook.queenMotto) ? primaryBook.queenMotto : "👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！";
+    if (typeof renderOptionalMottoAndFairyNote === 'function') {
+      renderOptionalMottoAndFairyNote("contactProjQueenMottoBox3Days", "contactProjQueenMotto3Days", "contactProjFairyNoteBox3Days", "contactProjFairyNoteText3Days", projRemBook);
     }
   } else {
     if (projBoard2Days) projBoard2Days.classList.remove("hidden");
@@ -10414,12 +10619,9 @@ function renderContactProjectionView() {
     }
   }
 
-  // 5. 小小兵每週佳句 (取第 1 欄或系統預設聖諭)
-  const projMottoEl = document.getElementById("contactProjQueenMotto");
-  if (projMottoEl) {
-    const primaryBook = window.KingdomApp.store.getContactBook(contactProjDateCol1);
-    const motto = (primaryBook && primaryBook.queenMotto) ? primaryBook.queenMotto : "👑 小小兵每週佳句：細心成就卓越，今日的每一筆認真都是明日的榮譽徽章！";
-    projMottoEl.textContent = motto;
+  // 5. 🧚‍♀️ 仙女有話說 ＆ 選填小小兵每週佳句（無內容自動隱藏不佔空間 v90）
+  if (typeof renderOptionalMottoAndFairyNote === 'function') {
+    renderOptionalMottoAndFairyNote("contactProjQueenMottoBox", "contactProjQueenMotto", "contactProjFairyNoteBox", "contactProjFairyNoteText", projRemBook);
   }
 
   // 同步更新投影畫面防家長代打卡狀態徽章
@@ -11002,12 +11204,16 @@ function renderParentPortal() {
 function toggleBirthdayVisibility() {
   const input = document.getElementById("parentBirthdayInput");
   const icon = document.getElementById("eyeIcon");
+  const textEl = document.getElementById("parentBirthdayToggleText");
+  if (!input) return;
   if (input.type === "password") {
     input.type = "text";
-    icon.setAttribute("data-lucide", "eye-off");
+    if (icon) icon.setAttribute("data-lucide", "eye-off");
+    if (textEl) textEl.textContent = "隱藏密碼";
   } else {
     input.type = "password";
-    icon.setAttribute("data-lucide", "eye");
+    if (icon) icon.setAttribute("data-lucide", "eye");
+    if (textEl) textEl.textContent = "顯示密碼";
   }
   initLucideIcons();
 }
@@ -12331,6 +12537,11 @@ function openTimerModal() {
 
 function closeTimerModal() {
   const modal = document.getElementById("timerModal");
+  const fsEl = document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement;
+  if (fsEl && modal && fsEl === modal) {
+    const exitFn = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+    if (exitFn) { try { exitFn.call(document); } catch (_) {} }
+  }
   if (modal) modal.classList.add("hidden");
   updateFloatingTimerBar();
 }
@@ -12631,6 +12842,11 @@ function openSilenceModal() {
 
 function closeSilenceModal() {
   const modal = document.getElementById("silenceModal");
+  const fsEl = document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement;
+  if (fsEl && modal && fsEl === modal) {
+    const exitFn = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+    if (exitFn) { try { exitFn.call(document); } catch (_) {} }
+  }
   if (modal) modal.classList.add("hidden");
 }
 
@@ -13866,7 +14082,8 @@ function mergeDatasets(base, incoming, opts) {
     return Object.assign({}, rootObj, {
       homeworkItems: incHwWins ? (iEnt.homeworkItems || []) : (bEnt.homeworkItems || []),
       reminders: incRemWins ? (iEnt.reminders || []) : (bEnt.reminders || []),
-      queenMotto: incRemWins ? (iEnt.queenMotto || bEnt.queenMotto || '') : (bEnt.queenMotto || iEnt.queenMotto || ''),
+      fairyNote: incRemWins ? (iEnt.fairyNote !== undefined ? String(iEnt.fairyNote) : '') : (bEnt.fairyNote !== undefined ? String(bEnt.fairyNote) : ''),
+      queenMotto: incRemWins ? (iEnt.queenMotto !== undefined ? String(iEnt.queenMotto) : '') : (bEnt.queenMotto !== undefined ? String(bEnt.queenMotto) : ''),
       hwUpdatedAt: Math.max(bHwU, iHwU),
       remUpdatedAt: Math.max(bRemU, iRemU),
       updatedAt: Math.max(bU, iU)

@@ -966,15 +966,18 @@ header .nav-btn-wordbreak > span {
 
 .seating-proj-desk {
   background: linear-gradient(145deg, #ffffff 0%, #fffef0 45%, #fef3c7 100%);
-  border: 2px solid #f59e0b;
+  border: 2.5px solid #f59e0b;
   border-radius: 1rem;
   width: 100%;
-  min-height: 74px;
-  padding: 0.4rem 0.6rem;
+  min-height: clamp(78px, 11vh, 130px);
+  padding: 0.45rem 0.5rem;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  box-shadow: 0 4px 12px rgba(180, 83, 9, 0.12), 0 0 8px rgba(245, 158, 11, 0.15);
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  text-align: center;
+  box-shadow: 0 4px 12px rgba(180, 83, 9, 0.14), 0 0 8px rgba(245, 158, 11, 0.15);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
   box-sizing: border-box;
 }
@@ -983,19 +986,132 @@ header .nav-btn-wordbreak > span {
   border-color: #d97706;
   box-shadow: 0 8px 20px rgba(180, 83, 9, 0.22), 0 0 15px rgba(245, 158, 11, 0.35);
 }
+.seating-proj-seatno {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.12rem 0.75rem;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #fbbf24 0%, #fde047 100%);
+  color: #451a03;
+  font-size: clamp(1rem, 2.05vh, 1.55rem);
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  box-shadow: 0 2px 6px rgba(180, 83, 9, 0.18);
+}
+.seating-proj-name {
+  display: block;
+  width: 100%;
+  color: #0f172a;
+  font-size: clamp(1.55rem, 3.8vh, 2.85rem);
+  font-weight: 900;
+  line-height: 1.14;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  filter: drop-shadow(0 1px 1px rgba(255, 255, 255, 0.8));
+}
 .seating-proj-desk-empty {
   background: rgba(255, 255, 255, 0.65);
   border: 2px dashed #94a3b8;
   color: #64748b;
   border-radius: 1rem;
   width: 100%;
-  min-height: 74px;
+  min-height: clamp(78px, 11vh, 130px);
   padding: 0.4rem;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
+}
+
+/* v92：大屏座位投影進入全螢幕時，進一步最大化座位格與字體（免滾輪單屏全覽，僅顯示特大座號與姓名） */
+body.is-page-fullscreen #seatingProjectionModal,
+:fullscreen #seatingProjectionModal {
+  padding: 0.5rem 0.75rem !important;
+  overflow: hidden !important;
+}
+body.is-page-fullscreen #seatingProjHeaderBar,
+:fullscreen #seatingProjHeaderBar {
+  max-width: 100% !important;
+  padding: 0.35rem 0.9rem !important;
+}
+body.is-page-fullscreen #seatingProjBodyWrap,
+:fullscreen #seatingProjBodyWrap {
+  max-width: 100% !important;
+  margin-top: 0.35rem !important;
+  margin-bottom: 0.2rem !important;
+}
+body.is-page-fullscreen #seatingProjMainPanel,
+:fullscreen #seatingProjMainPanel {
+  max-width: 100% !important;
+}
+body.is-page-fullscreen #seatingProjectionModal .seating-proj-side-deco,
+:fullscreen #seatingProjectionModal .seating-proj-side-deco {
+  display: none !important;
+}
+body.is-page-fullscreen #seatingProjectionGrid,
+:fullscreen #seatingProjectionGrid {
+  gap: 0.55rem !important;
+  padding: 0.65rem !important;
+  align-content: stretch !important;
+}
+body.is-page-fullscreen .seating-proj-desk,
+:fullscreen .seating-proj-desk,
+body.is-page-fullscreen .seating-proj-desk-empty,
+:fullscreen .seating-proj-desk-empty {
+  min-height: 0 !important;
+  height: 100% !important;
+  padding: 0.35rem 0.45rem !important;
+}
+body.is-page-fullscreen .seating-proj-seatno,
+:fullscreen .seating-proj-seatno {
+  font-size: clamp(1.15rem, 2.35vh, 1.75rem) !important;
+  padding: 0.14rem 0.85rem !important;
+}
+body.is-page-fullscreen .seating-proj-name,
+:fullscreen .seating-proj-name {
+  font-size: clamp(1.85rem, 4.4vh, 3.25rem) !important;
+  letter-spacing: 0.08em !important;
+}
+
+/* v92：教室座位表主畫面 (#seatingView) 直接切換全螢幕時，同步隱藏兩側待排庫與多餘狀態，放大座號與姓名 */
+body.is-page-fullscreen #seatingView #dockBoysContainer,
+body.is-page-fullscreen #seatingView #dockGirlsContainer,
+:fullscreen #seatingView #dockBoysContainer,
+:fullscreen #seatingView #dockGirlsContainer {
+  display: none !important;
+}
+body.is-page-fullscreen #seatingView .seat-desk-card > div:first-child > div:last-child,
+body.is-page-fullscreen #seatingView .seat-desk-card > div:last-child,
+:fullscreen #seatingView .seat-desk-card > div:first-child > div:last-child,
+:fullscreen #seatingView .seat-desk-card > div:last-child {
+  display: none !important;
+}
+body.is-page-fullscreen #seatingView .seat-desk-card,
+:fullscreen #seatingView .seat-desk-card {
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 0.25rem !important;
+  min-height: clamp(82px, 12vh, 130px) !important;
+}
+body.is-page-fullscreen #seatingView .seat-desk-card > div:first-child,
+:fullscreen #seatingView .seat-desk-card > div:first-child {
+  justify-content: center !important;
+}
+body.is-page-fullscreen #seatingView .seat-direct-input,
+:fullscreen #seatingView .seat-direct-input {
+  font-size: clamp(1.05rem, 2vh, 1.45rem) !important;
+  width: 3rem !important;
+}
+body.is-page-fullscreen #seatingView .seat-student-name,
+:fullscreen #seatingView .seat-student-name {
+  font-size: clamp(1.5rem, 3.5vh, 2.6rem) !important;
+  max-width: 100% !important;
+  letter-spacing: 0.06em !important;
 }
 
 /* 可愛浮動插圖動畫 */
@@ -1859,6 +1975,20 @@ header .nav-btn-wordbreak > span {
   padding-top: 0.14rem !important;
   padding-bottom: 0.14rem !important;
 }
+#contactProjectionModal:fullscreen #contactProjFairyNoteBox,
+#contactProjectionModal.proj-compact-header #contactProjFairyNoteBox,
+#contactProjectionModal:fullscreen #contactProjFairyNoteBox3Days,
+#contactProjectionModal.proj-compact-header #contactProjFairyNoteBox3Days {
+  padding: 0.25rem 0.55rem !important;
+  flex-shrink: 0 !important;
+}
+#contactProjectionModal:fullscreen #contactProjFairyNoteBox > div,
+#contactProjectionModal.proj-compact-header #contactProjFairyNoteBox > div,
+#contactProjectionModal:fullscreen #contactProjFairyNoteBox3Days > div,
+#contactProjectionModal.proj-compact-header #contactProjFairyNoteBox3Days > div {
+  font-size: clamp(1.1rem, 2.35vh, 1.95rem) !important;
+  line-height: 1.22 !important;
+}
 #contactProjectionModal:fullscreen #contactProjQueenMotto,
 #contactProjectionModal.proj-compact-header #contactProjQueenMotto,
 #contactProjectionModal:fullscreen #contactProjQueenMotto3Days,
@@ -2099,4 +2229,87 @@ header .nav-btn-wordbreak > span {
   background: linear-gradient(90deg, #fdf2f8 0%, #fef9c3 50%, #f5f3ff 100%);
   border: 2px solid #f472b6;
   box-shadow: 0 8px 24px -8px rgba(236, 72, 153, 0.32);
+}
+
+/* ============================================================================
+   v91：全站小視窗編輯滑鼠滾動保護、全螢幕模式優化與導師隱碼驗證彈窗樣式
+   ============================================================================ */
+
+/* 1. 全站編輯／管理小視窗通用滑鼠滾動（排除 6 大全螢幕投影／大白板視窗）
+   短彈窗自動安全置中，高彈窗絕不裁切頂部與底部「完成／儲存」按鈕，免縮放頁面！ */
+[id$="Modal"].fixed:not(#contactProjectionModal):not(#seatingProjectionModal):not(#pointsProjectionModal):not(#zooProjectionModal):not(#announcementProjectionModal):not(#fairyWhiteboardModal) {
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  align-items: flex-start !important;
+  padding-top: 1rem !important;
+  padding-bottom: 1rem !important;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+[id$="Modal"].fixed:not(#contactProjectionModal):not(#seatingProjectionModal):not(#pointsProjectionModal):not(#zooProjectionModal):not(#announcementProjectionModal):not(#fairyWhiteboardModal) > div {
+  margin-top: auto !important;
+  margin-bottom: auto !important;
+  max-height: calc(100vh - 2rem) !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(217, 119, 6, 0.55) rgba(254, 243, 199, 0.5);
+}
+
+[id$="Modal"].fixed:not(#contactProjectionModal):not(#seatingProjectionModal):not(#pointsProjectionModal):not(#zooProjectionModal):not(#announcementProjectionModal):not(#fairyWhiteboardModal) > div::-webkit-scrollbar {
+  width: 8px;
+}
+
+[id$="Modal"].fixed:not(#contactProjectionModal):not(#seatingProjectionModal):not(#pointsProjectionModal):not(#zooProjectionModal):not(#announcementProjectionModal):not(#fairyWhiteboardModal) > div::-webkit-scrollbar-track {
+  background: rgba(254, 243, 199, 0.65);
+  border-radius: 9999px;
+}
+
+[id$="Modal"].fixed:not(#contactProjectionModal):not(#seatingProjectionModal):not(#pointsProjectionModal):not(#zooProjectionModal):not(#announcementProjectionModal):not(#fairyWhiteboardModal) > div::-webkit-scrollbar-thumb {
+  background: rgba(217, 119, 6, 0.55);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+[id$="Modal"].fixed:not(#contactProjectionModal):not(#seatingProjectionModal):not(#pointsProjectionModal):not(#zooProjectionModal):not(#announcementProjectionModal):not(#fairyWhiteboardModal) > div::-webkit-scrollbar-thumb:hover {
+  background: rgba(180, 83, 9, 0.8);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+/* 2. 倒數計時器與安靜提醒彈窗全螢幕放大優化 */
+#timerModal:fullscreen,
+#timerModal:-webkit-full-screen,
+#silenceModal:fullscreen,
+#silenceModal:-webkit-full-screen {
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 50%, #fde68a 100%) !important;
+  padding: 1.5rem !important;
+}
+
+#timerModal:fullscreen > div,
+#timerModal:-webkit-full-screen > div,
+#silenceModal:fullscreen > div,
+#silenceModal:-webkit-full-screen > div {
+  max-width: 48rem !important;
+  max-height: calc(100vh - 3rem) !important;
+}
+
+#timerModal:fullscreen #timerDisplayDigits,
+#timerModal:-webkit-full-screen #timerDisplayDigits {
+  font-size: clamp(5rem, 16vh, 9.5rem) !important;
+}
+
+/* 3. 導師隱碼通行驗證彈窗 (#teacherAuthModal) 最高層級保證 */
+#teacherAuthModal:not(.hidden) {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 100001 !important;
+  display: flex !important;
+  justify-content: center !important;
+  background: rgba(15, 23, 42, 0.75);
+  backdrop-filter: blur(5px);
 }
