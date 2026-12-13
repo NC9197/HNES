@@ -4102,7 +4102,38 @@ function handleHwDropZoneDrop(event, hwId, targetStatus) {
   currentDraggedHwInfo = null;
 }
 
+// v108：作業點交個別學生名牌的功能抽屜開合狀態與即時切換（就地展開／收合，100% 保留捲動位置不跳動）
+window.hwOpenChipDrawers = window.hwOpenChipDrawers || new Set();
+
+function toggleHwStudentActionDrawer(hwId, studentId, evt) {
+  if (evt && typeof evt.stopPropagation === 'function') evt.stopPropagation();
+  if (!window.hwOpenChipDrawers) window.hwOpenChipDrawers = new Set();
+  const key = `${hwId}_${studentId}`;
+  const isNowOpen = !window.hwOpenChipDrawers.has(key);
+  if (isNowOpen) {
+    window.hwOpenChipDrawers.add(key);
+  } else {
+    window.hwOpenChipDrawers.delete(key);
+  }
+  const drawerEl = document.getElementById(`hwChipDrawer-${hwId}-${studentId}`);
+  const toggleBtn = document.getElementById(`hwChipToggle-${hwId}-${studentId}`);
+  if (drawerEl) {
+    drawerEl.classList.toggle('hidden', !isNowOpen);
+  }
+  if (toggleBtn) {
+    toggleBtn.textContent = isNowOpen ? '▴' : '▾';
+    toggleBtn.setAttribute('aria-expanded', isNowOpen ? 'true' : 'false');
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.toggleHwStudentActionDrawer = toggleHwStudentActionDrawer;
+}
+
 function setStudentHomeworkStatus(hwId, studentId, targetStatus) {
+  if (window.hwOpenChipDrawers) {
+    window.hwOpenChipDrawers.delete(`${hwId}_${studentId}`);
+  }
   const hw = window.KingdomApp.store.data.homework.find(h => h.id == hwId);
   if (!hw) return;
   if (!hw.records) hw.records = {};
@@ -4475,50 +4506,63 @@ function renderHomeworkSummaryBoard() {
                       <div class="h-28 flex flex-col items-center justify-center text-slate-400 text-xs pointer-events-none select-none">
                         <span>✋ 拖曳小小兵名牌至此</span>
                       </div>
-                    ` : col.list.map(s => `
+                    ` : col.list.map(s => {
+                      const chipKey = `${hw.id}_${s.id}`;
+                      const isChipOpen = window.hwOpenChipDrawers && window.hwOpenChipDrawers.has(chipKey);
+                      return `
                       <div
-                        class="hw-student-chip rounded-xl border-2 ${col.chipBorder} shadow-xs flex items-center justify-between gap-2 cursor-grab active:cursor-grabbing hover:shadow-md transition-all select-none"
+                        class="hw-student-chip rounded-xl border-2 ${col.chipBorder} shadow-xs cursor-grab active:cursor-grabbing hover:shadow-md transition-all select-none"
                         draggable="true"
                         ondragstart="handleHwStudentDragStart(event, '${hw.id}', '${s.id}')"
                         ondragend="handleHwStudentDragEnd(event)"
-                        title="【拖曳移動】至其他欄位，或點擊右側按鈕快速變更"
+                        title="點擊展開功能抽屜，或拖曳名牌至其他欄位"
                       >
-                        <div class="flex items-center space-x-2 min-w-0 flex-1">
-                          <span class="hw-student-seat-big">${String(s.seatNo).padStart(2, '0')}</span>
-                          <span class="hw-student-name-big font-cute">${s.name}</span>
+                        <div class="hw-student-chip-head" onclick="toggleHwStudentActionDrawer('${hw.id}', ${s.id}, event)">
+                          <div class="hw-student-chip-identity">
+                            <span class="hw-student-seat-big">${String(s.seatNo).padStart(2, '0')}</span>
+                            <span class="hw-student-name-big font-cute">${s.name}</span>
+                          </div>
+                          <button type="button" id="hwChipToggle-${hw.id}-${s.id}" aria-expanded="${isChipOpen ? 'true' : 'false'}" class="hw-chip-drawer-toggle" title="展開或收合操作抽屜">${isChipOpen ? '▴' : '▾'}</button>
                         </div>
-                        <div class="flex items-center space-x-1 shrink-0">
+                        <div id="hwChipDrawer-${hw.id}-${s.id}" class="hw-chip-action-drawer ${isChipOpen ? '' : 'hidden'}" onclick="event.stopPropagation()">
                           ${col.id === 'pending' ? `
-                            <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'late')" title="標記為【補交 (遲交已補)】" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-amber-950 font-black text-xs shadow-2xs transition active:scale-95 flex items-center space-x-0.5">
-                              <span>⏰</span>
-                              <span>補交</span>
+                            <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'late')" title="標記為【補交 (遲交已補)】" class="flex-1 px-2 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-amber-950 font-black text-xs shadow-2xs transition active:scale-95 flex items-center justify-center space-x-1">
+                              <span>⏰</span><span>補交</span>
                             </button>
-                            <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'submitted')" title="移動至【準時已繳交】" class="w-7 h-7 rounded-lg hover:bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm font-bold">✅</button>
-                            <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'revision')" title="移動至【需訂正】" class="w-7 h-7 rounded-lg hover:bg-purple-100 text-purple-700 flex items-center justify-center text-sm font-bold">⚠️</button>
+                            <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'submitted')" title="移動至【準時已繳交】" class="flex-1 px-2 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-300 font-black text-xs transition flex items-center justify-center space-x-1">
+                              <span>✅</span><span>已交</span>
+                            </button>
+                            <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'revision')" title="移動至【需訂正】" class="flex-1 px-2 py-1 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-900 border border-purple-300 font-black text-xs transition flex items-center justify-center space-x-1">
+                              <span>⚠️</span><span>訂正</span>
+                            </button>
                           ` : (col.id === 'revision' ? `
-                            <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'submitted')" title="標記為【已訂正 (準時已繳交)】" class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-white font-black text-xs shadow-2xs transition active:scale-95 flex items-center space-x-0.5">
-                              <span>✅</span>
-                              <span>已訂正</span>
+                            <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'submitted')" title="標記為【已訂正 (準時已繳交)】" class="flex-1 px-2 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-white font-black text-xs shadow-2xs transition active:scale-95 flex items-center justify-center space-x-1">
+                              <span>✅</span><span>已訂正</span>
                             </button>
-                            <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'late')" title="移動至【遲交已補】" class="w-7 h-7 rounded-lg hover:bg-amber-100 text-amber-700 flex items-center justify-center text-sm font-bold">⏰</button>
-                            <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'pending')" title="移動至【未繳交】" class="w-7 h-7 rounded-lg hover:bg-rose-100 text-rose-700 flex items-center justify-center text-sm font-bold">❌</button>
+                            <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'late')" title="移動至【遲交已補】" class="flex-1 px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-black text-xs transition flex items-center justify-center space-x-1">
+                              <span>⏰</span><span>補交</span>
+                            </button>
+                            <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'pending')" title="移動至【未繳交】" class="flex-1 px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-300 font-black text-xs transition flex items-center justify-center space-x-1">
+                              <span>❌</span><span>未交</span>
+                            </button>
                           ` : `
                             ${col.id !== 'submitted' ? `
-                              <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'submitted')" title="移動至【準時已繳交】" class="w-7 h-7 rounded-lg hover:bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm font-bold">✅</button>
+                              <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'submitted')" title="移動至【準時已繳交】" class="flex-1 px-2 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-300 font-black text-xs transition flex items-center justify-center space-x-1"><span>✅</span><span>已交</span></button>
                             ` : ''}
                             ${col.id !== 'late' ? `
-                              <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'late')" title="移動至【遲交已補】" class="w-7 h-7 rounded-lg hover:bg-amber-100 text-amber-700 flex items-center justify-center text-sm font-bold">⏰</button>
+                              <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'late')" title="移動至【遲交已補】" class="flex-1 px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-black text-xs transition flex items-center justify-center space-x-1"><span>⏰</span><span>補交</span></button>
                             ` : ''}
                             ${col.id !== 'revision' ? `
-                              <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'revision')" title="移動至【需訂正】" class="w-7 h-7 rounded-lg hover:bg-purple-100 text-purple-700 flex items-center justify-center text-sm font-bold">⚠️</button>
+                              <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'revision')" title="移動至【需訂正】" class="flex-1 px-2 py-1 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-900 border border-purple-300 font-black text-xs transition flex items-center justify-center space-x-1"><span>⚠️</span><span>訂正</span></button>
                             ` : ''}
                             ${col.id !== 'pending' ? `
-                              <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'pending')" title="移動至【未繳交】" class="w-7 h-7 rounded-lg hover:bg-rose-100 text-rose-700 flex items-center justify-center text-sm font-bold">❌</button>
+                              <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'pending')" title="移動至【未繳交】" class="flex-1 px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-300 font-black text-xs transition flex items-center justify-center space-x-1"><span>❌</span><span>未交</span></button>
                             ` : ''}
                           `)}
                         </div>
                       </div>
-                    `).join('')}
+                    `;
+                    }).join('')}
                   </div>
                 </div>
               `).join('')}

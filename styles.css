@@ -906,8 +906,9 @@ body {
   color: #ffffff;
 }
 
-/* ★ v107：作業點交四欄名牌看板 — 教室後方大屏清晰特大姓名（每欄可見 3~5 人、支援滑鼠流暢捲動） ★ */
+/* ★ v107/v108：作業點交四欄名牌看板 — 教室後方大屏完整全名顯示（功能收納至點擊展開抽屜，每欄 3~5 人流暢滑鼠捲動） ★ */
 #homeworkSummaryBoardContainer .hw-dropzone {
+  container-type: inline-size;
   min-height: 220px !important;
   max-height: 365px !important;
   overflow-y: auto !important;
@@ -923,17 +924,36 @@ body {
   border-radius: 9999px;
 }
 #homeworkSummaryBoardContainer .hw-student-chip {
-  padding: 0.55rem 0.65rem !important;
-  min-height: 62px !important;
+  box-sizing: border-box;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  padding: 0.48rem 0.56rem !important;
+  min-height: 56px !important;
   border-width: 2px !important;
   border-radius: 0.85rem !important;
 }
+#homeworkSummaryBoardContainer .hw-student-chip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem;
+  width: 100%;
+  cursor: pointer;
+}
+#homeworkSummaryBoardContainer .hw-student-chip-identity {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex: 1 1 auto;
+  min-width: 0;
+}
 #homeworkSummaryBoardContainer .hw-student-seat-big {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: clamp(1.05rem, 1.2vw, 1.3rem) !important;
+  font-size: clamp(0.88rem, 7.2cqi, 1.25rem) !important;
   font-weight: 900 !important;
   line-height: 1 !important;
-  padding: 0.28rem 0.42rem !important;
+  padding: 0.26rem 0.36rem !important;
   border-radius: 0.5rem !important;
   background: #fde68a;
   color: #451a03;
@@ -941,14 +961,45 @@ body {
   flex-shrink: 0;
 }
 #homeworkSummaryBoardContainer .hw-student-name-big {
-  font-size: clamp(1.45rem, 1.85vw, 1.9rem) !important;
+  font-size: clamp(1.05rem, 11.2cqi, 1.9rem) !important;
   font-weight: 900 !important;
-  line-height: 1.15 !important;
-  letter-spacing: 0.03em;
+  line-height: 1.18 !important;
+  letter-spacing: 0.02em;
   color: #0f172a;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: nowrap !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  flex: 0 0 auto;
+}
+#homeworkSummaryBoardContainer .hw-chip-drawer-toggle {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  font-weight: 900;
+  background: rgba(254, 243, 199, 0.85);
+  color: #78350f;
+  border: 1px solid rgba(217, 119, 6, 0.45);
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+#homeworkSummaryBoardContainer .hw-chip-drawer-toggle:hover {
+  background: #fde68a;
+}
+#homeworkSummaryBoardContainer .hw-chip-action-drawer {
+  margin-top: 0.45rem;
+  padding-top: 0.45rem;
+  border-top: 1px dashed rgba(180, 83, 9, 0.35);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+#homeworkSummaryBoardContainer .hw-chip-action-drawer.hidden {
+  display: none !important;
 }
 
 /* 頂部導航列：固定單排，按鈕與文字以語詞為單位對齊，絕不單字任意折行 */
