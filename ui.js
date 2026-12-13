@@ -746,16 +746,20 @@ const TAIWAN_HOLIDAYS = {
   '2024-02-28': '228和平紀念日', '2024-04-04': '兒童節', '2024-04-05': '清明節', '2024-05-01': '勞動節', '2024-06-10': '端午節', '2024-09-17': '中秋節', '2024-10-10': '國慶日',
   // 2025
   '2025-01-01': '元旦', '2025-01-27': '小年夜補假', '2025-01-28': '除夕', '2025-01-29': '春節初一', '2025-01-30': '初二', '2025-01-31': '初三',
-  '2025-02-28': '228和平紀念日', '2025-04-03': '兒童節補假', '2025-04-04': '清明節', '2025-05-01': '勞動節', '2025-05-30': '端午節補假', '2025-05-31': '端午節', '2025-10-06': '中秋節', '2025-10-10': '國慶日',
+  '2025-02-28': '228和平紀念日', '2025-04-03': '兒童節補假', '2025-04-04': '清明節', '2025-05-01': '勞動節', '2025-05-30': '端午節補假', '2025-05-31': '端午節',
+  '2025-09-28': '教師節', '2025-09-29': '教師節補假', '2025-10-06': '中秋節', '2025-10-10': '國慶日', '2025-10-24': '光復節補假', '2025-10-25': '光復節', '2025-12-25': '行憲紀念日',
   // 2026
   '2026-01-01': '元旦', '2026-02-15': '小年夜', '2026-02-16': '除夕', '2026-02-17': '春節初一', '2026-02-18': '初二', '2026-02-19': '初三', '2026-02-20': '春節補假',
   '2026-02-27': '228補假', '2026-02-28': '228和平紀念日', '2026-04-03': '兒童節補假', '2026-04-04': '兒童節', '2026-04-05': '清明節', '2026-04-06': '清明補假',
-  '2026-05-01': '勞動節', '2026-06-19': '端午節', '2026-09-25': '中秋節', '2026-10-09': '國慶日補假', '2026-10-10': '國慶日',
+  '2026-05-01': '勞動節', '2026-06-19': '端午節', '2026-09-25': '中秋節', '2026-09-28': '教師節', '2026-10-09': '國慶日補假', '2026-10-10': '國慶日',
+  '2026-10-25': '光復節', '2026-10-26': '光復節補假', '2026-12-25': '行憲紀念日',
   // 2027
   '2027-01-01': '元旦', '2027-02-05': '小年夜', '2027-02-06': '除夕', '2027-02-07': '春節初一', '2027-02-08': '初二', '2027-02-09': '初三', '2027-02-10': '初四',
-  '2027-02-26': '228補假', '2027-02-28': '228和平紀念日', '2027-04-02': '清明兒童補假', '2027-04-05': '清明節', '2027-05-01': '勞動節', '2027-06-09': '端午節', '2027-09-15': '中秋節', '2027-10-08': '國慶補假', '2027-10-10': '國慶日',
+  '2027-02-26': '228補假', '2027-02-28': '228和平紀念日', '2027-04-02': '清明兒童補假', '2027-04-05': '清明節', '2027-05-01': '勞動節', '2027-06-09': '端午節',
+  '2027-09-15': '中秋節', '2027-09-28': '教師節', '2027-10-08': '國慶補假', '2027-10-10': '國慶日', '2027-10-25': '光復節', '2027-12-24': '行憲紀念日補假', '2027-12-25': '行憲紀念日',
   // 2028
-  '2028-01-01': '元旦', '2028-01-25': '除夕', '2028-01-26': '春節初一', '2028-02-28': '228和平紀念日', '2028-04-04': '兒童節', '2028-04-05': '清明節', '2028-05-01': '勞動節', '2028-06-02': '端午節', '2028-10-03': '中秋節', '2028-10-10': '國慶日'
+  '2028-01-01': '元旦', '2028-01-25': '除夕', '2028-01-26': '春節初一', '2028-02-28': '228和平紀念日', '2028-04-04': '兒童節', '2028-04-05': '清明節',
+  '2028-05-01': '勞動節', '2028-06-02': '端午節', '2028-09-28': '教師節', '2028-10-03': '中秋節', '2028-10-10': '國慶日', '2028-10-25': '光復節', '2028-12-25': '行憲紀念日'
 };
 
 const TAIWAN_MAKEUP_SCHOOL_DAYS = {
@@ -791,6 +795,10 @@ function getHolidayName(dateInput) {
   if (TAIWAN_HOLIDAYS[dateStr]) return TAIWAN_HOLIDAYS[dateStr];
   const customHolidays = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.data && window.KingdomApp.store.data.customHolidays) || [];
   if (Array.isArray(customHolidays) && customHolidays.includes(dateStr)) return '自訂放假日';
+  const dayNotes = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.data && window.KingdomApp.store.data.attendanceDayNotes) || {};
+  if (dayNotes[dateStr] && dayNotes[dateStr].skipInStats !== false && ['national_holiday', 'makeup_holiday', 'school_holiday', 'typhoon'].includes(dayNotes[dateStr].type)) {
+    return dayNotes[dateStr].reason || dayNotes[dateStr].label || '放假日';
+  }
   return '';
 }
 
@@ -1464,14 +1472,35 @@ function renderMorningBoard() {
     checkInGrid3Days.innerHTML = students.map(st => renderSeatBtn(st, true)).join('');
   }
 
+  // v101：若今日為週末／國定假日／已註記全班免打卡日，首頁打卡區同步提示「今日免打卡」，平日隱藏不佔版面
+  const todaySkipInfo = (window.KingdomApp && window.KingdomApp.store && typeof window.KingdomApp.store.getAttendanceSkipInfo === 'function')
+    ? window.KingdomApp.store.getAttendanceSkipInfo(todayStr)
+    : { skipped: false, reasonText: '' };
+  const holidayBanner = document.getElementById("morningAttendanceHolidayBanner");
+  const holidayBannerText = document.getElementById("morningAttendanceHolidayText");
+  if (holidayBanner) {
+    if (todaySkipInfo && todaySkipInfo.skipped) {
+      holidayBanner.classList.remove("hidden");
+      if (holidayBannerText) {
+        holidayBannerText.textContent = `🏖️ 今日全班免打卡：${todaySkipInfo.reasonText || '假日放假'}`;
+      }
+    } else {
+      holidayBanner.classList.add("hidden");
+    }
+  }
+
   // 更新到校人數與截止時間徽章
   const countBadge = document.getElementById("morningCheckedCount");
   if (countBadge) {
-    countBadge.textContent = `${checkedCount} / ${students.length} 人`;
+    countBadge.textContent = (todaySkipInfo && todaySkipInfo.skipped && checkedCount === 0)
+      ? `🏖️ 免打卡`
+      : `${checkedCount} / ${students.length} 人`;
   }
   const countBadge3Days = document.getElementById("morningCheckedCount3Days");
   if (countBadge3Days) {
-    countBadge3Days.textContent = `${checkedCount} / ${students.length} 人`;
+    countBadge3Days.textContent = (todaySkipInfo && todaySkipInfo.skipped && checkedCount === 0)
+      ? `🏖️ 免打卡`
+      : `${checkedCount} / ${students.length} 人`;
   }
   const badge3Days = document.getElementById("morningClockBadge3Days");
   if (badge3Days) {
@@ -2692,12 +2721,45 @@ function confirmResetReminderPresetsToDefault() {
   renderReminderPresetButtons();
 }
 
+function escapeAttHtml(str) {
+  return String(str === undefined || str === null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function getSelectedAttendanceDate() {
   const dateInput = document.getElementById("attendanceDatePicker");
   if (dateInput && dateInput.value) return dateInput.value;
   return (typeof getDefaultSchoolDate === 'function')
     ? getDefaultSchoolDate()
     : ((window.KingdomApp && window.KingdomApp.getTodayDateString) ? window.KingdomApp.getTodayDateString() : new Date().toISOString().slice(0, 10));
+}
+
+// v101：選擇器手動挑到週末（非補課日且無打卡／無註記）時自動跳過並導回最近上課日；國定假日則保留檢視並顯示免打卡橫幅
+function onAttendanceDatePickerChange(pickedDate) {
+  if (!pickedDate) {
+    renderAttendanceView();
+    return;
+  }
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const dayRec = (store && store.data && store.data.attendance && store.data.attendance[pickedDate]) || {};
+  const hasReal = Object.keys(dayRec).some(k => dayRec[k] && dayRec[k].status && dayRec[k].status !== 'uncheck');
+  const existingNote = (store && typeof store.getAttendanceDayNote === 'function') ? store.getAttendanceDayNote(pickedDate) : null;
+  const isWk = (typeof isWeekend === 'function') ? isWeekend(pickedDate) : false;
+  const isMakeup = (typeof isMakeupSchoolDay === 'function') ? isMakeupSchoolDay(pickedDate) : false;
+
+  if (isWk && !isMakeup && !hasReal && !existingNote) {
+    const target = (typeof getDefaultSchoolDate === 'function') ? getDefaultSchoolDate(pickedDate) : pickedDate;
+    const picker = document.getElementById("attendanceDatePicker");
+    if (picker) picker.value = target;
+    showToast(`🏖️ ${pickedDate} 為週末假日，出席點名已自動跳過並切換至最近上課日 ${target}`, "📅");
+    renderAttendanceView();
+    return;
+  }
+  renderAttendanceView();
 }
 
 function adjustAttendanceDate(delta) {
@@ -2709,6 +2771,215 @@ function adjustAttendanceDate(delta) {
 function switchAttendanceDateToToday() {
   const target = (typeof getDefaultSchoolDate === 'function') ? getDefaultSchoolDate() : window.KingdomApp.getTodayDateString();
   switchAttendanceDate(target);
+}
+
+// --- v101：全班未打卡／免打卡原因註記彈窗控制邏輯 ---
+function openAttendanceDayNoteModal(targetDateStr) {
+  const modal = document.getElementById("attendanceDayNoteModal");
+  if (!modal) return;
+  const dateStr = (typeof targetDateStr === 'string' && targetDateStr.includes('-')) ? targetDateStr : getSelectedAttendanceDate();
+  const dateInput = document.getElementById("attDayNoteDateInput");
+  if (dateInput) dateInput.value = dateStr;
+
+  onAttendanceDayNoteModalDateChange(dateStr);
+  renderAttendanceDayNoteHistoryList();
+
+  modal.classList.remove("hidden");
+  initLucideIcons();
+}
+
+function closeAttendanceDayNoteModal() {
+  const modal = document.getElementById("attendanceDayNoteModal");
+  if (modal) modal.classList.add("hidden");
+}
+
+function highlightAttendanceDayNotePreset(type) {
+  document.querySelectorAll('.att-day-note-preset-btn').forEach(btn => {
+    const t = btn.getAttribute('data-note-preset');
+    if (t === type) {
+      btn.classList.add('ring-2', 'ring-indigo-500', 'bg-indigo-100', 'border-indigo-500');
+      btn.classList.remove('bg-white');
+    } else {
+      btn.classList.remove('ring-2', 'ring-indigo-500', 'bg-indigo-100', 'border-indigo-500');
+      btn.classList.add('bg-white');
+    }
+  });
+}
+
+function selectAttendanceDayNotePreset(type, label, defaultReason) {
+  const typeEl = document.getElementById("attDayNoteTypeInput");
+  const labelEl = document.getElementById("attDayNoteLabelInput");
+  const reasonEl = document.getElementById("attDayNoteReasonInput");
+  const dateInput = document.getElementById("attDayNoteDateInput");
+  const dateStr = dateInput ? dateInput.value : '';
+
+  if (typeEl) typeEl.value = type || 'other';
+  if (labelEl) labelEl.value = label || '✏️ 其他免打卡事由';
+
+  let finalReason = defaultReason || '';
+  if (type === 'national_holiday' && dateStr) {
+    const hName = (typeof getHolidayName === 'function') ? getHolidayName(dateStr) : '';
+    if (hName && hName !== '自訂放假日') {
+      finalReason = `${hName}（國定假日不需打卡）`;
+    }
+  }
+  if (reasonEl) {
+    reasonEl.value = finalReason;
+    if (type === 'other') {
+      reasonEl.focus();
+    }
+  }
+  highlightAttendanceDayNotePreset(type);
+}
+
+function onAttendanceDayNoteModalDateChange(dateStr) {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const note = (store && typeof store.getAttendanceDayNote === 'function') ? store.getAttendanceDayNote(dateStr) : null;
+  const hName = (typeof getHolidayName === 'function') ? getHolidayName(dateStr) : '';
+  const isWk = (typeof isWeekend === 'function') ? isWeekend(dateStr) : false;
+
+  const autoBadge = document.getElementById("attDayNoteAutoHolidayBadge");
+  if (autoBadge) {
+    if (hName && !note) {
+      autoBadge.textContent = `🇹🇼 國定假日：${hName}`;
+      autoBadge.classList.remove("hidden");
+    } else if (isWk) {
+      autoBadge.textContent = `🏖️ 週末假日`;
+      autoBadge.classList.remove("hidden");
+    } else {
+      autoBadge.classList.add("hidden");
+    }
+  }
+
+  const typeEl = document.getElementById("attDayNoteTypeInput");
+  const labelEl = document.getElementById("attDayNoteLabelInput");
+  const reasonEl = document.getElementById("attDayNoteReasonInput");
+  const skipEl = document.getElementById("attDayNoteSkipStatsInput");
+  const btnClear = document.getElementById("btnClearAttendanceDayNote");
+
+  if (note) {
+    if (typeEl) typeEl.value = note.type || 'national_holiday';
+    if (labelEl) labelEl.value = note.label || '🇹🇼 國定假日（免打卡）';
+    if (reasonEl) reasonEl.value = note.reason || '';
+    if (skipEl) skipEl.checked = note.skipInStats !== false;
+    if (btnClear) btnClear.classList.remove("hidden");
+    highlightAttendanceDayNotePreset(note.type || 'national_holiday');
+  } else {
+    if (btnClear) btnClear.classList.add("hidden");
+    if (skipEl) skipEl.checked = true;
+    const defaultReason = hName ? `${hName}（國定假日不需打卡）` : '國定假日放假，全班不需打卡';
+    selectAttendanceDayNotePreset('national_holiday', '🇹🇼 國定假日（免打卡）', defaultReason);
+  }
+}
+
+function saveAttendanceDayNoteFromModal(e) {
+  if (e && typeof e.preventDefault === 'function') e.preventDefault();
+  if (!checkTeacherAuth("註記全班未打卡原因")) return;
+  const dateStr = (document.getElementById("attDayNoteDateInput") || {}).value;
+  const type = (document.getElementById("attDayNoteTypeInput") || {}).value || 'other';
+  const label = (document.getElementById("attDayNoteLabelInput") || {}).value || '🏷️ 全班免打卡';
+  const reason = ((document.getElementById("attDayNoteReasonInput") || {}).value || '').trim();
+  const skipInStats = Boolean((document.getElementById("attDayNoteSkipStatsInput") || {}).checked);
+
+  if (!dateStr) {
+    showToast("請選擇要註記的日期！", "⚠️");
+    return;
+  }
+  if (!reason) {
+    showToast("請填寫全班未打卡原因說明！", "⚠️");
+    return;
+  }
+
+  window.KingdomApp.store.setAttendanceDayNote(dateStr, {
+    type,
+    label,
+    reason,
+    skipInStats
+  });
+  window.KingdomApp.sound.playCoin();
+  showToast(`🏷️ 已註記 ${dateStr} 全班免打卡原因：${reason}`, "✅");
+
+  const picker = document.getElementById("attendanceDatePicker");
+  if (picker && picker.value === dateStr) {
+    renderAttendanceView();
+  } else {
+    renderAttendanceView();
+  }
+  renderMorningBoard();
+  closeAttendanceDayNoteModal();
+}
+
+function clearAttendanceDayNoteFromModal() {
+  if (!checkTeacherAuth("移除全班未打卡原因註記")) return;
+  const dateStr = (document.getElementById("attDayNoteDateInput") || {}).value;
+  if (!dateStr) return;
+  const removed = window.KingdomApp.store.removeAttendanceDayNote(dateStr);
+  if (removed) {
+    showToast(`🗑️ 已移除 ${dateStr} 的全班未打卡註記，恢復一般點名紀錄！`, "🔄");
+    renderAttendanceView();
+    renderMorningBoard();
+    renderAttendanceDayNoteHistoryList();
+    closeAttendanceDayNoteModal();
+  }
+}
+
+function quickRemoveAttendanceDayNote(dateStr) {
+  if (!checkTeacherAuth("移除全班未打卡原因註記")) return;
+  if (!dateStr) return;
+  const removed = window.KingdomApp.store.removeAttendanceDayNote(dateStr);
+  if (removed) {
+    showToast(`🗑️ 已移除 ${dateStr} 的全班免打卡註記！`, "🔄");
+    renderAttendanceView();
+    renderMorningBoard();
+    renderAttendanceDayNoteHistoryList();
+  }
+}
+
+function renderAttendanceDayNoteHistoryList() {
+  const listEl = document.getElementById("attDayNoteHistoryList");
+  const badgeEl = document.getElementById("attDayNoteCountBadge");
+  if (!listEl) return;
+
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const notes = (store && typeof store.getAttendanceDayNotes === 'function') ? store.getAttendanceDayNotes() : {};
+  const dates = Object.keys(notes).sort().reverse();
+
+  if (badgeEl) badgeEl.textContent = `${dates.length} 筆`;
+
+  if (dates.length === 0) {
+    listEl.innerHTML = `<div class="p-2.5 rounded-xl bg-slate-50 border border-dashed border-slate-300 text-center text-slate-400 font-bold">目前尚未手動註記任何全班未打卡日（週末與國定假日系統已自動跳過）</div>`;
+    return;
+  }
+
+  listEl.innerHTML = dates.map(dk => {
+    const n = notes[dk];
+    return `
+      <div class="flex items-center justify-between gap-2 bg-indigo-50/80 border border-indigo-200 px-2.5 py-1.5 rounded-xl">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center space-x-1.5 flex-wrap">
+            <span class="font-mono font-black text-indigo-950">${escapeAttHtml(dk)}</span>
+            <span class="bg-indigo-200 text-indigo-950 px-1.5 py-0.5 rounded font-black text-[10px]">${escapeAttHtml(n.label || '免打卡')}</span>
+          </div>
+          <p class="text-[11px] text-indigo-900 font-bold truncate mt-0.5">${escapeAttHtml(n.reason || '')}</p>
+        </div>
+        <div class="flex items-center space-x-1 shrink-0">
+          <button type="button" onclick="openAttendanceDayNoteModal('${escapeAttHtml(dk)}')" class="px-2 py-1 rounded-lg bg-white hover:bg-indigo-100 text-indigo-800 border border-indigo-300 font-black text-[10px]">編輯</button>
+          <button type="button" onclick="quickRemoveAttendanceDayNote('${escapeAttHtml(dk)}')" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 font-black text-[10px]">刪除</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+if (typeof window !== 'undefined') {
+  window.onAttendanceDatePickerChange = onAttendanceDatePickerChange;
+  window.openAttendanceDayNoteModal = openAttendanceDayNoteModal;
+  window.closeAttendanceDayNoteModal = closeAttendanceDayNoteModal;
+  window.onAttendanceDayNoteModalDateChange = onAttendanceDayNoteModalDateChange;
+  window.selectAttendanceDayNotePreset = selectAttendanceDayNotePreset;
+  window.saveAttendanceDayNoteFromModal = saveAttendanceDayNoteFromModal;
+  window.clearAttendanceDayNoteFromModal = clearAttendanceDayNoteFromModal;
+  window.quickRemoveAttendanceDayNote = quickRemoveAttendanceDayNote;
 }
 
 function updateLateThreshold(val) {
@@ -2766,7 +3037,7 @@ function renderAttendanceView() {
   const uncheckList = [];
 
   students.forEach(st => {
-    const rec = attendanceData[st.id] || null;
+    const rec = attendanceData[st.id] || attendanceData[st.seatNo] || null;
     if (!rec || !rec.status || rec.status === 'uncheck') {
       uncheckCount++;
       uncheckList.push(st);
@@ -2785,14 +3056,38 @@ function renderAttendanceView() {
   });
 
   const total = students.length;
-  // 出席率嚴格依在朝實到人數計算，未打卡者絕不預設為出席
+  // v101：檢查當日是否為週末／國定假日或已註記全班未打卡原因
+  const skipInfo = (window.KingdomApp && window.KingdomApp.store && typeof window.KingdomApp.store.getAttendanceSkipInfo === 'function')
+    ? window.KingdomApp.store.getAttendanceSkipInfo(date)
+    : { skipped: false, isWeekend: false, holidayName: '', note: null, reasonText: '' };
+  const dayNote = skipInfo.note;
+  const hasRealCheckIns = (presentCount > 0 || lateCount > 0 || leaveCount > 0);
+  const isExemptFromStats = Boolean((dayNote && dayNote.skipInStats !== false) || (!hasRealCheckIns && skipInfo.skipped));
+
+  // 出席率嚴格依在朝實到人數計算；若為國定假日或已註記免打卡免計日，顯示「免計」不誤報 0%
   const rate = total > 0 ? Math.round((presentCount / total) * 100) : 0;
 
   document.getElementById("statTotalStudents").textContent = total;
   document.getElementById("statPresentStudents").textContent = presentCount;
   document.getElementById("statLeaveStudents").textContent = leaveCount;
   document.getElementById("statLateStudents").textContent = lateCount;
-  document.getElementById("statAttendanceRate").textContent = `${rate}%`;
+  document.getElementById("statAttendanceRate").textContent = isExemptFromStats ? "免計" : `${rate}%`;
+
+  // 同步工具列「🏷️ 註記全班未打卡原因」按鈕狀態
+  const btnDayNote = document.getElementById("btnAttendanceDayNote");
+  const btnDayNoteLabel = document.getElementById("btnAttendanceDayNoteLabel");
+  if (btnDayNote && btnDayNoteLabel) {
+    if (dayNote) {
+      btnDayNote.className = "px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white border-2 border-indigo-700 text-xs sm:text-sm font-black shadow-sm flex items-center space-x-1.5 transition active:scale-95";
+      btnDayNoteLabel.textContent = `已註記：${dayNote.label}`;
+    } else if (skipInfo.holidayName) {
+      btnDayNote.className = "px-3.5 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900 border-2 border-rose-300 text-xs sm:text-sm font-black shadow-2xs flex items-center space-x-1.5 transition active:scale-95";
+      btnDayNoteLabel.textContent = `國定假日：${skipInfo.holidayName}`;
+    } else {
+      btnDayNote.className = "px-3.5 py-1.5 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-950 border-2 border-indigo-400 text-xs sm:text-sm font-black shadow-2xs flex items-center space-x-1.5 transition active:scale-95";
+      btnDayNoteLabel.textContent = "註記全班未打卡原因";
+    }
+  }
 
   // 同步全班抽屜切換按鈕文字
   const btnToggleAllText = document.getElementById("btnToggleAllAttText");
@@ -2801,65 +3096,115 @@ function renderAttendanceView() {
     btnToggleAllText.textContent = isAllOpen ? "📁 收合全班登記抽屜" : "📂 展開全班登記抽屜";
   }
 
-  // 頂部醒目的【出席狀況即時看板】（禁止無打卡時宣稱全員到齊）
+  // 頂部醒目的【出席狀況即時看板】（支援國定假日／全班免打卡原因顯示，禁止無打卡時宣稱全員到齊）
   const topAlertBoard = document.getElementById("topAbsenteeAlertBoard");
   if (topAlertBoard) {
-    if (uncheckCount === 0 && leaveList.length === 0 && lateList.length === 0 && total > 0) {
+    if (dayNote && !hasRealCheckIns) {
       topAlertBoard.innerHTML = `
-        <div class="all-present-board p-4 rounded-2xl flex items-center justify-between border-2 border-emerald-400">
-          <div class="flex items-center space-x-3">
-            <span class="text-3xl">🎉</span>
-            <div>
-              <h3 class="text-emerald-950 font-black text-base">報告仙女殿下：今日全班 ${total} 位小小兵全員到齊！</h3>
-              <p class="text-xs text-emerald-800 font-semibold">無人缺席或告假，朝會出席率 100%！王國士氣高昂！</p>
+        <div class="px-3.5 py-2.5 rounded-2xl border-2 border-indigo-400 bg-gradient-to-r from-indigo-50 via-white to-purple-50 shadow-sm">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <div class="flex items-center space-x-2">
+              <span class="text-2xl">🏖️</span>
+              <div>
+                <h3 class="text-indigo-950 font-black text-sm sm:text-base leading-tight">
+                  ${escapeAttHtml(dayNote.label)} ‧ 本日全班免打卡 (${escapeAttHtml(date)})
+                </h3>
+                <p class="text-[11px] text-indigo-800 font-bold">
+                  📝 註記原因：${escapeAttHtml(dayNote.reason)}
+                </p>
+              </div>
+            </div>
+            <div class="flex items-center space-x-1.5">
+              <span class="text-[11px] bg-indigo-600 text-white font-black px-2 py-0.5 rounded-full shadow-2xs">
+                ${dayNote.skipInStats !== false ? '✅ 統計免計缺席' : 'ℹ️ 僅備註原因'}
+              </span>
+              <button type="button" onclick="openAttendanceDayNoteModal('${escapeAttHtml(date)}')" class="px-2 py-1 rounded-lg bg-white hover:bg-indigo-100 text-indigo-900 border border-indigo-300 text-xs font-black transition">
+                ✏️ 修改原因
+              </button>
+              <button type="button" onclick="quickRemoveAttendanceDayNote('${escapeAttHtml(date)}')" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 text-xs font-black transition">
+                🗑️ 移除註記
+              </button>
             </div>
           </div>
-          <span class="bg-emerald-600 text-white text-xs font-black px-3 py-1 rounded-full shadow">全勤卓越</span>
+        </div>
+      `;
+    } else if (!hasRealCheckIns && skipInfo.skipped) {
+      topAlertBoard.innerHTML = `
+        <div class="px-3.5 py-2.5 rounded-2xl border-2 border-rose-300 bg-gradient-to-r from-rose-50 via-amber-50 to-indigo-50 shadow-sm">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <div class="flex items-center space-x-2">
+              <span class="text-2xl">🇹🇼</span>
+              <div>
+                <h3 class="text-rose-950 font-black text-sm sm:text-base leading-tight">
+                  本日為${skipInfo.holidayName ? `國定假日（${escapeAttHtml(skipInfo.holidayName)}）` : '週末假日'} ‧ 全班不需打卡 (${escapeAttHtml(date)})
+                </h3>
+                <p class="text-[11px] text-rose-800 font-bold">
+                  💡 出席系統已自動跳過假日並標為「免計」，絕不計入缺席！如需留檔自訂原因可點右側註記。
+                </p>
+              </div>
+            </div>
+            <button type="button" onclick="openAttendanceDayNoteModal('${escapeAttHtml(date)}')" class="px-2.5 py-1 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black shadow-xs transition">
+              🏷️ 註記原因留檔
+            </button>
+          </div>
+        </div>
+      `;
+    } else if (uncheckCount === 0 && leaveList.length === 0 && lateList.length === 0 && total > 0) {
+      topAlertBoard.innerHTML = `
+        <div class="all-present-board px-3.5 py-2.5 rounded-2xl flex items-center justify-between border-2 border-emerald-400">
+          <div class="flex items-center space-x-2.5">
+            <span class="text-2xl">🎉</span>
+            <div>
+              <h3 class="text-emerald-950 font-black text-sm sm:text-base leading-tight">報告仙女殿下：今日全班 ${total} 位小小兵全員到齊！</h3>
+              <p class="text-[11px] text-emerald-800 font-semibold">無人缺席或告假，朝會出席率 100%！王國士氣高昂！</p>
+            </div>
+          </div>
+          <span class="bg-emerald-600 text-white text-xs font-black px-2.5 py-0.5 rounded-full shadow">全勤卓越</span>
         </div>
       `;
     } else if (presentCount === 0 && lateList.length === 0 && leaveList.length === 0) {
       topAlertBoard.innerHTML = `
-        <div class="p-4 sm:p-5 rounded-2xl border-2 border-amber-300 bg-amber-50/90 shadow-sm space-y-2">
-          <div class="flex items-center justify-between flex-wrap gap-2">
-            <div class="flex items-center space-x-2">
-              <span class="text-2xl">🌅</span>
-              <h3 class="text-amber-950 font-black text-base sm:text-lg">
-                晨間朝會簽到進行中（今日尚未有人打卡到校）
+        <div class="px-3.5 py-2.5 rounded-2xl border-2 border-amber-300 bg-amber-50/90 shadow-sm flex items-center justify-between flex-wrap gap-2">
+          <div class="flex items-center space-x-2 min-w-0">
+            <span class="text-xl">🌅</span>
+            <div class="min-w-0">
+              <h3 class="text-amber-950 font-black text-sm sm:text-base leading-tight">
+                晨間朝會簽到進行中（尚未有人打卡到校 ‧ 0 / ${total}）
               </h3>
+              <p class="text-[11px] text-amber-800 font-medium truncate">
+                💡 絕不自動產生假打卡；若今日為國定假日或校外教學免打卡，可點右側一鍵註記原因。
+              </p>
             </div>
-            <span class="text-xs bg-amber-600 text-white font-black px-2.5 py-0.5 rounded-full">
-              自主簽到中 (0 / ${total})
-            </span>
           </div>
-          <p class="text-xs text-amber-800 font-medium">
-            💡 本王國嚴格禁止系統自動產生假打卡！一律由學生在大螢幕按座號自主打卡，或由仙女老師手動登記。
-          </p>
+          <button type="button" onclick="openAttendanceDayNoteModal('${escapeAttHtml(date)}')" class="px-2.5 py-1 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-950 border border-indigo-400 text-xs font-black transition shrink-0">
+            🏷️ 註記本日全班未打卡原因
+          </button>
         </div>
       `;
     } else {
       topAlertBoard.innerHTML = `
-        <div class="alert-board p-4 sm:p-5 rounded-2xl border-2 border-rose-400 shadow-md space-y-3">
-          <div class="flex items-center justify-between border-b border-rose-200 pb-2 flex-wrap gap-2">
-            <div class="flex items-center space-x-2">
-              <span class="text-2xl animate-bounce">🚨</span>
-              <h3 class="text-rose-950 font-black text-base sm:text-lg">
+        <div class="alert-board p-2.5 sm:p-3 rounded-2xl border-2 border-rose-400 shadow-sm space-y-2">
+          <div class="flex items-center justify-between border-b border-rose-200 pb-1.5 flex-wrap gap-1.5">
+            <div class="flex items-center space-x-1.5">
+              <span class="text-lg">🚨</span>
+              <h3 class="text-rose-950 font-black text-sm sm:text-base">
                 今日出缺席即時看板 (實到 ${presentCount} 人 ‧ 未到 ${uncheckCount} 人)
               </h3>
             </div>
-            <span class="text-xs bg-rose-600 text-white font-black px-2.5 py-0.5 rounded-full">
+            <span class="text-[11px] bg-rose-600 text-white font-black px-2 py-0.5 rounded-full">
               未打卡 ${uncheckCount} 人 ‧ 請假 ${leaveList.length} 人 ‧ 遲到 ${lateList.length} 人
             </span>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-            <div class="bg-white/90 p-3 rounded-xl border border-rose-300">
-              <span class="font-black text-rose-800 block mb-1.5">🔴 尚未打卡小小兵 (${uncheckList.length}人)：</span>
-              ${uncheckList.length === 0 ? '<span class="text-emerald-600 font-bold">全員皆已打卡或登記！</span>' : `
-                <div class="max-h-36 overflow-y-auto space-y-1.5 pr-1">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs">
+            <div class="bg-white/90 p-2 rounded-xl border border-rose-300">
+              <span class="font-black text-rose-800 block mb-1 text-[11px]">🔴 尚未打卡小小兵 (${uncheckList.length}人)：</span>
+              ${uncheckList.length === 0 ? '<span class="text-emerald-600 font-bold text-[11px]">全員皆已打卡或登記！</span>' : `
+                <div class="max-h-20 overflow-y-auto space-y-1 pr-1">
                   ${uncheckList.map(st => `
-                    <div class="flex items-center justify-between bg-rose-50/80 p-1.5 rounded-lg border border-rose-200">
+                    <div class="flex items-center justify-between bg-rose-50/80 px-1.5 py-1 rounded-lg border border-rose-200 text-[11px]">
                       <span class="font-black text-slate-800">${String(st.seatNo).padStart(2, '0')}號 ${st.name}</span>
-                      <button onclick="setStudentAttendance(${st.id}, 'present')" class="text-xs bg-emerald-600 text-white px-2 py-0.5 rounded font-black hover:bg-emerald-700">
+                      <button onclick="setStudentAttendance(${st.id}, 'present')" class="text-[10px] bg-emerald-600 text-white px-1.5 py-0.5 rounded font-black hover:bg-emerald-700">
                         補簽到
                       </button>
                     </div>
@@ -2868,10 +3213,10 @@ function renderAttendanceView() {
               `}
             </div>
 
-            <div class="bg-white/90 p-3 rounded-xl border border-rose-200">
-              <span class="font-black text-rose-800 block mb-1.5">🏖️ 告假小小兵名單 (${leaveList.length}人)：</span>
-              ${leaveList.length === 0 ? '<span class="text-slate-400">今日無小小兵請假</span>' : `
-                <div class="max-h-36 overflow-y-auto space-y-1.5 pr-1">
+            <div class="bg-white/90 p-2 rounded-xl border border-rose-200">
+              <span class="font-black text-rose-800 block mb-1 text-[11px]">🏖️ 告假小小兵名單 (${leaveList.length}人)：</span>
+              ${leaveList.length === 0 ? '<span class="text-slate-400 text-[11px]">今日無小小兵請假</span>' : `
+                <div class="max-h-20 overflow-y-auto space-y-1 pr-1">
                   ${leaveList.map(item => {
                     const st = item.student;
                     const rec = item.record;
@@ -2880,11 +3225,11 @@ function renderAttendanceView() {
                       ? `第 ${rec.leavePeriods ? rec.leavePeriods.join(',') : ''} 節` 
                       : '整天';
                     return `
-                      <div class="flex items-center justify-between bg-rose-50 p-1.5 rounded-lg border border-rose-200">
+                      <div class="flex items-center justify-between bg-rose-50 px-1.5 py-1 rounded-lg border border-rose-200 text-[11px]">
                         <span class="font-black text-slate-800">${String(st.seatNo).padStart(2, '0')}號 ${st.name}</span>
-                        <div class="flex items-center space-x-1.5">
-                          <span class="bg-rose-200 text-rose-900 font-bold px-1.5 py-0.5 rounded text-[11px]">${typeMap[rec.leaveType] || '事假'} (${scopeDesc})</span>
-                          <button onclick="setStudentAttendance(${st.id}, 'present')" class="text-xs bg-emerald-600 text-white px-2 py-0.5 rounded font-bold hover:bg-emerald-700">
+                        <div class="flex items-center space-x-1">
+                          <span class="bg-rose-200 text-rose-900 font-bold px-1.5 py-0.5 rounded text-[10px]">${typeMap[rec.leaveType] || '事假'} (${scopeDesc})</span>
+                          <button onclick="setStudentAttendance(${st.id}, 'present')" class="text-[10px] bg-emerald-600 text-white px-1.5 py-0.5 rounded font-bold hover:bg-emerald-700">
                             銷假
                           </button>
                         </div>
@@ -2895,19 +3240,19 @@ function renderAttendanceView() {
               `}
             </div>
 
-            <div class="bg-white/90 p-3 rounded-xl border border-amber-300">
-              <span class="font-black text-amber-900 block mb-1.5">⏳ 延遲覲見小小兵 (${lateList.length}人，超過 ${lateThreshold})：</span>
-              ${lateList.length === 0 ? '<span class="text-slate-400">今日無遲到小小兵</span>' : `
-                <div class="max-h-36 overflow-y-auto space-y-1.5 pr-1">
+            <div class="bg-white/90 p-2 rounded-xl border border-amber-300">
+              <span class="font-black text-amber-900 block mb-1 text-[11px]">⏳ 延遲覲見小小兵 (${lateList.length}人，超過 ${lateThreshold})：</span>
+              ${lateList.length === 0 ? '<span class="text-slate-400 text-[11px]">今日無遲到小小兵</span>' : `
+                <div class="max-h-20 overflow-y-auto space-y-1 pr-1">
                   ${lateList.map(item => {
                     const st = item.student;
                     const rec = item.record;
                     return `
-                      <div class="flex items-center justify-between bg-amber-50 p-1.5 rounded-lg border border-amber-300">
+                      <div class="flex items-center justify-between bg-amber-50 px-1.5 py-1 rounded-lg border border-amber-300 text-[11px]">
                         <span class="font-black text-slate-800">${String(st.seatNo).padStart(2, '0')}號 ${st.name}</span>
-                        <div class="flex items-center space-x-1.5">
-                          <span class="bg-amber-200 text-amber-950 font-mono font-bold px-1.5 py-0.5 rounded text-[11px]">${rec.checkInTime ? `${rec.checkInTime} 到校` : '遲到'}</span>
-                          <button onclick="setStudentAttendance(${st.id}, 'present', '老師特准免計遲到')" class="text-xs bg-emerald-600 text-white px-2 py-0.5 rounded font-bold hover:bg-emerald-700">
+                        <div class="flex items-center space-x-1">
+                          <span class="bg-amber-200 text-amber-950 font-mono font-bold px-1.5 py-0.5 rounded text-[10px]">${rec.checkInTime ? `${rec.checkInTime}` : '遲到'}</span>
+                          <button onclick="setStudentAttendance(${st.id}, 'present', '老師特准免計遲到')" class="text-[10px] bg-emerald-600 text-white px-1.5 py-0.5 rounded font-bold hover:bg-emerald-700">
                             特准免罰
                           </button>
                         </div>
@@ -2923,12 +3268,12 @@ function renderAttendanceView() {
     }
   }
 
-  // 渲染學生名冊卡片 (5*5+2 版面，加大姓名，出缺席操作以抽屜方式折疊)
+  // ★ v102：渲染學生簽到名冊卡片 (9×3 單屏免滾輪版面｜第一行：座號＋姓名｜第二行：幹部職位＋出席時間)
   const grid = document.getElementById("attendanceGrid");
   if (!grid) return;
 
   const filtered = students.filter(st => {
-    const rec = attendanceData[st.id] || null;
+    const rec = attendanceData[st.id] || attendanceData[st.seatNo] || null;
     const status = rec ? rec.status : 'uncheck';
     if (currentAttendanceFilter === 'all') return true;
     if (currentAttendanceFilter === 'uncheck') return status === 'uncheck';
@@ -2936,95 +3281,79 @@ function renderAttendanceView() {
   });
 
   grid.innerHTML = filtered.map(st => {
-    const rec = attendanceData[st.id] || null;
+    const rec = attendanceData[st.id] || attendanceData[st.seatNo] || null;
     const status = rec ? rec.status : 'uncheck';
     const checkInTime = (rec && rec.checkInTime) || '';
     const isDrawerOpen = window.attendanceOpenDrawers && window.attendanceOpenDrawers.has(st.id);
 
-    let badgeHtml = '';
-    let detailHtml = '';
+    let cardStatusClass = 'att-card-uncheck';
+    let timeBadgeClass = 'is-uncheck';
+    let timeBadgeText = '未到';
+    let statusTooltip = `${String(st.seatNo).padStart(2, '0')}號 ${st.name} (${st.title})｜尚未打卡`;
 
     if (status === 'present') {
-      badgeHtml = `<span class="badge-present text-xs font-black px-2 py-0.5 rounded-full whitespace-nowrap">✅ 出席 ${checkInTime ? `(${checkInTime})` : ''}</span>`;
+      cardStatusClass = 'att-card-present';
+      timeBadgeClass = 'is-present';
+      timeBadgeText = checkInTime ? checkInTime : '出席';
+      statusTooltip = `${String(st.seatNo).padStart(2, '0')}號 ${st.name} (${st.title})｜✅ 準時出席 ${checkInTime || ''}`;
     } else if (status === 'leave') {
-      const typeMap = { sick: '病假', personal: '事假', official: '公假', bereavement: '喪假', other: '其他' };
-      const scopeDesc = rec.leaveScope === 'periods' 
-        ? `第 ${rec.leavePeriods ? rec.leavePeriods.join(', ') : '未定'} 節` 
-        : '整天告假';
-      badgeHtml = `<span class="badge-leave text-xs font-black px-2 py-0.5 rounded-full whitespace-nowrap">🏖️ 告假 (${typeMap[rec.leaveType] || '事假'})</span>`;
-      detailHtml = `
-        <div class="mt-1 text-[11px] text-rose-800 bg-rose-50 p-1.5 rounded-lg border border-rose-200 font-bold truncate">
-          ${scopeDesc} ${rec.note ? `‧ ${rec.note}` : ''}
-        </div>
-      `;
+      const typeMap = { sick: '病假', personal: '事假', official: '公假', bereavement: '喪假', mourning: '喪假', other: '請假' };
+      const leaveLabel = typeMap[rec.leaveType] || '事假';
+      const scopeDesc = rec.leaveScope === 'periods'
+        ? `第 ${rec.leavePeriods ? rec.leavePeriods.join(',') : ''} 節`
+        : '整天';
+      cardStatusClass = 'att-card-leave';
+      timeBadgeClass = 'is-leave';
+      timeBadgeText = `🏖️${leaveLabel}`;
+      statusTooltip = `${String(st.seatNo).padStart(2, '0')}號 ${st.name} (${st.title})｜🏖️ ${leaveLabel} (${scopeDesc})${rec.note ? ' ‧ ' + rec.note : ''}`;
     } else if (status === 'late') {
-      badgeHtml = `<span class="badge-late text-xs font-black px-2 py-0.5 rounded-full whitespace-nowrap">⏳ 遲到 ${checkInTime ? `(${checkInTime})` : ''}</span>`;
-      detailHtml = `
-        <div class="mt-1 text-[11px] text-amber-900 bg-amber-50 p-1.5 rounded-lg border border-amber-300 font-bold truncate">
-          超過門檻 ${lateThreshold} ${rec.note ? `‧ ${rec.note}` : ''}
-        </div>
-      `;
-    } else {
-      badgeHtml = `<span class="text-xs font-black px-2 py-0.5 rounded-full bg-slate-100 text-rose-700 border border-rose-300 whitespace-nowrap">🔴 尚未打卡</span>`;
+      cardStatusClass = 'att-card-late';
+      timeBadgeClass = 'is-late';
+      timeBadgeText = checkInTime ? `⏳${checkInTime}` : '⏳遲到';
+      statusTooltip = `${String(st.seatNo).padStart(2, '0')}號 ${st.name} (${st.title})｜⏳ 遲到 ${checkInTime || ''} (門檻 ${lateThreshold})${rec.note ? ' ‧ ' + rec.note : ''}`;
     }
 
     return `
-      <div class="parchment-card p-3 sm:p-3.5 minister-card flex flex-col justify-between transition-all hover:shadow-md">
+      <div class="att-roster-card ${cardStatusClass}" data-att-status="${status}" data-seat-no="${st.seatNo}" title="${escapeAttHtml(statusTooltip)}">
         <div>
-          <!-- 座號與狀態列 -->
-          <div class="flex items-center justify-between gap-1.5">
-            <span class="text-xs font-mono font-black text-amber-950 bg-amber-200/90 border border-amber-300/80 px-2 py-0.5 rounded-md shadow-2xs whitespace-nowrap">
-              ${String(st.seatNo).padStart(2, '0')} 號
-            </span>
-            <div class="truncate text-right">
-              ${badgeHtml}
-            </div>
+          <!-- 第一行：(座號)(姓名) -->
+          <div class="att-row-1">
+            <span class="att-seat-pill">${String(st.seatNo).padStart(2, '0')}</span>
+            <span class="att-name-text font-cute">${escapeAttHtml(st.name)}</span>
           </div>
 
-          <!-- 學生姓名 (字體放大顯眼，後排清晰可見) 與 官職徽章 -->
-          <div class="mt-2 flex items-center justify-between gap-2">
-            <span class="text-xl sm:text-2xl font-cute font-black text-slate-900 tracking-wide filter drop-shadow-2xs truncate">
-              ${st.name}
-            </span>
-            <span class="text-[11px] text-amber-950 bg-amber-100/90 border border-amber-300 px-2 py-0.5 rounded-md font-bold truncate shrink-0 max-w-[90px]">
-              ${st.title}
-            </span>
+          <!-- 第二行：(幹部職位)(出席時間) -->
+          <div class="att-row-2">
+            <span class="att-title-text" title="${escapeAttHtml(st.title)}">${escapeAttHtml(st.title)}</span>
+            <span class="att-time-badge ${timeBadgeClass}">${escapeAttHtml(timeBadgeText)}</span>
           </div>
-          ${detailHtml}
         </div>
 
-        <!-- 抽屜式點名操作區塊 (預設折疊節省版面，點擊展開出席/請假/遲到/未到操作) -->
-        <div class="mt-2.5 pt-2 border-t border-amber-200/80">
+        <!-- 精簡抽屜式點名操作（預設折疊，點擊展開出席/請假/遲到/未到） -->
+        <div class="mt-1.5 pt-1 border-t border-amber-300/60">
           <button type="button" onclick="toggleAttendanceDrawer(${st.id})" 
-            class="w-full py-1 px-2.5 rounded-xl ${isDrawerOpen ? 'bg-amber-300 text-amber-950 border-amber-500 font-black' : 'bg-amber-100/80 hover:bg-amber-200 text-amber-900 border-amber-300 font-bold'} border text-xs flex items-center justify-between transition shadow-2xs cursor-pointer">
-            <span class="flex items-center space-x-1">
-              <span>⚡</span>
-              <span>登記點名</span>
-            </span>
-            <span class="text-[11px] font-mono">${isDrawerOpen ? '▲ 收合' : '▼ 展開'}</span>
+            class="w-full py-0.5 px-1.5 rounded-lg ${isDrawerOpen ? 'bg-amber-300 text-amber-950 border-amber-500 font-black' : 'bg-white/75 hover:bg-amber-100 text-amber-900 border-amber-300/80 font-bold'} border text-[10px] flex items-center justify-between transition cursor-pointer leading-tight">
+            <span>⚡ 登記</span>
+            <span class="font-mono">${isDrawerOpen ? '▲' : '▾'}</span>
           </button>
 
           ${isDrawerOpen ? `
-            <div class="mt-2 pt-1.5 grid grid-cols-2 gap-1.5">
+            <div class="mt-1.5 pt-1 grid grid-cols-2 gap-1">
               <button type="button" onclick="setStudentAttendance(${st.id}, 'present')" 
-                class="py-1 px-1.5 text-xs font-black rounded-lg ${status === 'present' ? 'bg-emerald-600 text-white shadow ring-2 ring-emerald-400' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300'} transition flex items-center justify-center space-x-1">
-                <span>✅</span>
-                <span>出席</span>
+                class="py-0.5 px-1 text-[10px] font-black rounded-md ${status === 'present' ? 'bg-emerald-600 text-white shadow' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300'} transition text-center">
+                ✅出席
               </button>
               <button type="button" onclick="openLeaveModal(${st.id})" 
-                class="py-1 px-1.5 text-xs font-black rounded-lg ${status === 'leave' ? 'bg-rose-600 text-white shadow ring-2 ring-rose-400' : 'bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-300'} transition flex items-center justify-center space-x-1">
-                <span>🏖️</span>
-                <span>請假</span>
+                class="py-0.5 px-1 text-[10px] font-black rounded-md ${status === 'leave' ? 'bg-rose-600 text-white shadow' : 'bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-300'} transition text-center">
+                🏖️請假
               </button>
               <button type="button" onclick="setStudentAttendance(${st.id}, 'late')" 
-                class="py-1 px-1.5 text-xs font-black rounded-lg ${status === 'late' ? 'bg-amber-600 text-white shadow ring-2 ring-amber-400' : 'bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300'} transition flex items-center justify-center space-x-1">
-                <span>⏳</span>
-                <span>遲到</span>
+                class="py-0.5 px-1 text-[10px] font-black rounded-md ${status === 'late' ? 'bg-amber-600 text-white shadow' : 'bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300'} transition text-center">
+                ⏳遲到
               </button>
               <button type="button" onclick="setStudentAttendance(${st.id}, 'uncheck')" 
-                class="py-1 px-1.5 text-xs font-black rounded-lg ${status === 'uncheck' ? 'bg-slate-700 text-white shadow' : 'bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-800 border border-slate-300'} transition flex items-center justify-center space-x-1" title="重設為未打卡 (未到)">
-                <span>🔴</span>
-                <span>未到</span>
+                class="py-0.5 px-1 text-[10px] font-black rounded-md ${status === 'uncheck' ? 'bg-slate-700 text-white shadow' : 'bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-800 border border-slate-300'} transition text-center" title="重設為未打卡 (未到)">
+                🔴未到
               </button>
             </div>
           ` : ''}
@@ -3037,25 +3366,58 @@ function renderAttendanceView() {
   renderAttendanceHistoryTable();
 }
 
-// --- TAB 1: 皇室點名簿【歷日出席歷史紀錄總表】 ---
+// --- TAB 1: 皇室點名簿【歷日出席歷史紀錄總表】(v101：自動跳過週末與國定假日空紀錄，支援全班免打卡原因註記列) ---
 function renderAttendanceHistoryTable() {
   const container = document.getElementById("attendanceHistoryTableContainer");
   if (!container) return;
 
-  const attendanceData = window.KingdomApp.store.data.attendance || {};
-  const students = window.KingdomApp.store.data.students || [];
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const attendanceData = (store && store.data && store.data.attendance) || {};
+  const dayNotesMap = (store && typeof store.getAttendanceDayNotes === 'function') ? store.getAttendanceDayNotes() : {};
+  const students = (store && store.data && store.data.students) || [];
   const currentDate = getSelectedAttendanceDate();
-  const dateKeys = Object.keys(attendanceData).sort().reverse();
+
+  // 聯集「有出席紀錄之日期」與「已註記全班未打卡原因之日期」
+  const rawDateKeys = Array.from(new Set([
+    ...Object.keys(attendanceData),
+    ...Object.keys(dayNotesMap)
+  ])).sort().reverse();
+
+  // 自動過濾掉「週末／國定假日且無任何實質打卡、也未手動註記」的空殼假列
+  let annotatedCount = 0;
+  let schoolDayCount = 0;
+  const visibleDateKeys = rawDateKeys.filter(dateStr => {
+    const dayRec = attendanceData[dateStr] || {};
+    const hasRealRec = students.some(st => {
+      const r = dayRec[st.id] || dayRec[st.seatNo];
+      return r && r.status && r.status !== 'uncheck';
+    });
+    const note = dayNotesMap[dateStr] || null;
+    const skipInfo = (store && typeof store.getAttendanceSkipInfo === 'function')
+      ? store.getAttendanceSkipInfo(dateStr)
+      : { skipped: false };
+
+    if (!hasRealRec && !note && skipInfo.skipped) {
+      return false; // 自動跳過假日空列！
+    }
+    if (note && note.skipInStats !== false && !hasRealRec) {
+      annotatedCount++;
+    } else {
+      schoolDayCount++;
+    }
+    return true;
+  });
 
   const countBadge = document.getElementById("attendanceHistoryDatesCountBadge");
   if (countBadge) {
-    countBadge.textContent = `共記錄 ${dateKeys.length} 天出席史料`;
+    const notePart = annotatedCount > 0 ? ` ‧ ${annotatedCount} 天免打卡註記` : '';
+    countBadge.textContent = `共記錄 ${schoolDayCount} 天上課日${notePart}（已自動跳過假日）`;
   }
 
-  if (dateKeys.length === 0) {
+  if (visibleDateKeys.length === 0) {
     container.innerHTML = `
       <div class="p-6 text-center text-slate-500 font-bold bg-white rounded-xl border border-dashed border-amber-300">
-        目前尚無歷日出席歷史紀錄。只要在上方進行簽到或打卡，系統將自動按日保存！
+        目前尚無歷日出席歷史紀錄（週末與國定假日已自動跳過）。只要在上方進行簽到打卡或註記全班免打卡原因，系統將自動按日保存！
       </div>
     `;
     return;
@@ -3069,16 +3431,17 @@ function renderAttendanceHistoryTable() {
         <thead class="bg-amber-100 text-amber-950 font-black border-b border-amber-300">
           <tr>
             <th class="p-3 text-center w-32">📅 紀錄日期</th>
-            <th class="p-3 text-center w-28">出席概況</th>
+            <th class="p-3 text-center w-32">出席概況</th>
             <th class="p-3">⏰ 遲到名單 (打卡時間)</th>
             <th class="p-3">🏖️ 告假名單 (事病假與節數)</th>
             <th class="p-3 text-center w-24">出席率</th>
-            <th class="p-3 text-center w-28">操作</th>
+            <th class="p-3 text-center w-36">操作</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-amber-200/70 font-medium">
-          ${dateKeys.map(dateStr => {
+          ${visibleDateKeys.map(dateStr => {
             const dayRecords = attendanceData[dateStr] || {};
+            const dayNote = dayNotesMap[dateStr] || null;
             const dObj = new Date(dateStr + "T00:00:00");
             const weekday = !isNaN(dObj.getDay()) ? weekdayNames[dObj.getDay()] : "";
             const isSelected = (dateStr === currentDate);
@@ -3092,7 +3455,7 @@ function renderAttendanceHistoryTable() {
             const leaveStudents = [];
 
             students.forEach(st => {
-              const rec = dayRecords[st.id] || null;
+              const rec = dayRecords[st.id] || dayRecords[st.seatNo] || null;
               if (!rec || !rec.status || rec.status === 'uncheck') {
                 uCount++;
               } else if (rec.status === 'present') {
@@ -3105,8 +3468,8 @@ function renderAttendanceHistoryTable() {
                 });
               } else if (rec.status === 'leave') {
                 aCount++;
-                const lTypeText = rec.leaveType === 'sick' ? '病假' : (rec.leaveType === 'official' ? '公假' : (rec.leaveType === 'mourning' ? '喪假' : '事假'));
-                const periodText = (rec.periods && rec.periods.length) ? `(${rec.periods.length}節)` : '(全天)';
+                const lTypeText = rec.leaveType === 'sick' ? '病假' : (rec.leaveType === 'official' ? '公假' : (rec.leaveType === 'mourning' || rec.leaveType === 'bereavement' ? '喪假' : '事假'));
+                const periodText = (rec.leavePeriods && rec.leavePeriods.length) ? `(${rec.leavePeriods.length}節)` : ((rec.periods && rec.periods.length) ? `(${rec.periods.length}節)` : '(全天)');
                 leaveStudents.push({
                   name: `${st.seatNo}.${st.name}`,
                   type: lTypeText,
@@ -3118,13 +3481,55 @@ function renderAttendanceHistoryTable() {
             });
 
             const total = students.length || 27;
+            const hasRealCheckIns = (pCount > 0 || lCount > 0 || aCount > 0);
             const rate = total > 0 ? Math.round((pCount / total) * 100) : 0;
 
+            // 特例列：已註記「全班未打卡／免打卡原因」（且當日無實質打卡）
+            if (dayNote && !hasRealCheckIns) {
+              return `
+                <tr class="${isSelected ? 'bg-indigo-100/80 font-black' : 'bg-indigo-50/50 hover:bg-indigo-100/50'} transition-colors" data-att-history-exempt="true" data-date="${escapeAttHtml(dateStr)}">
+                  <td class="p-3 text-center whitespace-nowrap">
+                    <div class="flex flex-col items-center">
+                      <span class="text-sm font-black text-indigo-950">${escapeAttHtml(dateStr)}</span>
+                      <span class="text-[11px] font-bold text-indigo-700">${weekday} ${isToday ? '<span class="bg-indigo-600 text-white px-1.5 py-0.2 rounded-full text-[10px]">今日</span>' : ''}</span>
+                    </div>
+                  </td>
+                  <td class="p-3 text-center">
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-black bg-indigo-100 text-indigo-900 border border-indigo-300">
+                      ${escapeAttHtml(dayNote.label || '🏷️ 全班免打卡')}
+                    </span>
+                  </td>
+                  <td class="p-3" colspan="2">
+                    <div class="flex items-center space-x-2 text-indigo-950 font-bold">
+                      <span class="bg-white border border-indigo-200 px-2.5 py-1 rounded-lg text-xs">
+                        📝 全班未打卡原因：${escapeAttHtml(dayNote.reason || '')}
+                      </span>
+                    </div>
+                  </td>
+                  <td class="p-3 text-center">
+                    <span class="px-2.5 py-1 rounded-lg font-black bg-indigo-100 text-indigo-800 border border-indigo-200">
+                      ${dayNote.skipInStats !== false ? '免計' : '0%'}
+                    </span>
+                  </td>
+                  <td class="p-3 text-center">
+                    <div class="flex items-center justify-center gap-1">
+                      <button type="button" onclick="openAttendanceDayNoteModal('${escapeAttHtml(dateStr)}')" class="px-2 py-1.5 rounded-lg text-xs font-black bg-indigo-600 hover:bg-indigo-700 text-white shadow-2xs transition">
+                        ✏️ 修改原因
+                      </button>
+                      <button type="button" onclick="switchAttendanceDate('${escapeAttHtml(dateStr)}')" class="px-2 py-1.5 rounded-lg text-xs font-black bg-white hover:bg-indigo-50 text-indigo-900 border border-indigo-300 transition">
+                        檢視
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              `;
+            }
+
             return `
-              <tr class="${isSelected ? 'bg-amber-100/70 font-black' : 'hover:bg-amber-50/50'} transition-colors">
+              <tr class="${isSelected ? 'bg-amber-100/70 font-black' : 'hover:bg-amber-50/50'} transition-colors" data-date="${escapeAttHtml(dateStr)}">
                 <td class="p-3 text-center whitespace-nowrap">
                   <div class="flex flex-col items-center">
-                    <span class="text-sm font-black text-amber-950">${dateStr}</span>
+                    <span class="text-sm font-black text-amber-950">${escapeAttHtml(dateStr)}</span>
                     <span class="text-[11px] font-bold text-amber-800">${weekday} ${isToday ? '<span class="bg-amber-500 text-white px-1.5 py-0.2 rounded-full text-[10px]">今日</span>' : ''}</span>
                   </div>
                 </td>
@@ -3147,8 +3552,8 @@ function renderAttendanceHistoryTable() {
                     <div class="flex flex-wrap gap-1">
                       ${lateStudents.map(ls => `
                         <span class="inline-flex items-center bg-amber-50 border border-amber-300 text-amber-900 px-2 py-0.5 rounded text-[11px] font-bold">
-                          <span>${ls.name}</span>
-                          <span class="ml-1 text-[10px] text-amber-700">(${ls.time})</span>
+                          <span>${escapeAttHtml(ls.name)}</span>
+                          <span class="ml-1 text-[10px] text-amber-700">(${escapeAttHtml(ls.time)})</span>
                         </span>
                       `).join('')}
                     </div>
@@ -3161,8 +3566,8 @@ function renderAttendanceHistoryTable() {
                     <div class="flex flex-wrap gap-1">
                       ${leaveStudents.map(ls => `
                         <span class="inline-flex items-center bg-rose-50 border border-rose-300 text-rose-900 px-2 py-0.5 rounded text-[11px] font-bold">
-                          <span>${ls.name}</span>
-                          <span class="ml-1 text-[10px] text-rose-700">${ls.type}${ls.period}</span>
+                          <span>${escapeAttHtml(ls.name)}</span>
+                          <span class="ml-1 text-[10px] text-rose-700">${escapeAttHtml(ls.type)}${escapeAttHtml(ls.period)}</span>
                         </span>
                       `).join('')}
                     </div>
@@ -3176,10 +3581,17 @@ function renderAttendanceHistoryTable() {
                   </span>
                 </td>
                 <td class="p-3 text-center">
-                  <button onclick="switchAttendanceDate('${dateStr}')" class="px-2.5 py-1.5 rounded-lg text-xs font-black shadow-xs flex items-center justify-center space-x-1 mx-auto ${isSelected ? 'bg-amber-600 text-white ring-2 ring-amber-400' : 'bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400'}">
-                    <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
-                    <span>${isSelected ? '當前檢視中' : '切換補登'}</span>
-                  </button>
+                  <div class="flex flex-col items-center gap-1">
+                    <button onclick="switchAttendanceDate('${escapeAttHtml(dateStr)}')" class="px-2.5 py-1 rounded-lg text-xs font-black shadow-xs flex items-center justify-center space-x-1 ${isSelected ? 'bg-amber-600 text-white ring-2 ring-amber-400' : 'bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400'}">
+                      <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                      <span>${isSelected ? '當前檢視中' : '切換補登'}</span>
+                    </button>
+                    ${!hasRealCheckIns ? `
+                      <button type="button" onclick="openAttendanceDayNoteModal('${escapeAttHtml(dateStr)}')" class="px-2 py-0.5 rounded-lg text-[10px] font-black bg-indigo-100 hover:bg-indigo-200 text-indigo-900 border border-indigo-300 transition">
+                        🏷️ 註記未打卡原因
+                      </button>
+                    ` : ''}
+                  </div>
                 </td>
               </tr>
             `;
@@ -3207,9 +3619,9 @@ function filterAttendanceStatus(status) {
     const el = document.getElementById(`btnFilterAtt-${b}`);
     if (el) {
       if (b === status) {
-        el.className = "px-3.5 py-1.5 rounded-lg bg-amber-950 text-amber-300 border border-amber-900 shadow-sm font-black";
+        el.className = "px-2.5 py-1 rounded-lg bg-amber-950 text-amber-300 border border-amber-900 shadow-sm font-black";
       } else {
-        el.className = "px-3.5 py-1.5 rounded-lg bg-white/80 text-slate-700 border border-amber-300 hover:bg-amber-100 font-bold";
+        el.className = "px-2.5 py-1 rounded-lg bg-white/80 text-slate-700 border border-amber-300 hover:bg-amber-100 font-bold";
       }
     }
   });
@@ -3525,17 +3937,27 @@ function renderHomeworkSummaryBoard() {
   // 取得指定單日之全部作業
   const dayHomeworkList = allHwList.filter(h => h.date === currentHwFilterDate || h.dueDate === currentHwFilterDate);
 
-  // 1. 全歷史跨日期「每天未交作業催交通計」與「尚未訂正完成統計」 (免點選日期慢慢確認，直接一鍵跳轉催交與訂正追蹤)
+  // 1. 全歷史跨日期「每天未交作業催交通計」與「尚未訂正完成統計」 (v104：未來日期作業時間尚未到，嚴格不列入未交統計！)
   const allPendingHwItems = [];
   const allRevisionHwItems = [];
+  let skippedFuturePendingHwCount = 0;
   allHwList.forEach(hw => {
+    if (!hw) return;
+    const isFutureHw = (hw.dueDate && hw.dueDate > todayStr) || (!hw.dueDate && hw.date && hw.date > todayStr);
     let pendingCount = 0;
     let revisionCount = 0;
     students.forEach(st => {
       const status = (hw.records && (hw.records[st.id] !== undefined ? hw.records[st.id] : hw.records[st.seatNo])) || 'pending';
-      if (status === 'pending') pendingCount++;
+      if (status === 'pending' || status === 'missing') pendingCount++;
       else if (status === 'revision') revisionCount++;
     });
+
+    if (isFutureHw) {
+      if (pendingCount > 0) skippedFuturePendingHwCount++;
+      // 未來時間作業尚未收件，不顯示於「各項未交統計」；僅保留實際已被老師標記為「需訂正」者
+      if (revisionCount === 0) return;
+      pendingCount = 0;
+    }
 
     if (pendingCount > 0 || revisionCount > 0) {
       const dParts = (hw.date || hw.dueDate || '').split('-');
@@ -5108,7 +5530,13 @@ function renderHomeworkSettlementTable() {
   if (!tbody) return;
 
   const students = window.KingdomApp.store.data.students || [];
-  const homeworkList = window.KingdomApp.store.data.homework || [];
+  const todayStr = (window.KingdomApp && window.KingdomApp.getTodayDateString) ? window.KingdomApp.getTodayDateString() : new Date().toISOString().slice(0, 10);
+  // v104：作業結算總表嚴格排除未來日期作業（時間未到尚未收件，不應計入未交次數與拉低完成率）
+  const homeworkList = (window.KingdomApp.store.data.homework || []).filter(hw => {
+    if (!hw) return false;
+    const isFutureHw = (hw.dueDate && hw.dueDate > todayStr) || (!hw.dueDate && hw.date && hw.date > todayStr);
+    return !isFutureHw;
+  });
   const totalHw = homeworkList.length;
 
   if (totalHw === 0) {
@@ -5696,20 +6124,80 @@ function confirmResetBellScheduleToDefault() {
   updateTrafficCountdownClock();
 }
 
-function toggleTrafficDrawer() {
-  const drawer = document.getElementById("trafficManagementDrawer");
-  const btn = document.getElementById("btnTrafficDrawerToggle");
-  if (!drawer) return;
-  const isHidden = drawer.classList.contains("hidden");
-  if (isHidden) {
-    drawer.classList.remove("hidden");
-    drawer.classList.add("grid");
-    if (btn) btn.innerHTML = `<span>📜 收合抽屜 ▴</span>`;
-  } else {
-    drawer.classList.add("hidden");
-    drawer.classList.remove("grid");
-    if (btn) btn.innerHTML = `<span>📜 管理抽屜 ▾</span>`;
+// v100：下課紅綠燈四大分類（待訂正、愛班卡、自省卡、提醒單）獨立上收／下拉抽屜狀態管理
+const trafficCategoryDrawerState = {
+  revision: false,
+  service: false,
+  reflection: false,
+  reminder: false
+};
+let trafficBottomRevisionDrawerOpen = false;
+
+function syncTrafficCategoryDrawerUI() {
+  const categories = ['revision', 'service', 'reflection', 'reminder'];
+  let openCount = 0;
+  categories.forEach(cat => {
+    const isOpen = !!trafficCategoryDrawerState[cat];
+    if (isOpen) openCount++;
+    const panel = document.getElementById(`trafficDrawerPanel-${cat}`);
+    const arrow = document.getElementById(`arrowTrafficCategory-${cat}`);
+    const btn = document.getElementById(`btnTrafficCategory-${cat}`);
+    if (panel) {
+      panel.classList.toggle("hidden", !isOpen);
+    }
+    if (arrow) {
+      arrow.textContent = isOpen ? "▴ 上收" : "▾ 下拉";
+    }
+    if (btn) {
+      btn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+      btn.classList.toggle("ring-2", isOpen);
+      btn.classList.toggle("ring-amber-600", isOpen);
+    }
+  });
+
+  const masterBtn = document.getElementById("btnTrafficDrawerToggle");
+  if (masterBtn) {
+    masterBtn.innerHTML = openCount > 0
+      ? `<span>📜 全部上收 ▴</span>`
+      : `<span>📜 全部展開 ▾</span>`;
   }
+}
+
+function toggleTrafficCategoryDrawer(category, forceOpen) {
+  if (!(category in trafficCategoryDrawerState)) return;
+  const nextState = (typeof forceOpen === 'boolean') ? forceOpen : !trafficCategoryDrawerState[category];
+  trafficCategoryDrawerState[category] = nextState;
+  syncTrafficCategoryDrawerUI();
+}
+
+function toggleTrafficDrawer() {
+  const categories = ['revision', 'service', 'reflection', 'reminder'];
+  const anyOpen = categories.some(cat => !!trafficCategoryDrawerState[cat]);
+  const nextState = !anyOpen;
+  categories.forEach(cat => {
+    trafficCategoryDrawerState[cat] = nextState;
+  });
+  syncTrafficCategoryDrawerUI();
+}
+
+function toggleTrafficBottomRevisionDrawer(forceOpen) {
+  const body = document.getElementById("trafficRevSectionCollapseBody");
+  const btn = document.getElementById("btnTrafficBottomRevToggle");
+  trafficBottomRevisionDrawerOpen = (typeof forceOpen === 'boolean') ? forceOpen : !trafficBottomRevisionDrawerOpen;
+  if (body) {
+    body.classList.toggle("hidden", !trafficBottomRevisionDrawerOpen);
+  }
+  if (btn) {
+    btn.innerHTML = trafficBottomRevisionDrawerOpen
+      ? `<span>▴ 上收折疊</span>`
+      : `<span>▾ 下拉展開</span>`;
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.toggleTrafficCategoryDrawer = toggleTrafficCategoryDrawer;
+  window.toggleTrafficDrawer = toggleTrafficDrawer;
+  window.toggleTrafficBottomRevisionDrawer = toggleTrafficBottomRevisionDrawer;
 }
 
 function toggleTrafficDisplayMode(targetMode) {
@@ -5783,6 +6271,11 @@ function renderTrafficView() {
   const grid = document.getElementById("trafficCardsGrid");
   if (!grid) return;
 
+  // v103：每次渲染紅綠燈前靜默對齊「未交作業自動新增自省卡（當日未出席不列入）」，確保跨裝置同步即時一致
+  if (window.KingdomApp && window.KingdomApp.store && typeof window.KingdomApp.store.syncAllHomeworkReflectionCards === 'function') {
+    window.KingdomApp.store.syncAllHomeworkReflectionCards({ saveQuietly: true });
+  }
+
   const students = window.KingdomApp.store.data.students || [];
   let greenCount = 0;
   let yellowCount = 0;
@@ -5847,6 +6340,14 @@ function renderTrafficView() {
   if (zoneSrvCountEl) zoneSrvCountEl.textContent = totalServiceCards;
   const zoneRemCountEl = document.getElementById("zoneTotalReminderCount");
   if (zoneRemCountEl) zoneRemCountEl.textContent = totalReminderSlips;
+
+  // v100：同步更新四大分類上收／下拉抽屜按鈕之即時數字徽章
+  const badgeSrv = document.getElementById("badgeTrafficCategory-service");
+  if (badgeSrv) badgeSrv.textContent = totalServiceCards;
+  const badgeRef = document.getElementById("badgeTrafficCategory-reflection");
+  if (badgeRef) badgeRef.textContent = totalReflectionCards;
+  const badgeRem = document.getElementById("badgeTrafficCategory-reminder");
+  if (badgeRem) badgeRem.textContent = totalReminderSlips;
 
   const zoneRefPills = document.getElementById("zoneReflectionStudentPills");
   if (zoneRefPills) {
@@ -6632,48 +7133,51 @@ function renderTrafficRevisionCheckInBoard() {
   });
 
   if (countEl) countEl.textContent = totalRevisionEntries;
+  const topRevBadge = document.getElementById("badgeTrafficCategory-revision");
+  if (topRevBadge) topRevBadge.textContent = totalRevisionEntries;
 
   // 若目前選取的篩選作業已全數訂正完畢，自動重設為全部
   if (trafficRevSelectedHwId && !revisionGroups.some(g => String(g.hw.id) === String(trafficRevSelectedHwId))) {
     trafficRevSelectedHwId = null;
   }
 
-  // 渲染快速作業篩選標籤
-  if (chipsEl) {
-    if (revisionGroups.length <= 1) {
-      chipsEl.innerHTML = '';
-    } else {
-      const allActive = !trafficRevSelectedHwId;
-      chipsEl.innerHTML = `
-        <button type="button" onclick="selectTrafficRevFilter(null)" class="px-2.5 py-1 rounded-lg text-xs font-black transition shadow-2xs ${allActive ? 'bg-emerald-700 text-white' : 'bg-white hover:bg-emerald-100 text-emerald-950 border border-emerald-300'}">
-          全部作業 (${totalRevisionEntries})
+  // 渲染快速作業篩選標籤（同時同步至上方待訂正抽屜與下方學生點選登記區）
+  let chipsHtml = '';
+  if (revisionGroups.length > 1) {
+    const allActive = !trafficRevSelectedHwId;
+    chipsHtml = `
+      <button type="button" onclick="selectTrafficRevFilter(null)" class="px-2.5 py-1 rounded-lg text-xs font-black transition shadow-2xs ${allActive ? 'bg-emerald-700 text-white' : 'bg-white hover:bg-emerald-100 text-emerald-950 border border-emerald-300'}">
+        全部作業 (${totalRevisionEntries})
+      </button>
+    ` + revisionGroups.map(g => {
+      const isSel = String(trafficRevSelectedHwId) === String(g.hw.id);
+      const label = g.hw.presetName || g.hw.title || '作業';
+      return `
+        <button type="button" onclick="selectTrafficRevFilter('${String(g.hw.id).replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg text-xs font-black transition shadow-2xs ${isSel ? 'bg-amber-500 text-amber-950 border-2 border-amber-700' : 'bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300'}">
+          🟡 ${label} (${g.students.length})
         </button>
-      ` + revisionGroups.map(g => {
-        const isSel = String(trafficRevSelectedHwId) === String(g.hw.id);
-        const label = g.hw.presetName || g.hw.title || '作業';
-        return `
-          <button type="button" onclick="selectTrafficRevFilter('${String(g.hw.id).replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg text-xs font-black transition shadow-2xs ${isSel ? 'bg-amber-500 text-amber-950 border-2 border-amber-700' : 'bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300'}">
-            🟡 ${label} (${g.students.length})
-          </button>
-        `;
-      }).join('');
-    }
+      `;
+    }).join('');
   }
+  if (chipsEl) chipsEl.innerHTML = chipsHtml;
+  const topChipsEl = document.getElementById("trafficTopRevFilterChips");
+  if (topChipsEl) topChipsEl.innerHTML = chipsHtml;
 
-  // 渲染學生自助點選大按鈕清單
+  // 渲染學生自助點選大按鈕清單（同步至上下兩處待訂正抽屜）
   const visibleGroups = trafficRevSelectedHwId
     ? revisionGroups.filter(g => String(g.hw.id) === String(trafficRevSelectedHwId))
     : revisionGroups;
 
+  let boardHtml = '';
   if (visibleGroups.length === 0) {
-    bodyEl.innerHTML = `
+    boardHtml = `
       <div class="bg-emerald-100/70 border border-emerald-300 rounded-xl px-4 py-3 text-center text-sm sm:text-base font-black text-emerald-900 flex items-center justify-center space-x-2">
         <span>🎉</span>
         <span>太棒了！目前全班沒有待訂正作業，所有小小兵都完成訂正囉！</span>
       </div>
     `;
   } else {
-    bodyEl.innerHTML = visibleGroups.map(g => {
+    boardHtml = visibleGroups.map(g => {
       const hwIdEsc = String(g.hw.id).replace(/'/g, "\\'");
       const hwDateStr = g.hw.dueDate || g.hw.date || '';
       return `
@@ -6711,27 +7215,39 @@ function renderTrafficRevisionCheckInBoard() {
       `;
     }).join('');
   }
+  bodyEl.innerHTML = boardHtml;
+  const topBodyEl = document.getElementById("trafficTopRevBoardBody");
+  if (topBodyEl) topBodyEl.innerHTML = boardHtml;
 
-  // 渲染近期完成訂正之誤觸復原條
-  if (recentBar && recentList) {
-    if (trafficRecentRevisedLog.length === 0) {
-      recentBar.classList.add("hidden");
-    } else {
-      recentBar.classList.remove("hidden");
-      recentList.innerHTML = trafficRecentRevisedLog.map(item => {
-        const seatPad = String(item.seatNo).padStart(2, '0');
-        const hwIdEsc = String(item.hwId).replace(/'/g, "\\'");
-        return `
-          <span class="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-emerald-100 border border-emerald-300 text-emerald-950 font-bold text-xs">
-            <span>✅ ${seatPad}號 ${item.studentName}（${item.hwTitle}）</span>
-            <button type="button" onclick="undoStudentHomeworkRevised('${hwIdEsc}', ${item.studentId})" class="px-1.5 py-0.5 rounded bg-white hover:bg-amber-100 text-amber-900 border border-amber-400 font-black text-[11px] transition" title="誤點了？點此復原回待訂正狀態">
-              ↩️ 復原
-            </button>
-          </span>
-        `;
-      }).join('');
+  // 渲染近期完成訂正之誤觸復原條（上下同步）
+  const recentHtml = trafficRecentRevisedLog.map(item => {
+    const seatPad = String(item.seatNo).padStart(2, '0');
+    const hwIdEsc = String(item.hwId).replace(/'/g, "\\'");
+    return `
+      <span class="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-emerald-100 border border-emerald-300 text-emerald-950 font-bold text-xs">
+        <span>✅ ${seatPad}號 ${item.studentName}（${item.hwTitle}）</span>
+        <button type="button" onclick="undoStudentHomeworkRevised('${hwIdEsc}', ${item.studentId})" class="px-1.5 py-0.5 rounded bg-white hover:bg-amber-100 text-amber-900 border border-amber-400 font-black text-[11px] transition" title="誤點了？點此復原回待訂正狀態">
+          ↩️ 復原
+        </button>
+      </span>
+    `;
+  }).join('');
+
+  const topRecentBar = document.getElementById("trafficTopRecentRevisedBar");
+  const topRecentList = document.getElementById("trafficTopRecentRevisedList");
+  [
+    { bar: recentBar, list: recentList },
+    { bar: topRecentBar, list: topRecentList }
+  ].forEach(pair => {
+    if (pair.bar && pair.list) {
+      if (trafficRecentRevisedLog.length === 0) {
+        pair.bar.classList.add("hidden");
+      } else {
+        pair.bar.classList.remove("hidden");
+        pair.list.innerHTML = recentHtml;
+      }
     }
-  }
+  });
 }
 
 if (typeof window !== 'undefined') {
@@ -6770,12 +7286,15 @@ function renderTrafficHomeworkDrawer() {
     students.forEach(st => {
       const rec = (hw.records && (hw.records[st.seatNo] !== undefined ? hw.records[st.seatNo] : hw.records[st.id])) || 'pending';
       if (rec === 'pending' || rec === 'missing') {
+        const isPresentThatDay = (typeof store.isStudentPresentOnDate === 'function')
+          ? store.isStudentPresentOnDate(st, hwDate)
+          : true;
         const isOnLeave = (typeof store.isStudentOnLeaveOnDate === 'function') && (
           store.isStudentOnLeaveOnDate(st, hwDate) ||
           store.isStudentOnLeaveOnDate(st, hw.date) ||
           store.isStudentOnLeaveOnDate(st, hw.dueDate)
         );
-        if (!isOnLeave) {
+        if (isPresentThatDay && !isOnLeave) {
           missingStudents.push(st);
         }
       } else if (rec === 'revision') {
@@ -7460,9 +7979,14 @@ function openTrafficDetailModal(studentId) {
   const remCount = status.reminderCount || 0;
   const bCard = (window.KingdomApp.store.data.behaviorCards && (window.KingdomApp.store.data.behaviorCards[st.id] || window.KingdomApp.store.data.behaviorCards[st.seatNo])) || {};
 
-  // 作業列表與狀態摘要
+  // 作業列表與狀態摘要 (v104：嚴格排除未來日期作業，避免時間未到卻顯示未繳交)
+  const modalTodayStr = (window.KingdomApp && window.KingdomApp.getTodayDateString) ? window.KingdomApp.getTodayDateString() : new Date().toISOString().slice(0, 10);
   let hasPendingOrRevisionHw = false;
-  const hwList = (window.KingdomApp.store.data.homework || []).map(hw => {
+  const hwList = (window.KingdomApp.store.data.homework || []).filter(hw => {
+    if (!hw) return false;
+    const isFutureHw = (hw.dueDate && hw.dueDate > modalTodayStr) || (!hw.dueDate && hw.date && hw.date > modalTodayStr);
+    return !isFutureHw;
+  }).map(hw => {
     const rec = (hw.records && (hw.records[st.id] !== undefined ? hw.records[st.id] : hw.records[st.seatNo])) || 'pending';
     let badge = '';
     if (rec === 'submitted' || rec === 'excellent') {
@@ -7520,7 +8044,7 @@ function openTrafficDetailModal(studentId) {
             <span class="text-2xl">🪑</span>
             <div>
               <h4 class="text-base sm:text-lg font-black text-rose-950">座位自省卡專區</h4>
-              <span class="text-[11px] text-rose-700 font-bold">導師全手動核發與移除（未交作業不自動新增）</span>
+              <span class="text-[11px] text-rose-700 font-bold">作業未交自動新增（當日未出席不列入）＋ 導師手動核發與移除</span>
             </div>
           </div>
           <div class="text-right">
@@ -7550,7 +8074,9 @@ function openTrafficDetailModal(studentId) {
                 <div class="flex items-center justify-between p-2 rounded-xl bg-rose-50 border border-rose-200 text-xs sm:text-sm">
                   <div class="flex items-center space-x-1.5 truncate mr-2">
                     <span class="font-black text-rose-950">${rIdx + 1}. ${r.text}</span>
-                    <span class="text-[10px] bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded font-bold">導師手動</span>
+                    ${r.isAutoHw
+                      ? '<span class="text-[10px] bg-rose-200 text-rose-900 px-1.5 py-0.5 rounded font-black">🤖 未交自動</span>'
+                      : '<span class="text-[10px] bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded font-bold">導師手動</span>'}
                   </div>
                   <button type="button" onclick="removeStudentReflectionReasonByIndex(${st.id}, ${rIdx})" class="px-2.5 py-1 rounded-lg text-xs font-black bg-white hover:bg-rose-600 hover:text-white text-rose-700 border border-rose-300 transition shadow-xs flex-shrink-0" title="導師手動核銷移除此張自省卡">
                     ❌ 移除
@@ -10744,10 +11270,15 @@ function renderContactProjectionView() {
     }).join('');
   }
 
-  // 更新大屏到校打卡人數
+  // 更新大屏到校打卡人數（v101：若今日為假日／全班免打卡且無人打卡，顯示「🏖️ 免打卡」）
+  const projTodaySkipInfo = (window.KingdomApp && window.KingdomApp.store && typeof window.KingdomApp.store.getAttendanceSkipInfo === 'function')
+    ? window.KingdomApp.store.getAttendanceSkipInfo(todayStr)
+    : { skipped: false };
   const projCountBadge = document.getElementById("contactProjCheckedCount");
   if (projCountBadge) {
-    projCountBadge.textContent = `${checkedCount} / ${students.length} 人`;
+    projCountBadge.textContent = (projTodaySkipInfo && projTodaySkipInfo.skipped && checkedCount === 0)
+      ? `🏖️ 免打卡`
+      : `${checkedCount} / ${students.length} 人`;
   }
 
   // 2. 更新頂部模式按鈕與標籤狀態
@@ -11658,15 +12189,30 @@ function renderParentDashboardContent() {
   const attendanceBox = document.getElementById("parentAttendanceStatusBox");
   const todayAtt = (window.KingdomApp.store.data.attendance[todayStr] && window.KingdomApp.store.data.attendance[todayStr][student.id]) || null;
 
+  const parentTodaySkipInfo = (window.KingdomApp && window.KingdomApp.store && typeof window.KingdomApp.store.getAttendanceSkipInfo === 'function')
+    ? window.KingdomApp.store.getAttendanceSkipInfo(todayStr)
+    : { skipped: false, reasonText: '' };
+
   if (!todayAtt || todayAtt.status === 'uncheck') {
-    attendanceBox.className = "p-4 rounded-xl border-2 border-slate-300 bg-slate-50 flex items-center space-x-3";
-    attendanceBox.innerHTML = `
-      <div class="text-3xl">⏳</div>
-      <div>
-        <h4 class="font-black text-slate-800 text-sm">今日尚未打卡到校 (未到)</h4>
-        <p class="text-xs text-slate-600">小小兵今日尚未完成晨間朝會簽到，請家長確認小小兵是否已平安抵達校園。</p>
-      </div>
-    `;
+    if (parentTodaySkipInfo && parentTodaySkipInfo.skipped) {
+      attendanceBox.className = "p-4 rounded-xl border-2 border-indigo-300 bg-indigo-50 flex items-center space-x-3";
+      attendanceBox.innerHTML = `
+        <div class="text-3xl">🏖️</div>
+        <div>
+          <h4 class="font-black text-indigo-950 text-sm">今日全班免打卡 ‧ ${escapeAttHtml(parentTodaySkipInfo.reasonText || '假日放假')}</h4>
+          <p class="text-xs text-indigo-700 font-bold">今日不需進行晨間到校打卡（系統已自動跳過假日／免計缺席），祝小小兵有個愉快的一天！</p>
+        </div>
+      `;
+    } else {
+      attendanceBox.className = "p-4 rounded-xl border-2 border-slate-300 bg-slate-50 flex items-center space-x-3";
+      attendanceBox.innerHTML = `
+        <div class="text-3xl">⏳</div>
+        <div>
+          <h4 class="font-black text-slate-800 text-sm">今日尚未打卡到校 (未到)</h4>
+          <p class="text-xs text-slate-600">小小兵今日尚未完成晨間朝會簽到，請家長確認小小兵是否已平安抵達校園。</p>
+        </div>
+      `;
+    }
   } else if (todayAtt.status === 'present') {
     attendanceBox.className = "p-4 rounded-xl border-2 border-emerald-300 bg-emerald-50 flex items-center space-x-3";
     attendanceBox.innerHTML = `
@@ -11752,7 +12298,8 @@ function renderParentDashboardContent() {
       hwBox.innerHTML = `<p class="text-xs text-slate-500">目前暫無各科作業要求</p>`;
     } else {
       hwBox.innerHTML = homeworkList.map(hw => {
-        const stStatus = (hw.records && hw.records[student.id]) || 'pending';
+        const stStatus = (hw.records && (hw.records[student.id] !== undefined ? hw.records[student.id] : hw.records[student.seatNo])) || 'pending';
+        const isFutureHw = (hw.dueDate && hw.dueDate > todayStr) || (!hw.dueDate && hw.date && hw.date > todayStr);
         let badgeHtml = '';
         if (stStatus === 'submitted') {
           badgeHtml = `<span class="bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-black px-2.5 py-1 rounded-full">✅ 已完成繳交</span>`;
@@ -11760,6 +12307,8 @@ function renderParentDashboardContent() {
           badgeHtml = `<span class="bg-amber-100 text-amber-950 border border-amber-300 text-xs font-black px-2.5 py-1 rounded-full">🌟 皇家優選</span>`;
         } else if (stStatus === 'revision') {
           badgeHtml = `<span class="bg-purple-100 text-purple-900 border border-purple-300 text-xs font-black px-2.5 py-1 rounded-full">⚠️ 需訂正</span>`;
+        } else if (isFutureHw) {
+          badgeHtml = `<span class="bg-sky-50 text-sky-800 border border-sky-300 text-xs font-black px-2.5 py-1 rounded-full">🗓️ 尚未到期（預計 ${hw.dueDate || hw.date} 收件）</span>`;
         } else {
           badgeHtml = `<span class="bg-rose-100 text-rose-900 border border-rose-300 text-xs font-black px-2.5 py-1 rounded-full">❌ 未繳交 (請提醒)</span>`;
         }
@@ -14461,12 +15010,13 @@ function mergeDatasets(base, incoming, opts) {
     });
     var combinedSlips = Object.keys(slipMap).map(function(k) { return slipMap[k]; });
 
-    // 自省卡：僅保留導師手動核發（嚴格濾除舊版 isAutoHw 自動作業自省卡），並以 3-Way ＋ 個體時間戳裁判避免舊端復活！
+    // 自省卡 (v103)：保留導師手動與未交作業自動新增之自省卡，並合併 dismissedHwCards 避免已撤銷之自動卡復活！
     var bBcUpd = Number(bC.updatedAt) || Number(baseFt.behaviorCards) || 0;
     var iBcUpd = Number(iC.updatedAt) || Number(incFt.behaviorCards) || 0;
     var bcInWins = fieldIncomingWins('behaviorCards') && (isForceOverwrite || !(bBcUpd > 0 && iBcUpd > 0 && bBcUpd > iBcUpd));
     var manualRefSource = bcInWins ? (iC.reflectionReasons || bC.reflectionReasons || []) : (bC.reflectionReasons || []);
-    var combinedRef = manualRefSource.filter(function(r) { return r && r.text && !r.isAutoHw; });
+    var combinedRef = manualRefSource.filter(function(r) { return r && r.text; });
+    var mergedDismissed = Object.assign({}, bC.dismissedHwCards || {}, iC.dismissedHwCards || {});
 
     var srvSource = bcInWins ? (iC.serviceReasons || []) : (bC.serviceReasons || []);
     var combinedSrv = srvSource.filter(function(s) { return s && s.text; });
@@ -14475,6 +15025,7 @@ function mergeDatasets(base, incoming, opts) {
     var pendingCount = combinedSlips.filter(function(s) { return s.status === 'pending'; }).length;
     mergedBehaviorCards[stId] = Object.assign({}, baseObj, {
       updatedAt: Math.max(bBcUpd, iBcUpd),
+      dismissedHwCards: mergedDismissed,
       reminderSlips: combinedSlips, reminderCount: pendingCount,
       reflectionReasons: combinedRef, reflectionCount: combinedRef.length, reflectionCard: combinedRef.length > 0,
       reflectionReason: combinedRef.map(function(r) { return r.text; }).join('、'),

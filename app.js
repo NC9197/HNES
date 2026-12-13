@@ -655,7 +655,7 @@ class KingdomStore {
     }
     const prev = this._lastSavedSnapshot;
     const STAMP_KEYS = [
-      'students', 'attendance', 'homework', 'deletedHomeworkIds',
+      'students', 'attendance', 'attendanceDayNotes', 'homework', 'deletedHomeworkIds',
       'contactBook', 'contactBookHistory', 'pointLogs',
       'pointPresets', 'homeworkPresets', 'behaviorReasons',
       'alarmPresets', 'timerPresets', 'bellSchedule', 'reminderPresets', 'deletedReminderPresetIds', 'breakBellConfig', 'checkInGuard', 'fairyWhiteboard',
@@ -797,7 +797,7 @@ class KingdomStore {
     const base = this._lastSyncedSnapshot;
     const cur = this.data || {};
     const DIFF_KEYS = [
-      'students', 'attendance', 'homework', 'deletedHomeworkIds',
+      'students', 'attendance', 'attendanceDayNotes', 'homework', 'deletedHomeworkIds',
       'contactBook', 'contactBookHistory', 'pointLogs',
       'pointPresets', 'homeworkPresets', 'behaviorReasons',
       'alarmPresets', 'timerPresets', 'bellSchedule', 'reminderPresets', 'deletedReminderPresetIds', 'breakBellConfig', 'checkInGuard', 'fairyWhiteboard',
@@ -1452,7 +1452,7 @@ class KingdomStore {
       });
       const mergedSlips = Array.from(slipMap.values());
 
-      // 合併自省卡 (已全面移除「未交作業自動新增自省卡」，嚴格濾除舊版 isAutoHw，並以時間戳裁判避免舊端把已撤銷自省卡復活！)
+      // 合併自省卡 (v103：恢復「未交作業自動新增自省卡（當天未出席不列入）」，保留導師手動核發與自動卡，並合併 dismissedHwCards 避免已移除之自動卡復活)
       const lBcUpd = Number(l.updatedAt) || Number(localFt.behaviorCards) || 0;
       const rBcUpd = Number(r.updatedAt) || Number(remoteFt.behaviorCards) || 0;
       const bcRemoteWins = forceRemoteWin || (
@@ -1460,8 +1460,9 @@ class KingdomStore {
           ? Boolean(rBcUpd > lBcUpd && rBcUpd > 0)
           : (rBcUpd !== lBcUpd && rBcUpd > 0 && lBcUpd > 0 ? (rBcUpd > lBcUpd) : isRemoteNewer)
       );
-      const primaryRef = (bcRemoteWins ? (r.reflectionReasons || []) : (l.reflectionReasons || [])).filter(item => item && !item.isAutoHw);
+      const primaryRef = (bcRemoteWins ? (r.reflectionReasons || []) : (l.reflectionReasons || [])).filter(item => item && item.text);
       const refReasons = [...primaryRef];
+      const mergedDismissedHw = Object.assign({}, l.dismissedHwCards || {}, r.dismissedHwCards || {});
 
       // 合併愛班卡 (依最新端為主，若同時未明確更新則保留不遺失)
       const primarySrv = bcRemoteWins ? (r.serviceReasons || []) : (l.serviceReasons || []);
@@ -1471,6 +1472,7 @@ class KingdomStore {
       mergedBehaviorCards[id] = {
         ...primary,
         updatedAt: Math.max(lBcUpd, rBcUpd),
+        dismissedHwCards: mergedDismissedHw,
         reminderSlips: mergedSlips,
         reminderCount: mergedSlips.filter(s => s && s.status === 'pending').length,
         reflectionReasons: refReasons,
@@ -1558,6 +1560,9 @@ class KingdomStore {
       queenPassword: finalPassword,
       students: mergedStudents,
       attendance: mergedAttendance,
+      attendanceDayNotes: ((protectLocalUnsynced && localDiff.changedFields.includes('attendanceDayNotes')) || !remoteFieldWinsByTs('attendanceDayNotes'))
+        ? (local.attendanceDayNotes || remote.attendanceDayNotes || {})
+        : (isRemoteNewer ? (remote.attendanceDayNotes || local.attendanceDayNotes || {}) : (local.attendanceDayNotes || remote.attendanceDayNotes || {})),
       homework: mergedHomework,
       deletedHomeworkIds: Array.from(mergedDeletedHwIds).slice(-200),
       contactBook: mergedContactBook,
@@ -1771,7 +1776,10 @@ class KingdomStore {
       });
     }
 
-    // --- 簽到打卡純淨全手動模式 (絕不自動預設打卡，一律由學生自主按座號打卡或導師手動操作) ---
+    // --- 簽到打卡純淨全手動模式 (絕不自動預設打卡，並自動跳過週末與國定假日，避免產生假 0% 出席紀錄) ---
+    if (!parsed.attendanceDayNotes || typeof parsed.attendanceDayNotes !== 'object' || Array.isArray(parsed.attendanceDayNotes)) {
+      parsed.attendanceDayNotes = {};
+    }
     if (!parsed.attendance || typeof parsed.attendance !== 'object') {
       parsed.attendance = {};
     } else {
@@ -1784,8 +1792,20 @@ class KingdomStore {
           }
         }
       });
+      // v101：自動清除週末／國定假日／免打卡日遺留的「全空無打卡物件」，避免歷日點名總表出現 0% 未到假列
+      Object.keys(parsed.attendance).forEach(dk => {
+        const dayRec = parsed.attendance[dk];
+        const hasRealEntry = dayRec && typeof dayRec === 'object' && Object.keys(dayRec).some(k => {
+          const r = dayRec[k];
+          return r && r.status && r.status !== 'uncheck';
+        });
+        if (!hasRealEntry && this._isNonSchoolAttendanceDate(dk, parsed)) {
+          delete parsed.attendance[dk];
+        }
+      });
     }
-    if (!parsed.attendance[todayStr]) {
+    // 僅於今日為一般上課日（非週末、非國定假日、非全班免打卡日）時才預建當日空物件
+    if (!parsed.attendance[todayStr] && !this._isNonSchoolAttendanceDate(todayStr, parsed)) {
       parsed.attendance[todayStr] = {};
     }
 
@@ -1973,9 +1993,12 @@ class KingdomStore {
         };
       } else {
         const b = parsed.behaviorCards[st.id];
+        if (!b.dismissedHwCards || typeof b.dismissedHwCards !== 'object') {
+          b.dismissedHwCards = {};
+        }
         if (b.reflectionReasons && Array.isArray(b.reflectionReasons)) {
-          // 依導師最新設定 (v61)：全面移除「未交作業自動新增自省卡」，自動清理歷史遺留的 isAutoHw 自動卡，保留所有導師手動核發自省卡！
-          b.reflectionReasons = b.reflectionReasons.filter(r => r && !r.isAutoHw);
+          // v103：恢復「未交作業自動新增自省卡（當天未出席不列入）」，保留導師手動與自動作業自省卡
+          b.reflectionReasons = b.reflectionReasons.filter(r => r && r.text);
           b.reflectionCount = b.reflectionReasons.length;
           b.reflectionCard = b.reflectionCount > 0;
           b.reflectionReason = b.reflectionReasons.map(r => r.text).join('、');
@@ -2060,6 +2083,7 @@ class KingdomStore {
       lateThreshold: "07:40",
       students: JSON.parse(JSON.stringify(DEFAULT_STUDENTS_27)),
       attendance: {},
+      attendanceDayNotes: {},
       homework: [],
       deletedHomeworkIds: ['1', '2', '3'],
       homeworkPresets: initHwPresets,
@@ -2208,6 +2232,7 @@ class KingdomStore {
       contactBook: JSON.parse(JSON.stringify(DEFAULT_CONTACT_BOOK)),
       contactBookHistory: {},
       attendance: {},
+      attendanceDayNotes: {},
       homework: [],
       deletedHomeworkIds: ['1', '2', '3'],
       pointLogs: [],
@@ -3512,6 +3537,152 @@ class KingdomStore {
     return wb;
   }
 
+  // --- v101：出席自動跳過假日與「全班未打卡／免打卡原因註記」引擎 ---
+  _getBuiltinTaiwanHolidayMap() {
+    return {
+      // 2024
+      '2024-01-01': '元旦', '2024-02-08': '小年夜', '2024-02-09': '除夕', '2024-02-10': '春節初一', '2024-02-11': '初二', '2024-02-12': '初三', '2024-02-13': '初四', '2024-02-14': '初五',
+      '2024-02-28': '228和平紀念日', '2024-04-04': '兒童節', '2024-04-05': '清明節', '2024-05-01': '勞動節', '2024-06-10': '端午節', '2024-09-17': '中秋節', '2024-10-10': '國慶日',
+      // 2025
+      '2025-01-01': '元旦', '2025-01-27': '小年夜補假', '2025-01-28': '除夕', '2025-01-29': '春節初一', '2025-01-30': '初二', '2025-01-31': '初三',
+      '2025-02-28': '228和平紀念日', '2025-04-03': '兒童節補假', '2025-04-04': '清明節', '2025-05-01': '勞動節', '2025-05-30': '端午節補假', '2025-05-31': '端午節',
+      '2025-09-28': '教師節', '2025-09-29': '教師節補假', '2025-10-06': '中秋節', '2025-10-10': '國慶日', '2025-10-24': '光復節補假', '2025-10-25': '光復節', '2025-12-25': '行憲紀念日',
+      // 2026
+      '2026-01-01': '元旦', '2026-02-15': '小年夜', '2026-02-16': '除夕', '2026-02-17': '春節初一', '2026-02-18': '初二', '2026-02-19': '初三', '2026-02-20': '春節補假',
+      '2026-02-27': '228補假', '2026-02-28': '228和平紀念日', '2026-04-03': '兒童節補假', '2026-04-04': '兒童節', '2026-04-05': '清明節', '2026-04-06': '清明補假',
+      '2026-05-01': '勞動節', '2026-06-19': '端午節', '2026-09-25': '中秋節', '2026-09-28': '教師節', '2026-10-09': '國慶日補假', '2026-10-10': '國慶日',
+      '2026-10-25': '光復節', '2026-10-26': '光復節補假', '2026-12-25': '行憲紀念日',
+      // 2027
+      '2027-01-01': '元旦', '2027-02-05': '小年夜', '2027-02-06': '除夕', '2027-02-07': '春節初一', '2027-02-08': '初二', '2027-02-09': '初三', '2027-02-10': '初四',
+      '2027-02-26': '228補假', '2027-02-28': '228和平紀念日', '2027-04-02': '清明兒童補假', '2027-04-05': '清明節', '2027-05-01': '勞動節', '2027-06-09': '端午節',
+      '2027-09-15': '中秋節', '2027-09-28': '教師節', '2027-10-08': '國慶補假', '2027-10-10': '國慶日', '2027-10-25': '光復節', '2027-12-24': '行憲紀念日補假', '2027-12-25': '行憲紀念日',
+      // 2028
+      '2028-01-01': '元旦', '2028-01-25': '除夕', '2028-01-26': '春節初一', '2028-02-28': '228和平紀念日', '2028-04-04': '兒童節', '2028-04-05': '清明節',
+      '2028-05-01': '勞動節', '2028-06-02': '端午節', '2028-09-28': '教師節', '2028-10-03': '中秋節', '2028-10-10': '國慶日', '2028-10-25': '光復節', '2028-12-25': '行憲紀念日'
+    };
+  }
+
+  _isNonSchoolAttendanceDate(dateStr, dataObj) {
+    if (!dateStr || typeof dateStr !== 'string' || !dateStr.includes('-')) return false;
+    const dObj = dataObj || this.data || {};
+    const makeupMap = { '2024-02-17': true, '2025-02-08': true };
+    const customSchoolDays = Array.isArray(dObj.customSchoolDays) ? dObj.customSchoolDays : [];
+    if (makeupMap[dateStr] || customSchoolDays.includes(dateStr)) return false;
+
+    const parts = dateStr.split('-');
+    const dt = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+    if (!isNaN(dt.getTime())) {
+      const dow = dt.getDay();
+      if (dow === 0 || dow === 6) return true;
+    }
+    const holidays = this._getBuiltinTaiwanHolidayMap();
+    if (holidays[dateStr]) return true;
+    if (Array.isArray(dObj.customHolidays) && dObj.customHolidays.includes(dateStr)) return true;
+    const notes = dObj.attendanceDayNotes;
+    if (notes && notes[dateStr] && notes[dateStr].skipInStats !== false) return true;
+    return false;
+  }
+
+  getAttendanceDayNotes() {
+    if (!this.data.attendanceDayNotes || typeof this.data.attendanceDayNotes !== 'object' || Array.isArray(this.data.attendanceDayNotes)) {
+      this.data.attendanceDayNotes = {};
+    }
+    return this.data.attendanceDayNotes;
+  }
+
+  getAttendanceDayNote(dateStr) {
+    if (!dateStr) return null;
+    const notes = this.getAttendanceDayNotes();
+    return notes[dateStr] || null;
+  }
+
+  setAttendanceDayNote(dateStr, payload = {}) {
+    if (!dateStr || typeof dateStr !== 'string') return null;
+    const notes = this.getAttendanceDayNotes();
+    const syncedNow = (typeof this.getSyncedNow === 'function') ? this.getSyncedNow() : Date.now();
+    const entry = {
+      type: String(payload.type || 'national_holiday'),
+      label: String(payload.label || '🇹🇼 國定假日（免打卡）').trim(),
+      reason: String(payload.reason || payload.label || '國定假日不需打卡').trim(),
+      skipInStats: payload.skipInStats !== false,
+      updatedAt: syncedNow
+    };
+    notes[dateStr] = entry;
+
+    // 若該日僅有全空物件（無任何真實學生打卡紀錄），順手清理以免產生空殼列
+    if (this.data.attendance && this.data.attendance[dateStr]) {
+      const dayRec = this.data.attendance[dateStr];
+      const hasReal = Object.keys(dayRec).some(k => dayRec[k] && dayRec[k].status && dayRec[k].status !== 'uncheck');
+      if (!hasReal) {
+        delete this.data.attendance[dateStr];
+      }
+    }
+
+    this.save(`註記全班未打卡原因 (${dateStr}: ${entry.label})`);
+    if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync) {
+      window.KingdomApp.cloudSync.schedulePush({ force: true });
+    }
+    return entry;
+  }
+
+  removeAttendanceDayNote(dateStr) {
+    if (!dateStr || typeof dateStr !== 'string') return false;
+    const notes = this.getAttendanceDayNotes();
+    if (!notes[dateStr]) return false;
+    delete notes[dateStr];
+    this.save(`移除全班未打卡原因註記 (${dateStr})`);
+    if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync) {
+      window.KingdomApp.cloudSync.schedulePush({ force: true });
+    }
+    return true;
+  }
+
+  getAttendanceSkipInfo(dateStr) {
+    if (!dateStr || typeof dateStr !== 'string' || !dateStr.includes('-')) {
+      return { skipped: false, isWeekend: false, holidayName: '', note: null, reasonText: '' };
+    }
+    const makeupMap = { '2024-02-17': true, '2025-02-08': true };
+    const customSchoolDays = Array.isArray(this.data.customSchoolDays) ? this.data.customSchoolDays : [];
+    const isMakeup = Boolean(makeupMap[dateStr] || customSchoolDays.includes(dateStr));
+
+    const parts = dateStr.split('-');
+    const dt = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+    const isWk = !isMakeup && !isNaN(dt.getTime()) && (dt.getDay() === 0 || dt.getDay() === 6);
+
+    const holidays = this._getBuiltinTaiwanHolidayMap();
+    const holidayName = holidays[dateStr] || ((Array.isArray(this.data.customHolidays) && this.data.customHolidays.includes(dateStr)) ? '自訂放假日' : '');
+    const note = this.getAttendanceDayNote(dateStr);
+
+    if (note) {
+      return {
+        skipped: note.skipInStats !== false,
+        isWeekend: isWk,
+        holidayName: holidayName,
+        note: note,
+        reasonText: note.reason || note.label || '全班免打卡日'
+      };
+    }
+    if (holidayName) {
+      return {
+        skipped: true,
+        isWeekend: isWk,
+        holidayName: holidayName,
+        note: null,
+        reasonText: `國定假日：${holidayName}（不需打卡）`
+      };
+    }
+    if (isWk) {
+      return {
+        skipped: true,
+        isWeekend: true,
+        holidayName: '',
+        note: null,
+        reasonText: dt.getDay() === 0 ? '週日假日（免打卡）' : '週六假日（免打卡）'
+      };
+    }
+    return { skipped: false, isWeekend: false, holidayName: '', note: null, reasonText: '' };
+  }
+
   // 本機專屬「教室打卡機」授權憑證（僅存本機 localStorage，絕不同步到雲端，家長裝置永遠拿不到）
   getClassroomDeviceAuth() {
     try {
@@ -4182,6 +4353,22 @@ class KingdomStore {
     this.save('刪除常規提醒單');
   }
 
+  // --- 判斷特定學生在某日是否「有出席到校」（present 或 late 視為有出席；leave 請假、uncheck 未打卡或無紀錄皆視為未出席不列入計算） ---
+  isStudentPresentOnDate(studentOrId, dateStr) {
+    if (!studentOrId || !dateStr || !this.data.attendance) return false;
+    const student = typeof studentOrId === 'object'
+      ? studentOrId
+      : (this.data.students || []).find(s => s.id === studentOrId || s.seatNo === studentOrId);
+    if (!student) return false;
+    const dayRec = this.data.attendance[dateStr];
+    if (!dayRec || typeof dayRec !== 'object') return false;
+    const rec = dayRec[student.id] !== undefined ? dayRec[student.id] :
+                (dayRec[student.seatNo] !== undefined ? dayRec[student.seatNo] :
+                (dayRec[String(student.id)] !== undefined ? dayRec[String(student.id)] : dayRec[String(student.seatNo)]));
+    if (!rec || !rec.status) return false;
+    return rec.status === 'present' || rec.status === 'late';
+  }
+
   // --- 判斷特定學生在某日是否為請假狀態 (支援 student 物件或 ID/座號、多種出缺席鍵名與請假格式) ---
   isStudentOnLeaveOnDate(studentOrId, dateStr) {
     if (!studentOrId || !dateStr || !this.data.attendance) return false;
@@ -4198,11 +4385,16 @@ class KingdomStore {
     return rec.status === 'leave' || rec.status === '請假' || Boolean(rec.leaveType);
   }
 
-  // --- 座位自省卡同步 (v61：已依導師指示徹底移除「未交作業自動新增自省卡」，僅保留導師手動核發自省卡，並清理任何舊版殘留之自動作業自省卡) ---
+  // --- 座位自省卡同步 (v103：恢復「作業未交自動新增自省卡」，若該作業當日學生未出席（請假或未打卡）則嚴格不列入計算！) ---
   syncHomeworkReflectionCards(studentId) {
+    const student = (this.data.students || []).find(s => s.id === studentId || s.seatNo === studentId);
+    if (!student) return false;
+    const sId = student.id;
+    const seatNo = student.seatNo;
+
     if (!this.data.behaviorCards) this.data.behaviorCards = {};
-    if (!this.data.behaviorCards[studentId]) {
-      this.data.behaviorCards[studentId] = {
+    if (!this.data.behaviorCards[sId]) {
+      this.data.behaviorCards[sId] = {
         reflectionCount: 0,
         reflectionCard: false,
         reflectionReason: '',
@@ -4214,19 +4406,64 @@ class KingdomStore {
         dismissedHwCards: {}
       };
     }
-    const b = this.data.behaviorCards[studentId];
+    const b = this.data.behaviorCards[sId];
     if (!Array.isArray(b.reflectionReasons)) b.reflectionReasons = [];
     if (!b.dismissedHwCards || typeof b.dismissedHwCards !== 'object') b.dismissedHwCards = {};
 
-    // 不再針對未交作業自動派發自省卡，並順手移除舊存檔遺留的 isAutoHw 自動卡（100% 保留導師手動自省卡）
-    const beforeLen = b.reflectionReasons.length;
-    b.reflectionReasons = b.reflectionReasons.filter(r => r && !r.isAutoHw);
+    const prevSig = JSON.stringify(b.reflectionReasons);
+    const today = getTodayDateString();
+    const nowTime = new Date().toTimeString().slice(0, 5);
 
-    // 重新計算累計自省卡數量與事由摘要
+    // 保留所有導師手動核發之自省卡，並索引既有的自動作業自省卡以保留原始時間
+    const manualCards = [];
+    const existingAutoMap = new Map();
+    b.reflectionReasons.forEach(r => {
+      if (!r || !r.text) return;
+      if (r.isAutoHw && r.hwId !== undefined && r.hwId !== null) {
+        existingAutoMap.set(String(r.hwId), r);
+      } else if (!r.isAutoHw) {
+        manualCards.push(r);
+      }
+    });
+
+    const nextAutoCards = [];
+    (this.data.homework || []).forEach(hw => {
+      if (!hw || hw.id === undefined || hw.id === null) return;
+      // 嚴格排除未來時間的作業（老師提前建檔不計入）
+      const isFuture = (hw.dueDate && hw.dueDate > today) || (!hw.dueDate && hw.date && hw.date > today);
+      if (isFuture) return;
+
+      const hwIdStr = String(hw.id);
+      const rec = (hw.records && (hw.records[seatNo] !== undefined ? hw.records[seatNo] : hw.records[sId])) || 'pending';
+      const isMissing = (rec === 'pending' || rec === 'missing');
+      if (!isMissing) return;
+
+      // 若導師已手動撤銷／特赦此項作業自動自省卡，絕不復活
+      if (b.dismissedHwCards[hwIdStr]) return;
+
+      // 核心規則 (v103)：檢查該作業日期學生是否「有出席」（present 或 late）；若當天未出席（請假或未打卡），不列入計算！
+      const hwDate = hw.dueDate || hw.date || today;
+      const attendedThatDay = this.isStudentPresentOnDate(student, hwDate);
+      if (!attendedThatDay) return;
+
+      const prevAuto = existingAutoMap.get(hwIdStr);
+      const hwLabel = hw.title || hw.presetName || '日常作業';
+      nextAutoCards.push({
+        text: `作業未交（${hwLabel}）`,
+        isAutoHw: true,
+        hwId: hwIdStr,
+        hwDate: hwDate,
+        date: (prevAuto && prevAuto.date) || hwDate,
+        time: (prevAuto && prevAuto.time) || nowTime
+      });
+    });
+
+    // 合併：自動作業自省卡 ＋ 導師手動自省卡
+    b.reflectionReasons = [...nextAutoCards, ...manualCards];
     b.reflectionCount = b.reflectionReasons.length;
     b.reflectionCard = b.reflectionCount > 0;
     b.reflectionReason = b.reflectionReasons.map(r => r.text).join('、');
-    return b.reflectionReasons.length !== beforeLen;
+    return JSON.stringify(b.reflectionReasons) !== prevSig;
   }
 
   syncAllHomeworkReflectionCards({ saveQuietly = false } = {}) {
@@ -4508,10 +4745,11 @@ class KingdomStore {
       const rec = (hw.records && (hw.records[seatNo] !== undefined ? hw.records[seatNo] : hw.records[sId])) || 'pending';
       if (rec === 'pending' || rec === 'missing') {
         const hwDate = hw.dueDate || hw.date || today;
+        const isPresentThatDay = this.isStudentPresentOnDate(student, hwDate);
         const isOnLeave = this.isStudentOnLeaveOnDate(student, hwDate) ||
                           this.isStudentOnLeaveOnDate(student, hw.date) ||
                           this.isStudentOnLeaveOnDate(student, hw.dueDate);
-        if (!isOnLeave) {
+        if (isPresentThatDay && !isOnLeave) {
           missingList.push(hw);
         }
       } else if (rec === 'revision') {

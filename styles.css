@@ -751,7 +751,7 @@ body {
 /* 當頁面放大或縮小時，版面結構嚴格固定，僅文字依比例縮放，絕不破版折疊 */
 /* =================================================================== */
 
-/* 下課紅綠燈大屏模式、紅蘋果集點榜、皇室點名簿 (5*5+2)：固定 5 欄嚴格不隨視窗縮放改變 */
+/* 下課紅綠燈大屏模式、紅蘋果集點榜、動物園大屏 (5*5+2)：固定 5 欄嚴格不隨視窗縮放改變 */
 .traffic-grid-5x5,
 #trafficCardsGrid.traffic-grid-5x5,
 .points-grid-5x5,
@@ -760,13 +760,142 @@ body {
 .points-proj-grid-5x5,
 #pointsProjectionGrid.points-proj-grid-5x5,
 .zoo-proj-grid-5x5,
-#zooProjectionGrid.zoo-proj-grid-5x5,
-.attendance-grid-5x5,
-#attendanceGrid.attendance-grid-5x5,
-#attendanceGrid {
+#zooProjectionGrid.zoo-proj-grid-5x5 {
   display: grid !important;
   grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
   gap: 0.625rem !important;
+}
+
+/* ★ v102：皇室點名簿簽到名冊 9×3 單屏免滾輪排版（27 位小小兵橫排 9 欄 × 3 列，出席狀況一目瞭然） ★ */
+.attendance-grid-9x3,
+#attendanceGrid.attendance-grid-9x3,
+#attendanceGrid {
+  display: grid !important;
+  grid-template-columns: repeat(9, minmax(0, 1fr)) !important;
+  gap: 0.42rem !important;
+  align-items: stretch !important;
+}
+
+@media (max-width: 959px) {
+  .attendance-grid-9x3,
+  #attendanceGrid.attendance-grid-9x3,
+  #attendanceGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 0.45rem !important;
+  }
+}
+
+.att-roster-card {
+  border-radius: 0.75rem;
+  border-width: 2px;
+  padding: 0.42rem 0.48rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+.att-roster-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 12px rgba(15, 23, 42, 0.12);
+}
+.att-roster-card.att-card-present {
+  background: linear-gradient(180deg, #ecfdf5 0%, #d1fae5 100%);
+  border-color: #34d399;
+}
+.att-roster-card.att-card-late {
+  background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+  border-color: #f59e0b;
+}
+.att-roster-card.att-card-leave {
+  background: linear-gradient(180deg, #fff1f2 0%, #ffe4e6 100%);
+  border-color: #fb7185;
+}
+.att-roster-card.att-card-uncheck {
+  background: linear-gradient(180deg, #ffffff 0%, #fff7f7 100%);
+  border-color: #fca5a5;
+}
+
+.att-roster-card .att-row-1 {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.32rem;
+  min-width: 0;
+}
+.att-roster-card .att-seat-pill {
+  flex-shrink: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 900;
+  font-size: 0.72rem;
+  line-height: 1;
+  padding: 0.22rem 0.34rem;
+  border-radius: 0.4rem;
+  background: #fde68a;
+  color: #451a03;
+  border: 1px solid #f59e0b;
+}
+.att-roster-card .att-name-text {
+  font-size: clamp(0.95rem, 1.15vw, 1.18rem);
+  font-weight: 900;
+  line-height: 1.15;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.att-roster-card .att-row-2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+  margin-top: 0.28rem;
+  min-width: 0;
+}
+.att-roster-card .att-title-text {
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #78350f;
+  background: rgba(254, 243, 199, 0.85);
+  border: 1px solid rgba(217, 119, 6, 0.35);
+  border-radius: 0.35rem;
+  padding: 0.1rem 0.3rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.att-roster-card .att-time-badge {
+  flex-shrink: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.68rem;
+  font-weight: 900;
+  line-height: 1.15;
+  padding: 0.12rem 0.32rem;
+  border-radius: 9999px;
+  white-space: nowrap;
+}
+.att-time-badge.is-present {
+  background: #059669;
+  color: #ffffff;
+}
+.att-time-badge.is-late {
+  background: #d97706;
+  color: #ffffff;
+}
+.att-time-badge.is-leave {
+  background: #e11d48;
+  color: #ffffff;
+}
+.att-time-badge.is-uncheck {
+  background: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #fca5a5;
 }
 
 /* 頂部導航列：固定單排，按鈕與文字以語詞為單位對齊，絕不單字任意折行 */
@@ -2889,9 +3018,9 @@ body.is-page-fullscreen #morningBoardView #contactFairyNoteBox3Days > div {
    完全比照台灣國小實體聯絡簿格式（最右側直書日期，向左依序 ①~⑥）！
    ============================================================================ */
 .contact-vertical-date-col {
-  flex: 0 0 auto;
-  width: clamp(46px, 4.3vw, 68px);
-  min-width: 44px;
+  flex: 1 1 0;
+  min-width: 58px;
+  max-width: 118px;
   background: linear-gradient(180deg, #fef3c7 0%, #fffbeb 55%, #fef08a 100%);
   border: 2px solid #f59e0b;
   border-radius: 1.05rem;
@@ -2963,9 +3092,9 @@ body.is-page-fullscreen #morningBoardView #contactFairyNoteBox3Days > div {
   writing-mode: vertical-rl;
   text-orientation: mixed;
   font-weight: 900;
-  font-size: clamp(1.1rem, 2.35vh, 1.75rem);
-  line-height: 1.1;
-  letter-spacing: 0.06em;
+  font-size: 2.2rem !important;
+  line-height: 1.05;
+  letter-spacing: 0.04em;
   color: #78350f;
   white-space: nowrap;
   user-select: none;
@@ -2983,11 +3112,11 @@ body.is-page-fullscreen #morningBoardView #contactFairyNoteBox3Days > div {
   background: #f59e0b;
   color: #ffffff;
   font-weight: 900;
-  font-size: clamp(0.75rem, 1.55vh, 1.08rem);
-  line-height: 1.1;
-  letter-spacing: 0.08em;
-  padding: 0.3rem 0.2rem;
-  border-radius: 0.55rem;
+  font-size: 1.25rem;
+  line-height: 1.08;
+  letter-spacing: 0.06em;
+  padding: 0.32rem 0.25rem;
+  border-radius: 0.6rem;
   box-shadow: 0 2px 4px rgba(180, 83, 9, 0.22);
   white-space: nowrap;
   user-select: none;
@@ -3063,22 +3192,34 @@ body.is-page-fullscreen #morningBoardView #contactFairyNoteBox3Days > div {
   max-height: 455px !important;
 }
 .contact-3days-board .contact-vertical-date-col {
-  width: clamp(38px, 3.3vw, 52px) !important;
-  min-width: 36px !important;
+  min-width: 48px !important;
+  max-width: 82px !important;
+}
+.contact-3days-board .contact-vdate-text {
+  font-size: 1.75rem !important;
+}
+.contact-3days-board .contact-vdate-weekday {
+  font-size: 1.05rem !important;
 }
 
-/* 大屏投影（非全螢幕）移除頂部日期列後，直欄高度顯著增高至 56vh */
+/* 大屏投影（非全螢幕）移除頂部日期列後，直欄高度顯著增高至 56vh，日期字體與旁邊聯絡簿內容 100% 等大！ */
 #contactProjMainGrid .contact-vertical-board.has-side-date .contact-vertical-col,
 #contactProjMainGrid .contact-vertical-board.has-side-date .contact-vertical-date-col {
   height: clamp(420px, 56vh, 565px) !important;
   min-height: 410px !important;
   max-height: 575px !important;
 }
+#contactProj2DaysContainer .contact-vdate-text {
+  font-size: clamp(1.65rem, 3.15vh, 2.45rem) !important;
+}
 #contactProj3DaysContainer .contact-vertical-board.has-side-date .contact-vertical-col,
 #contactProj3DaysContainer .contact-vertical-board.has-side-date .contact-vertical-date-col {
   height: clamp(400px, 53vh, 535px) !important;
   min-height: 390px !important;
   max-height: 545px !important;
+}
+#contactProj3DaysContainer .contact-vdate-text {
+  font-size: clamp(1.55rem, 2.9vh, 2.25rem) !important;
 }
 
 /* 全螢幕模式（大屏投影 ＋ 晨間首頁雙軌）：省下頂部日期列後 100% 撐滿整塊 68% 上欄高度並進一步放大聯絡簿字體！ */
@@ -3121,9 +3262,30 @@ body.is-page-fullscreen #morningBoardView .contact-vertical-board.has-side-date 
   line-height: 1.04 !important;
 }
 
-body.is-page-fullscreen #contactProjectionModal:not(.hidden) .contact-vdate-text,
-#contactProjectionModal:fullscreen .contact-vdate-text,
-#contactProjectionModal.proj-compact-header .contact-vdate-text,
-body.is-page-fullscreen #morningBoardView .contact-vdate-text {
-  font-size: clamp(1.15rem, 2.75vh, 2.2rem) !important;
+/* v99：全螢幕直式日期字體與旁邊聯絡簿內容完全 1:1 等大，星期徽章同步放大清晰！ */
+body.is-page-fullscreen #contactProjectionModal:not(.hidden) #contactProj2DaysContainer .contact-vdate-text,
+#contactProjectionModal:fullscreen #contactProj2DaysContainer .contact-vdate-text,
+#contactProjectionModal.proj-compact-header #contactProj2DaysContainer .contact-vdate-text {
+  font-size: clamp(1.48rem, 4.35vh, 4.1rem) !important;
+  line-height: 1.04 !important;
+}
+
+body.is-page-fullscreen #contactProjectionModal:not(.hidden) #contactProj3DaysContainer .contact-vdate-text,
+#contactProjectionModal:fullscreen #contactProj3DaysContainer .contact-vdate-text,
+#contactProjectionModal.proj-compact-header #contactProj3DaysContainer .contact-vdate-text {
+  font-size: clamp(1.32rem, 3.75vh, 3.45rem) !important;
+  line-height: 1.04 !important;
+}
+
+body.is-page-fullscreen #morningBoardView .contact-vertical-board.has-side-date .contact-vdate-text {
+  font-size: clamp(1.42rem, 4.1vh, 3.85rem) !important;
+  line-height: 1.04 !important;
+}
+
+body.is-page-fullscreen #contactProjectionModal:not(.hidden) .contact-vdate-weekday,
+#contactProjectionModal:fullscreen .contact-vdate-weekday,
+#contactProjectionModal.proj-compact-header .contact-vdate-weekday,
+body.is-page-fullscreen #morningBoardView .contact-vdate-weekday {
+  font-size: clamp(1rem, 2.35vh, 2rem) !important;
+  padding: 0.35rem 0.3rem !important;
 }

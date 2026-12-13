@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261210_v98">
+  <link rel="stylesheet" href="styles.css?v=20261210_v104">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v98 (更新確認標籤)">v98</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v104 (更新確認標籤)">v104</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -390,6 +390,14 @@
                 </button>
               </div>
 
+              <!-- v101：假日／國定假日／全班免打卡日溫馨提示條（僅於假日或已註記免打卡日顯示，平日隱藏不佔空間） -->
+              <div id="morningAttendanceHolidayBanner" class="hidden px-2.5 py-1.5 rounded-xl bg-indigo-50 border border-indigo-300 text-[11px] font-bold text-indigo-900 flex items-center justify-between gap-2">
+                <span id="morningAttendanceHolidayText">🏖️ 今日為假日／免打卡日，不計入缺席。</span>
+                <button type="button" onclick="openAttendanceDayNoteModal(window.KingdomApp.getTodayDateString())" class="px-2 py-0.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-black text-[10px] shrink-0">
+                  🏷️ 註記原因
+                </button>
+              </div>
+
               <!-- 27 位小小兵座號打卡按鈕網格 (v82：6×4 格式 grid-cols-6，每排 6 號清楚好按，釋放右側大空間給重要提醒！) -->
               <div id="checkInGrid" class="grid grid-cols-6 gap-1.5">
                 <!-- 動態由 JavaScript 渲染 1 ~ 27 號按鈕 (6 欄 × 4 滿列 + 3) -->
@@ -665,128 +673,219 @@
           💡 點擊受限小小兵名字可查看詳情或核銷放行
         </div>
       </div>
-      <!-- ★ 紀律卡牌三大獨立管理專區：🪑 座位自省卡專區 ＆ 🧹 愛班服務卡專區 ＆ 📝 提醒單專區 (抽屜式可收合) ★ -->
-      <div id="trafficManagementDrawer" class="hidden grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 transition-all duration-200">
-        <!-- 獨立專區 1：🪑 座位自省卡專區 -->
-        <div class="bg-gradient-to-br from-rose-50 via-white to-rose-100/70 p-3 sm:p-4 rounded-2xl border-2 border-rose-400 shadow-sm space-y-2.5">
-          <div class="flex items-center justify-between pb-2 border-b-2 border-rose-200">
-            <div class="flex items-center space-x-2">
-              <span class="text-2xl">🪑</span>
-              <div>
-                <h3 class="text-sm sm:text-base font-black text-rose-950 flex items-center space-x-1.5">
-                  <span>座位自省卡專區</span>
-                  <span class="text-[10px] bg-rose-200 text-rose-900 px-1.5 py-0.2 rounded-full font-bold">禁止下課・留座自省</span>
-                </h3>
-                <span class="text-[11px] text-rose-800 font-bold">導師全手動核發與移除（未交作業不自動新增）</span>
-              </div>
-            </div>
-            <div class="text-right">
-              <span class="text-[11px] text-rose-800 font-bold block">全班自省總計</span>
-              <div class="text-rose-700 font-black">
-                <span id="zoneTotalReflectionCount" class="font-digital text-xl sm:text-2xl">0</span>
-                <span class="text-xs">張</span>
-              </div>
-            </div>
-          </div>
-          <!-- 操作按鈕列 -->
-          <div class="flex flex-wrap items-center justify-between gap-1.5 text-xs">
-            <span class="text-rose-900 font-bold text-[11px]">💡 說明：自省卡由導師手動核銷移除，系統不自動扣除</span>
-            <div class="flex items-center space-x-1.5">
-              <button type="button" onclick="openBehaviorCardModal('reflection')" class="px-2.5 py-1 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black shadow-2xs flex items-center space-x-1 text-xs">
-                <span>+ 派發自省卡</span>
-              </button>
-              <button type="button" onclick="confirmPardonAll('reflection')" class="px-2.5 py-1 rounded-xl bg-white hover:bg-rose-50 text-rose-800 border border-rose-300 font-black shadow-2xs flex items-center space-x-1 text-xs">
-                <span>🕊️ 全班自省特赦</span>
-              </button>
-            </div>
-          </div>
-          <!-- 受限制小小兵名單 -->
-          <div class="pt-1.5 border-t border-rose-200/80">
-            <span class="text-[11px] font-black text-rose-950 block mb-1">受限制小小兵名單 (點擊開啟通行詳情)：</span>
-            <div id="zoneReflectionStudentPills" class="flex flex-wrap gap-1.5">
-              <!-- 動態由 renderTrafficView() 渲染 -->
-            </div>
-          </div>
+      <!-- ★ v100：下課紅綠燈四大分類「上收／下拉抽屜中心」（待訂正、愛班卡、自省卡、提醒單，預設全部上收超省版面！） ★ -->
+      <div id="trafficCategoryDrawersSection" class="space-y-2">
+        <!-- 四大分類精巧一鍵下拉／上收橫列 -->
+        <div id="trafficFourDrawersBar" class="grid grid-cols-2 lg:grid-cols-4 gap-2">
+          <!-- 1. 🟡 待訂正 抽屜按鈕 -->
+          <button type="button" id="btnTrafficCategory-revision" onclick="toggleTrafficCategoryDrawer('revision')" class="px-3 py-2 rounded-xl bg-gradient-to-r from-emerald-50 to-amber-50 hover:from-emerald-100 hover:to-amber-100 border-2 border-amber-400 text-amber-950 shadow-xs flex items-center justify-between gap-2 transition cursor-pointer" title="下拉展開或上收「待訂正」名單與學生一鍵已訂正專區">
+            <span class="flex items-center space-x-1.5 font-black text-xs sm:text-sm">
+              <span>🟡</span>
+              <span>待訂正</span>
+            </span>
+            <span class="flex items-center space-x-1.5">
+              <span id="badgeTrafficCategory-revision" class="px-2 py-0.5 rounded-full bg-amber-400 text-amber-950 font-digital text-xs font-black">0</span>
+              <span id="arrowTrafficCategory-revision" class="text-xs font-black text-amber-800">▾ 下拉</span>
+            </span>
+          </button>
+          <!-- 2. 🧹 愛班卡 抽屜按鈕 -->
+          <button type="button" id="btnTrafficCategory-service" onclick="toggleTrafficCategoryDrawer('service')" class="px-3 py-2 rounded-xl bg-gradient-to-r from-orange-50 to-amber-50 hover:from-orange-100 hover:to-amber-100 border-2 border-orange-400 text-orange-950 shadow-xs flex items-center justify-between gap-2 transition cursor-pointer" title="下拉展開或上收「愛班卡」名單與管理專區">
+            <span class="flex items-center space-x-1.5 font-black text-xs sm:text-sm">
+              <span>🧹</span>
+              <span>愛班卡</span>
+            </span>
+            <span class="flex items-center space-x-1.5">
+              <span id="badgeTrafficCategory-service" class="px-2 py-0.5 rounded-full bg-orange-400 text-white font-digital text-xs font-black">0</span>
+              <span id="arrowTrafficCategory-service" class="text-xs font-black text-orange-800">▾ 下拉</span>
+            </span>
+          </button>
+          <!-- 3. 🪑 自省卡 抽屜按鈕 -->
+          <button type="button" id="btnTrafficCategory-reflection" onclick="toggleTrafficCategoryDrawer('reflection')" class="px-3 py-2 rounded-xl bg-gradient-to-r from-rose-50 to-pink-50 hover:from-rose-100 hover:to-pink-100 border-2 border-rose-400 text-rose-950 shadow-xs flex items-center justify-between gap-2 transition cursor-pointer" title="下拉展開或上收「自省卡」名單與管理專區">
+            <span class="flex items-center space-x-1.5 font-black text-xs sm:text-sm">
+              <span>🪑</span>
+              <span>自省卡</span>
+            </span>
+            <span class="flex items-center space-x-1.5">
+              <span id="badgeTrafficCategory-reflection" class="px-2 py-0.5 rounded-full bg-rose-500 text-white font-digital text-xs font-black">0</span>
+              <span id="arrowTrafficCategory-reflection" class="text-xs font-black text-rose-800">▾ 下拉</span>
+            </span>
+          </button>
+          <!-- 4. 📝 提醒單 抽屜按鈕 -->
+          <button type="button" id="btnTrafficCategory-reminder" onclick="toggleTrafficCategoryDrawer('reminder')" class="px-3 py-2 rounded-xl bg-gradient-to-r from-yellow-50 to-amber-50 hover:from-yellow-100 hover:to-amber-100 border-2 border-yellow-400 text-amber-950 shadow-xs flex items-center justify-between gap-2 transition cursor-pointer" title="下拉展開或上收「提醒單」名單與管理專區">
+            <span class="flex items-center space-x-1.5 font-black text-xs sm:text-sm">
+              <span>📝</span>
+              <span>提醒單</span>
+            </span>
+            <span class="flex items-center space-x-1.5">
+              <span id="badgeTrafficCategory-reminder" class="px-2 py-0.5 rounded-full bg-yellow-400 text-amber-950 font-digital text-xs font-black">0</span>
+              <span id="arrowTrafficCategory-reminder" class="text-xs font-black text-amber-800">▾ 下拉</span>
+            </span>
+          </button>
         </div>
-        <!-- 獨立專區 2：🧹 愛班服務卡專區 -->
-        <div class="bg-gradient-to-br from-orange-50 via-white to-amber-100/70 p-3 sm:p-4 rounded-2xl border-2 border-orange-400 shadow-sm space-y-2.5">
-          <div class="flex items-center justify-between pb-2 border-b-2 border-orange-200">
-            <div class="flex items-center space-x-2">
-              <span class="text-2xl">🧹</span>
-              <div>
-                <h3 class="text-sm sm:text-base font-black text-orange-950 flex items-center space-x-1.5">
-                  <span>愛班服務卡專區</span>
-                  <span class="text-[10px] bg-orange-200 text-orange-900 px-1.5 py-0.2 rounded-full font-bold">下課愛班整潔勞動</span>
-                </h3>
-                <span class="text-[11px] text-orange-800 font-bold">打卡遲到系統自動新增(事由:遲到) / 導師手動指派</span>
+
+        <!-- 四大獨立下拉抽屜展開面板容器（各自獨立上收／下拉，全部預設 hidden 省版面） -->
+        <div id="trafficManagementDrawer" class="space-y-2.5">
+          <!-- 下拉面板 1：🟡 待訂正專區（內含學生一鍵點選「✅ 已訂正」同步消燈） -->
+          <div id="trafficDrawerPanel-revision" class="hidden bg-gradient-to-br from-emerald-50 via-white to-amber-50 p-3 sm:p-4 rounded-2xl border-2 border-amber-400 shadow-sm space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b-2 border-amber-200">
+              <div class="flex items-center space-x-2">
+                <span class="text-2xl">🟡</span>
+                <div>
+                  <h3 class="text-sm sm:text-base font-black text-amber-950 flex items-center space-x-1.5">
+                    <span>待訂正專區 ‧ 學生一鍵點選已訂正</span>
+                    <span class="text-[10px] bg-amber-200 text-amber-950 px-2 py-0.5 rounded-full font-black">點擊名字立即消燈同步作業表</span>
+                  </h3>
+                  <span class="text-[11px] text-amber-800 font-bold">完成作業訂正的小小兵直接點擊自己名字即可登記「✅ 已訂正」（支援誤觸復原）</span>
+                </div>
+              </div>
+              <div class="flex items-center space-x-2">
+                <div id="trafficTopRevFilterChips" class="flex flex-wrap items-center gap-1"></div>
+                <button type="button" onclick="toggleTrafficCategoryDrawer('revision', false)" class="px-2.5 py-1 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 text-xs font-black transition">
+                  ▴ 上收
+                </button>
               </div>
             </div>
-            <div class="text-right">
-              <span class="text-[11px] text-orange-800 font-bold block">全班愛班總計</span>
-              <div class="text-orange-700 font-black">
-                <span id="zoneTotalServiceCount" class="font-digital text-xl sm:text-2xl">0</span>
-                <span class="text-xs">張</span>
+            <div id="trafficTopRevBoardBody" class="space-y-2">
+              <!-- 由 ui.js 同步渲染待訂正作業與學生自助點選按鈕 -->
+            </div>
+            <div id="trafficTopRecentRevisedBar" class="hidden pt-2 border-t border-emerald-200 flex flex-wrap items-center gap-1.5 text-xs">
+              <span class="font-black text-emerald-800 shrink-0">✅ 剛剛登記已訂正（若誤點可復原）：</span>
+              <div id="trafficTopRecentRevisedList" class="flex flex-wrap items-center gap-1.5"></div>
+            </div>
+          </div>
+
+          <!-- 下拉面板 2：🧹 愛班服務卡專區 -->
+          <div id="trafficDrawerPanel-service" class="hidden bg-gradient-to-br from-orange-50 via-white to-amber-100/70 p-3 sm:p-4 rounded-2xl border-2 border-orange-400 shadow-sm space-y-2.5">
+            <div class="flex items-center justify-between pb-2 border-b-2 border-orange-200">
+              <div class="flex items-center space-x-2">
+                <span class="text-2xl">🧹</span>
+                <div>
+                  <h3 class="text-sm sm:text-base font-black text-orange-950 flex items-center space-x-1.5">
+                    <span>愛班服務卡專區</span>
+                    <span class="text-[10px] bg-orange-200 text-orange-900 px-1.5 py-0.2 rounded-full font-bold">下課愛班整潔勞動</span>
+                  </h3>
+                  <span class="text-[11px] text-orange-800 font-bold">打卡遲到系統自動新增(事由:遲到) / 導師手動指派</span>
+                </div>
+              </div>
+              <div class="flex items-center space-x-3">
+                <div class="text-right">
+                  <span class="text-[11px] text-orange-800 font-bold block">全班愛班總計</span>
+                  <div class="text-orange-700 font-black">
+                    <span id="zoneTotalServiceCount" class="font-digital text-xl sm:text-2xl">0</span>
+                    <span class="text-xs">張</span>
+                  </div>
+                </div>
+                <button type="button" onclick="toggleTrafficCategoryDrawer('service', false)" class="px-2.5 py-1 rounded-lg bg-orange-200 hover:bg-orange-300 text-orange-950 text-xs font-black transition">
+                  ▴ 上收
+                </button>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-1.5 text-xs">
+              <span class="text-orange-900 font-bold text-[11px]">💡 說明：愛班卡由導師手動核銷移除，系統不自動扣除</span>
+              <div class="flex items-center space-x-1.5">
+                <button type="button" onclick="openBehaviorCardModal('service')" class="px-2.5 py-1 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-black shadow-2xs flex items-center space-x-1 text-xs">
+                  <span>+ 派發愛班卡</span>
+                </button>
+                <button type="button" onclick="confirmPardonAll('service')" class="px-2.5 py-1 rounded-xl bg-white hover:bg-orange-50 text-orange-800 border border-orange-300 font-black shadow-2xs flex items-center space-x-1 text-xs">
+                  <span>🧹 全班愛班特赦</span>
+                </button>
+              </div>
+            </div>
+            <div class="pt-1.5 border-t border-orange-200/80">
+              <span class="text-[11px] font-black text-orange-950 block mb-1">受限制小小兵名單 (點擊開啟通行詳情)：</span>
+              <div id="zoneServiceStudentPills" class="flex flex-wrap gap-1.5">
+                <!-- 動態由 renderTrafficView() 渲染 -->
               </div>
             </div>
           </div>
-          <!-- 操作按鈕列 -->
-          <div class="flex flex-wrap items-center justify-between gap-1.5 text-xs">
-            <span class="text-orange-900 font-bold text-[11px]">💡 說明：愛班卡由導師手動核銷移除，系統不自動扣除</span>
-            <div class="flex items-center space-x-1.5">
-              <button type="button" onclick="openBehaviorCardModal('service')" class="px-2.5 py-1 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-black shadow-2xs flex items-center space-x-1 text-xs">
-                <span>+ 派發愛班卡</span>
-              </button>
-              <button type="button" onclick="confirmPardonAll('service')" class="px-2.5 py-1 rounded-xl bg-white hover:bg-orange-50 text-orange-800 border border-orange-300 font-black shadow-2xs flex items-center space-x-1 text-xs">
-                <span>🧹 全班愛班特赦</span>
-              </button>
-            </div>
-          </div>
-          <!-- 受限制小小兵名單 -->
-          <div class="pt-1.5 border-t border-orange-200/80">
-            <span class="text-[11px] font-black text-orange-950 block mb-1">受限制小小兵名單 (點擊開啟通行詳情)：</span>
-            <div id="zoneServiceStudentPills" class="flex flex-wrap gap-1.5">
-              <!-- 動態由 renderTrafficView() 渲染 -->
-            </div>
-          </div>
-        </div>
-        <!-- 獨立專區 3：📝 提醒單專區 -->
-        <div class="bg-gradient-to-br from-yellow-50 via-white to-amber-100/70 p-3 sm:p-4 rounded-2xl border-2 border-yellow-400 shadow-sm space-y-2.5">
-          <div class="flex items-center justify-between pb-2 border-b-2 border-yellow-200">
-            <div class="flex items-center space-x-2">
-              <span class="text-2xl">📝</span>
-              <div>
-                <h3 class="text-sm sm:text-base font-black text-amber-950 flex items-center space-x-1.5">
-                  <span>提醒單專區</span>
-                  <span class="text-[10px] bg-yellow-200 text-yellow-900 px-1.5 py-0.2 rounded-full font-bold">常規提醒書寫</span>
-                </h3>
-                <span class="text-[11px] text-amber-800 font-bold">聽寫簽名、聯絡簿、學用品等常規問題提醒書寫</span>
+
+          <!-- 下拉面板 3：🪑 座位自省卡專區 -->
+          <div id="trafficDrawerPanel-reflection" class="hidden bg-gradient-to-br from-rose-50 via-white to-rose-100/70 p-3 sm:p-4 rounded-2xl border-2 border-rose-400 shadow-sm space-y-2.5">
+            <div class="flex items-center justify-between pb-2 border-b-2 border-rose-200">
+              <div class="flex items-center space-x-2">
+                <span class="text-2xl">🪑</span>
+                <div>
+                  <h3 class="text-sm sm:text-base font-black text-rose-950 flex items-center space-x-1.5">
+                    <span>座位自省卡專區</span>
+                    <span class="text-[10px] bg-rose-200 text-rose-900 px-1.5 py-0.2 rounded-full font-bold">禁止下課・留座自省</span>
+                  </h3>
+                  <span class="text-[11px] text-rose-800 font-bold">作業未交自動新增（當日未出席不列入）＋ 導師手動核發與移除</span>
+                </div>
+              </div>
+              <div class="flex items-center space-x-3">
+                <div class="text-right">
+                  <span class="text-[11px] text-rose-800 font-bold block">全班自省總計</span>
+                  <div class="text-rose-700 font-black">
+                    <span id="zoneTotalReflectionCount" class="font-digital text-xl sm:text-2xl">0</span>
+                    <span class="text-xs">張</span>
+                  </div>
+                </div>
+                <button type="button" onclick="toggleTrafficCategoryDrawer('reflection', false)" class="px-2.5 py-1 rounded-lg bg-rose-200 hover:bg-rose-300 text-rose-950 text-xs font-black transition">
+                  ▴ 上收
+                </button>
               </div>
             </div>
-            <div class="text-right">
-              <span class="text-[11px] text-amber-800 font-bold block">全班待寫總計</span>
-              <div class="text-amber-800 font-black">
-                <span id="zoneTotalReminderCount" class="font-digital text-xl sm:text-2xl">0</span>
-                <span class="text-xs">張</span>
+            <div class="flex flex-wrap items-center justify-between gap-1.5 text-xs">
+              <span class="text-rose-900 font-bold text-[11px]">💡 說明：自省卡由導師手動核銷移除，系統不自動扣除</span>
+              <div class="flex items-center space-x-1.5">
+                <button type="button" onclick="openBehaviorCardModal('reflection')" class="px-2.5 py-1 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black shadow-2xs flex items-center space-x-1 text-xs">
+                  <span>+ 派發自省卡</span>
+                </button>
+                <button type="button" onclick="confirmPardonAll('reflection')" class="px-2.5 py-1 rounded-xl bg-white hover:bg-rose-50 text-rose-800 border border-rose-300 font-black shadow-2xs flex items-center space-x-1 text-xs">
+                  <span>🕊️ 全班自省特赦</span>
+                </button>
+              </div>
+            </div>
+            <div class="pt-1.5 border-t border-rose-200/80">
+              <span class="text-[11px] font-black text-rose-950 block mb-1">受限制小小兵名單 (點擊開啟通行詳情)：</span>
+              <div id="zoneReflectionStudentPills" class="flex flex-wrap gap-1.5">
+                <!-- 動態由 renderTrafficView() 渲染 -->
               </div>
             </div>
           </div>
-          <!-- 操作按鈕列 -->
-          <div class="flex flex-wrap items-center justify-between gap-1.5 text-xs">
-            <span class="text-amber-900 font-bold text-[11px]">💡 說明：學生完成書寫後繳驗核銷放行</span>
-            <div class="flex items-center space-x-1.5">
-              <button type="button" onclick="openBehaviorCardModal('reminder')" class="px-2.5 py-1 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-black shadow-2xs flex items-center space-x-1 text-xs">
-                <span>+ 派發提醒單</span>
-              </button>
-              <button type="button" onclick="confirmPardonAll('reminder')" class="px-2.5 py-1 rounded-xl bg-white hover:bg-yellow-50 text-yellow-800 border border-yellow-300 font-black shadow-2xs flex items-center space-x-1 text-xs">
-                <span>🕊️ 全班提醒單全免</span>
-              </button>
+
+          <!-- 下拉面板 4：📝 提醒單專區 -->
+          <div id="trafficDrawerPanel-reminder" class="hidden bg-gradient-to-br from-yellow-50 via-white to-amber-100/70 p-3 sm:p-4 rounded-2xl border-2 border-yellow-400 shadow-sm space-y-2.5">
+            <div class="flex items-center justify-between pb-2 border-b-2 border-yellow-200">
+              <div class="flex items-center space-x-2">
+                <span class="text-2xl">📝</span>
+                <div>
+                  <h3 class="text-sm sm:text-base font-black text-amber-950 flex items-center space-x-1.5">
+                    <span>提醒單專區</span>
+                    <span class="text-[10px] bg-yellow-200 text-yellow-900 px-1.5 py-0.2 rounded-full font-bold">常規提醒書寫</span>
+                  </h3>
+                  <span class="text-[11px] text-amber-800 font-bold">聽寫簽名、聯絡簿、學用品等常規問題提醒書寫</span>
+                </div>
+              </div>
+              <div class="flex items-center space-x-3">
+                <div class="text-right">
+                  <span class="text-[11px] text-amber-800 font-bold block">全班待寫總計</span>
+                  <div class="text-amber-800 font-black">
+                    <span id="zoneTotalReminderCount" class="font-digital text-xl sm:text-2xl">0</span>
+                    <span class="text-xs">張</span>
+                  </div>
+                </div>
+                <button type="button" onclick="toggleTrafficCategoryDrawer('reminder', false)" class="px-2.5 py-1 rounded-lg bg-yellow-200 hover:bg-yellow-300 text-amber-950 text-xs font-black transition">
+                  ▴ 上收
+                </button>
+              </div>
             </div>
-          </div>
-          <!-- 受限制小小兵名單 -->
-          <div class="pt-1.5 border-t border-yellow-200/80">
-            <span class="text-[11px] font-black text-amber-950 block mb-1">待完成提醒單小小兵 (點擊開啟通行詳情)：</span>
-            <div id="zoneReminderStudentPills" class="flex flex-wrap gap-1.5">
-              <!-- 動態由 renderTrafficView() 渲染 -->
+            <div class="flex flex-wrap items-center justify-between gap-1.5 text-xs">
+              <span class="text-amber-900 font-bold text-[11px]">💡 說明：學生完成書寫後繳驗核銷放行</span>
+              <div class="flex items-center space-x-1.5">
+                <button type="button" onclick="openBehaviorCardModal('reminder')" class="px-2.5 py-1 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-black shadow-2xs flex items-center space-x-1 text-xs">
+                  <span>+ 派發提醒單</span>
+                </button>
+                <button type="button" onclick="confirmPardonAll('reminder')" class="px-2.5 py-1 rounded-xl bg-white hover:bg-yellow-50 text-yellow-800 border border-yellow-300 font-black shadow-2xs flex items-center space-x-1 text-xs">
+                  <span>🕊️ 全班提醒單全免</span>
+                </button>
+              </div>
+            </div>
+            <div class="pt-1.5 border-t border-yellow-200/80">
+              <span class="text-[11px] font-black text-amber-950 block mb-1">待完成提醒單小小兵 (點擊開啟通行詳情)：</span>
+              <div id="zoneReminderStudentPills" class="flex flex-wrap gap-1.5">
+                <!-- 動態由 renderTrafficView() 渲染 -->
+              </div>
             </div>
           </div>
         </div>
@@ -838,38 +937,41 @@
       <div id="trafficCardsGrid" class="traffic-grid-5x5">
         <!-- 動態渲染 27 位小小兵卡片 -->
       </div>
-      <!-- ★ v97：作業已訂正 ‧ 學生自助點選登記區（位於下課紅綠燈正下方，免跳頁一鍵消燈同步作業登記） ★ -->
-      <div id="trafficRevisionCheckInSection" class="bg-gradient-to-br from-emerald-50 via-white to-amber-50 border-2 border-emerald-400 rounded-2xl p-3.5 sm:p-4 shadow-md space-y-3">
-        <!-- 標題與即時統計列 -->
-        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b-2 border-emerald-200/80">
+      <!-- ★ v97/v100：作業已訂正 ‧ 學生自助點選登記區（支援上收／下拉節省版面，預設收合，點標題條立刻下拉展開！） ★ -->
+      <div id="trafficRevisionCheckInSection" class="bg-gradient-to-br from-emerald-50 via-white to-amber-50 border-2 border-emerald-400 rounded-2xl shadow-md overflow-hidden">
+        <!-- 標題與即時統計橫條（點擊整條皆可下拉展開／上收折疊） -->
+        <div onclick="toggleTrafficBottomRevisionDrawer()" class="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-emerald-100/85 via-white to-amber-100/80 cursor-pointer hover:from-emerald-100 hover:to-amber-100 transition select-none">
           <div class="flex flex-wrap items-center gap-2">
-            <span class="text-xl sm:text-2xl">✏️</span>
-            <div>
-              <h3 class="text-base sm:text-lg font-black text-emerald-950 flex items-center flex-wrap gap-2">
-                <span>作業訂正完成 ‧ 學生點選登記區</span>
-                <span class="px-2.5 py-0.5 rounded-full bg-amber-100 border border-amber-400 text-amber-950 text-xs font-black">
-                  🟡 待訂正 <span id="trafficRevPendingCount" class="font-digital text-sm">0</span> 筆
-                </span>
-              </h3>
-              <p class="text-[11px] sm:text-xs font-bold text-emerald-800/90">
-                完成作業訂正的小小兵，請直接點擊自己的名字標記「✅ 已訂正」，上方紅綠燈與作業總表會立即同步更新！
-              </p>
+            <span class="text-xl">✏️</span>
+            <h3 class="text-sm sm:text-base font-black text-emerald-950 flex items-center flex-wrap gap-2">
+              <span>作業訂正完成 ‧ 學生點選登記區</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-amber-100 border border-amber-400 text-amber-950 text-xs font-black">
+                🟡 待訂正 <span id="trafficRevPendingCount" class="font-digital text-sm">0</span> 筆
+              </span>
+            </h3>
+            <span class="text-[11px] font-bold text-emerald-800 hidden md:inline">（完成訂正的小小兵點開後直接點自己名字即可消燈）</span>
+          </div>
+          <div class="flex items-center space-x-2" onclick="event.stopPropagation()">
+            <div id="trafficRevFilterChips" class="flex flex-wrap items-center gap-1.5">
+              <!-- 動態渲染各待訂正作業快速篩選鈕 -->
             </div>
-          </div>
-          <!-- 作業項目快速篩選標籤 -->
-          <div id="trafficRevFilterChips" class="flex flex-wrap items-center gap-1.5">
-            <!-- 動態渲染各待訂正作業快速篩選鈕 -->
+            <button type="button" id="btnTrafficBottomRevToggle" onclick="toggleTrafficBottomRevisionDrawer()" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black shadow-2xs transition shrink-0">
+              <span>▾ 下拉展開</span>
+            </button>
           </div>
         </div>
-        <!-- 待訂正作業與學生自助點選大按鈕區 -->
-        <div id="trafficRevBoardBody" class="space-y-2.5">
-          <!-- 由 ui.js renderTrafficRevisionCheckInBoard() 動態渲染 -->
-        </div>
-        <!-- 剛剛完成訂正紀錄列（附誤觸復原鍵，防止學生點錯） -->
-        <div id="trafficRecentRevisedBar" class="hidden pt-2 border-t border-emerald-200 flex flex-wrap items-center gap-1.5 text-xs">
-          <span class="font-black text-emerald-800 shrink-0">✅ 剛剛登記已訂正（若誤點可復原）：</span>
-          <div id="trafficRecentRevisedList" class="flex flex-wrap items-center gap-1.5">
-            <!-- 動態渲染近期完成訂正之復原鈕 -->
+        <!-- 抽屜展開內容區（預設 hidden 上收省版面） -->
+        <div id="trafficRevSectionCollapseBody" class="hidden p-3.5 sm:p-4 border-t border-emerald-200/80 space-y-3">
+          <!-- 待訂正作業與學生自助點選大按鈕區 -->
+          <div id="trafficRevBoardBody" class="space-y-2.5">
+            <!-- 由 ui.js renderTrafficRevisionCheckInBoard() 動態渲染 -->
+          </div>
+          <!-- 剛剛完成訂正紀錄列（附誤觸復原鍵，防止學生點錯） -->
+          <div id="trafficRecentRevisedBar" class="hidden pt-2 border-t border-emerald-200 flex flex-wrap items-center gap-1.5 text-xs">
+            <span class="font-black text-emerald-800 shrink-0">✅ 剛剛登記已訂正（若誤點可復原）：</span>
+            <div id="trafficRecentRevisedList" class="flex flex-wrap items-center gap-1.5">
+              <!-- 動態渲染近期完成訂正之復原鈕 -->
+            </div>
           </div>
         </div>
       </div>
@@ -1085,101 +1187,92 @@
         </div>
       </div>
       <!-- ------------------------------------------------------------- -->
-      <!-- TAB 1: 皇室點名簿 (Attendance & Leave System) -->
+      <!-- TAB 1: 皇室點名簿 (Attendance & Leave System - v102 9×3 單屏免滾輪版面) -->
       <!-- ------------------------------------------------------------- -->
-      <section id="teacherTab-attendance" class="space-y-5">
-        <!-- 下課通行卡牌管理快捷跳轉列 (已統一整合至「🚦 下課紅綠燈」主視角，避免重複雜亂) -->
-        <div class="bg-amber-100/80 px-4 py-2.5 rounded-2xl border border-amber-300 shadow-2xs flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div class="flex items-center space-x-2 text-amber-950 font-bold">
-            <span>🚦</span>
-            <span>派發自省卡、愛班卡、提醒單與全班特赦功能已整合至「<strong>下課紅綠燈</strong>」專區</span>
-          </div>
-          <button onclick="switchMainView('traffic')" class="px-3 py-1.5 rounded-xl bg-amber-950 hover:bg-amber-900 text-amber-300 font-black shadow-2xs flex items-center space-x-1 transition">
-            <span>🚦 前往下課紅綠燈管理</span>
-          </button>
-        </div>
-        <!-- 今日缺席／告假與遲到小小兵專用【最醒目頂部看板】 -->
-        <div id="topAbsenteeAlertBoard" class="transition-all duration-300">
-          <!-- 動態由 JavaScript 即時渲染缺席/遲到小小兵清單 -->
-        </div>
-        <!-- 朝會出席儀表板 -->
-        <div class="parchment-card p-5 sm:p-6 space-y-4">
-          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-amber-300">
-            <div>
-              <div class="flex items-center space-x-2 text-amber-800 text-xs font-bold">
-                <span>🏰 西寧小小兵王國 ‧ 每日朝會</span>
-                <span class="bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full border border-amber-400">
-                  ⏰ 門禁標準：07:40
-                </span>
-              </div>
-              <h2 class="text-2xl font-black text-amber-950 flex items-center space-x-2 mt-0.5">
+      <section id="teacherTab-attendance" class="space-y-2.5">
+        <!-- 朝會出席儀表板 (精簡緊湊版，釋放縱向空間讓 9×3 全班名冊免滾輪一目瞭然) -->
+        <div class="parchment-card p-3 sm:p-3.5 space-y-2.5">
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 pb-2 border-b border-amber-300">
+            <div class="flex items-center flex-wrap gap-2">
+              <h2 class="text-lg sm:text-xl font-black text-amber-950 flex items-center space-x-1.5">
                 <span>📋 皇室點名簿</span>
               </h2>
+              <span class="bg-amber-200 text-amber-900 text-[11px] font-bold px-2 py-0.5 rounded-full border border-amber-400">
+                ⏰ 門禁：07:40
+              </span>
+              <button onclick="switchMainView('traffic')" class="px-2.5 py-1 rounded-xl bg-amber-950 hover:bg-amber-900 text-amber-300 text-[11px] font-black shadow-2xs flex items-center space-x-1 transition" title="派發自省卡、愛班卡、提醒單與全班特赦已整合至下課紅綠燈專區">
+                <span>🚦 前往下課紅綠燈管理</span>
+              </button>
             </div>
-            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-              <div class="flex items-center space-x-1 bg-white px-2.5 py-1 rounded-xl border-2 border-amber-300 shadow-sm text-xs font-bold text-amber-950">
-                <button type="button" onclick="adjustAttendanceDate(-1)" class="w-7 h-7 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 font-black flex items-center justify-center transition active:scale-95" title="切換至前一上課日（自動跳過週末與國定假日）">◀</button>
-                <input type="date" id="attendanceDatePicker" onchange="renderAttendanceView()" class="bg-transparent text-amber-950 font-bold text-xs sm:text-sm px-1 py-0.5 focus:outline-none cursor-pointer" title="選擇特定點名日期">
-                <button type="button" onclick="adjustAttendanceDate(1)" class="w-7 h-7 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 font-black flex items-center justify-center transition active:scale-95" title="切換至下一上課日（自動跳過週末與國定假日）">▶</button>
-                <button type="button" onclick="switchAttendanceDateToToday()" class="px-2 py-1 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 text-xs font-black transition active:scale-95" title="回到今日或放假前一上課日">今日</button>
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <div class="flex items-center space-x-1 bg-white px-2 py-0.5 rounded-xl border-2 border-amber-300 shadow-sm text-xs font-bold text-amber-950">
+                <button type="button" onclick="adjustAttendanceDate(-1)" class="w-6 h-6 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 font-black flex items-center justify-center transition active:scale-95" title="切換至前一上課日（自動跳過週末與國定假日）">◀</button>
+                <input type="date" id="attendanceDatePicker" onchange="onAttendanceDatePickerChange(this.value)" class="bg-transparent text-amber-950 font-bold text-xs px-1 py-0.5 focus:outline-none cursor-pointer" title="選擇特定點名日期（自動跳過週末假日）">
+                <button type="button" onclick="adjustAttendanceDate(1)" class="w-6 h-6 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 font-black flex items-center justify-center transition active:scale-95" title="切換至下一上課日（自動跳過週末與國定假日）">▶</button>
+                <button type="button" onclick="switchAttendanceDateToToday()" class="px-2 py-0.5 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 text-xs font-black transition active:scale-95" title="回到今日或放假前一上課日">今日</button>
               </div>
-              <div class="flex items-center space-x-1.5 bg-amber-100/90 px-3 py-1.5 rounded-xl border border-amber-300 text-xs font-bold text-amber-950">
-                <span>遲到標準：</span>
-                <input type="time" id="lateThresholdInput" value="07:40" onchange="updateLateThreshold(this.value)" class="bg-white px-1.5 py-0.5 rounded border border-amber-400 text-xs font-mono font-bold focus:outline-none">
+              <div class="flex items-center space-x-1 bg-amber-100/90 px-2.5 py-1 rounded-xl border border-amber-300 text-xs font-bold text-amber-950">
+                <span>遲到：</span>
+                <input type="time" id="lateThresholdInput" value="07:40" onchange="updateLateThreshold(this.value)" class="bg-white px-1 py-0.5 rounded border border-amber-400 text-xs font-mono font-bold focus:outline-none">
               </div>
-              <button onclick="markAllPresent()" class="btn-royal-gold px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-black flex items-center space-x-1.5">
-                <i data-lucide="check-check" class="w-4 h-4"></i>
-                <span>一鍵全體小小兵到齊</span>
+              <button type="button" id="btnAttendanceDayNote" onclick="openAttendanceDayNoteModal()" class="px-3 py-1 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-950 border-2 border-indigo-400 text-xs font-black shadow-2xs flex items-center space-x-1 transition active:scale-95" title="註記當日全班未打卡原因（如國定假日、校慶補假、颱風假、校外教學等）">
+                <span>🏷️</span>
+                <span id="btnAttendanceDayNoteLabel">註記全班未打卡原因</span>
+              </button>
+              <button onclick="markAllPresent()" class="btn-royal-gold px-3 py-1 rounded-xl text-xs font-black flex items-center space-x-1">
+                <i data-lucide="check-check" class="w-3.5 h-3.5"></i>
+                <span>一鍵全員到齊</span>
               </button>
             </div>
           </div>
-          <!-- 統計數字卡片 -->
-          <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
-            <div class="bg-white p-3 rounded-xl border-2 border-amber-300 shadow-sm text-center">
-              <span class="text-xs text-slate-500 font-bold">班級總人數</span>
-              <p id="statTotalStudents" class="text-2xl font-black text-slate-800">27</p>
+          <!-- 統計數字卡片 (精簡單行高可視設計) -->
+          <div class="grid grid-cols-5 gap-2">
+            <div class="bg-white py-1.5 px-2 rounded-xl border-2 border-amber-300 shadow-2xs flex items-center justify-center gap-2">
+              <span class="text-[11px] text-slate-500 font-bold">總人數</span>
+              <p id="statTotalStudents" class="text-lg sm:text-xl font-black text-slate-800 leading-none">27</p>
             </div>
-            <div class="bg-emerald-50 p-3 rounded-xl border-2 border-emerald-300 shadow-sm text-center">
-              <span class="text-xs text-emerald-700 font-bold">在朝 (實到)</span>
-              <p id="statPresentStudents" class="text-2xl font-black text-emerald-700">24</p>
+            <div class="bg-emerald-50 py-1.5 px-2 rounded-xl border-2 border-emerald-300 shadow-2xs flex items-center justify-center gap-2">
+              <span class="text-[11px] text-emerald-700 font-bold">實到</span>
+              <p id="statPresentStudents" class="text-lg sm:text-xl font-black text-emerald-700 leading-none">24</p>
             </div>
-            <div class="bg-rose-50 p-3 rounded-xl border-2 border-rose-300 shadow-sm text-center">
-              <span class="text-xs text-rose-700 font-bold">告假 (請假)</span>
-              <p id="statLeaveStudents" class="text-2xl font-black text-rose-700">2</p>
+            <div class="bg-rose-50 py-1.5 px-2 rounded-xl border-2 border-rose-300 shadow-2xs flex items-center justify-center gap-2">
+              <span class="text-[11px] text-rose-700 font-bold">告假</span>
+              <p id="statLeaveStudents" class="text-lg sm:text-xl font-black text-rose-700 leading-none">2</p>
             </div>
-            <div class="bg-amber-50 p-3 rounded-xl border-2 border-amber-300 shadow-sm text-center">
-              <span class="text-xs text-amber-800 font-bold">延遲覲見 (遲到)</span>
-              <p id="statLateStudents" class="text-2xl font-black text-amber-700">1</p>
+            <div class="bg-amber-50 py-1.5 px-2 rounded-xl border-2 border-amber-300 shadow-2xs flex items-center justify-center gap-2">
+              <span class="text-[11px] text-amber-800 font-bold">遲到</span>
+              <p id="statLateStudents" class="text-lg sm:text-xl font-black text-amber-700 leading-none">1</p>
             </div>
-            <div class="bg-yellow-100 p-3 rounded-xl border-2 border-amber-400 shadow-sm text-center col-span-2 sm:col-span-1">
-              <span class="text-xs text-amber-900 font-bold">今日出席率</span>
-              <p id="statAttendanceRate" class="text-2xl font-black text-amber-900">89%</p>
+            <div class="bg-yellow-100 py-1.5 px-2 rounded-xl border-2 border-amber-400 shadow-2xs flex items-center justify-center gap-2">
+              <span class="text-[11px] text-amber-900 font-bold">出席率</span>
+              <p id="statAttendanceRate" class="text-lg sm:text-xl font-black text-amber-900 leading-none">89%</p>
             </div>
           </div>
         </div>
-        <!-- 篩選列 -->
-        <div class="flex items-center justify-between flex-wrap gap-2">
-          <div class="flex items-center space-x-1.5 text-xs font-bold flex-wrap gap-1">
-            <button onclick="filterAttendanceStatus('all')" id="btnFilterAtt-all" class="px-3.5 py-1.5 rounded-lg bg-amber-950 text-amber-300 border border-amber-900 shadow-sm">全部小小兵 (27)</button>
-            <button onclick="filterAttendanceStatus('present')" id="btnFilterAtt-present" class="px-3.5 py-1.5 rounded-lg bg-white/80 text-slate-700 border border-amber-300 hover:bg-amber-100">在朝出席</button>
-            <button onclick="filterAttendanceStatus('leave')" id="btnFilterAtt-leave" class="px-3.5 py-1.5 rounded-lg bg-white/80 text-rose-700 border border-rose-300 hover:bg-rose-50">告假缺席</button>
-            <button onclick="filterAttendanceStatus('late')" id="btnFilterAtt-late" class="px-3.5 py-1.5 rounded-lg bg-white/80 text-amber-800 border border-amber-300 hover:bg-amber-100">遲到小小兵</button>
-            <button onclick="filterAttendanceStatus('uncheck')" id="btnFilterAtt-uncheck" class="px-3.5 py-1.5 rounded-lg bg-white/80 text-rose-800 border border-rose-300 hover:bg-rose-50">未打卡</button>
+        <!-- 篩選列 ＋ 9×3 簽到名冊標題與抽屜總開關（合併單行超省縱向高度） -->
+        <div class="flex items-center justify-between flex-wrap gap-2 text-xs">
+          <div class="flex items-center space-x-1.5 font-bold flex-wrap gap-1">
+            <span class="font-black text-amber-950 mr-1">📋 簽到名冊 (9×3)：</span>
+            <button onclick="filterAttendanceStatus('all')" id="btnFilterAtt-all" class="px-2.5 py-1 rounded-lg bg-amber-950 text-amber-300 border border-amber-900 shadow-sm">全部 (27)</button>
+            <button onclick="filterAttendanceStatus('present')" id="btnFilterAtt-present" class="px-2.5 py-1 rounded-lg bg-white/80 text-slate-700 border border-amber-300 hover:bg-amber-100">🟢 出席</button>
+            <button onclick="filterAttendanceStatus('leave')" id="btnFilterAtt-leave" class="px-2.5 py-1 rounded-lg bg-white/80 text-rose-700 border border-rose-300 hover:bg-rose-50">🏖️ 請假</button>
+            <button onclick="filterAttendanceStatus('late')" id="btnFilterAtt-late" class="px-2.5 py-1 rounded-lg bg-white/80 text-amber-800 border border-amber-300 hover:bg-amber-100">⏳ 遲到</button>
+            <button onclick="filterAttendanceStatus('uncheck')" id="btnFilterAtt-uncheck" class="px-2.5 py-1 rounded-lg bg-white/80 text-rose-800 border border-rose-300 hover:bg-rose-50">🔴 未打卡</button>
           </div>
-          <span class="text-xs text-amber-900 font-medium">💡 絕不自動產生假打卡：一律由學生按座號自主簽到，或導師手動登記！</span>
-        </div>
-        <!-- 27位小小兵簽到名冊網格 (5*5+2 排版與抽屜控制列) -->
-        <div class="flex items-center justify-between pb-1 text-xs">
           <div class="flex items-center space-x-2">
-            <span class="font-black text-amber-950">📋 全班小小兵簽到名冊 (5*5+2 版面)：</span>
-            <span class="text-[11px] text-amber-800">可點擊每位小小兵卡片下方的「登記 ▾」展開出席/請假/遲到操作抽屜</span>
+            <span class="text-[11px] text-amber-800 hidden xl:inline">💡 第一行：座號＋姓名｜第二行：幹部職位＋出席時間</span>
+            <button type="button" onclick="toggleAllAttendanceDrawers()" class="px-2.5 py-1 rounded-xl bg-amber-200/90 hover:bg-amber-300 border border-amber-400 text-amber-950 font-black shadow-2xs flex items-center space-x-1 transition active:scale-95">
+              <span id="btnToggleAllAttText">📂 展開全班登記抽屜</span>
+            </button>
           </div>
-          <button type="button" onclick="toggleAllAttendanceDrawers()" class="px-3 py-1 rounded-xl bg-amber-200/90 hover:bg-amber-300 border border-amber-400 text-amber-950 font-black shadow-2xs flex items-center space-x-1.5 transition active:scale-95">
-            <span id="btnToggleAllAttText">📂 展開全班登記抽屜</span>
-          </button>
         </div>
-        <div id="attendanceGrid" class="attendance-grid-5x5">
-          <!-- 動態由 JavaScript 渲染 (5*5+2 排版) -->
+        <!-- 27位小小兵簽到名冊網格 (v102：9×3 單屏免滾輪全覽版面) -->
+        <div id="attendanceGrid" class="attendance-grid-9x3">
+          <!-- 動態由 JavaScript 渲染 (9×3 排版) -->
+        </div>
+        <!-- 今日缺席／告假與遲到小小兵快速處理看板（緊接於 9×3 名冊正下方，確保所有解析度皆免滾輪先看全班 27 人） -->
+        <div id="topAbsenteeAlertBoard" class="transition-all duration-300">
+          <!-- 動態由 JavaScript 即時渲染缺席/遲到小小兵清單 -->
         </div>
         <!-- 📅 歷日全班出席紀錄總簿 (Daily Attendance History Archive) -->
         <div class="parchment-card p-5 sm:p-6 space-y-4">
@@ -2541,6 +2634,102 @@
           </button>
         </div>
       </form>
+    </div>
+  </div>
+  <!-- MODAL: v101 全班未打卡／免打卡原因註記彈窗 (國定假日特例、校外教學、颱風假等) -->
+  <div id="attendanceDayNoteModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="parchment-card max-w-lg w-full p-5 sm:p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-indigo-300 pb-3">
+        <h3 class="text-lg font-black text-indigo-950 flex items-center space-x-2">
+          <span>🏷️</span>
+          <span>全班未打卡／免打卡原因註記</span>
+        </h3>
+        <button type="button" onclick="closeAttendanceDayNoteModal()" class="text-slate-500 hover:text-slate-800 p-1 rounded-lg hover:bg-slate-200/70 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="bg-indigo-50/90 p-3 rounded-xl border border-indigo-200 text-xs text-indigo-900 space-y-1">
+        <p class="font-black">💡 週末與台灣國定假日系統已自動跳過不計缺席！</p>
+        <p class="text-[11px] font-medium text-indigo-800">遇「國定假日特例、彈性補假、颱風停課、校外教學、全校活動」等全班不需打卡日，可在此一鍵註記原因，歷日總表將顯示原因徽章而非 0% 未到。</p>
+      </div>
+
+      <form id="attendanceDayNoteForm" onsubmit="saveAttendanceDayNoteFromModal(event)" class="space-y-4 text-xs">
+        <div class="flex items-center justify-between gap-2 bg-white p-2.5 rounded-xl border border-amber-300">
+          <label for="attDayNoteDateInput" class="font-black text-amber-950 shrink-0">📅 註記日期：</label>
+          <input type="date" id="attDayNoteDateInput" onchange="onAttendanceDayNoteModalDateChange(this.value)" required class="flex-1 bg-amber-50 border border-amber-300 rounded-lg px-2.5 py-1.5 font-mono font-bold text-amber-950 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          <span id="attDayNoteAutoHolidayBadge" class="hidden text-[11px] font-black px-2 py-1 rounded-lg bg-rose-100 text-rose-800 border border-rose-300 shrink-0"></span>
+        </div>
+
+        <div>
+          <label class="block font-black text-amber-950 mb-1.5">⚡ 一鍵選擇全班未打卡原因：</label>
+          <div id="attDayNotePresetsGrid" class="grid grid-cols-2 gap-1.5">
+            <button type="button" onclick="selectAttendanceDayNotePreset('national_holiday', '🇹🇼 國定假日（免打卡）', '國定假日放假，全班不需打卡')" data-note-preset="national_holiday" class="att-day-note-preset-btn py-2 px-2.5 rounded-xl border-2 border-indigo-300 bg-white hover:bg-indigo-50 text-indigo-950 font-black text-left transition flex items-center space-x-1.5">
+              <span>🇹🇼</span><span>國定假日（不需打卡）</span>
+            </button>
+            <button type="button" onclick="selectAttendanceDayNotePreset('makeup_holiday', '🗓️ 彈性放假／補假', '連假彈性放假或補假，全班免打卡')" data-note-preset="makeup_holiday" class="att-day-note-preset-btn py-2 px-2.5 rounded-xl border-2 border-amber-300 bg-white hover:bg-amber-50 text-amber-950 font-black text-left transition flex items-center space-x-1.5">
+              <span>🗓️</span><span>彈性放假／補假</span>
+            </button>
+            <button type="button" onclick="selectAttendanceDayNotePreset('school_holiday', '🏫 校慶／運動會補假', '校慶或運動會補假一天，全班免打卡')" data-note-preset="school_holiday" class="att-day-note-preset-btn py-2 px-2.5 rounded-xl border-2 border-amber-300 bg-white hover:bg-amber-50 text-amber-950 font-black text-left transition flex items-center space-x-1.5">
+              <span>🏫</span><span>校慶／運動會補假</span>
+            </button>
+            <button type="button" onclick="selectAttendanceDayNotePreset('typhoon', '🌀 颱風／停班停課', '天然災害停班停課，全班免打卡')" data-note-preset="typhoon" class="att-day-note-preset-btn py-2 px-2.5 rounded-xl border-2 border-sky-300 bg-white hover:bg-sky-50 text-sky-950 font-black text-left transition flex items-center space-x-1.5">
+              <span>🌀</span><span>颱風／停班停課</span>
+            </button>
+            <button type="button" onclick="selectAttendanceDayNotePreset('field_trip', '🚌 校外教學日', '全班校外教學／戶外教育，免晨間打卡')" data-note-preset="field_trip" class="att-day-note-preset-btn py-2 px-2.5 rounded-xl border-2 border-emerald-300 bg-white hover:bg-emerald-50 text-emerald-950 font-black text-left transition flex items-center space-x-1.5">
+              <span>🚌</span><span>校外教學／戶外教育</span>
+            </button>
+            <button type="button" onclick="selectAttendanceDayNotePreset('school_event', '🎉 全校活動（免晨檢）', '全校大型活動（園遊會／運動會等），免晨間打卡')" data-note-preset="school_event" class="att-day-note-preset-btn py-2 px-2.5 rounded-xl border-2 border-purple-300 bg-white hover:bg-purple-50 text-purple-950 font-black text-left transition flex items-center space-x-1.5">
+              <span>🎉</span><span>全校活動（免晨檢）</span>
+            </button>
+            <button type="button" onclick="selectAttendanceDayNotePreset('system_issue', '💻 設備／網路維護', '教室大屏或網路維護，本日未開放自主打卡')" data-note-preset="system_issue" class="att-day-note-preset-btn py-2 px-2.5 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-black text-left transition flex items-center space-x-1.5">
+              <span>💻</span><span>設備／網路維護</span>
+            </button>
+            <button type="button" onclick="selectAttendanceDayNotePreset('other', '✏️ 其他免打卡事由', '')" data-note-preset="other" class="att-day-note-preset-btn py-2 px-2.5 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-black text-left transition flex items-center space-x-1.5">
+              <span>✏️</span><span>其他自訂原因</span>
+            </button>
+          </div>
+          <input type="hidden" id="attDayNoteTypeInput" value="national_holiday">
+          <input type="hidden" id="attDayNoteLabelInput" value="🇹🇼 國定假日（免打卡）">
+        </div>
+
+        <div>
+          <label for="attDayNoteReasonInput" class="block font-black text-amber-950 mb-1">📝 詳細說明／原因文字（將顯示於點名簿與歷日總表）：</label>
+          <input type="text" id="attDayNoteReasonInput" placeholder="例如：行憲紀念日（國定假日免打卡）、五年級科博館校外教學..." required class="w-full px-3 py-2 rounded-xl border-2 border-indigo-300 bg-white font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+        </div>
+
+        <label class="flex items-start space-x-2 bg-emerald-50/90 p-2.5 rounded-xl border border-emerald-300 cursor-pointer">
+          <input type="checkbox" id="attDayNoteSkipStatsInput" checked class="mt-0.5 w-4 h-4 accent-emerald-600 rounded">
+          <span class="font-bold text-emerald-950">
+            ✅ 出席統計自動免計（不列入 0% 缺席警示，於歷日總表顯示原因徽章）
+          </span>
+        </label>
+
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-amber-200 flex-wrap">
+          <button type="button" id="btnClearAttendanceDayNote" onclick="clearAttendanceDayNoteFromModal()" class="hidden px-3 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 font-black transition">
+            🗑️ 移除本日註記
+          </button>
+          <div class="flex items-center space-x-2 ml-auto">
+            <button type="button" onclick="closeAttendanceDayNoteModal()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-black transition">
+              取消
+            </button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black shadow-md transition">
+              💾 儲存本日註記
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <!-- 近期已註記之免打卡／未打卡日快速管理清單 -->
+      <div class="pt-3 border-t border-amber-300/80 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-black text-amber-950">📋 已註記之全班未打卡日清單：</span>
+          <span id="attDayNoteCountBadge" class="text-[11px] font-black bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full border border-indigo-200">0 筆</span>
+        </div>
+        <div id="attDayNoteHistoryList" class="max-h-36 overflow-y-auto space-y-1.5 pr-1 text-xs">
+          <!-- 動態渲染已註記日期 -->
+        </div>
+      </div>
     </div>
   </div>
   <!-- MODAL: 請假詳細設定彈窗 -->
@@ -5441,8 +5630,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261210_v98"></script>
-  <script src="ui.js?v=20261210_v98"></script>
+  <script src="app.js?v=20261210_v104"></script>
+  <script src="ui.js?v=20261210_v104"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {
@@ -5514,13 +5703,17 @@
         '2024-01-01': '元旦', '2024-02-08': '小年夜', '2024-02-09': '除夕', '2024-02-10': '春節初一', '2024-02-11': '初二', '2024-02-12': '初三', '2024-02-13': '初四', '2024-02-14': '初五',
         '2024-02-28': '228和平紀念日', '2024-04-04': '兒童節', '2024-04-05': '清明節', '2024-05-01': '勞動節', '2024-06-10': '端午節', '2024-09-17': '中秋節', '2024-10-10': '國慶日',
         '2025-01-01': '元旦', '2025-01-27': '小年夜補假', '2025-01-28': '除夕', '2025-01-29': '春節初一', '2025-01-30': '初二', '2025-01-31': '初三',
-        '2025-02-28': '228和平紀念日', '2025-04-03': '兒童節補假', '2025-04-04': '清明節', '2025-05-01': '勞動節', '2025-05-30': '端午節補假', '2025-05-31': '端午節', '2025-10-06': '中秋節', '2025-10-10': '國慶日',
+        '2025-02-28': '228和平紀念日', '2025-04-03': '兒童節補假', '2025-04-04': '清明節', '2025-05-01': '勞動節', '2025-05-30': '端午節補假', '2025-05-31': '端午節',
+        '2025-09-28': '教師節', '2025-09-29': '教師節補假', '2025-10-06': '中秋節', '2025-10-10': '國慶日', '2025-10-24': '光復節補假', '2025-10-25': '光復節', '2025-12-25': '行憲紀念日',
         '2026-01-01': '元旦', '2026-02-15': '小年夜', '2026-02-16': '除夕', '2026-02-17': '春節初一', '2026-02-18': '初二', '2026-02-19': '初三', '2026-02-20': '春節補假',
         '2026-02-27': '228補假', '2026-02-28': '228和平紀念日', '2026-04-03': '兒童節補假', '2026-04-04': '兒童節', '2026-04-05': '清明節', '2026-04-06': '清明補假',
-        '2026-05-01': '勞動節', '2026-06-19': '端午節', '2026-09-25': '中秋節', '2026-10-09': '國慶日補假', '2026-10-10': '國慶日',
+        '2026-05-01': '勞動節', '2026-06-19': '端午節', '2026-09-25': '中秋節', '2026-09-28': '教師節', '2026-10-09': '國慶日補假', '2026-10-10': '國慶日',
+        '2026-10-25': '光復節', '2026-10-26': '光復節補假', '2026-12-25': '行憲紀念日',
         '2027-01-01': '元旦', '2027-02-05': '小年夜', '2027-02-06': '除夕', '2027-02-07': '春節初一', '2027-02-08': '初二', '2027-02-09': '初三', '2027-02-10': '初四',
-        '2027-02-26': '228補假', '2027-02-28': '228和平紀念日', '2027-04-02': '清明兒童補假', '2027-04-05': '清明節', '2027-05-01': '勞動節', '2027-06-09': '端午節', '2027-09-15': '中秋節', '2027-10-08': '國慶補假', '2027-10-10': '國慶日',
-        '2028-01-01': '元旦', '2028-01-25': '除夕', '2028-01-26': '春節初一', '2028-02-28': '228和平紀念日', '2028-04-04': '兒童節', '2028-04-05': '清明節', '2028-05-01': '勞動節', '2028-06-02': '端午節', '2028-10-03': '中秋節', '2028-10-10': '國慶日'
+        '2027-02-26': '228補假', '2027-02-28': '228和平紀念日', '2027-04-02': '清明兒童補假', '2027-04-05': '清明節', '2027-05-01': '勞動節', '2027-06-09': '端午節',
+        '2027-09-15': '中秋節', '2027-09-28': '教師節', '2027-10-08': '國慶補假', '2027-10-10': '國慶日', '2027-10-25': '光復節', '2027-12-24': '行憲紀念日補假', '2027-12-25': '行憲紀念日',
+        '2028-01-01': '元旦', '2028-01-25': '除夕', '2028-01-26': '春節初一', '2028-02-28': '228和平紀念日', '2028-04-04': '兒童節', '2028-04-05': '清明節',
+        '2028-05-01': '勞動節', '2028-06-02': '端午節', '2028-09-28': '教師節', '2028-10-03': '中秋節', '2028-10-10': '國慶日', '2028-10-25': '光復節', '2028-12-25': '行憲紀念日'
       };
 
       var TAIWAN_MAKEUP_SCHOOL_DAYS = {
@@ -5556,6 +5749,10 @@
         if (TAIWAN_HOLIDAYS[dateStr]) return TAIWAN_HOLIDAYS[dateStr];
         var customHolidays = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.data && window.KingdomApp.store.data.customHolidays) || [];
         if (Array.isArray(customHolidays) && customHolidays.includes(dateStr)) return '自訂放假日';
+        var dayNotes = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.data && window.KingdomApp.store.data.attendanceDayNotes) || {};
+        if (dayNotes[dateStr] && dayNotes[dateStr].skipInStats !== false && (dayNotes[dateStr].type === 'national_holiday' || dayNotes[dateStr].type === 'makeup_holiday' || dayNotes[dateStr].type === 'school_holiday' || dayNotes[dateStr].type === 'typhoon')) {
+          return dayNotes[dateStr].reason || dayNotes[dateStr].label || '放假日';
+        }
         return '';
       }
 
@@ -6741,17 +6938,24 @@
 
         var dayHomeworkList = allHwList.filter(function(h) { return h.date === filterDate || h.dueDate === filterDate; });
 
-        // 1. 全歷史跨日期「每天未交作業催交通計」與「尚未訂正完成統計」 (免點選日期慢慢確認，直接一鍵跳轉催交與訂正追蹤)
+        // 1. 全歷史跨日期「每天未交作業催交通計」與「尚未訂正完成統計」 (v104：未來日期作業時間尚未到，嚴格不列入未交統計！)
         var allPendingHwItems = [];
         var allRevisionHwItems = [];
         allHwList.forEach(function(hw) {
+          if (!hw) return;
+          var isFutureHw = (hw.dueDate && hw.dueDate > todayStr) || (!hw.dueDate && hw.date && hw.date > todayStr);
           var pendingCount = 0;
           var revisionCount = 0;
           students.forEach(function(st) {
             var status = (hw.records && (hw.records[st.id] !== undefined ? hw.records[st.id] : hw.records[st.seatNo])) || 'pending';
-            if (status === 'pending') pendingCount++;
+            if (status === 'pending' || status === 'missing') pendingCount++;
             else if (status === 'revision') revisionCount++;
           });
+
+          if (isFutureHw) {
+            if (revisionCount === 0) return;
+            pendingCount = 0;
+          }
 
           if (pendingCount > 0 || revisionCount > 0) {
             var dParts = (hw.date || hw.dueDate || '').split('-');
@@ -7553,20 +7757,10 @@
             }, 5000);
           }
 
-          // 停用未交作業自動新增自省卡守衛 (v61)：即使僅更新 index.html 亦即刻清理舊版 isAutoHw 自動卡
-          if (storeObj && !storeObj._disableAutoHwReflectionPatched) {
-            storeObj._disableAutoHwReflectionPatched = true;
-            storeObj.syncHomeworkReflectionCards = function(studentId) {
-              if (!this.data || !this.data.behaviorCards || !this.data.behaviorCards[studentId]) return false;
-              var b = this.data.behaviorCards[studentId];
-              if (!Array.isArray(b.reflectionReasons)) b.reflectionReasons = [];
-              var prevLen = b.reflectionReasons.length;
-              b.reflectionReasons = b.reflectionReasons.filter(function(r) { return r && !r.isAutoHw; });
-              b.reflectionCount = b.reflectionReasons.length;
-              b.reflectionCard = b.reflectionCount > 0;
-              b.reflectionReason = b.reflectionReasons.map(function(r) { return r.text; }).join('、');
-              return b.reflectionReasons.length !== prevLen;
-            };
+          // v103：已依導師指示恢復「作業未交自動新增自省卡（當天未出席不列入計算）」，啟動時執行一次靜默對齊
+          if (storeObj && !storeObj._autoHwReflectionV103Synced && typeof storeObj.syncAllHomeworkReflectionCards === 'function') {
+            storeObj._autoHwReflectionV103Synced = true;
+            storeObj.syncAllHomeworkReflectionCards({ saveQuietly: true });
           }
         }
 

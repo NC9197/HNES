@@ -673,12 +673,13 @@ function mergeDatasets(base, incoming, opts) {
     });
     var combinedSlips = Object.keys(slipMap).map(function(k) { return slipMap[k]; });
 
-    // 自省卡：僅保留導師手動核發（嚴格濾除舊版 isAutoHw 自動作業自省卡），並以 3-Way ＋ 個體時間戳裁判避免舊端復活！
+    // 自省卡 (v103)：保留導師手動與未交作業自動新增之自省卡，並合併 dismissedHwCards 避免已撤銷之自動卡復活！
     var bBcUpd = Number(bC.updatedAt) || Number(baseFt.behaviorCards) || 0;
     var iBcUpd = Number(iC.updatedAt) || Number(incFt.behaviorCards) || 0;
     var bcInWins = fieldIncomingWins('behaviorCards') && (isForceOverwrite || !(bBcUpd > 0 && iBcUpd > 0 && bBcUpd > iBcUpd));
     var manualRefSource = bcInWins ? (iC.reflectionReasons || bC.reflectionReasons || []) : (bC.reflectionReasons || []);
-    var combinedRef = manualRefSource.filter(function(r) { return r && r.text && !r.isAutoHw; });
+    var combinedRef = manualRefSource.filter(function(r) { return r && r.text; });
+    var mergedDismissed = Object.assign({}, bC.dismissedHwCards || {}, iC.dismissedHwCards || {});
 
     var srvSource = bcInWins ? (iC.serviceReasons || []) : (bC.serviceReasons || []);
     var combinedSrv = srvSource.filter(function(s) { return s && s.text; });
@@ -687,6 +688,7 @@ function mergeDatasets(base, incoming, opts) {
     var pendingCount = combinedSlips.filter(function(s) { return s.status === 'pending'; }).length;
     mergedBehaviorCards[stId] = Object.assign({}, baseObj, {
       updatedAt: Math.max(bBcUpd, iBcUpd),
+      dismissedHwCards: mergedDismissed,
       reminderSlips: combinedSlips, reminderCount: pendingCount,
       reflectionReasons: combinedRef, reflectionCount: combinedRef.length, reflectionCard: combinedRef.length > 0,
       reflectionReason: combinedRef.map(function(r) { return r.text; }).join('、'),
@@ -733,6 +735,7 @@ function mergeDatasets(base, incoming, opts) {
     queenPassword: finalPassword,
     lateThreshold: fieldIncomingWins('lateThreshold') ? (incoming.lateThreshold || base.lateThreshold || "07:40") : (base.lateThreshold || incoming.lateThreshold || "07:40"),
     students: mergedStudents, attendance: mergedAttendance,
+    attendanceDayNotes: fieldIncomingWins('attendanceDayNotes') ? (incoming.attendanceDayNotes || base.attendanceDayNotes || {}) : (base.attendanceDayNotes || incoming.attendanceDayNotes || {}),
     homework: mergedHomework, deletedHomeworkIds: mergedDelList,
     contactBook: mergedContactBook, contactBookHistory: mergedCbHistory,
     pointLogs: mergedLogs,
