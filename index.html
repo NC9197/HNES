@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261210_v94">
+  <link rel="stylesheet" href="styles.css?v=20261210_v95">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v94 (更新確認標籤)">v94</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v95 (更新確認標籤)">v95</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -224,7 +224,7 @@
     <!-- 專門供到校學生快速點擊座號打卡，並讓後排學生清晰抄寫聯絡簿 -->
     <div id="morningBoardView" class="space-y-4">
       <!-- 頂部即時朝會資訊條 -->
-      <div class="flex flex-row items-center justify-between gap-3 bg-amber-200/90 border-2 border-amber-400 p-3 sm:px-5 rounded-2xl shadow-sm overflow-x-auto whitespace-nowrap">
+      <div class="morning-top-banner flex flex-row items-center justify-between gap-3 bg-amber-200/90 border-2 border-amber-400 p-3 sm:px-5 rounded-2xl shadow-sm overflow-x-auto whitespace-nowrap">
         <div class="flex items-center space-x-3 shrink-0">
           <span class="text-2xl sm:text-3xl shrink-0">🌅</span>
           <div>
@@ -252,7 +252,7 @@
         </div>
       </div>
       <!-- 📜 聯絡簿看板控制橫幅 (分兩行清晰排列：第一行「單日/雙日/三日模式」，第二行「橫式/直式排版」) -->
-      <div class="bg-gradient-to-r from-amber-100 via-amber-200 to-yellow-100 border-2 border-amber-400 p-2.5 sm:p-3 sm:px-4 rounded-2xl shadow-sm flex flex-col gap-2 w-full">
+      <div class="morning-control-banner bg-gradient-to-r from-amber-100 via-amber-200 to-yellow-100 border-2 border-amber-400 p-2.5 sm:p-3 sm:px-4 rounded-2xl shadow-sm flex flex-col gap-2 w-full">
         <!-- 第一行：單日模式、雙日模式、三日模式 ＋ 顯示日期 ＋ 右側編輯按鈕 -->
         <div id="morningContactDaysRow" class="flex flex-wrap items-center justify-between gap-2 w-full">
           <div class="flex flex-wrap items-center gap-2">
@@ -321,9 +321,9 @@
         <!-- ★ v80 全寬上下兩欄緊湊版面 (雙日與單日模式)：上欄 100% 全寬特大字聯絡簿（縮小底部留白），下欄緊貼 3×9 打卡 ＋ 早自修和重要提醒 ★ -->
         <div id="morningBoard2DaysContainer" class="flex flex-col space-y-2.5 w-full">
           <!-- 【上欄 100% 全寬】：聯絡簿作業抄寫大看板 (滿版寬度＋後排超大字體＋緊湊底部留白) -->
-          <div id="contactBoardContainer" class="w-full contact-book-board p-2.5 sm:p-3 space-y-1.5 shadow-xl flex flex-col">
-            <div class="space-y-1.5">
-              <div class="flex items-center justify-between pb-1 border-b border-amber-300/80">
+          <div id="contactBoardContainer" class="w-full contact-book-board p-2.5 sm:p-3 space-y-1.5 shadow-xl flex flex-col morning-contact-top-panel">
+            <div class="morning-contact-inner space-y-1.5">
+              <div class="morning-contact-titlebar flex items-center justify-between pb-1 border-b border-amber-300/80">
                 <span class="text-sm sm:text-base font-black text-amber-900 flex items-center space-x-1.5">
                   <span>✍️ 聯絡簿作業抄寫項目</span>
                   <span class="text-[11px] text-amber-800 font-bold bg-amber-200/80 px-2 py-0.5 rounded-md">全寬特大字・後排清晰</span>
@@ -339,10 +339,10 @@
             </div>
           </div>
 
-          <!-- 【下欄 12 欄並列】：左側 5 欄為即時時鐘＋3×9 晨檢打卡，右側 7 欄為早自修和重要提醒 -->
-          <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 items-stretch">
+          <!-- 【下欄 12 欄並列】：左側 4 欄為即時時鐘＋6×4 晨檢打卡，右側 8 欄為早自修和重要提醒 -->
+          <div class="morning-bottom-grid w-full grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 items-stretch">
             <!-- 下欄左側 (4 欄)：即時朝會時鐘 ＋ 27 位小小兵 6×4 晨檢打卡 -->
-            <div class="lg:col-span-4 parchment-card p-3 sm:p-3.5 flex flex-col justify-between space-y-2.5 shadow-md">
+            <div class="morning-checkin-col lg:col-span-4 parchment-card p-3 sm:p-3.5 flex flex-col justify-between space-y-2.5 shadow-md">
               <!-- ⏰ 精巧整合版即時朝會時鐘橫條 -->
               <div class="bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-400 border-2 border-amber-600/70 px-3 py-2 rounded-xl shadow-xs text-amber-950">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -406,8 +406,8 @@
             </div>
 
             <!-- 下欄右側 (8 欄)：🔔 早自修和重要提醒醒目金黃色卡 (v82：拉大至 8 欄 67% 寬度並大幅放大字體，後排清晰可見) -->
-            <div class="lg:col-span-8 bg-gradient-to-r from-amber-100 to-yellow-100 border-2 border-amber-400 p-4 sm:p-5 rounded-2xl space-y-2.5 shadow-md min-h-[175px] sm:min-h-[225px] flex flex-col justify-between">
-              <div>
+            <div class="morning-reminder-col lg:col-span-8 bg-gradient-to-r from-amber-100 to-yellow-100 border-2 border-amber-400 p-4 sm:p-5 rounded-2xl space-y-2.5 shadow-md min-h-[175px] sm:min-h-[225px] flex flex-col justify-between">
+              <div class="morning-reminder-top">
                 <div class="flex items-center justify-between pb-2 border-b border-amber-300/80 mb-2.5 gap-2 flex-wrap">
                   <div class="flex items-center space-x-1.5 text-amber-950 font-black text-lg sm:text-xl lg:text-2xl flex-wrap gap-y-1">
                     <span class="text-xl sm:text-2xl">🔔</span>
@@ -446,7 +446,7 @@
           </div>
 
           <!-- 📜 歷日聯絡簿歷史存檔簿 (預設收合於最底部，不佔主版面空間) -->
-          <div class="parchment-card p-3 sm:px-4 space-y-2 shadow-sm">
+          <div class="morning-history-card parchment-card p-3 sm:px-4 space-y-2 shadow-sm">
             <div class="flex items-center justify-between">
               <div class="flex items-center space-x-2">
                 <span class="text-base">📜</span>
@@ -469,8 +469,8 @@
         <!-- ★ 三天並排模式：上下兩欄專屬緊湊版面容器 (v80：上欄為 100% 全寬三天特大字聯絡簿，下欄緊貼 3×9 打卡與早自修重要提醒) ★ -->
         <div id="morningBoard3DaysContainer" class="hidden flex flex-col space-y-2.5 w-full">
           <!-- 【上欄】：三天並排 100% 全寬特大字作業看板 -->
-          <div class="contact-book-board p-2.5 sm:p-3 space-y-1.5 shadow-xl w-full contact-3days-board">
-            <div class="flex items-center justify-between pb-1 border-b border-amber-300/80">
+          <div class="morning-contact-top-panel contact-book-board p-2.5 sm:p-3 space-y-1.5 shadow-xl w-full contact-3days-board">
+            <div class="morning-contact-titlebar flex items-center justify-between pb-1 border-b border-amber-300/80">
               <span class="text-xs sm:text-sm font-black text-amber-900 flex items-center space-x-1.5">
                 <span>✍️ 聯絡簿三天作業抄寫項目 (三天並排 ‧ 每天六行特大字)</span>
                 <span class="text-[10px] text-amber-800 font-bold bg-amber-200/80 px-2 py-0.5 rounded-md">全寬放大・後排清晰</span>
@@ -485,9 +485,9 @@
             </div>
           </div>
           <!-- 【下欄】：晨檢打卡 (6×4) ＆ 早自修重要提醒 橫向雙欄並列 (置於聯絡簿下方) -->
-          <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 items-stretch">
+          <div class="morning-bottom-grid w-full grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 items-stretch">
             <!-- 下欄左側 (約 33% 寬度)：即時時鐘 ＋ 27 位小小兵晨檢打卡 (6×4 格式) -->
-            <div class="lg:col-span-4 flex flex-col justify-between space-y-2 bg-gradient-to-br from-amber-50 to-yellow-50/50 p-3 rounded-2xl border-2 border-amber-300 shadow-sm">
+            <div class="morning-checkin-col lg:col-span-4 flex flex-col justify-between space-y-2 bg-gradient-to-br from-amber-50 to-yellow-50/50 p-3 rounded-2xl border-2 border-amber-300 shadow-sm">
               <div class="flex items-center justify-between bg-gradient-to-r from-amber-400 to-amber-500 p-2 px-3 rounded-xl border border-amber-600/40 text-amber-950 shadow-2xs">
                 <div class="flex items-center space-x-1.5">
                   <span class="text-base">⏰</span>
@@ -513,8 +513,8 @@
               </div>
             </div>
             <!-- 下欄右側 (約 67% 寬度)：早自修與重要提醒 ＋ 小小兵每週佳句 (v82：拉大版面並放大字體) -->
-            <div class="lg:col-span-8 bg-gradient-to-r from-amber-100 to-yellow-100 border-2 border-amber-400 p-3.5 sm:p-4 rounded-2xl shadow-sm flex flex-col justify-between space-y-2.5 min-h-[210px]">
-              <div>
+            <div class="morning-reminder-col lg:col-span-8 bg-gradient-to-r from-amber-100 to-yellow-100 border-2 border-amber-400 p-3.5 sm:p-4 rounded-2xl shadow-sm flex flex-col justify-between space-y-2.5 min-h-[210px]">
+              <div class="morning-reminder-top">
                 <div class="flex items-center justify-between pb-1.5 border-b border-amber-300/80 mb-2 gap-2 flex-wrap">
                   <div class="flex items-center space-x-1.5 text-amber-950 font-black text-base sm:text-lg lg:text-xl flex-wrap gap-y-1">
                     <span class="text-lg sm:text-xl">🔔</span>
@@ -5406,8 +5406,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261210_v94"></script>
-  <script src="ui.js?v=20261210_v94"></script>
+  <script src="app.js?v=20261210_v95"></script>
+  <script src="ui.js?v=20261210_v95"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {
