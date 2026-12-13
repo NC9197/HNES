@@ -6385,6 +6385,9 @@ function renderTrafficView() {
   if (typeof renderTrafficHomeworkDrawer === 'function') {
     renderTrafficHomeworkDrawer();
   }
+  if (typeof renderTrafficRevisionCheckInBoard === 'function') {
+    renderTrafficRevisionCheckInBoard();
+  }
   initLucideIcons();
 }
 
@@ -6445,6 +6448,247 @@ function quickCompleteTrafficHw(hwId, studentId, fromType) {
   setStudentHomeworkStatus(hwId, studentId, 'submitted');
   const actionText = fromType === 'revision' ? '訂正完成' : '補交完成';
   showToast(`✅ 已登記 ${stLabel}【${hwTitle}】${actionText}！`, "🎉");
+}
+
+// ===================================================================
+// v97：下課紅綠燈底部「作業訂正完成 ‧ 學生自助點選登記區」控制器
+// 讓完成訂正的小小兵直接於大螢幕點選自己名字標記「已訂正」，同步更新紅綠燈與作業總表（附誤觸復原）
+// ===================================================================
+let trafficRevSelectedHwId = null;
+let trafficRecentRevisedLog = []; // 記錄本場次剛點選已訂正之項目，供誤觸一鍵復原
+
+function selectTrafficRevFilter(hwId) {
+  if (!hwId || String(trafficRevSelectedHwId) === String(hwId)) {
+    trafficRevSelectedHwId = null;
+  } else {
+    trafficRevSelectedHwId = String(hwId);
+  }
+  renderTrafficRevisionCheckInBoard();
+}
+
+function studentMarkHomeworkRevised(hwId, studentId) {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || !store.data) return;
+  const hw = (store.data.homework || []).find(h => String(h.id) === String(hwId));
+  const st = (store.data.students || []).find(s => Number(s.id) === Number(studentId) || Number(s.seatNo) === Number(studentId));
+  if (!hw || !st) return;
+
+  if (!hw.records) hw.records = {};
+  // 同時對齊 seatNo 與 id 兩種鍵名，確保 evaluateTrafficStatus 與作業總表 100% 同步
+  hw.records[st.seatNo] = 'submitted';
+  if (hw.records[st.id] !== undefined) {
+    hw.records[st.id] = 'submitted';
+  }
+  store.lastLocalHomeworkEditTime = Date.now();
+  if (typeof store.syncHomeworkReflectionCards === 'function') {
+    store.syncHomeworkReflectionCards(st.id);
+  }
+  store.save(`學生登記已訂正：${st.seatNo}號 ${st.name}【${hw.title}】`);
+  if (window.KingdomApp && window.KingdomApp.cloudSync && typeof window.KingdomApp.cloudSync.schedulePush === 'function') {
+    window.KingdomApp.cloudSync.schedulePush({ force: true });
+  }
+  if (window.KingdomApp && window.KingdomApp.sound && typeof window.KingdomApp.sound.playCoin === 'function') {
+    window.KingdomApp.sound.playCoin();
+  }
+
+  // 寫入近期完成訂正清單（供誤點時一鍵復原）
+  trafficRecentRevisedLog = trafficRecentRevisedLog.filter(item => !(String(item.hwId) === String(hw.id) && Number(item.studentId) === Number(st.id)));
+  trafficRecentRevisedLog.unshift({
+    hwId: String(hw.id),
+    hwTitle: hw.presetName || hw.title || '作業',
+    studentId: st.id,
+    seatNo: st.seatNo,
+    studentName: st.name,
+    time: new Date().toTimeString().slice(0, 5)
+  });
+  trafficRecentRevisedLog = trafficRecentRevisedLog.slice(0, 12);
+
+  const seatPad = String(st.seatNo).padStart(2, '0');
+  showToast(`🎉 ${seatPad}號 ${st.name}【${hw.title}】已訂正完成！`, "✅");
+
+  if (typeof renderHomeworkSummaryBoard === 'function') renderHomeworkSummaryBoard();
+  if (typeof renderTrafficView === 'function') renderTrafficView();
+  if (typeof renderHomeworkSettlementTable === 'function') renderHomeworkSettlementTable();
+}
+
+function undoStudentHomeworkRevised(hwId, studentId) {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || !store.data) return;
+  const hw = (store.data.homework || []).find(h => String(h.id) === String(hwId));
+  const st = (store.data.students || []).find(s => Number(s.id) === Number(studentId) || Number(s.seatNo) === Number(studentId));
+  if (!hw || !st) return;
+
+  if (!hw.records) hw.records = {};
+  hw.records[st.seatNo] = 'revision';
+  if (hw.records[st.id] !== undefined) {
+    hw.records[st.id] = 'revision';
+  }
+  store.lastLocalHomeworkEditTime = Date.now();
+  store.save(`復原待訂正狀態：${st.seatNo}號 ${st.name}【${hw.title}】`);
+  if (window.KingdomApp && window.KingdomApp.cloudSync && typeof window.KingdomApp.cloudSync.schedulePush === 'function') {
+    window.KingdomApp.cloudSync.schedulePush({ force: true });
+  }
+
+  trafficRecentRevisedLog = trafficRecentRevisedLog.filter(item => !(String(item.hwId) === String(hw.id) && Number(item.studentId) === Number(st.id)));
+
+  const seatPad = String(st.seatNo).padStart(2, '0');
+  showToast(`↩️ 已將 ${seatPad}號 ${st.name}【${hw.title}】復原為「待訂正」`, "🟡");
+
+  if (typeof renderHomeworkSummaryBoard === 'function') renderHomeworkSummaryBoard();
+  if (typeof renderTrafficView === 'function') renderTrafficView();
+  if (typeof renderHomeworkSettlementTable === 'function') renderHomeworkSettlementTable();
+}
+
+function renderTrafficRevisionCheckInBoard() {
+  const section = document.getElementById("trafficRevisionCheckInSection");
+  const bodyEl = document.getElementById("trafficRevBoardBody");
+  const chipsEl = document.getElementById("trafficRevFilterChips");
+  const countEl = document.getElementById("trafficRevPendingCount");
+  const recentBar = document.getElementById("trafficRecentRevisedBar");
+  const recentList = document.getElementById("trafficRecentRevisedList");
+  if (!section || !bodyEl) return;
+
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || !store.data) return;
+
+  const today = (window.KingdomApp && typeof window.KingdomApp.getTodayDateString === 'function')
+    ? window.KingdomApp.getTodayDateString()
+    : new Date().toISOString().slice(0, 10);
+  const students = store.data.students || [];
+
+  // 收集所有非未來作業中狀態為 'revision'（需訂正）的項目與學生
+  const revisionGroups = [];
+  let totalRevisionEntries = 0;
+
+  (store.data.homework || []).filter(hw => {
+    if (!hw) return false;
+    const isFuture = (hw.dueDate && hw.dueDate > today) || (!hw.dueDate && hw.date && hw.date > today);
+    return !isFuture;
+  }).sort((a, b) => String(b.dueDate || b.date || '').localeCompare(String(a.dueDate || a.date || ''))).forEach(hw => {
+    const revStudents = [];
+    students.forEach(st => {
+      const rec = (hw.records && (hw.records[st.seatNo] !== undefined ? hw.records[st.seatNo] : hw.records[st.id])) || 'pending';
+      if (rec === 'revision') {
+        revStudents.push(st);
+      }
+    });
+    if (revStudents.length > 0) {
+      totalRevisionEntries += revStudents.length;
+      revisionGroups.push({
+        hw,
+        students: revStudents.sort((a, b) => (Number(a.seatNo) || 0) - (Number(b.seatNo) || 0))
+      });
+    }
+  });
+
+  if (countEl) countEl.textContent = totalRevisionEntries;
+
+  // 若目前選取的篩選作業已全數訂正完畢，自動重設為全部
+  if (trafficRevSelectedHwId && !revisionGroups.some(g => String(g.hw.id) === String(trafficRevSelectedHwId))) {
+    trafficRevSelectedHwId = null;
+  }
+
+  // 渲染快速作業篩選標籤
+  if (chipsEl) {
+    if (revisionGroups.length <= 1) {
+      chipsEl.innerHTML = '';
+    } else {
+      const allActive = !trafficRevSelectedHwId;
+      chipsEl.innerHTML = `
+        <button type="button" onclick="selectTrafficRevFilter(null)" class="px-2.5 py-1 rounded-lg text-xs font-black transition shadow-2xs ${allActive ? 'bg-emerald-700 text-white' : 'bg-white hover:bg-emerald-100 text-emerald-950 border border-emerald-300'}">
+          全部作業 (${totalRevisionEntries})
+        </button>
+      ` + revisionGroups.map(g => {
+        const isSel = String(trafficRevSelectedHwId) === String(g.hw.id);
+        const label = g.hw.presetName || g.hw.title || '作業';
+        return `
+          <button type="button" onclick="selectTrafficRevFilter('${String(g.hw.id).replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg text-xs font-black transition shadow-2xs ${isSel ? 'bg-amber-500 text-amber-950 border-2 border-amber-700' : 'bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300'}">
+            🟡 ${label} (${g.students.length})
+          </button>
+        `;
+      }).join('');
+    }
+  }
+
+  // 渲染學生自助點選大按鈕清單
+  const visibleGroups = trafficRevSelectedHwId
+    ? revisionGroups.filter(g => String(g.hw.id) === String(trafficRevSelectedHwId))
+    : revisionGroups;
+
+  if (visibleGroups.length === 0) {
+    bodyEl.innerHTML = `
+      <div class="bg-emerald-100/70 border border-emerald-300 rounded-xl px-4 py-3 text-center text-sm sm:text-base font-black text-emerald-900 flex items-center justify-center space-x-2">
+        <span>🎉</span>
+        <span>太棒了！目前全班沒有待訂正作業，所有小小兵都完成訂正囉！</span>
+      </div>
+    `;
+  } else {
+    bodyEl.innerHTML = visibleGroups.map(g => {
+      const hwIdEsc = String(g.hw.id).replace(/'/g, "\\'");
+      const hwDateStr = g.hw.dueDate || g.hw.date || '';
+      return `
+        <div class="bg-white/95 border-2 border-amber-300 rounded-xl p-3 shadow-xs space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-amber-200">
+            <div class="flex items-center space-x-2">
+              <span class="px-2 py-0.5 rounded-lg bg-amber-400 text-amber-950 text-xs font-black shadow-2xs">${g.hw.subject || '作業'}</span>
+              <span class="text-sm sm:text-base font-black text-slate-900">${g.hw.title || g.hw.presetName || '作業訂正'}</span>
+              ${hwDateStr ? `<span class="text-xs font-bold text-slate-500 font-mono">(${hwDateStr})</span>` : ''}
+            </div>
+            <span class="text-xs font-black text-amber-900 bg-amber-100 px-2.5 py-0.5 rounded-full border border-amber-300">
+              尚有 ${g.students.length} 位待訂正
+            </span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
+            ${g.students.map(st => {
+              const seatPad = String(st.seatNo).padStart(2, '0');
+              return `
+                <button type="button"
+                  onclick="studentMarkHomeworkRevised('${hwIdEsc}', ${st.id})"
+                  class="traffic-rev-student-btn group flex items-center justify-between gap-1.5 px-3 py-2.5 rounded-xl bg-gradient-to-r from-amber-50 to-yellow-50 hover:from-emerald-500 hover:to-emerald-600 border-2 border-amber-400 hover:border-emerald-600 text-amber-950 hover:text-white shadow-xs transition transform active:scale-95 cursor-pointer"
+                  title="點選登記 ${seatPad}號 ${st.name} 已完成【${g.hw.title || '作業'}】訂正">
+                  <div class="flex items-center space-x-1.5 min-w-0">
+                    <span class="px-1.5 py-0.5 rounded-md bg-amber-500 group-hover:bg-white/25 text-white font-mono font-black text-xs shrink-0">${seatPad}</span>
+                    <span class="font-cute font-black text-sm sm:text-base truncate">${st.name}</span>
+                  </div>
+                  <span class="text-xs font-black px-1.5 py-0.5 rounded-lg bg-emerald-600 group-hover:bg-white group-hover:text-emerald-700 text-white shrink-0 whitespace-nowrap">
+                    ✅ 已訂正
+                  </span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // 渲染近期完成訂正之誤觸復原條
+  if (recentBar && recentList) {
+    if (trafficRecentRevisedLog.length === 0) {
+      recentBar.classList.add("hidden");
+    } else {
+      recentBar.classList.remove("hidden");
+      recentList.innerHTML = trafficRecentRevisedLog.map(item => {
+        const seatPad = String(item.seatNo).padStart(2, '0');
+        const hwIdEsc = String(item.hwId).replace(/'/g, "\\'");
+        return `
+          <span class="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-emerald-100 border border-emerald-300 text-emerald-950 font-bold text-xs">
+            <span>✅ ${seatPad}號 ${item.studentName}（${item.hwTitle}）</span>
+            <button type="button" onclick="undoStudentHomeworkRevised('${hwIdEsc}', ${item.studentId})" class="px-1.5 py-0.5 rounded bg-white hover:bg-amber-100 text-amber-900 border border-amber-400 font-black text-[11px] transition" title="誤點了？點此復原回待訂正狀態">
+              ↩️ 復原
+            </button>
+          </span>
+        `;
+      }).join('');
+    }
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.selectTrafficRevFilter = selectTrafficRevFilter;
+  window.studentMarkHomeworkRevised = studentMarkHomeworkRevised;
+  window.undoStudentHomeworkRevised = undoStudentHomeworkRevised;
+  window.renderTrafficRevisionCheckInBoard = renderTrafficRevisionCheckInBoard;
 }
 
 function renderTrafficHomeworkDrawer() {
