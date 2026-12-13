@@ -1090,12 +1090,50 @@ function formatVerticalContactText(rawText) {
   return result;
 }
 
-function renderVerticalContactGrid(items, format = 'vertical-rtl', isProjection = false) {
+function renderVerticalContactDateColHtml(dateMeta, colMinHeight = '') {
+  if (!dateMeta || !dateMeta.dateStr) return '';
+  const dateStr = String(dateMeta.dateStr);
+  const parts = dateStr.split('-');
+  const monthNum = parts.length >= 2 ? parseInt(parts[1], 10) : '';
+  const dayNum = parts.length >= 3 ? parseInt(parts[2], 10) : '';
+  const weekday = dateMeta.weekday || (typeof getWeekdayText === 'function' ? getWeekdayText(dateStr) : '');
+  const colIndex = dateMeta.colIndex || 1;
+  const isProj = Boolean(dateMeta.isProjection);
+  const adjustFn = isProj ? 'adjustContactProjColDate' : 'adjustMorningContactColDate';
+  const changeFn = isProj ? 'changeContactProjColDate' : 'changeMorningContactColDate';
+  const safeDateStr = escapeContactHtml(dateStr);
+
+  // 簡短星期標籤（例如 "星期日" -> "星期日"，確保直式排版美觀整齊）
+  const shortWeekday = String(weekday || '').replace(/[()（）]/g, '');
+
+  return `
+    <div class="contact-vertical-date-col ${colMinHeight}" data-contact-date="${safeDateStr}" title="點擊日期切換任意日期（${safeDateStr} ${shortWeekday}）">
+      <div class="contact-vdate-arrows">
+        <button type="button" onclick="${adjustFn}(${colIndex}, -1)" class="contact-vdate-arrow-btn" title="前一天">◀</button>
+        <button type="button" onclick="${adjustFn}(${colIndex}, 1)" class="contact-vdate-arrow-btn" title="後一天">▶</button>
+      </div>
+      <div class="contact-vdate-picker-wrap" title="點擊切換日期（目前：${safeDateStr}）">
+        <div class="contact-vdate-text">
+          ${monthNum ? `<span class="tcy">${monthNum}</span>月<span class="tcy">${dayNum}</span>日` : safeDateStr}
+        </div>
+        ${shortWeekday ? `<div class="contact-vdate-weekday">${escapeContactHtml(shortWeekday)}</div>` : ''}
+        <input type="date" value="${safeDateStr}" onchange="${changeFn}(${colIndex}, this.value)" class="contact-vdate-native-input" title="手動指定此欄日期" aria-label="手動指定此欄日期">
+      </div>
+      <button type="button" onclick="openEditContactModalForDate('${safeDateStr}')" class="contact-vdate-edit-btn" title="編輯【${safeDateStr}】聯絡簿">
+        ✏️
+      </button>
+    </div>
+  `;
+}
+
+function renderVerticalContactGrid(items, format = 'vertical-rtl', isProjection = false, dateMeta = null) {
   const isRtl = format === 'vertical-rtl';
   const gridClass = isRtl ? 'contact-vertical-grid-rtl' : 'contact-vertical-grid-ltr';
   const colMinHeight = isProjection ? '' : 'h-[435px] sm:h-[455px] lg:h-[485px] min-h-[435px]';
   const numSize = isProjection ? 'w-10 h-10 sm:w-12 sm:h-12 text-xl sm:text-2xl' : 'w-7 h-7 sm:w-8 sm:h-8 text-sm sm:text-base';
   const textSize = isProjection ? 'text-xl sm:text-2xl lg:text-3xl' : 'text-lg sm:text-xl lg:text-2xl';
+  const dateColHtml = dateMeta ? renderVerticalContactDateColHtml(dateMeta, colMinHeight) : '';
+  const hasSideDateClass = dateColHtml ? 'has-side-date' : '';
 
   const colsHtml = [1, 2, 3, 4, 5, 6].map(slotIdx => {
     const text = items[slotIdx - 1] || '';
@@ -1138,10 +1176,11 @@ function renderVerticalContactGrid(items, format = 'vertical-rtl', isProjection 
     }
   }).join('');
 
+  // RTL (flex-direction: row-reverse)：第 0 個子元素即位於最右側＝第 1 項內容的正右側，完全符合台灣國小實體聯絡簿格式！
   return `
-    <div class="contact-vertical-board p-2 sm:p-2.5">
+    <div class="contact-vertical-board ${hasSideDateClass} p-1.5 sm:p-2">
       <div class="${gridClass}">
-        ${colsHtml}
+        ${dateColHtml}${colsHtml}
       </div>
     </div>
   `;
@@ -1317,11 +1356,24 @@ function renderMorningContactDayColumn(colIndex, dateStr) {
     `;
   }
 
-  // v84：移除每日聯絡簿欄內重複的「此日提醒」，統一由下方大型「早自修和重要提醒」區塊顯示當日重點，讓版面更清爽寬敞
+  // v84/v98：直式模式將日期欄移至第 1 項內容右側（完全貼合實體聯絡簿格式），移除頂部橫式日期列以釋放更多垂直高度給聯絡簿內容！
+  const isVerticalMode = (morningContactFormat === 'vertical-rtl' || morningContactFormat === 'vertical-ltr');
+
+  if (isVerticalMode) {
+    return `
+      <div class="vertical-side-date-card bg-gradient-to-b from-amber-100/50 via-white/80 to-yellow-50/30 p-1.5 sm:p-2 rounded-2xl border-2 border-amber-400 shadow-md flex flex-col justify-between">
+        <div class="flex-1 flex flex-col min-h-0">
+          ${renderVerticalContactGrid(items, morningContactFormat, false, { dateStr, weekday, colIndex, isProjection: false })}
+          ${extraRowsHtml}
+        </div>
+      </div>
+    `;
+  }
+
   return `
     <div class="space-y-1.5 bg-gradient-to-b from-amber-100/50 via-white/80 to-yellow-50/30 p-2 sm:p-2.5 rounded-2xl border-2 border-amber-400 shadow-md flex flex-col justify-between">
       <div>
-        <!-- 頂部欄位與日期整合橫列 (已刪除第幾欄與今天明天，日期字體放大加粗) -->
+        <!-- 頂部欄位與日期整合橫列 (橫式卡片模式專用) -->
         <div class="flex items-center justify-between pb-1.5 border-b-2 border-amber-400/80 text-xs font-black text-amber-950 gap-1.5 flex-wrap">
           <div class="flex items-center space-x-2 shrink-0">
             <span class="text-lg sm:text-xl lg:text-2xl font-black text-amber-950 tracking-wider">
@@ -1343,11 +1395,9 @@ function renderMorningContactDayColumn(colIndex, dateStr) {
           </div>
         </div>
 
-        <!-- 作業標準六行特大字 (支援直式 1~6 行直書與橫式卡片切換) -->
+        <!-- 作業標準六行特大字 (橫式卡片) -->
         <div class="mt-1.5">
-          ${(morningContactFormat === 'vertical-rtl' || morningContactFormat === 'vertical-ltr')
-            ? renderVerticalContactGrid(items, morningContactFormat, false)
-            : `<div class="space-y-1.5 sm:space-y-2">${rowsHtml}</div>`}
+          <div class="space-y-1.5 sm:space-y-2">${rowsHtml}</div>
         </div>
 
         ${extraRowsHtml}
@@ -10593,11 +10643,26 @@ function renderDayColumn(colIndex, dateStr, totalCols) {
     `;
   }
 
-  // v84/v86：移除大屏投影每日欄內重複的「此日提醒」，並加上 proj-day-card 結構類別讓全螢幕精準單屏免滾輪
+  // v84/v86/v98：直式模式將日期移動至第 1 項內容右側，移除頂部橫式日期列以大幅增加聯絡簿內容高度！
+  const isVerticalProj = (morningContactFormat === 'vertical-rtl' || morningContactFormat === 'vertical-ltr');
+
+  if (isVerticalProj) {
+    return `
+      <div class="proj-day-card vertical-side-date-card bg-gradient-to-b from-amber-100/50 via-white/80 to-amber-50/50 p-1.5 sm:p-2 rounded-2xl border-2 border-amber-400 shadow-md flex flex-col justify-between">
+        <div class="proj-day-inner">
+          <div class="proj-day-body">
+            ${renderVerticalContactGrid(items, morningContactFormat, true, { dateStr, weekday, colIndex, isProjection: true })}
+            ${extraRowsHtml}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   return `
     <div class="proj-day-card space-y-2 bg-gradient-to-b from-amber-100/50 via-white/80 to-amber-50/50 p-2.5 sm:p-3 rounded-2xl border-2 border-amber-400 shadow-md flex flex-col justify-between">
       <div class="proj-day-inner">
-        <!-- 頂部日期與導師控制橫列 (已刪除第幾欄與今天明天，日期字體超大加粗) -->
+        <!-- 頂部日期與導師控制橫列 (橫式卡片模式專用) -->
         <div class="proj-day-header flex items-center justify-between pb-1.5 border-b-2 border-amber-400/80 gap-2 flex-wrap">
           <div class="flex items-center space-x-2.5 flex-wrap">
             <span class="${dateTextSize}">
@@ -10619,11 +10684,9 @@ function renderDayColumn(colIndex, dateStr, totalCols) {
           </div>
         </div>
 
-        <!-- 6 行標準特大字作業抄寫項目 (支援直式 1~6 行直書與橫式卡片切換) -->
+        <!-- 6 行標準特大字作業抄寫項目 (橫式卡片) -->
         <div class="proj-day-body pt-1.5">
-          ${(morningContactFormat === 'vertical-rtl' || morningContactFormat === 'vertical-ltr')
-            ? renderVerticalContactGrid(items, morningContactFormat, true)
-            : `<div class="space-y-2 sm:space-y-2.5">${rowsHtml}</div>`}
+          <div class="space-y-2 sm:space-y-2.5">${rowsHtml}</div>
           ${extraRowsHtml}
         </div>
       </div>

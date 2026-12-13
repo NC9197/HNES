@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261210_v96">
+  <link rel="stylesheet" href="styles.css?v=20261210_v98">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v96 (更新確認標籤)">v96</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v98 (更新確認標籤)">v98</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -837,6 +837,41 @@
       <!-- 27 位小小兵下課通行卡片網格 (大屏模式固定 5 欄排版，縮放絕不折疊變更) -->
       <div id="trafficCardsGrid" class="traffic-grid-5x5">
         <!-- 動態渲染 27 位小小兵卡片 -->
+      </div>
+      <!-- ★ v97：作業已訂正 ‧ 學生自助點選登記區（位於下課紅綠燈正下方，免跳頁一鍵消燈同步作業登記） ★ -->
+      <div id="trafficRevisionCheckInSection" class="bg-gradient-to-br from-emerald-50 via-white to-amber-50 border-2 border-emerald-400 rounded-2xl p-3.5 sm:p-4 shadow-md space-y-3">
+        <!-- 標題與即時統計列 -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b-2 border-emerald-200/80">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xl sm:text-2xl">✏️</span>
+            <div>
+              <h3 class="text-base sm:text-lg font-black text-emerald-950 flex items-center flex-wrap gap-2">
+                <span>作業訂正完成 ‧ 學生點選登記區</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-amber-100 border border-amber-400 text-amber-950 text-xs font-black">
+                  🟡 待訂正 <span id="trafficRevPendingCount" class="font-digital text-sm">0</span> 筆
+                </span>
+              </h3>
+              <p class="text-[11px] sm:text-xs font-bold text-emerald-800/90">
+                完成作業訂正的小小兵，請直接點擊自己的名字標記「✅ 已訂正」，上方紅綠燈與作業總表會立即同步更新！
+              </p>
+            </div>
+          </div>
+          <!-- 作業項目快速篩選標籤 -->
+          <div id="trafficRevFilterChips" class="flex flex-wrap items-center gap-1.5">
+            <!-- 動態渲染各待訂正作業快速篩選鈕 -->
+          </div>
+        </div>
+        <!-- 待訂正作業與學生自助點選大按鈕區 -->
+        <div id="trafficRevBoardBody" class="space-y-2.5">
+          <!-- 由 ui.js renderTrafficRevisionCheckInBoard() 動態渲染 -->
+        </div>
+        <!-- 剛剛完成訂正紀錄列（附誤觸復原鍵，防止學生點錯） -->
+        <div id="trafficRecentRevisedBar" class="hidden pt-2 border-t border-emerald-200 flex flex-wrap items-center gap-1.5 text-xs">
+          <span class="font-black text-emerald-800 shrink-0">✅ 剛剛登記已訂正（若誤點可復原）：</span>
+          <div id="trafficRecentRevisedList" class="flex flex-wrap items-center gap-1.5">
+            <!-- 動態渲染近期完成訂正之復原鈕 -->
+          </div>
+        </div>
       </div>
     </div>
     <!-- VIEW 5: 教室座位表 (Seating Chart 5x6) ＆ 幸運抽籤點名 -->
@@ -5406,8 +5441,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261210_v96"></script>
-  <script src="ui.js?v=20261210_v96"></script>
+  <script src="app.js?v=20261210_v98"></script>
+  <script src="ui.js?v=20261210_v98"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {
@@ -6451,11 +6486,16 @@
             '</div></div>';
         }
 
-        // v84：移除每日聯絡簿欄內重複的「此日提醒」，統一由下方大型「早自修和重要提醒」專區聚焦顯示當日重點
+        // v84/v98：直式模式將日期欄移至第 1 項內容右側，省下頂部高度全部回饋給聯絡簿內容版面
         var curFormat = (typeof morningContactFormat !== 'undefined') ? morningContactFormat : 'vertical-rtl';
-        var mainBodyHtml = (curFormat === 'vertical-rtl' || curFormat === 'vertical-ltr') && (typeof renderVerticalContactGrid === 'function')
-          ? renderVerticalContactGrid(items, curFormat, false)
-          : '<div class="space-y-1.5 sm:space-y-2">' + rowsHtml + '</div>';
+        var isVerticalCur = (curFormat === 'vertical-rtl' || curFormat === 'vertical-ltr') && (typeof renderVerticalContactGrid === 'function');
+        if (isVerticalCur) {
+          var vGridHtml = renderVerticalContactGrid(items, curFormat, false, { dateStr: dateStr, weekday: weekday, colIndex: colIndex, isProjection: false });
+          return '<div class="vertical-side-date-card bg-gradient-to-b from-amber-100/50 via-white/80 to-yellow-50/30 p-1.5 sm:p-2 rounded-2xl border-2 border-amber-400 shadow-md flex flex-col justify-between">' +
+            '<div class="flex-1 flex flex-col min-h-0">' + vGridHtml + extraRowsHtml + '</div>' +
+            '</div>';
+        }
+        var mainBodyHtml = '<div class="space-y-1.5 sm:space-y-2">' + rowsHtml + '</div>';
 
         return '<div class="space-y-1.5 bg-gradient-to-b from-amber-100/50 via-white/80 to-yellow-50/30 p-2 sm:p-2.5 rounded-2xl border-2 border-amber-400 shadow-md flex flex-col justify-between">' +
           '<div>' +
@@ -6525,11 +6565,18 @@
             '</div></div>';
         }
 
-        // v84：移除大屏投影每日欄內重複的「此日提醒」，統一由下方大型「早自修和重要提醒」專區聚焦顯示當日重點
+        // v84/v98：直式模式將日期欄移至第一項內容右側，空出頂部高度全部讓給聯絡簿內容
         var curFormat = (typeof morningContactFormat !== 'undefined') ? morningContactFormat : 'vertical-rtl';
-        var mainBodyHtml = (curFormat === 'vertical-rtl' || curFormat === 'vertical-ltr') && (typeof renderVerticalContactGrid === 'function')
-          ? renderVerticalContactGrid(items, curFormat, true)
-          : '<div class="space-y-2 sm:space-y-2.5">' + rowsHtml + '</div>';
+        var isVerticalCur = (curFormat === 'vertical-rtl' || curFormat === 'vertical-ltr') && (typeof renderVerticalContactGrid === 'function');
+        if (isVerticalCur) {
+          var vBodyHtml = renderVerticalContactGrid(items, curFormat, true, { dateStr: dateStr, weekday: weekday, colIndex: colIndex, isProjection: true });
+          return '<div class="proj-day-card vertical-side-date-card bg-gradient-to-b from-amber-100/50 via-white/80 to-amber-50/50 p-1.5 sm:p-2 rounded-2xl border-2 border-amber-400 shadow-md flex flex-col justify-between">' +
+            '<div class="proj-day-inner">' +
+            '<div class="proj-day-body">' + vBodyHtml + extraRowsHtml + '</div>' +
+            '</div>' +
+            '</div>';
+        }
+        var mainBodyHtml = '<div class="space-y-2 sm:space-y-2.5">' + rowsHtml + '</div>';
 
         return '<div class="proj-day-card space-y-2 bg-gradient-to-b from-amber-100/50 via-white/80 to-amber-50/50 p-2.5 sm:p-3 rounded-2xl border-2 border-amber-400 shadow-md flex flex-col justify-between">' +
           '<div class="proj-day-inner">' +
