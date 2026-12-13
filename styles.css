@@ -816,6 +816,10 @@ body {
   background: linear-gradient(180deg, #ffffff 0%, #fff7f7 100%);
   border-color: #fca5a5;
 }
+.att-roster-card.att-card-holiday {
+  background: linear-gradient(180deg, #eef2ff 0%, #e0e7ff 100%);
+  border-color: #818cf8;
+}
 
 .att-roster-card .att-row-1 {
   display: flex;
@@ -896,6 +900,10 @@ body {
   background: #fee2e2;
   color: #b91c1c;
   border: 1px solid #fca5a5;
+}
+.att-time-badge.is-holiday {
+  background: #4f46e5;
+  color: #ffffff;
 }
 
 /* 頂部導航列：固定單排，按鈕與文字以語詞為單位對齊，絕不單字任意折行 */

@@ -751,6 +751,12 @@ function mergeDatasets(base, incoming, opts) {
     deletedReminderPresetIds: fieldIncomingWins('deletedReminderPresetIds')
       ? (Array.isArray(incoming.deletedReminderPresetIds) ? incoming.deletedReminderPresetIds : (base.deletedReminderPresetIds || []))
       : (Array.isArray(base.deletedReminderPresetIds) ? base.deletedReminderPresetIds : (incoming.deletedReminderPresetIds || [])),
+    leaveReasonPresets: fieldIncomingWins('leaveReasonPresets')
+      ? (Array.isArray(incoming.leaveReasonPresets) ? incoming.leaveReasonPresets : (base.leaveReasonPresets || []))
+      : (Array.isArray(base.leaveReasonPresets) ? base.leaveReasonPresets : (incoming.leaveReasonPresets || [])),
+    attendanceDayNotePresets: fieldIncomingWins('attendanceDayNotePresets')
+      ? (Array.isArray(incoming.attendanceDayNotePresets) ? incoming.attendanceDayNotePresets : (base.attendanceDayNotePresets || []))
+      : (Array.isArray(base.attendanceDayNotePresets) ? base.attendanceDayNotePresets : (incoming.attendanceDayNotePresets || [])),
     breakBellConfig: fieldIncomingWins('breakBellConfig') ? (incoming.breakBellConfig || base.breakBellConfig) : (base.breakBellConfig || incoming.breakBellConfig),
     checkInGuard: fieldIncomingWins('checkInGuard') ? (incoming.checkInGuard || base.checkInGuard) : (base.checkInGuard || incoming.checkInGuard),
     fairyWhiteboard: fieldIncomingWins('fairyWhiteboard') ? (incoming.fairyWhiteboard || base.fairyWhiteboard) : (base.fairyWhiteboard || incoming.fairyWhiteboard),

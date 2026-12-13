@@ -2773,7 +2773,92 @@ function switchAttendanceDateToToday() {
   switchAttendanceDate(target);
 }
 
-// --- v101：全班未打卡／免打卡原因註記彈窗控制邏輯 ---
+// --- v101/v105：全班未打卡／免打卡原因註記彈窗與自訂快捷鍵控制邏輯 ---
+function renderAttendanceDayNotePresetButtons() {
+  const grid = document.getElementById("attDayNotePresetsGrid");
+  if (!grid) return;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const presets = (store && typeof store.getAttendanceDayNotePresets === 'function')
+    ? store.getAttendanceDayNotePresets()
+    : [];
+  const activeType = (document.getElementById("attDayNoteTypeInput") || {}).value || 'national_holiday';
+
+  if (presets.length === 0) {
+    grid.innerHTML = `<div class="col-span-2 p-2.5 text-center text-slate-400 font-bold bg-slate-50 rounded-xl border border-dashed border-slate-300">尚無快捷鍵，請點上方「➕ 新增快捷」或「🔄 恢復預設」</div>`;
+    return;
+  }
+
+  grid.innerHTML = presets.map(p => {
+    const isSel = p.type === activeType;
+    const safeId = escapeAttHtml(p.id);
+    const safeType = escapeAttHtml(p.type || 'other');
+    const safeLabel = escapeAttHtml(p.label || '🏷️ 未打卡原因');
+    const safeReason = escapeAttHtml(p.reason || '');
+    return `
+      <div class="relative group flex items-stretch">
+        <button type="button" onclick="selectAttendanceDayNotePresetById('${safeId}')" data-note-preset="${safeType}" data-note-preset-id="${safeId}"
+          class="att-day-note-preset-btn flex-1 py-2 pl-2.5 pr-7 rounded-xl border-2 ${isSel ? 'ring-2 ring-indigo-500 bg-indigo-100 border-indigo-500' : 'border-indigo-200 bg-white hover:bg-indigo-50'} text-indigo-950 font-black text-left transition flex items-center space-x-1 truncate">
+          <span class="truncate">${safeLabel}</span>
+        </button>
+        <button type="button" onclick="deleteAttendanceDayNotePresetUI('${safeId}')" title="刪除此快捷鍵"
+          class="absolute right-1.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-md bg-rose-50 hover:bg-rose-500 text-rose-600 hover:text-white text-[10px] font-black flex items-center justify-center opacity-70 hover:opacity-100 transition">
+          ✕
+        </button>
+      </div>
+    `;
+  }).join('');
+}
+
+function selectAttendanceDayNotePresetById(presetId) {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const presets = (store && typeof store.getAttendanceDayNotePresets === 'function') ? store.getAttendanceDayNotePresets() : [];
+  const p = presets.find(item => item && String(item.id) === String(presetId));
+  if (!p) return;
+  selectAttendanceDayNotePreset(p.type || 'other', p.label || '🏷️ 全班免打卡', p.reason || '');
+}
+
+function promptAddAttendanceDayNotePreset() {
+  if (!checkTeacherAuth("新增全班未出席原因快捷鍵")) return;
+  const label = prompt("請輸入快捷按鈕名稱（例如：校慶補假、流感停課、畢旅日）：");
+  if (!label || !label.trim()) return;
+  const reason = prompt("請輸入套用時的詳細說明文字（留空則與名稱相同）：", label.trim() + "，全班免打卡");
+  if (reason === null) return;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (store && typeof store.addAttendanceDayNotePreset === 'function') {
+    const added = store.addAttendanceDayNotePreset({
+      type: 'custom_' + Date.now().toString(36),
+      icon: '🏷️',
+      label: label.trim(),
+      reason: (reason || label).trim()
+    });
+    renderAttendanceDayNotePresetButtons();
+    if (added) {
+      selectAttendanceDayNotePreset(added.type, added.label, added.reason);
+      showToast(`✨ 已新增全班未出席原因快捷鍵「${added.label}」`, "🏷️");
+    }
+  }
+}
+
+function deleteAttendanceDayNotePresetUI(presetId) {
+  if (!checkTeacherAuth("刪除全班未出席原因快捷鍵")) return;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (store && typeof store.deleteAttendanceDayNotePreset === 'function') {
+    store.deleteAttendanceDayNotePreset(presetId);
+    renderAttendanceDayNotePresetButtons();
+    showToast("🗑️ 已刪除該全班未出席原因快捷鍵", "🏷️");
+  }
+}
+
+function resetAttendanceDayNotePresetsUI() {
+  if (!checkTeacherAuth("恢復預設全班未出席原因快捷鍵")) return;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (store && typeof store.resetAttendanceDayNotePresets === 'function') {
+    store.resetAttendanceDayNotePresets();
+    renderAttendanceDayNotePresetButtons();
+    showToast("🔄 已恢復預設全班未出席原因快捷鍵！", "🏷️");
+  }
+}
+
 function openAttendanceDayNoteModal(targetDateStr) {
   const modal = document.getElementById("attendanceDayNoteModal");
   if (!modal) return;
@@ -2781,6 +2866,7 @@ function openAttendanceDayNoteModal(targetDateStr) {
   const dateInput = document.getElementById("attDayNoteDateInput");
   if (dateInput) dateInput.value = dateStr;
 
+  renderAttendanceDayNotePresetButtons();
   onAttendanceDayNoteModalDateChange(dateStr);
   renderAttendanceDayNoteHistoryList();
 
@@ -2980,6 +3066,11 @@ if (typeof window !== 'undefined') {
   window.saveAttendanceDayNoteFromModal = saveAttendanceDayNoteFromModal;
   window.clearAttendanceDayNoteFromModal = clearAttendanceDayNoteFromModal;
   window.quickRemoveAttendanceDayNote = quickRemoveAttendanceDayNote;
+  window.renderAttendanceDayNotePresetButtons = renderAttendanceDayNotePresetButtons;
+  window.selectAttendanceDayNotePresetById = selectAttendanceDayNotePresetById;
+  window.promptAddAttendanceDayNotePreset = promptAddAttendanceDayNotePreset;
+  window.deleteAttendanceDayNotePresetUI = deleteAttendanceDayNotePresetUI;
+  window.resetAttendanceDayNotePresetsUI = resetAttendanceDayNotePresetsUI;
 }
 
 function updateLateThreshold(val) {
@@ -3311,6 +3402,13 @@ function renderAttendanceView() {
       timeBadgeClass = 'is-late';
       timeBadgeText = checkInTime ? `⏳${checkInTime}` : '⏳遲到';
       statusTooltip = `${String(st.seatNo).padStart(2, '0')}號 ${st.name} (${st.title})｜⏳ 遲到 ${checkInTime || ''} (門檻 ${lateThreshold})${rec.note ? ' ‧ ' + rec.note : ''}`;
+    } else if (isExemptFromStats) {
+      // v105：國定假日或全班免打卡日不顯示紅色「未到」，改以柔和放假／免打卡樣式呈現
+      const isNatHol = Boolean(skipInfo.holidayName || (dayNote && ['national_holiday', 'makeup_holiday', 'school_holiday'].includes(dayNote.type)));
+      cardStatusClass = 'att-card-holiday';
+      timeBadgeClass = 'is-holiday';
+      timeBadgeText = isNatHol ? '🇹🇼放假' : '🏖️免打卡';
+      statusTooltip = `${String(st.seatNo).padStart(2, '0')}號 ${st.name} (${st.title})｜${skipInfo.reasonText || '國定假日免打卡（不計未出席）'}`;
     }
 
     return `
@@ -3383,9 +3481,10 @@ function renderAttendanceHistoryTable() {
     ...Object.keys(dayNotesMap)
   ])).sort().reverse();
 
-  // 自動過濾掉「週末／國定假日且無任何實質打卡、也未手動註記」的空殼假列
+  // v105：自動過濾掉「週末與所有國定假日（含內建與導師註記之國定假日／補假）且無實質打卡」的紀錄，絕不在統計表上登記未出席！
   let annotatedCount = 0;
   let schoolDayCount = 0;
+  let skippedNationalHolidayNotesCount = 0;
   const visibleDateKeys = rawDateKeys.filter(dateStr => {
     const dayRec = attendanceData[dateStr] || {};
     const hasRealRec = students.some(st => {
@@ -3393,12 +3492,20 @@ function renderAttendanceHistoryTable() {
       return r && r.status && r.status !== 'uncheck';
     });
     const note = dayNotesMap[dateStr] || null;
+    const isNatHoliday = (store && typeof store.isNationalHolidayDate === 'function')
+      ? store.isNationalHolidayDate(dateStr)
+      : false;
     const skipInfo = (store && typeof store.getAttendanceSkipInfo === 'function')
       ? store.getAttendanceSkipInfo(dateStr)
       : { skipped: false };
 
+    // 國定假日（無論是否手動註記）只要無實質打卡，一律不列在歷日出席統計表上登記未出席！
+    if (!hasRealRec && isNatHoliday) {
+      if (note) skippedNationalHolidayNotesCount++;
+      return false;
+    }
     if (!hasRealRec && !note && skipInfo.skipped) {
-      return false; // 自動跳過假日空列！
+      return false; // 自動跳過週末空列！
     }
     if (note && note.skipInStats !== false && !hasRealRec) {
       annotatedCount++;
@@ -3408,10 +3515,20 @@ function renderAttendanceHistoryTable() {
     return true;
   });
 
+  const skippedHolBadge = document.getElementById("attendanceHistorySkippedHolidaysBadge");
+  if (skippedHolBadge) {
+    if (skippedNationalHolidayNotesCount > 0) {
+      skippedHolBadge.textContent = `🇹🇼 已排除 ${skippedNationalHolidayNotesCount} 天國定假日（不列入統計表）`;
+      skippedHolBadge.classList.remove("hidden");
+    } else {
+      skippedHolBadge.classList.add("hidden");
+    }
+  }
+
   const countBadge = document.getElementById("attendanceHistoryDatesCountBadge");
   if (countBadge) {
-    const notePart = annotatedCount > 0 ? ` ‧ ${annotatedCount} 天免打卡註記` : '';
-    countBadge.textContent = `共記錄 ${schoolDayCount} 天上課日${notePart}（已自動跳過假日）`;
+    const notePart = annotatedCount > 0 ? ` ‧ ${annotatedCount} 天特例註記` : '';
+    countBadge.textContent = `共記錄 ${schoolDayCount} 天上課日${notePart}（已自動跳過週末與國定假日）`;
   }
 
   if (visibleDateKeys.length === 0) {
@@ -3719,8 +3836,110 @@ function openLeaveModal(studentId) {
   setLeaveScope(currentLeaveScope);
 
   document.getElementById("leaveNoteInput").value = currentRec.note || '';
+  renderLeaveReasonPresetButtons();
   document.getElementById("leaveModal").classList.remove("hidden");
   initLucideIcons();
+}
+
+// --- v105：個別學生未出席／請假原因快捷鍵控制邏輯 ---
+function renderLeaveReasonPresetButtons() {
+  const bar = document.getElementById("leaveReasonPresetsBar");
+  if (!bar) return;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const presets = (store && typeof store.getLeaveReasonPresets === 'function')
+    ? store.getLeaveReasonPresets()
+    : [];
+
+  if (presets.length === 0) {
+    bar.innerHTML = `<span class="text-[11px] text-slate-400 font-bold">尚無未出席原因快捷鍵，可點上方「➕ 新增快捷」或「🔄 恢復預設」</span>`;
+    return;
+  }
+
+  bar.innerHTML = presets.map(p => {
+    const safeId = escapeAttHtml(p.id);
+    const safeLabel = escapeAttHtml(p.label || p.text || '');
+    const safeText = escapeAttHtml(p.text || p.label || '');
+    return `
+      <span class="inline-flex items-center rounded-lg bg-white border border-amber-300 shadow-2xs overflow-hidden">
+        <button type="button" onclick="applyLeaveReasonPreset('${safeId}')" title="一鍵填入：${safeText}"
+          class="px-2 py-1 text-[11px] font-black text-amber-950 hover:bg-amber-200/80 transition cursor-pointer">
+          ${safeLabel}
+        </button>
+        <button type="button" onclick="deleteLeaveReasonPresetUI('${safeId}')" title="刪除此快捷鍵"
+          class="px-1.5 py-1 text-[10px] font-black text-rose-500 hover:bg-rose-500 hover:text-white border-l border-amber-200 transition cursor-pointer">
+          ✕
+        </button>
+      </span>
+    `;
+  }).join('');
+}
+
+function applyLeaveReasonPreset(presetId) {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const presets = (store && typeof store.getLeaveReasonPresets === 'function') ? store.getLeaveReasonPresets() : [];
+  const p = presets.find(item => item && String(item.id) === String(presetId));
+  if (!p) return;
+
+  if (p.leaveType) {
+    const typeRadio = document.querySelector(`input[name="leaveType"][value="${p.leaveType}"]`);
+    if (typeRadio) typeRadio.checked = true;
+  }
+  const noteInput = document.getElementById("leaveNoteInput");
+  if (noteInput) {
+    noteInput.value = p.text || p.label || '';
+    noteInput.focus();
+  }
+  showToast(`⚡ 已套用未出席原因快捷：「${p.label}」`, "🏖️");
+}
+
+function promptAddLeaveReasonPreset() {
+  if (!checkTeacherAuth("新增未出席請假原因快捷鍵")) return;
+  const label = prompt("請輸入未出席原因快捷按鈕名稱（例如：🤒 流感隔離、🏀 球隊比賽）：");
+  if (!label || !label.trim()) return;
+  const text = prompt("請輸入套用時的詳細事由備註（留空則與名稱相同）：", label.trim());
+  if (text === null) return;
+  const checkedRadio = document.querySelector('input[name="leaveType"]:checked');
+  const leaveType = checkedRadio ? checkedRadio.value : 'sick';
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (store && typeof store.addLeaveReasonPreset === 'function') {
+    const added = store.addLeaveReasonPreset({
+      label: label.trim(),
+      text: (text || label).trim(),
+      leaveType
+    });
+    renderLeaveReasonPresetButtons();
+    if (added) {
+      applyLeaveReasonPreset(added.id);
+    }
+  }
+}
+
+function deleteLeaveReasonPresetUI(presetId) {
+  if (!checkTeacherAuth("刪除未出席請假原因快捷鍵")) return;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (store && typeof store.deleteLeaveReasonPreset === 'function') {
+    store.deleteLeaveReasonPreset(presetId);
+    renderLeaveReasonPresetButtons();
+    showToast("🗑️ 已刪除該未出席原因快捷鍵", "🏖️");
+  }
+}
+
+function resetLeaveReasonPresetsUI() {
+  if (!checkTeacherAuth("恢復預設未出席原因快捷鍵")) return;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (store && typeof store.resetLeaveReasonPresets === 'function') {
+    store.resetLeaveReasonPresets();
+    renderLeaveReasonPresetButtons();
+    showToast("🔄 已恢復預設未出席原因快捷鍵！", "🏖️");
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.renderLeaveReasonPresetButtons = renderLeaveReasonPresetButtons;
+  window.applyLeaveReasonPreset = applyLeaveReasonPreset;
+  window.promptAddLeaveReasonPreset = promptAddLeaveReasonPreset;
+  window.deleteLeaveReasonPresetUI = deleteLeaveReasonPresetUI;
+  window.resetLeaveReasonPresetsUI = resetLeaveReasonPresetsUI;
 }
 
 function closeLeaveModal() {
@@ -15072,6 +15291,13 @@ function mergeDatasets(base, incoming, opts) {
     queenPassword: finalPassword,
     lateThreshold: fieldIncomingWins('lateThreshold') ? (incoming.lateThreshold || base.lateThreshold || "07:40") : (base.lateThreshold || incoming.lateThreshold || "07:40"),
     students: mergedStudents, attendance: mergedAttendance,
+    attendanceDayNotes: fieldIncomingWins('attendanceDayNotes') ? (incoming.attendanceDayNotes || base.attendanceDayNotes || {}) : (base.attendanceDayNotes || incoming.attendanceDayNotes || {}),
+    leaveReasonPresets: fieldIncomingWins('leaveReasonPresets')
+      ? (Array.isArray(incoming.leaveReasonPresets) ? incoming.leaveReasonPresets : (base.leaveReasonPresets || []))
+      : (Array.isArray(base.leaveReasonPresets) ? base.leaveReasonPresets : (incoming.leaveReasonPresets || [])),
+    attendanceDayNotePresets: fieldIncomingWins('attendanceDayNotePresets')
+      ? (Array.isArray(incoming.attendanceDayNotePresets) ? incoming.attendanceDayNotePresets : (base.attendanceDayNotePresets || []))
+      : (Array.isArray(base.attendanceDayNotePresets) ? base.attendanceDayNotePresets : (incoming.attendanceDayNotePresets || [])),
     homework: mergedHomework, deletedHomeworkIds: mergedDelList,
     contactBook: mergedContactBook, contactBookHistory: mergedCbHistory,
     pointLogs: mergedLogs,

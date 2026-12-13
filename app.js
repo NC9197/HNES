@@ -97,6 +97,30 @@ const DEFAULT_REMINDER_PRESETS = [
   { id: 'rem_pre_8', label: '🪥 餐後潔牙整理', text: '生活提醒：用餐完畢徹底潔牙並整理桌面' }
 ];
 
+// v105：預設個別學生未出席／請假原因快捷鍵（導師可一鍵套用、自由新增、刪除與恢復預設）
+const DEFAULT_LEAVE_REASON_PRESETS = [
+  { id: 'lv_pre_1', leaveType: 'sick', label: '🤒 發燒就醫', text: '發燒身體不適，門診就醫休養' },
+  { id: 'lv_pre_2', leaveType: 'sick', label: '🤧 感冒休養', text: '感冒咳嗽流鼻水，在家休養' },
+  { id: 'lv_pre_3', leaveType: 'sick', label: '🤢 腸胃不適', text: '腸胃炎／腹痛不適，門診休養' },
+  { id: 'lv_pre_4', leaveType: 'sick', label: '🦷 牙科／回診', text: '牙科或醫院定期回診追蹤' },
+  { id: 'lv_pre_5', leaveType: 'personal', label: '✈️ 家庭旅遊', text: '家庭出遊／外縣市行程請事假' },
+  { id: 'lv_pre_6', leaveType: 'personal', label: '🏠 家中有事', text: '家中有要事需處理請事假' },
+  { id: 'lv_pre_7', leaveType: 'official', label: '🏆 代表參賽', text: '代表學校參加競賽或公出活動' },
+  { id: 'lv_pre_8', leaveType: 'bereavement', label: '🕊️ 家中治喪', text: '家中長輩治喪請喪假' }
+];
+
+// v105：預設全班未出席／免打卡原因快捷鍵（導師可一鍵套用、自由新增、刪除與恢復預設）
+const DEFAULT_ATTENDANCE_DAY_NOTE_PRESETS = [
+  { id: 'dn_pre_1', type: 'national_holiday', icon: '🇹🇼', label: '🇹🇼 國定假日（免打卡）', reason: '國定假日放假，全班不需打卡' },
+  { id: 'dn_pre_2', type: 'makeup_holiday', icon: '🗓️', label: '🗓️ 彈性放假／補假', reason: '連假彈性放假或補假，全班免打卡' },
+  { id: 'dn_pre_3', type: 'school_holiday', icon: '🏫', label: '🏫 校慶／運動會補假', reason: '校慶或運動會補假一天，全班免打卡' },
+  { id: 'dn_pre_4', type: 'typhoon', icon: '🌀', label: '🌀 颱風／停班停課', reason: '天然災害停班停課，全班免打卡' },
+  { id: 'dn_pre_5', type: 'field_trip', icon: '🚌', label: '🚌 校外教學日', reason: '全班校外教學／戶外教育，免晨間打卡' },
+  { id: 'dn_pre_6', type: 'school_event', icon: '🎉', label: '🎉 全校活動（免晨檢）', reason: '全校大型活動（園遊會／運動會等），免晨間打卡' },
+  { id: 'dn_pre_7', type: 'system_issue', icon: '💻', label: '💻 設備／網路維護', reason: '教室大屏或網路維護，本日未開放自主打卡' },
+  { id: 'dn_pre_8', type: 'other', icon: '✏️', label: '✏️ 其他自訂原因', reason: '' }
+];
+
 // 預設課堂作息鐘聲快捷項目庫 (導師可自由新增、修改、刪除、恢復預設)
 const DEFAULT_ALARM_PRESETS = [
   { id: 'alarm_pre_1', time: '08:40', btnText: '08:40 一上', label: '第一節上課', highlight: false },
@@ -658,7 +682,7 @@ class KingdomStore {
       'students', 'attendance', 'attendanceDayNotes', 'homework', 'deletedHomeworkIds',
       'contactBook', 'contactBookHistory', 'pointLogs',
       'pointPresets', 'homeworkPresets', 'behaviorReasons',
-      'alarmPresets', 'timerPresets', 'bellSchedule', 'reminderPresets', 'deletedReminderPresetIds', 'breakBellConfig', 'checkInGuard', 'fairyWhiteboard',
+      'alarmPresets', 'timerPresets', 'bellSchedule', 'reminderPresets', 'deletedReminderPresetIds', 'leaveReasonPresets', 'attendanceDayNotePresets', 'breakBellConfig', 'checkInGuard', 'fairyWhiteboard',
       'announcements', 'rewardCards', 'rewardRedemptions',
       'behaviorCards', 'trafficOverrides',
       'seatingChart', 'seatingLayout', 'lateThreshold', 'queenPassword'
@@ -800,7 +824,7 @@ class KingdomStore {
       'students', 'attendance', 'attendanceDayNotes', 'homework', 'deletedHomeworkIds',
       'contactBook', 'contactBookHistory', 'pointLogs',
       'pointPresets', 'homeworkPresets', 'behaviorReasons',
-      'alarmPresets', 'timerPresets', 'bellSchedule', 'reminderPresets', 'deletedReminderPresetIds', 'breakBellConfig', 'checkInGuard', 'fairyWhiteboard',
+      'alarmPresets', 'timerPresets', 'bellSchedule', 'reminderPresets', 'deletedReminderPresetIds', 'leaveReasonPresets', 'attendanceDayNotePresets', 'breakBellConfig', 'checkInGuard', 'fairyWhiteboard',
       'announcements', 'rewardCards', 'rewardRedemptions',
       'behaviorCards', 'trafficOverrides',
       'seatingChart', 'seatingLayout', 'lateThreshold', 'queenPassword'
@@ -1574,6 +1598,12 @@ class KingdomStore {
       homeworkPresets: mergedHwPresets,
       reminderPresets: mergedRemPresets,
       deletedReminderPresetIds: mergedDeletedRemIds,
+      leaveReasonPresets: ((protectLocalUnsynced && localDiff.changedFields.includes('leaveReasonPresets')) || !remoteFieldWinsByTs('leaveReasonPresets'))
+        ? (Array.isArray(local.leaveReasonPresets) ? local.leaveReasonPresets : (remote.leaveReasonPresets || []))
+        : (Array.isArray(remote.leaveReasonPresets) ? remote.leaveReasonPresets : (local.leaveReasonPresets || [])),
+      attendanceDayNotePresets: ((protectLocalUnsynced && localDiff.changedFields.includes('attendanceDayNotePresets')) || !remoteFieldWinsByTs('attendanceDayNotePresets'))
+        ? (Array.isArray(local.attendanceDayNotePresets) ? local.attendanceDayNotePresets : (remote.attendanceDayNotePresets || []))
+        : (Array.isArray(remote.attendanceDayNotePresets) ? remote.attendanceDayNotePresets : (local.attendanceDayNotePresets || [])),
       breakBellConfig: ((protectLocalUnsynced && localDiff.changedFields.includes('breakBellConfig')) || !remoteFieldWinsByTs('breakBellConfig'))
         ? (local.breakBellConfig || remote.breakBellConfig)
         : (isRemoteNewer ? (remote.breakBellConfig || local.breakBellConfig) : (local.breakBellConfig || remote.breakBellConfig)),
@@ -1662,6 +1692,12 @@ class KingdomStore {
     }
     if (!Array.isArray(parsed.deletedReminderPresetIds)) {
       parsed.deletedReminderPresetIds = [];
+    }
+    if (!Array.isArray(parsed.leaveReasonPresets)) {
+      parsed.leaveReasonPresets = JSON.parse(JSON.stringify(DEFAULT_LEAVE_REASON_PRESETS));
+    }
+    if (!Array.isArray(parsed.attendanceDayNotePresets)) {
+      parsed.attendanceDayNotePresets = JSON.parse(JSON.stringify(DEFAULT_ATTENDANCE_DAY_NOTE_PRESETS));
     }
     if (!parsed.breakBellConfig || typeof parsed.breakBellConfig !== 'object') {
       parsed.breakBellConfig = { mode: 'default', activeId: 'default', audioTracks: [], youtubeTracks: [] };
@@ -3681,6 +3717,122 @@ class KingdomStore {
       };
     }
     return { skipped: false, isWeekend: false, holidayName: '', note: null, reasonText: '' };
+  }
+
+  // v105：判定是否為國定假日／官方放假補假日（不應於歷日出席統計表登記未出席）
+  isNationalHolidayDate(dateStr) {
+    if (!dateStr || typeof dateStr !== 'string' || !dateStr.includes('-')) return false;
+    const makeupMap = { '2024-02-17': true, '2025-02-08': true };
+    const customSchoolDays = Array.isArray(this.data.customSchoolDays) ? this.data.customSchoolDays : [];
+    if (makeupMap[dateStr] || customSchoolDays.includes(dateStr)) return false;
+
+    const holidays = this._getBuiltinTaiwanHolidayMap();
+    if (holidays[dateStr]) return true;
+    if (Array.isArray(this.data.customHolidays) && this.data.customHolidays.includes(dateStr)) return true;
+    const note = this.getAttendanceDayNote(dateStr);
+    if (note && ['national_holiday', 'makeup_holiday', 'school_holiday'].includes(note.type)) return true;
+    return false;
+  }
+
+  // --- v105：個別學生未出席／請假原因快捷鍵管理 ---
+  getLeaveReasonPresets() {
+    if (!Array.isArray(this.data.leaveReasonPresets)) {
+      this.data.leaveReasonPresets = JSON.parse(JSON.stringify(DEFAULT_LEAVE_REASON_PRESETS));
+    }
+    return this.data.leaveReasonPresets;
+  }
+
+  addLeaveReasonPreset({ label, text, leaveType = 'sick' } = {}) {
+    const cleanLabel = String(label || text || '').trim();
+    const cleanText = String(text || label || '').trim();
+    if (!cleanLabel) return null;
+    const list = this.getLeaveReasonPresets();
+    const item = {
+      id: 'lv_pre_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+      leaveType: String(leaveType || 'sick'),
+      label: cleanLabel,
+      text: cleanText
+    };
+    list.push(item);
+    this.save(`新增未出席請假原因快捷 (${cleanLabel})`);
+    if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync) {
+      window.KingdomApp.cloudSync.schedulePush({ force: true });
+    }
+    return item;
+  }
+
+  deleteLeaveReasonPreset(presetId) {
+    const list = this.getLeaveReasonPresets();
+    const before = list.length;
+    this.data.leaveReasonPresets = list.filter(p => p && String(p.id) !== String(presetId));
+    if (this.data.leaveReasonPresets.length !== before) {
+      this.save('刪除未出席請假原因快捷');
+      if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync) {
+        window.KingdomApp.cloudSync.schedulePush({ force: true });
+      }
+      return true;
+    }
+    return false;
+  }
+
+  resetLeaveReasonPresets() {
+    this.data.leaveReasonPresets = JSON.parse(JSON.stringify(DEFAULT_LEAVE_REASON_PRESETS));
+    this.save('恢復預設未出席請假原因快捷');
+    if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync) {
+      window.KingdomApp.cloudSync.schedulePush({ force: true });
+    }
+    return this.data.leaveReasonPresets;
+  }
+
+  // --- v105：全班未出席／免打卡原因快捷鍵管理 ---
+  getAttendanceDayNotePresets() {
+    if (!Array.isArray(this.data.attendanceDayNotePresets)) {
+      this.data.attendanceDayNotePresets = JSON.parse(JSON.stringify(DEFAULT_ATTENDANCE_DAY_NOTE_PRESETS));
+    }
+    return this.data.attendanceDayNotePresets;
+  }
+
+  addAttendanceDayNotePreset({ type = 'other', icon = '🏷️', label, reason } = {}) {
+    const cleanLabel = String(label || reason || '').trim();
+    const cleanReason = String(reason || label || '').trim();
+    if (!cleanLabel) return null;
+    const list = this.getAttendanceDayNotePresets();
+    const item = {
+      id: 'dn_pre_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+      type: String(type || 'other'),
+      icon: String(icon || '🏷️'),
+      label: cleanLabel.includes(icon) ? cleanLabel : `${icon} ${cleanLabel}`,
+      reason: cleanReason
+    };
+    list.push(item);
+    this.save(`新增全班未打卡原因快捷 (${cleanLabel})`);
+    if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync) {
+      window.KingdomApp.cloudSync.schedulePush({ force: true });
+    }
+    return item;
+  }
+
+  deleteAttendanceDayNotePreset(presetId) {
+    const list = this.getAttendanceDayNotePresets();
+    const before = list.length;
+    this.data.attendanceDayNotePresets = list.filter(p => p && String(p.id) !== String(presetId));
+    if (this.data.attendanceDayNotePresets.length !== before) {
+      this.save('刪除全班未打卡原因快捷');
+      if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync) {
+        window.KingdomApp.cloudSync.schedulePush({ force: true });
+      }
+      return true;
+    }
+    return false;
+  }
+
+  resetAttendanceDayNotePresets() {
+    this.data.attendanceDayNotePresets = JSON.parse(JSON.stringify(DEFAULT_ATTENDANCE_DAY_NOTE_PRESETS));
+    this.save('恢復預設全班未打卡原因快捷');
+    if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync) {
+      window.KingdomApp.cloudSync.schedulePush({ force: true });
+    }
+    return this.data.attendanceDayNotePresets;
   }
 
   // 本機專屬「教室打卡機」授權憑證（僅存本機 localStorage，絕不同步到雲端，家長裝置永遠拿不到）

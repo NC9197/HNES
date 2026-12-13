@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261210_v104">
+  <link rel="stylesheet" href="styles.css?v=20261210_v105">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v104 (更新確認標籤)">v104</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v105 (更新確認標籤)">v105</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -1288,7 +1288,10 @@
                 <span>📋 歷日全班出席紀錄與統計總表</span>
               </h3>
             </div>
-            <div class="flex items-center space-x-2">
+            <div class="flex items-center flex-wrap gap-2">
+              <button type="button" id="attendanceHistorySkippedHolidaysBadge" onclick="openAttendanceDayNoteModal()" class="hidden text-xs font-black bg-indigo-100 hover:bg-indigo-200 text-indigo-900 px-3 py-1.5 rounded-xl border border-indigo-300 transition cursor-pointer" title="國定假日已自動從統計表排除，不登記為未出席（點擊管理）">
+                🇹🇼 已排除國定假日
+              </button>
               <span id="attendanceHistoryDatesCountBadge" class="text-xs font-black bg-amber-100 text-amber-900 px-3 py-1.5 rounded-xl border border-amber-300">
                 已記錄歷史出席
               </span>
@@ -2650,8 +2653,8 @@
       </div>
 
       <div class="bg-indigo-50/90 p-3 rounded-xl border border-indigo-200 text-xs text-indigo-900 space-y-1">
-        <p class="font-black">💡 週末與台灣國定假日系統已自動跳過不計缺席！</p>
-        <p class="text-[11px] font-medium text-indigo-800">遇「國定假日特例、彈性補假、颱風停課、校外教學、全校活動」等全班不需打卡日，可在此一鍵註記原因，歷日總表將顯示原因徽章而非 0% 未到。</p>
+        <p class="font-black">💡 週末與國定假日（內建與自訂）均不會在歷日統計表上登記未出席！</p>
+        <p class="text-[11px] font-medium text-indigo-800">遇「國定假日特例、補假、颱風停課、校外教學、全校活動」等全班未出席／免打卡日，可點下方快捷鍵一鍵註記，也可自由新增常用原因快捷鍵。</p>
       </div>
 
       <form id="attendanceDayNoteForm" onsubmit="saveAttendanceDayNoteFromModal(event)" class="space-y-4 text-xs">
@@ -2662,32 +2665,15 @@
         </div>
 
         <div>
-          <label class="block font-black text-amber-950 mb-1.5">⚡ 一鍵選擇全班未打卡原因：</label>
+          <div class="flex items-center justify-between mb-1.5 gap-2">
+            <label class="font-black text-amber-950">⚡ 全班未出席／免打卡原因快捷鍵：</label>
+            <div class="flex items-center space-x-1.5">
+              <button type="button" onclick="resetAttendanceDayNotePresetsUI()" class="text-[11px] text-slate-500 hover:text-slate-800 font-bold hover:underline">🔄 恢復預設</button>
+              <button type="button" onclick="promptAddAttendanceDayNotePreset()" class="text-[11px] bg-indigo-100 hover:bg-indigo-200 text-indigo-900 border border-indigo-300 px-2 py-0.5 rounded-lg font-black transition">➕ 新增快捷</button>
+            </div>
+          </div>
           <div id="attDayNotePresetsGrid" class="grid grid-cols-2 gap-1.5">
-            <button type="button" onclick="selectAttendanceDayNotePreset('national_holiday', '🇹🇼 國定假日（免打卡）', '國定假日放假，全班不需打卡')" data-note-preset="national_holiday" class="att-day-note-preset-btn py-2 px-2.5 rounded-xl border-2 border-indigo-300 bg-white hover:bg-indigo-50 text-indigo-950 font-black text-left transition flex items-center space-x-1.5">
-              <span>🇹🇼</span><span>國定假日（不需打卡）</span>
-            </button>
-            <button type="button" onclick="selectAttendanceDayNotePreset('makeup_holiday', '🗓️ 彈性放假／補假', '連假彈性放假或補假，全班免打卡')" data-note-preset="makeup_holiday" class="att-day-note-preset-btn py-2 px-2.5 rounded-xl border-2 border-amber-300 bg-white hover:bg-amber-50 text-amber-950 font-black text-left transition flex items-center space-x-1.5">
-              <span>🗓️</span><span>彈性放假／補假</span>
-            </button>
-            <button type="button" onclick="selectAttendanceDayNotePreset('school_holiday', '🏫 校慶／運動會補假', '校慶或運動會補假一天，全班免打卡')" data-note-preset="school_holiday" class="att-day-note-preset-btn py-2 px-2.5 rounded-xl border-2 border-amber-300 bg-white hover:bg-amber-50 text-amber-950 font-black text-left transition flex items-center space-x-1.5">
-              <span>🏫</span><span>校慶／運動會補假</span>
-            </button>
-            <button type="button" onclick="selectAttendanceDayNotePreset('typhoon', '🌀 颱風／停班停課', '天然災害停班停課，全班免打卡')" data-note-preset="typhoon" class="att-day-note-preset-btn py-2 px-2.5 rounded-xl border-2 border-sky-300 bg-white hover:bg-sky-50 text-sky-950 font-black text-left transition flex items-center space-x-1.5">
-              <span>🌀</span><span>颱風／停班停課</span>
-            </button>
-            <button type="button" onclick="selectAttendanceDayNotePreset('field_trip', '🚌 校外教學日', '全班校外教學／戶外教育，免晨間打卡')" data-note-preset="field_trip" class="att-day-note-preset-btn py-2 px-2.5 rounded-xl border-2 border-emerald-300 bg-white hover:bg-emerald-50 text-emerald-950 font-black text-left transition flex items-center space-x-1.5">
-              <span>🚌</span><span>校外教學／戶外教育</span>
-            </button>
-            <button type="button" onclick="selectAttendanceDayNotePreset('school_event', '🎉 全校活動（免晨檢）', '全校大型活動（園遊會／運動會等），免晨間打卡')" data-note-preset="school_event" class="att-day-note-preset-btn py-2 px-2.5 rounded-xl border-2 border-purple-300 bg-white hover:bg-purple-50 text-purple-950 font-black text-left transition flex items-center space-x-1.5">
-              <span>🎉</span><span>全校活動（免晨檢）</span>
-            </button>
-            <button type="button" onclick="selectAttendanceDayNotePreset('system_issue', '💻 設備／網路維護', '教室大屏或網路維護，本日未開放自主打卡')" data-note-preset="system_issue" class="att-day-note-preset-btn py-2 px-2.5 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-black text-left transition flex items-center space-x-1.5">
-              <span>💻</span><span>設備／網路維護</span>
-            </button>
-            <button type="button" onclick="selectAttendanceDayNotePreset('other', '✏️ 其他免打卡事由', '')" data-note-preset="other" class="att-day-note-preset-btn py-2 px-2.5 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-black text-left transition flex items-center space-x-1.5">
-              <span>✏️</span><span>其他自訂原因</span>
-            </button>
+            <!-- 動態由 renderAttendanceDayNotePresetButtons() 渲染可自訂之全班未出席原因快捷鍵 -->
           </div>
           <input type="hidden" id="attDayNoteTypeInput" value="national_holiday">
           <input type="hidden" id="attDayNoteLabelInput" value="🇹🇼 國定假日（免打卡）">
@@ -2798,9 +2784,22 @@
             </div>
           </div>
         </div>
+        <!-- v105：未出席／請假原因快捷鍵（一鍵套用假別與原因，支援新增與刪除） -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label class="font-bold text-amber-950">⚡ 未出席／請假原因快捷鍵：</label>
+            <div class="flex items-center space-x-1.5">
+              <button type="button" onclick="resetLeaveReasonPresetsUI()" class="text-[11px] text-slate-500 hover:text-slate-800 font-bold hover:underline">🔄 恢復預設</button>
+              <button type="button" onclick="promptAddLeaveReasonPreset()" class="text-[11px] bg-amber-200 hover:bg-amber-300 text-amber-950 border border-amber-400 px-2 py-0.5 rounded-lg font-black transition">➕ 新增快捷</button>
+            </div>
+          </div>
+          <div id="leaveReasonPresetsBar" class="flex flex-wrap gap-1.5 p-2 rounded-xl bg-amber-50/90 border border-amber-300 min-h-[38px]">
+            <!-- 動態由 renderLeaveReasonPresetButtons() 渲染 -->
+          </div>
+        </div>
         <div>
-          <label class="block font-bold text-amber-950 mb-1">請假事由備註：</label>
-          <input type="text" id="leaveNoteInput" placeholder="例如：腸胃炎發燒門診就醫" class="w-full px-3 py-2 rounded-lg border border-amber-300 bg-white font-medium">
+          <label class="block font-bold text-amber-950 mb-1">請假／未出席事由備註：</label>
+          <input type="text" id="leaveNoteInput" placeholder="點擊上方快捷鍵一鍵帶入，或直接輸入原因..." class="w-full px-3 py-2 rounded-lg border border-amber-300 bg-white font-medium">
         </div>
         <div class="flex items-center justify-end space-x-2 pt-2 border-t border-amber-200">
           <button type="button" onclick="closeLeaveModal()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 font-bold">
@@ -5630,8 +5629,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261210_v104"></script>
-  <script src="ui.js?v=20261210_v104"></script>
+  <script src="app.js?v=20261210_v105"></script>
+  <script src="ui.js?v=20261210_v105"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {
