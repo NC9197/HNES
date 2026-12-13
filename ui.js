@@ -4452,19 +4452,19 @@ function renderHomeworkSummaryBoard() {
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
               ${columns.map(col => `
                 <div class="rounded-xl border-2 ${col.bgClass} p-3 flex flex-col space-y-2">
-                  <div class="flex items-center justify-between pb-1 border-b border-amber-200/60 font-black">
-                    <span class="flex items-center space-x-1.5 ${col.colorText}">
+                  <div class="flex items-center justify-between pb-1.5 border-b border-amber-200/70 font-black">
+                    <span class="flex items-center space-x-1.5 text-base sm:text-lg ${col.colorText}">
                       <span>${col.icon}</span>
                       <span>${col.title}</span>
                     </span>
-                    <span class="px-2 py-0.5 rounded-full text-xs font-black ${col.badgeClass} shadow-2xs">
+                    <span class="px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-black ${col.badgeClass} shadow-2xs">
                       ${col.list.length} 人
                     </span>
                   </div>
 
-                  <!-- 可放置區域 Dropzone (支援拖曳放置) -->
+                  <!-- 可放置區域 Dropzone (v107：每欄可見 3~5 人特大字體，支援滑鼠滾輪檢閱與拖曳放置) -->
                   <div 
-                    class="hw-dropzone flex-1 min-h-[140px] max-h-72 overflow-y-auto space-y-1.5 p-1.5 rounded-lg border-2 border-dashed border-slate-300/80 transition-all"
+                    class="hw-dropzone flex-1 min-h-[220px] max-h-[365px] overflow-y-auto space-y-2 p-2 rounded-lg border-2 border-dashed border-slate-300/80 transition-all"
                     data-hw-id="${hw.id}"
                     data-status="${col.id}"
                     ondragover="handleHwDropZoneOver(event)"
@@ -4472,48 +4472,48 @@ function renderHomeworkSummaryBoard() {
                     ondrop="handleHwDropZoneDrop(event, '${hw.id}', '${col.id}')"
                   >
                     ${col.list.length === 0 ? `
-                      <div class="h-28 flex flex-col items-center justify-center text-slate-400 text-[11px] pointer-events-none select-none">
+                      <div class="h-28 flex flex-col items-center justify-center text-slate-400 text-xs pointer-events-none select-none">
                         <span>✋ 拖曳小小兵名牌至此</span>
                       </div>
                     ` : col.list.map(s => `
                       <div
-                        class="hw-student-chip p-1.5 rounded-lg border ${col.chipBorder} shadow-2xs flex items-center justify-between gap-1 cursor-grab active:cursor-grabbing hover:shadow-md transition-all select-none"
+                        class="hw-student-chip rounded-xl border-2 ${col.chipBorder} shadow-xs flex items-center justify-between gap-2 cursor-grab active:cursor-grabbing hover:shadow-md transition-all select-none"
                         draggable="true"
                         ondragstart="handleHwStudentDragStart(event, '${hw.id}', '${s.id}')"
                         ondragend="handleHwStudentDragEnd(event)"
                         title="【拖曳移動】至其他欄位，或點擊右側按鈕快速變更"
                       >
-                        <div class="flex items-center space-x-1 min-w-0">
-                          <span class="text-slate-400 text-[10px] font-bold">⋮⋮</span>
-                          <span class="font-black truncate text-[11px]">${String(s.seatNo).padStart(2, '0')}.${s.name}</span>
+                        <div class="flex items-center space-x-2 min-w-0 flex-1">
+                          <span class="hw-student-seat-big">${String(s.seatNo).padStart(2, '0')}</span>
+                          <span class="hw-student-name-big font-cute">${s.name}</span>
                         </div>
                         <div class="flex items-center space-x-1 shrink-0">
                           ${col.id === 'pending' ? `
-                            <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'late')" title="標記為【補交 (遲交已補)】" class="px-2 py-0.5 rounded-md bg-amber-500 hover:bg-amber-400 text-amber-950 font-black text-[11px] shadow-2xs transition active:scale-95 flex items-center space-x-0.5">
+                            <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'late')" title="標記為【補交 (遲交已補)】" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-amber-950 font-black text-xs shadow-2xs transition active:scale-95 flex items-center space-x-0.5">
                               <span>⏰</span>
                               <span>補交</span>
                             </button>
-                            <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'submitted')" title="移動至【準時已繳交】" class="w-5 h-5 rounded hover:bg-emerald-100 text-emerald-700 flex items-center justify-center text-[10px] font-bold">✅</button>
-                            <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'revision')" title="移動至【需訂正】" class="w-5 h-5 rounded hover:bg-purple-100 text-purple-700 flex items-center justify-center text-[10px] font-bold">⚠️</button>
+                            <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'submitted')" title="移動至【準時已繳交】" class="w-7 h-7 rounded-lg hover:bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm font-bold">✅</button>
+                            <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'revision')" title="移動至【需訂正】" class="w-7 h-7 rounded-lg hover:bg-purple-100 text-purple-700 flex items-center justify-center text-sm font-bold">⚠️</button>
                           ` : (col.id === 'revision' ? `
-                            <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'submitted')" title="標記為【已訂正 (準時已繳交)】" class="px-2 py-0.5 rounded-md bg-emerald-500 hover:bg-emerald-400 text-white font-black text-[11px] shadow-2xs transition active:scale-95 flex items-center space-x-0.5">
+                            <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'submitted')" title="標記為【已訂正 (準時已繳交)】" class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-white font-black text-xs shadow-2xs transition active:scale-95 flex items-center space-x-0.5">
                               <span>✅</span>
                               <span>已訂正</span>
                             </button>
-                            <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'late')" title="移動至【遲交已補】" class="w-5 h-5 rounded hover:bg-amber-100 text-amber-700 flex items-center justify-center text-[10px] font-bold">⏰</button>
-                            <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'pending')" title="移動至【未繳交】" class="w-5 h-5 rounded hover:bg-rose-100 text-rose-700 flex items-center justify-center text-[10px] font-bold">❌</button>
+                            <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'late')" title="移動至【遲交已補】" class="w-7 h-7 rounded-lg hover:bg-amber-100 text-amber-700 flex items-center justify-center text-sm font-bold">⏰</button>
+                            <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'pending')" title="移動至【未繳交】" class="w-7 h-7 rounded-lg hover:bg-rose-100 text-rose-700 flex items-center justify-center text-sm font-bold">❌</button>
                           ` : `
                             ${col.id !== 'submitted' ? `
-                              <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'submitted')" title="移動至【準時已繳交】" class="w-5 h-5 rounded hover:bg-emerald-100 text-emerald-700 flex items-center justify-center text-[10px] font-bold">✅</button>
+                              <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'submitted')" title="移動至【準時已繳交】" class="w-7 h-7 rounded-lg hover:bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm font-bold">✅</button>
                             ` : ''}
                             ${col.id !== 'late' ? `
-                              <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'late')" title="移動至【遲交已補】" class="w-5 h-5 rounded hover:bg-amber-100 text-amber-700 flex items-center justify-center text-[10px] font-bold">⏰</button>
+                              <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'late')" title="移動至【遲交已補】" class="w-7 h-7 rounded-lg hover:bg-amber-100 text-amber-700 flex items-center justify-center text-sm font-bold">⏰</button>
                             ` : ''}
                             ${col.id !== 'revision' ? `
-                              <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'revision')" title="移動至【需訂正】" class="w-5 h-5 rounded hover:bg-purple-100 text-purple-700 flex items-center justify-center text-[10px] font-bold">⚠️</button>
+                              <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'revision')" title="移動至【需訂正】" class="w-7 h-7 rounded-lg hover:bg-purple-100 text-purple-700 flex items-center justify-center text-sm font-bold">⚠️</button>
                             ` : ''}
                             ${col.id !== 'pending' ? `
-                              <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'pending')" title="移動至【未繳交】" class="w-5 h-5 rounded hover:bg-rose-100 text-rose-700 flex items-center justify-center text-[10px] font-bold">❌</button>
+                              <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'pending')" title="移動至【未繳交】" class="w-7 h-7 rounded-lg hover:bg-rose-100 text-rose-700 flex items-center justify-center text-sm font-bold">❌</button>
                             ` : ''}
                           `)}
                         </div>
@@ -6541,15 +6541,15 @@ function renderTrafficView() {
     const remCount = status.reminderCount || 0;
     if (rCount > 0) {
       totalReflectionCards += rCount;
-      reflectionStudents.push({ id: st.id, seatNo: st.seatNo, name: st.name, count: rCount });
+      reflectionStudents.push({ id: st.id, seatNo: st.seatNo, name: st.name, count: rCount, reason: status.reflectionReason || '' });
     }
     if (sCount > 0) {
       totalServiceCards += sCount;
-      serviceStudents.push({ id: st.id, seatNo: st.seatNo, name: st.name, count: sCount });
+      serviceStudents.push({ id: st.id, seatNo: st.seatNo, name: st.name, count: sCount, reason: status.serviceReason || '' });
     }
     if (remCount > 0) {
       totalReminderSlips += remCount;
-      reminderStudents.push({ id: st.id, seatNo: st.seatNo, name: st.name, count: remCount });
+      reminderStudents.push({ id: st.id, seatNo: st.seatNo, name: st.name, count: remCount, reason: status.reminderReason || '' });
     }
   });
 
@@ -6574,9 +6574,11 @@ function renderTrafficView() {
       zoneRefPills.innerHTML = `<span class="text-xs text-slate-500 font-bold">🎉 全班目前無自省卡小小兵，通行無阻！</span>`;
     } else {
       zoneRefPills.innerHTML = reflectionStudents.map(s => `
-        <button type="button" onclick="openTrafficDetailModal(${s.id})" class="px-2.5 py-1 rounded-lg bg-rose-200 hover:bg-rose-300 text-rose-950 text-xs font-black transition border border-rose-400 shadow-2xs flex items-center space-x-1" title="點擊檢視 ${s.name} 自省詳情">
-          <span>${String(s.seatNo).padStart(2, '0')}號 ${s.name}</span>
-          <span class="bg-rose-600 text-white px-1.5 py-0.2 rounded-full text-[10px] font-mono">${s.count}</span>
+        <button type="button" onclick="quickRemoveTrafficCardByClick(${s.id}, 'reflection')" class="px-2.5 py-1.5 rounded-xl bg-rose-200 hover:bg-emerald-500 hover:text-white text-rose-950 text-xs sm:text-sm font-black transition border-2 border-rose-400 hover:border-emerald-600 shadow-2xs flex items-center space-x-1.5 group cursor-pointer active:scale-95" title="點擊名字立即移除 ${s.name} 1 張自省卡（${escapeAttHtml(s.reason || '座位自省')}）">
+          <span>${String(s.seatNo).padStart(2, '0')}號 ${escapeAttHtml(s.name)}</span>
+          ${s.reason ? `<span class="text-[10px] opacity-80 max-w-[110px] truncate hidden sm:inline">(${escapeAttHtml(s.reason)})</span>` : ''}
+          <span class="bg-rose-600 group-hover:bg-white group-hover:text-emerald-700 text-white px-1.5 py-0.2 rounded-full text-[10px] font-mono">${s.count}</span>
+          <span class="text-[10px] bg-white/80 group-hover:bg-emerald-700 group-hover:text-white text-rose-800 px-1.5 py-0.5 rounded-md font-black">✓移除</span>
         </button>
       `).join('');
     }
@@ -6588,9 +6590,11 @@ function renderTrafficView() {
       zoneSrvPills.innerHTML = `<span class="text-xs text-slate-500 font-bold">🎉 全班目前無愛班卡小小兵，表現優良！</span>`;
     } else {
       zoneSrvPills.innerHTML = serviceStudents.map(s => `
-        <button type="button" onclick="openTrafficDetailModal(${s.id})" class="px-2.5 py-1 rounded-lg bg-orange-200 hover:bg-orange-300 text-orange-950 text-xs font-black transition border border-orange-400 shadow-2xs flex items-center space-x-1" title="點擊檢視 ${s.name} 愛班詳情">
-          <span>${String(s.seatNo).padStart(2, '0')}號 ${s.name}</span>
-          <span class="bg-orange-600 text-white px-1.5 py-0.2 rounded-full text-[10px] font-mono">${s.count}</span>
+        <button type="button" onclick="quickRemoveTrafficCardByClick(${s.id}, 'service')" class="px-2.5 py-1.5 rounded-xl bg-orange-200 hover:bg-emerald-500 hover:text-white text-orange-950 text-xs sm:text-sm font-black transition border-2 border-orange-400 hover:border-emerald-600 shadow-2xs flex items-center space-x-1.5 group cursor-pointer active:scale-95" title="點擊名字立即移除 ${s.name} 1 張愛班卡（${escapeAttHtml(s.reason || '愛班服務')}）">
+          <span>${String(s.seatNo).padStart(2, '0')}號 ${escapeAttHtml(s.name)}</span>
+          ${s.reason ? `<span class="text-[10px] opacity-80 max-w-[110px] truncate hidden sm:inline">(${escapeAttHtml(s.reason)})</span>` : ''}
+          <span class="bg-orange-600 group-hover:bg-white group-hover:text-emerald-700 text-white px-1.5 py-0.2 rounded-full text-[10px] font-mono">${s.count}</span>
+          <span class="text-[10px] bg-white/80 group-hover:bg-emerald-700 group-hover:text-white text-orange-900 px-1.5 py-0.5 rounded-md font-black">✓移除</span>
         </button>
       `).join('');
     }
@@ -6602,12 +6606,18 @@ function renderTrafficView() {
       zoneRemPills.innerHTML = `<span class="text-xs text-slate-500 font-bold">🎉 全班目前無待寫提醒單小小兵，常規優良！</span>`;
     } else {
       zoneRemPills.innerHTML = reminderStudents.map(s => `
-        <button type="button" onclick="openTrafficDetailModal(${s.id})" class="px-2.5 py-1 rounded-lg bg-yellow-200 hover:bg-yellow-300 text-yellow-950 text-xs font-black transition border border-yellow-400 shadow-2xs flex items-center space-x-1" title="點擊檢視 ${s.name} 提醒單詳情">
-          <span>${String(s.seatNo).padStart(2, '0')}號 ${s.name}</span>
-          <span class="bg-yellow-600 text-white px-1.5 py-0.2 rounded-full text-[10px] font-mono">${s.count}</span>
+        <button type="button" onclick="quickRemoveTrafficCardByClick(${s.id}, 'reminder')" class="px-2.5 py-1.5 rounded-xl bg-yellow-200 hover:bg-emerald-500 hover:text-white text-yellow-950 text-xs sm:text-sm font-black transition border-2 border-yellow-400 hover:border-emerald-600 shadow-2xs flex items-center space-x-1.5 group cursor-pointer active:scale-95" title="點擊名字立即完成移除 ${s.name} 1 張提醒單（${escapeAttHtml(s.reason || '提醒單')}）">
+          <span>${String(s.seatNo).padStart(2, '0')}號 ${escapeAttHtml(s.name)}</span>
+          ${s.reason ? `<span class="text-[10px] opacity-80 max-w-[110px] truncate hidden sm:inline">(${escapeAttHtml(s.reason)})</span>` : ''}
+          <span class="bg-yellow-600 group-hover:bg-white group-hover:text-emerald-700 text-white px-1.5 py-0.2 rounded-full text-[10px] font-mono">${s.count}</span>
+          <span class="text-[10px] bg-white/80 group-hover:bg-emerald-700 group-hover:text-white text-amber-900 px-1.5 py-0.5 rounded-md font-black">✓移除</span>
         </button>
       `).join('');
     }
+  }
+
+  if (typeof renderTrafficRecentRemovedCardBars === 'function') {
+    renderTrafficRecentRemovedCardBars();
   }
 
   // 更新快速受限通報條 (#trafficCompactRestrictedPills)
@@ -6788,18 +6798,21 @@ function renderTrafficView() {
         const hwDetail = revText ? `❌ 缺交：${missText}｜🟡 訂正：${revText}` : `❌ 缺交：${missText}`;
         homeworkRowHtml = `<div class="traffic-card-hw-row text-xs sm:text-sm font-black text-rose-800 bg-rose-100/85 border border-rose-300/70 rounded-lg px-1.5 py-0.5 text-center leading-snug break-words" title="${hwDetail}">${hwDetail}</div>`;
       } else if (revisionTitles.length > 0) {
-        homeworkRowHtml = `<div class="traffic-card-hw-row text-xs sm:text-sm font-black text-amber-900 bg-amber-100/85 border border-amber-300/70 rounded-lg px-1.5 py-0.5 text-center leading-snug break-words" title="🟡 訂正：${revText}">🟡 訂正：${revText}</div>`;
+        const firstRevHwId = item.revisionList && item.revisionList[0] ? escapeAttHtml(String(item.revisionList[0].id)) : '';
+        homeworkRowHtml = firstRevHwId
+          ? `<button type="button" onclick="event.stopPropagation(); studentMarkHomeworkRevised('${firstRevHwId}', ${st.id})" class="traffic-card-hw-row text-xs sm:text-sm font-black text-amber-900 bg-amber-100/85 hover:bg-emerald-500 hover:text-white border border-amber-300/70 hover:border-emerald-600 rounded-lg px-1.5 py-0.5 text-center leading-snug break-words transition cursor-pointer" title="點擊立即標記已訂正：${revText}">🟡 訂正：${revText}</button>`
+          : `<div class="traffic-card-hw-row text-xs sm:text-sm font-black text-amber-900 bg-amber-100/85 border border-amber-300/70 rounded-lg px-1.5 py-0.5 text-center leading-snug break-words" title="🟡 訂正：${revText}">🟡 訂正：${revText}</div>`;
       } else {
         homeworkRowHtml = `<div class="traffic-card-hw-row text-xs sm:text-sm font-black text-emerald-800 text-center">✅ 準時繳交</div>`;
       }
 
-      // v93：名字下方第 2 行 — 愛班卡 / 自省卡 / 提醒單（三種皆無則完全不顯示）
+      // v93/v106：名字下方第 2 行 — 愛班卡 / 自省卡 / 提醒單（點擊標籤即可立即移除 1 張，三種皆無則不顯示）
       const hasAnyCard = (sCount > 0 || rCount > 0 || remCount > 0);
       const cardsRowHtml = hasAnyCard ? `
         <div class="traffic-card-cards-row flex items-center justify-center flex-wrap gap-1 pt-0.5 text-[11px] sm:text-xs font-black">
-          ${sCount > 0 ? `<span class="bg-orange-200 text-orange-950 border border-orange-300 px-1.5 py-0.5 rounded-md shadow-2xs">🧹 愛班卡${sCount > 1 ? `*${sCount}` : ''}</span>` : ''}
-          ${rCount > 0 ? `<span class="bg-rose-200 text-rose-950 border border-rose-300 px-1.5 py-0.5 rounded-md shadow-2xs">🪑 自省卡${rCount > 1 ? `*${rCount}` : ''}</span>` : ''}
-          ${remCount > 0 ? `<span class="bg-yellow-200 text-yellow-950 border border-yellow-400 px-1.5 py-0.5 rounded-md shadow-2xs">📝 提醒單${remCount > 1 ? `*${remCount}` : ''}</span>` : ''}
+          ${sCount > 0 ? `<button type="button" onclick="event.stopPropagation(); quickRemoveTrafficCardByClick(${st.id}, 'service')" class="bg-orange-200 hover:bg-emerald-500 hover:text-white text-orange-950 border border-orange-300 hover:border-emerald-600 px-1.5 py-0.5 rounded-md shadow-2xs transition cursor-pointer" title="點擊立即移除 1 張愛班卡">🧹 愛班卡${sCount > 1 ? `*${sCount}` : ''}</button>` : ''}
+          ${rCount > 0 ? `<button type="button" onclick="event.stopPropagation(); quickRemoveTrafficCardByClick(${st.id}, 'reflection')" class="bg-rose-200 hover:bg-emerald-500 hover:text-white text-rose-950 border border-rose-300 hover:border-emerald-600 px-1.5 py-0.5 rounded-md shadow-2xs transition cursor-pointer" title="點擊立即移除 1 張自省卡">🪑 自省卡${rCount > 1 ? `*${rCount}` : ''}</button>` : ''}
+          ${remCount > 0 ? `<button type="button" onclick="event.stopPropagation(); quickRemoveTrafficCardByClick(${st.id}, 'reminder')" class="bg-yellow-200 hover:bg-emerald-500 hover:text-white text-yellow-950 border border-yellow-400 hover:border-emerald-600 px-1.5 py-0.5 rounded-md shadow-2xs transition cursor-pointer" title="點擊立即完成移除 1 張提醒單">📝 提醒單${remCount > 1 ? `*${remCount}` : ''}</button>` : ''}
         </div>
       ` : '';
 
@@ -7309,6 +7322,206 @@ function undoStudentHomeworkRevised(hwId, studentId) {
   if (typeof renderHomeworkSettlementTable === 'function') renderHomeworkSettlementTable();
 }
 
+// ===================================================================
+// v106：紅綠燈四大專區「點選名字即可直接移除（愛班卡／自省卡／提醒單／已訂正）」＋誤點一鍵復原引擎
+// ===================================================================
+const trafficRecentRemovedCardsLog = {
+  service: [],
+  reflection: [],
+  reminder: []
+};
+
+function quickRemoveTrafficCardByClick(studentId, cardType) {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || !store.data) return;
+  const st = (store.data.students || []).find(s => Number(s.id) === Number(studentId) || Number(s.seatNo) === Number(studentId));
+  if (!st) return;
+
+  const sId = st.id;
+  const seatPad = String(st.seatNo).padStart(2, '0');
+  const bCard = (store.data.behaviorCards && store.data.behaviorCards[sId]) || null;
+  const undoId = `${cardType}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+  const nowHM = new Date().toTimeString().slice(0, 5);
+
+  if (cardType === 'service') {
+    if (!bCard) return;
+    const reasons = Array.isArray(bCard.serviceReasons) ? bCard.serviceReasons : [];
+    const removedObj = reasons.length > 0 ? { ...reasons[reasons.length - 1] } : { text: bCard.serviceReason || '愛班服務', date: window.KingdomApp.getTodayDateString(), time: nowHM };
+    if (reasons.length > 0) {
+      store.removeServiceCardOne(sId);
+    } else if (bCard.serviceCount > 0 || bCard.serviceCard) {
+      bCard.serviceCount = Math.max(0, (bCard.serviceCount || 1) - 1);
+      bCard.serviceCard = bCard.serviceCount > 0;
+      if (!bCard.serviceCard) bCard.serviceReason = '';
+      store.save(`點擊名字移除愛班卡：${seatPad}號 ${st.name}`);
+    } else {
+      return;
+    }
+
+    trafficRecentRemovedCardsLog.service.unshift({
+      undoId,
+      cardType: 'service',
+      studentId: sId,
+      seatNo: st.seatNo,
+      studentName: st.name,
+      removedObj,
+      label: removedObj.text || '愛班服務',
+      time: nowHM
+    });
+    trafficRecentRemovedCardsLog.service = trafficRecentRemovedCardsLog.service.slice(0, 10);
+    showToast(`✅ 已移除 ${seatPad}號 ${st.name} 1 張愛班卡（${removedObj.text || '愛班服務'}）`, "🧹");
+
+  } else if (cardType === 'reflection') {
+    if (!bCard) return;
+    const reasons = Array.isArray(bCard.reflectionReasons) ? bCard.reflectionReasons : [];
+    const removedObj = reasons.length > 0 ? { ...reasons[reasons.length - 1] } : { text: bCard.reflectionReason || '座位自省', isAutoHw: false, date: window.KingdomApp.getTodayDateString(), time: nowHM };
+    if (reasons.length > 0) {
+      store.removeReflectionCardOne(sId);
+    } else if (bCard.reflectionCount > 0 || bCard.reflectionCard) {
+      bCard.reflectionCount = Math.max(0, (bCard.reflectionCount || 1) - 1);
+      bCard.reflectionCard = bCard.reflectionCount > 0;
+      if (!bCard.reflectionCard) bCard.reflectionReason = '';
+      store.save(`點擊名字移除自省卡：${seatPad}號 ${st.name}`);
+    } else {
+      return;
+    }
+
+    trafficRecentRemovedCardsLog.reflection.unshift({
+      undoId,
+      cardType: 'reflection',
+      studentId: sId,
+      seatNo: st.seatNo,
+      studentName: st.name,
+      removedObj,
+      label: removedObj.text || '座位自省',
+      time: nowHM
+    });
+    trafficRecentRemovedCardsLog.reflection = trafficRecentRemovedCardsLog.reflection.slice(0, 10);
+    showToast(`✅ 已移除 ${seatPad}號 ${st.name} 1 張自省卡（${removedObj.text || '座位自省'}）`, "🪑");
+
+  } else if (cardType === 'reminder') {
+    if (!bCard || !Array.isArray(bCard.reminderSlips)) return;
+    const pendingSlip = bCard.reminderSlips.find(s => s && s.status === 'pending');
+    if (!pendingSlip) return;
+    const slipLabel = `${pendingSlip.content || pendingSlip.reason || '提醒單'}*${pendingSlip.targetCount || 50}次`;
+    store.completeReminderSlip(sId, pendingSlip.id);
+
+    trafficRecentRemovedCardsLog.reminder.unshift({
+      undoId,
+      cardType: 'reminder',
+      studentId: sId,
+      seatNo: st.seatNo,
+      studentName: st.name,
+      slipId: pendingSlip.id,
+      label: slipLabel,
+      time: nowHM
+    });
+    trafficRecentRemovedCardsLog.reminder = trafficRecentRemovedCardsLog.reminder.slice(0, 10);
+    showToast(`✅ 已完成移除 ${seatPad}號 ${st.name} 1 張提醒單（${slipLabel}）`, "📝");
+  } else {
+    return;
+  }
+
+  if (window.KingdomApp && window.KingdomApp.cloudSync && typeof window.KingdomApp.cloudSync.schedulePush === 'function') {
+    window.KingdomApp.cloudSync.schedulePush({ force: true });
+  }
+  if (window.KingdomApp && window.KingdomApp.sound && typeof window.KingdomApp.sound.playCoin === 'function') {
+    window.KingdomApp.sound.playCoin();
+  }
+  if (typeof renderTrafficView === 'function') renderTrafficView();
+}
+
+function undoQuickRemoveTrafficCard(cardType, undoId) {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || !store.data) return;
+  const list = trafficRecentRemovedCardsLog[cardType];
+  if (!Array.isArray(list)) return;
+  const idx = list.findIndex(item => item.undoId === undoId);
+  if (idx === -1) return;
+  const entry = list[idx];
+  list.splice(idx, 1);
+
+  if (!store.data.behaviorCards) store.data.behaviorCards = {};
+  if (!store.data.behaviorCards[entry.studentId]) {
+    store.data.behaviorCards[entry.studentId] = { reflectionCount: 0, serviceCount: 0, reflectionReasons: [], serviceReasons: [], reminderSlips: [], reminderCount: 0, dismissedHwCards: {} };
+  }
+  const b = store.data.behaviorCards[entry.studentId];
+  const seatPad = String(entry.seatNo).padStart(2, '0');
+
+  if (cardType === 'service') {
+    if (!Array.isArray(b.serviceReasons)) b.serviceReasons = [];
+    b.serviceReasons.push(entry.removedObj || { text: entry.label || '愛班服務', date: window.KingdomApp.getTodayDateString(), time: entry.time });
+    b.serviceCount = b.serviceReasons.length;
+    b.serviceCard = true;
+    b.serviceReason = b.serviceReasons.map(r => r.text).join('、');
+    store.save(`復原愛班卡：${seatPad}號 ${entry.studentName}`);
+    showToast(`↩️ 已復原 ${seatPad}號 ${entry.studentName} 的愛班卡`, "🧹");
+  } else if (cardType === 'reflection') {
+    if (!Array.isArray(b.reflectionReasons)) b.reflectionReasons = [];
+    if (!b.dismissedHwCards || typeof b.dismissedHwCards !== 'object') b.dismissedHwCards = {};
+    const rec = entry.removedObj || { text: entry.label || '座位自省', isAutoHw: false, date: window.KingdomApp.getTodayDateString(), time: entry.time };
+    if (rec.isAutoHw && rec.hwId) {
+      delete b.dismissedHwCards[String(rec.hwId)];
+    }
+    b.reflectionReasons.push(rec);
+    b.reflectionCount = b.reflectionReasons.length;
+    b.reflectionCard = true;
+    b.reflectionReason = b.reflectionReasons.map(r => r.text).join('、');
+    store.save(`復原自省卡：${seatPad}號 ${entry.studentName}`);
+    showToast(`↩️ 已復原 ${seatPad}號 ${entry.studentName} 的自省卡`, "🪑");
+  } else if (cardType === 'reminder') {
+    if (Array.isArray(b.reminderSlips)) {
+      const slip = b.reminderSlips.find(s => s && s.id === entry.slipId);
+      if (slip) {
+        slip.status = 'pending';
+        delete slip.completedDate;
+        delete slip.completedTime;
+      }
+      b.reminderCount = b.reminderSlips.filter(s => s && s.status === 'pending').length;
+    }
+    store.save(`復原提醒單：${seatPad}號 ${entry.studentName}`);
+    showToast(`↩️ 已復原 ${seatPad}號 ${entry.studentName} 的提醒單`, "📝");
+  }
+
+  if (window.KingdomApp && window.KingdomApp.cloudSync && typeof window.KingdomApp.cloudSync.schedulePush === 'function') {
+    window.KingdomApp.cloudSync.schedulePush({ force: true });
+  }
+  if (typeof renderTrafficView === 'function') renderTrafficView();
+}
+
+function renderTrafficRecentRemovedCardBars() {
+  const configs = [
+    { key: 'service', barId: 'trafficRecentRemovedServiceBar', listId: 'trafficRecentRemovedServiceList' },
+    { key: 'reflection', barId: 'trafficRecentRemovedReflectionBar', listId: 'trafficRecentRemovedReflectionList' },
+    { key: 'reminder', barId: 'trafficRecentRemovedReminderBar', listId: 'trafficRecentRemovedReminderList' }
+  ];
+  configs.forEach(cfg => {
+    const bar = document.getElementById(cfg.barId);
+    const listEl = document.getElementById(cfg.listId);
+    if (!bar || !listEl) return;
+    const items = trafficRecentRemovedCardsLog[cfg.key] || [];
+    if (items.length === 0) {
+      bar.classList.add("hidden");
+      listEl.innerHTML = "";
+    } else {
+      bar.classList.remove("hidden");
+      listEl.innerHTML = items.map(item => `
+        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-100 border border-emerald-300 text-emerald-950 font-bold text-[11px]">
+          <span>✅ ${String(item.seatNo).padStart(2, '0')} ${escapeAttHtml(item.studentName)}</span>
+          <span class="text-emerald-700 max-w-[95px] truncate">(${escapeAttHtml(item.label)})</span>
+          <button type="button" onclick="undoQuickRemoveTrafficCard('${cfg.key}', '${escapeAttHtml(item.undoId)}')" class="ml-0.5 px-1.5 py-0.2 rounded bg-white hover:bg-amber-200 text-amber-900 border border-amber-400 font-black text-[10px] cursor-pointer" title="誤點復原">↩️ 復原</button>
+        </span>
+      `).join('');
+    }
+  });
+}
+
+if (typeof window !== 'undefined') {
+  window.quickRemoveTrafficCardByClick = quickRemoveTrafficCardByClick;
+  window.undoQuickRemoveTrafficCard = undoQuickRemoveTrafficCard;
+  window.renderTrafficRecentRemovedCardBars = renderTrafficRecentRemovedCardBars;
+}
+
 function renderTrafficRevisionCheckInBoard() {
   const section = document.getElementById("trafficRevisionCheckInSection");
   const bodyEl = document.getElementById("trafficRevBoardBody");
@@ -7651,10 +7864,10 @@ function renderTrafficHomeworkDrawer() {
       ? `<span class="text-xs font-bold text-emerald-700">✨ 無待訂正</span>`
       : item.revisionStudents.map(st => `
           <span class="inline-flex items-center rounded-lg bg-amber-100 border border-amber-400 overflow-hidden shadow-2xs">
-            <button type="button" onclick="openTrafficDetailModal(${st.id})" class="px-2 py-0.5 text-xs sm:text-sm font-black text-amber-950 hover:bg-amber-200 transition cursor-pointer" title="查看 ${st.seatNo}號 ${st.name} 下課通行詳情">
+            <button type="button" onclick="studentMarkHomeworkRevised('${safeHid}', ${st.id})" class="px-2 py-0.5 text-xs sm:text-sm font-black text-amber-950 hover:bg-emerald-500 hover:text-white transition cursor-pointer" title="點擊名字立即標記 ${st.seatNo}號 ${st.name} 已訂正完成">
               ${String(st.seatNo).padStart(2, '0')} ${escapeContactHtml(st.name)}
             </button>
-            <button type="button" onclick="quickCompleteTrafficHw('${safeHid}', ${st.id}, 'revision')" class="px-1.5 py-0.5 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black transition cursor-pointer" title="一鍵登記 ${st.seatNo}號 ${st.name} 訂正完成">
+            <button type="button" onclick="studentMarkHomeworkRevised('${safeHid}', ${st.id})" class="px-1.5 py-0.5 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black transition cursor-pointer" title="一鍵登記 ${st.seatNo}號 ${st.name} 訂正完成">
               ✓
             </button>
           </span>

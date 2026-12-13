@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261210_v105">
+  <link rel="stylesheet" href="styles.css?v=20261210_v107">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v105 (更新確認標籤)">v105</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v107 (更新確認標籤)">v107</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -791,10 +791,14 @@
                 </button>
               </div>
             </div>
-            <div class="pt-1.5 border-t border-orange-200/80">
-              <span class="text-[11px] font-black text-orange-950 block mb-1">受限制小小兵名單 (點擊開啟通行詳情)：</span>
+            <div class="pt-1.5 border-t border-orange-200/80 space-y-2">
+              <span class="text-[11px] font-black text-orange-950 block">受限制小小兵名單（直接點擊名字即可立即移除 1 張愛班卡）：</span>
               <div id="zoneServiceStudentPills" class="flex flex-wrap gap-1.5">
                 <!-- 動態由 renderTrafficView() 渲染 -->
+              </div>
+              <div id="trafficRecentRemovedServiceBar" class="hidden pt-1.5 border-t border-orange-200/70 flex flex-wrap items-center gap-1.5 text-xs">
+                <span class="font-black text-emerald-800 shrink-0">✅ 剛剛移除愛班卡（誤點可復原）：</span>
+                <div id="trafficRecentRemovedServiceList" class="flex flex-wrap items-center gap-1.5"></div>
               </div>
             </div>
           </div>
@@ -836,10 +840,14 @@
                 </button>
               </div>
             </div>
-            <div class="pt-1.5 border-t border-rose-200/80">
-              <span class="text-[11px] font-black text-rose-950 block mb-1">受限制小小兵名單 (點擊開啟通行詳情)：</span>
+            <div class="pt-1.5 border-t border-rose-200/80 space-y-2">
+              <span class="text-[11px] font-black text-rose-950 block">受限制小小兵名單（直接點擊名字即可立即移除 1 張自省卡）：</span>
               <div id="zoneReflectionStudentPills" class="flex flex-wrap gap-1.5">
                 <!-- 動態由 renderTrafficView() 渲染 -->
+              </div>
+              <div id="trafficRecentRemovedReflectionBar" class="hidden pt-1.5 border-t border-rose-200/70 flex flex-wrap items-center gap-1.5 text-xs">
+                <span class="font-black text-emerald-800 shrink-0">✅ 剛剛移除自省卡（誤點可復原）：</span>
+                <div id="trafficRecentRemovedReflectionList" class="flex flex-wrap items-center gap-1.5"></div>
               </div>
             </div>
           </div>
@@ -881,10 +889,14 @@
                 </button>
               </div>
             </div>
-            <div class="pt-1.5 border-t border-yellow-200/80">
-              <span class="text-[11px] font-black text-amber-950 block mb-1">待完成提醒單小小兵 (點擊開啟通行詳情)：</span>
+            <div class="pt-1.5 border-t border-yellow-200/80 space-y-2">
+              <span class="text-[11px] font-black text-amber-950 block">待完成提醒單小小兵（直接點擊名字即可立即完成移除 1 張提醒單）：</span>
               <div id="zoneReminderStudentPills" class="flex flex-wrap gap-1.5">
                 <!-- 動態由 renderTrafficView() 渲染 -->
+              </div>
+              <div id="trafficRecentRemovedReminderBar" class="hidden pt-1.5 border-t border-yellow-200/70 flex flex-wrap items-center gap-1.5 text-xs">
+                <span class="font-black text-emerald-800 shrink-0">✅ 剛剛移除提醒單（誤點可復原）：</span>
+                <div id="trafficRecentRemovedReminderList" class="flex flex-wrap items-center gap-1.5"></div>
               </div>
             </div>
           </div>
@@ -5629,8 +5641,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261210_v105"></script>
-  <script src="ui.js?v=20261210_v105"></script>
+  <script src="app.js?v=20261210_v107"></script>
+  <script src="ui.js?v=20261210_v107"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {
@@ -7111,35 +7123,35 @@
             var chips = col.list.length === 0 
               ? '<div class="h-28 flex flex-col items-center justify-center text-slate-400 text-[11px] pointer-events-none select-none"><span>✋ 拖曳小小兵名牌至此</span></div>'
               : col.list.map(function(s) {
-                  var seatStr = String(s.seatNo).padStart(2, '0') + '.' + s.name;
+                  var seatPad = String(s.seatNo).padStart(2, '0');
                   var actionBtns = '';
                   if (col.id === 'pending') {
-                    actionBtns = '<button type="button" onclick="setStudentHomeworkStatus(\'' + hw.id + '\', ' + s.id + ', \'late\')" title="標記為【補交 (遲交已補)】" class="px-2 py-0.5 rounded-md bg-amber-500 hover:bg-amber-400 text-amber-950 font-black text-[11px] shadow-2xs transition active:scale-95 flex items-center space-x-0.5"><span>⏰</span><span>補交</span></button>' +
-                      '<button type="button" onclick="setStudentHomeworkStatus(\'' + hw.id + '\', ' + s.id + ', \'submitted\')" title="移動至【準時已繳交】" class="w-5 h-5 rounded hover:bg-emerald-100 text-emerald-700 flex items-center justify-center text-[10px] font-bold">✅</button>' +
-                      '<button type="button" onclick="setStudentHomeworkStatus(\'' + hw.id + '\', ' + s.id + ', \'revision\')" title="移動至【需訂正】" class="w-5 h-5 rounded hover:bg-purple-100 text-purple-700 flex items-center justify-center text-[10px] font-bold">⚠️</button>';
+                    actionBtns = '<button type="button" onclick="setStudentHomeworkStatus(\'' + hw.id + '\', ' + s.id + ', \'late\')" title="標記為【補交 (遲交已補)】" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-amber-950 font-black text-xs shadow-2xs transition active:scale-95 flex items-center space-x-0.5"><span>⏰</span><span>補交</span></button>' +
+                      '<button type="button" onclick="setStudentHomeworkStatus(\'' + hw.id + '\', ' + s.id + ', \'submitted\')" title="移動至【準時已繳交】" class="w-7 h-7 rounded-lg hover:bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm font-bold">✅</button>' +
+                      '<button type="button" onclick="setStudentHomeworkStatus(\'' + hw.id + '\', ' + s.id + ', \'revision\')" title="移動至【需訂正】" class="w-7 h-7 rounded-lg hover:bg-purple-100 text-purple-700 flex items-center justify-center text-sm font-bold">⚠️</button>';
                   } else if (col.id === 'revision') {
-                    actionBtns = '<button type="button" onclick="setStudentHomeworkStatus(\'' + hw.id + '\', ' + s.id + ', \'submitted\')" title="標記為【已訂正 (準時已繳交)】" class="px-2 py-0.5 rounded-md bg-emerald-500 hover:bg-emerald-400 text-white font-black text-[11px] shadow-2xs transition active:scale-95 flex items-center space-x-0.5"><span>✅</span><span>已訂正</span></button>' +
-                      '<button type="button" onclick="setStudentHomeworkStatus(\'' + hw.id + '\', ' + s.id + ', \'late\')" title="移動至【遲交已補】" class="w-5 h-5 rounded hover:bg-amber-100 text-amber-700 flex items-center justify-center text-[10px] font-bold">⏰</button>' +
-                      '<button type="button" onclick="setStudentHomeworkStatus(\'' + hw.id + '\', ' + s.id + ', \'pending\')" title="移動至【未繳交】" class="w-5 h-5 rounded hover:bg-rose-100 text-rose-700 flex items-center justify-center text-[10px] font-bold">❌</button>';
+                    actionBtns = '<button type="button" onclick="setStudentHomeworkStatus(\'' + hw.id + '\', ' + s.id + ', \'submitted\')" title="標記為【已訂正 (準時已繳交)】" class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-white font-black text-xs shadow-2xs transition active:scale-95 flex items-center space-x-0.5"><span>✅</span><span>已訂正</span></button>' +
+                      '<button type="button" onclick="setStudentHomeworkStatus(\'' + hw.id + '\', ' + s.id + ', \'late\')" title="移動至【遲交已補】" class="w-7 h-7 rounded-lg hover:bg-amber-100 text-amber-700 flex items-center justify-center text-sm font-bold">⏰</button>' +
+                      '<button type="button" onclick="setStudentHomeworkStatus(\'' + hw.id + '\', ' + s.id + ', \'pending\')" title="移動至【未繳交】" class="w-7 h-7 rounded-lg hover:bg-rose-100 text-rose-700 flex items-center justify-center text-sm font-bold">❌</button>';
                   } else {
-                    var btnSub = col.id !== 'submitted' ? '<button type="button" onclick="setStudentHomeworkStatus(\'' + hw.id + '\', ' + s.id + ', \'submitted\')" title="移動至【準時已繳交】" class="w-5 h-5 rounded hover:bg-emerald-100 text-emerald-700 flex items-center justify-center text-[10px] font-bold">✅</button>' : '';
-                    var btnLate = col.id !== 'late' ? '<button type="button" onclick="setStudentHomeworkStatus(\'' + hw.id + '\', ' + s.id + ', \'late\')" title="移動至【遲交已補】" class="w-5 h-5 rounded hover:bg-amber-100 text-amber-700 flex items-center justify-center text-[10px] font-bold">⏰</button>' : '';
-                    var btnRev = col.id !== 'revision' ? '<button type="button" onclick="setStudentHomeworkStatus(\'' + hw.id + '\', ' + s.id + ', \'revision\')" title="移動至【需訂正】" class="w-5 h-5 rounded hover:bg-purple-100 text-purple-700 flex items-center justify-center text-[10px] font-bold">⚠️</button>' : '';
-                    var btnPen = col.id !== 'pending' ? '<button type="button" onclick="setStudentHomeworkStatus(\'' + hw.id + '\', ' + s.id + ', \'pending\')" title="移動至【未繳交】" class="w-5 h-5 rounded hover:bg-rose-100 text-rose-700 flex items-center justify-center text-[10px] font-bold">❌</button>' : '';
+                    var btnSub = col.id !== 'submitted' ? '<button type="button" onclick="setStudentHomeworkStatus(\'' + hw.id + '\', ' + s.id + ', \'submitted\')" title="移動至【準時已繳交】" class="w-7 h-7 rounded-lg hover:bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm font-bold">✅</button>' : '';
+                    var btnLate = col.id !== 'late' ? '<button type="button" onclick="setStudentHomeworkStatus(\'' + hw.id + '\', ' + s.id + ', \'late\')" title="移動至【遲交已補】" class="w-7 h-7 rounded-lg hover:bg-amber-100 text-amber-700 flex items-center justify-center text-sm font-bold">⏰</button>' : '';
+                    var btnRev = col.id !== 'revision' ? '<button type="button" onclick="setStudentHomeworkStatus(\'' + hw.id + '\', ' + s.id + ', \'revision\')" title="移動至【需訂正】" class="w-7 h-7 rounded-lg hover:bg-purple-100 text-purple-700 flex items-center justify-center text-sm font-bold">⚠️</button>' : '';
+                    var btnPen = col.id !== 'pending' ? '<button type="button" onclick="setStudentHomeworkStatus(\'' + hw.id + '\', ' + s.id + ', \'pending\')" title="移動至【未繳交】" class="w-7 h-7 rounded-lg hover:bg-rose-100 text-rose-700 flex items-center justify-center text-sm font-bold">❌</button>' : '';
                     actionBtns = btnSub + btnLate + btnRev + btnPen;
                   }
-                  return '<div class="hw-student-chip p-1.5 rounded-lg border ' + col.chipBorder + ' shadow-2xs flex items-center justify-between gap-1 cursor-grab active:cursor-grabbing hover:shadow-md transition-all select-none" draggable="true" ondragstart="handleHwStudentDragStart(event, \'' + hw.id + '\', \'' + s.id + '\')" ondragend="handleHwStudentDragEnd(event)" title="【拖曳移動】至其他欄位，或點擊右側按鈕快速變更">' +
-                    '<div class="flex items-center space-x-1 min-w-0"><span class="text-slate-400 text-[10px] font-bold">⋮⋮</span><span class="font-black truncate text-[11px]">' + seatStr + '</span></div>' +
-                    '<div class="flex items-center space-x-0.5 shrink-0">' + actionBtns + '</div>' +
+                  return '<div class="hw-student-chip rounded-xl border-2 ' + col.chipBorder + ' shadow-xs flex items-center justify-between gap-2 cursor-grab active:cursor-grabbing hover:shadow-md transition-all select-none" draggable="true" ondragstart="handleHwStudentDragStart(event, \'' + hw.id + '\', \'' + s.id + '\')" ondragend="handleHwStudentDragEnd(event)" title="【拖曳移動】至其他欄位，或點擊右側按鈕快速變更">' +
+                    '<div class="flex items-center space-x-2 min-w-0 flex-1"><span class="hw-student-seat-big">' + seatPad + '</span><span class="hw-student-name-big font-cute">' + s.name + '</span></div>' +
+                    '<div class="flex items-center space-x-1 shrink-0">' + actionBtns + '</div>' +
                     '</div>';
                 }).join('');
 
             return '<div class="rounded-xl border-2 ' + col.bgClass + ' p-3 flex flex-col space-y-2">' +
-              '<div class="flex items-center justify-between pb-1 border-b border-amber-200/60 font-black">' +
-                '<span class="flex items-center space-x-1.5 ' + col.colorText + '"><span>' + col.icon + '</span><span>' + col.title + '</span></span>' +
-                '<span class="px-2 py-0.5 rounded-full text-xs font-black ' + col.badgeClass + ' shadow-2xs">' + col.list.length + ' 人</span>' +
+              '<div class="flex items-center justify-between pb-1.5 border-b border-amber-200/70 font-black">' +
+                '<span class="flex items-center space-x-1.5 text-base sm:text-lg ' + col.colorText + '"><span>' + col.icon + '</span><span>' + col.title + '</span></span>' +
+                '<span class="px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-black ' + col.badgeClass + ' shadow-2xs">' + col.list.length + ' 人</span>' +
               '</div>' +
-              '<div class="hw-dropzone flex-1 min-h-[140px] max-h-72 overflow-y-auto space-y-1.5 p-1.5 rounded-lg border-2 border-dashed border-slate-300/80 transition-all" data-hw-id="' + hw.id + '" data-status="' + col.id + '" ondragover="handleHwDropZoneOver(event)" ondragleave="handleHwDropZoneLeave(event)" ondrop="handleHwDropZoneDrop(event, \'' + hw.id + '\', \'' + col.id + '\')">' +
+              '<div class="hw-dropzone flex-1 min-h-[220px] max-h-[365px] overflow-y-auto space-y-2 p-2 rounded-lg border-2 border-dashed border-slate-300/80 transition-all" data-hw-id="' + hw.id + '" data-status="' + col.id + '" ondragover="handleHwDropZoneOver(event)" ondragleave="handleHwDropZoneLeave(event)" ondrop="handleHwDropZoneDrop(event, \'' + hw.id + '\', \'' + col.id + '\')">' +
                 chips +
               '</div>' +
             '</div>';
