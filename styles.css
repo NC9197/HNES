@@ -2720,3 +2720,166 @@ body.is-page-fullscreen #morningBoardView #contactReminderList3Days {
   font-size: clamp(1.3rem, 3vh, 2.9rem) !important;
   line-height: 1.24 !important;
 }
+
+/* ============================================================================
+   v96：全螢幕「聯絡簿主角 68 : 下欄精巧 32」黃金比例微調
+   - 進一步縮小下方打卡與重要事項佔用之版面高度（44% -> 32%），把 68% 大幅畫面還給聯絡簿主角！
+   - 聯絡簿直式字體同步放大至 4.1vh（1080p 達 ~44px）完整容納 12 字無空白！
+   - 重要事項容器精省省高，但內容字體放大至 3.65vh（1080p 達 ~40px 超醒目大字）！
+   ============================================================================ */
+
+/* 1. 雙軌全螢幕上下比例調整為 68 : 32（聯絡簿為視覺絕對主角） */
+body.is-page-fullscreen #contactProjectionModal:not(.hidden) .proj-contact-top-panel,
+#contactProjectionModal:fullscreen .proj-contact-top-panel,
+#contactProjectionModal.proj-compact-header .proj-contact-top-panel,
+body.is-page-fullscreen #morningBoardView .morning-contact-top-panel {
+  flex: 68 1 0 !important;
+  min-height: 0 !important;
+}
+
+body.is-page-fullscreen #contactProjectionModal:not(.hidden) .proj-bottom-grid,
+#contactProjectionModal:fullscreen .proj-bottom-grid,
+#contactProjectionModal.proj-compact-header .proj-bottom-grid,
+body.is-page-fullscreen #morningBoardView .morning-bottom-grid {
+  flex: 32 1 0 !important;
+  min-height: 0 !important;
+  gap: 0.4rem !important;
+}
+
+/* 2. 聯絡簿 68% 主角區字體同步升級放大，12 字直排填滿整欄零空白 */
+body.is-page-fullscreen #contactProjectionModal:not(.hidden) #contactProj2DaysContainer .contact-vertical-text,
+#contactProjectionModal:fullscreen #contactProj2DaysContainer .contact-vertical-text.proj-fit-normal,
+#contactProjectionModal:fullscreen #contactProj2DaysContainer .contact-vertical-text.proj-fit-semi,
+#contactProjectionModal:fullscreen #contactProj2DaysContainer .contact-vertical-text.proj-fit-medium,
+#contactProjectionModal:fullscreen #contactProj2DaysContainer .contact-vertical-text.proj-fit-compact,
+#contactProjectionModal.proj-compact-header #contactProj2DaysContainer .contact-vertical-text.proj-fit-normal,
+#contactProjectionModal.proj-compact-header #contactProj2DaysContainer .contact-vertical-text.proj-fit-semi,
+#contactProjectionModal.proj-compact-header #contactProj2DaysContainer .contact-vertical-text.proj-fit-medium,
+#contactProjectionModal.proj-compact-header #contactProj2DaysContainer .contact-vertical-text.proj-fit-compact {
+  font-size: clamp(1.42rem, 4.1vh, 3.85rem) !important;
+  line-height: 1.04 !important;
+}
+
+body.is-page-fullscreen #contactProjectionModal:not(.hidden) #contactProj3DaysContainer .contact-vertical-text,
+#contactProjectionModal:fullscreen #contactProj3DaysContainer .contact-vertical-text.proj-fit-normal,
+#contactProjectionModal:fullscreen #contactProj3DaysContainer .contact-vertical-text.proj-fit-semi,
+#contactProjectionModal:fullscreen #contactProj3DaysContainer .contact-vertical-text.proj-fit-medium,
+#contactProjectionModal:fullscreen #contactProj3DaysContainer .contact-vertical-text.proj-fit-compact,
+#contactProjectionModal.proj-compact-header #contactProj3DaysContainer .contact-vertical-text.proj-fit-normal,
+#contactProjectionModal.proj-compact-header #contactProj3DaysContainer .contact-vertical-text.proj-fit-semi,
+#contactProjectionModal.proj-compact-header #contactProj3DaysContainer .contact-vertical-text.proj-fit-medium,
+#contactProjectionModal.proj-compact-header #contactProj3DaysContainer .contact-vertical-text.proj-fit-compact {
+  font-size: clamp(1.32rem, 3.75vh, 3.45rem) !important;
+  line-height: 1.04 !important;
+}
+
+body.is-page-fullscreen #morningBoardView .contact-vertical-text {
+  font-size: clamp(1.36rem, 3.85vh, 3.6rem) !important;
+  line-height: 1.04 !important;
+}
+
+/* 3. 下欄左側 6×4 打卡區精巧緊湊（32% 高度內依然好點、清楚不裁切） */
+body.is-page-fullscreen #contactProjectionModal:not(.hidden) .proj-checkin-col,
+#contactProjectionModal:fullscreen .proj-checkin-col,
+#contactProjectionModal.proj-compact-header .proj-checkin-col,
+body.is-page-fullscreen #morningBoardView .morning-checkin-col {
+  padding: 0.25rem 0.42rem !important;
+  gap: 0.16rem !important;
+}
+
+body.is-page-fullscreen #contactProjectionModal:not(.hidden) .proj-checkin-col > div:first-child,
+#contactProjectionModal:fullscreen .proj-checkin-col > div:first-child,
+#contactProjectionModal.proj-compact-header .proj-checkin-col > div:first-child,
+body.is-page-fullscreen #morningBoardView .morning-checkin-col > div:first-child {
+  padding: 0.14rem 0.5rem !important;
+  margin: 0 !important;
+}
+
+body.is-page-fullscreen #contactProjectionModal:not(.hidden) #contactProjectionLiveClock,
+#contactProjectionModal:fullscreen #contactProjectionLiveClock,
+#contactProjectionModal.proj-compact-header #contactProjectionLiveClock,
+body.is-page-fullscreen #morningBoardView #morningClockDisplay,
+body.is-page-fullscreen #morningBoardView #morningClockDisplay3Days {
+  font-size: clamp(1.05rem, 2.15vh, 1.7rem) !important;
+  line-height: 1 !important;
+}
+
+body.is-page-fullscreen #contactProjectionModal:not(.hidden) #contactProjCheckInGrid,
+body.is-page-fullscreen #contactProjectionModal:not(.hidden) #contactProjCheckInGrid3Days,
+#contactProjectionModal:fullscreen #contactProjCheckInGrid,
+#contactProjectionModal.proj-compact-header #contactProjCheckInGrid,
+#contactProjectionModal:fullscreen #contactProjCheckInGrid3Days,
+#contactProjectionModal.proj-compact-header #contactProjCheckInGrid3Days,
+body.is-page-fullscreen #morningBoardView #checkInGrid,
+body.is-page-fullscreen #morningBoardView #checkInGrid3Days {
+  gap: 0.16rem !important;
+}
+
+body.is-page-fullscreen #contactProjectionModal:not(.hidden) #contactProjCheckInGrid .checkin-seat-btn span,
+body.is-page-fullscreen #contactProjectionModal:not(.hidden) #contactProjCheckInGrid3Days .checkin-seat-btn span,
+#contactProjectionModal:fullscreen #contactProjCheckInGrid .checkin-seat-btn span,
+#contactProjectionModal.proj-compact-header #contactProjCheckInGrid .checkin-seat-btn span,
+#contactProjectionModal:fullscreen #contactProjCheckInGrid3Days .checkin-seat-btn span,
+#contactProjectionModal.proj-compact-header #contactProjCheckInGrid3Days .checkin-seat-btn span,
+body.is-page-fullscreen #morningBoardView #checkInGrid .checkin-seat-btn span,
+body.is-page-fullscreen #morningBoardView #checkInGrid3Days .checkin-seat-btn span {
+  font-size: clamp(0.72rem, 1.45vh, 1.15rem) !important;
+  line-height: 1 !important;
+}
+
+/* 4. 下欄右側重要事項：精簡外框與標題列高度，但把內容字體再放大（超大字省版面） */
+body.is-page-fullscreen #contactProjectionModal:not(.hidden) .proj-reminder-col,
+#contactProjectionModal:fullscreen .proj-reminder-col,
+#contactProjectionModal.proj-compact-header .proj-reminder-col,
+body.is-page-fullscreen #morningBoardView .morning-reminder-col {
+  padding: 0.3rem 0.6rem !important;
+  gap: 0.15rem !important;
+  min-height: 0 !important;
+}
+
+body.is-page-fullscreen #contactProjectionModal:not(.hidden) .proj-reminder-top > div:first-child,
+#contactProjectionModal:fullscreen .proj-reminder-top > div:first-child,
+#contactProjectionModal.proj-compact-header .proj-reminder-top > div:first-child,
+body.is-page-fullscreen #morningBoardView .morning-reminder-top > div:first-child {
+  padding-bottom: 0.15rem !important;
+  margin-bottom: 0.15rem !important;
+}
+
+body.is-page-fullscreen #contactProjectionModal:not(.hidden) #contactProjReminderList,
+body.is-page-fullscreen #contactProjectionModal:not(.hidden) #contactProjReminderList3Days,
+#contactProjectionModal:fullscreen #contactProjReminderList,
+#contactProjectionModal.proj-compact-header #contactProjReminderList,
+#contactProjectionModal:fullscreen #contactProjReminderList3Days,
+#contactProjectionModal.proj-compact-header #contactProjReminderList3Days {
+  font-size: clamp(1.55rem, 3.65vh, 3.6rem) !important;
+  line-height: 1.2 !important;
+}
+
+body.is-page-fullscreen #morningBoardView #contactReminderList,
+body.is-page-fullscreen #morningBoardView #contactReminderList3Days {
+  font-size: clamp(1.48rem, 3.45vh, 3.35rem) !important;
+  line-height: 1.2 !important;
+}
+
+body.is-page-fullscreen #contactProjectionModal:not(.hidden) #contactProjFairyNoteBox,
+body.is-page-fullscreen #contactProjectionModal:not(.hidden) #contactProjFairyNoteBox3Days,
+#contactProjectionModal:fullscreen #contactProjFairyNoteBox,
+#contactProjectionModal.proj-compact-header #contactProjFairyNoteBox,
+#contactProjectionModal:fullscreen #contactProjFairyNoteBox3Days,
+#contactProjectionModal.proj-compact-header #contactProjFairyNoteBox3Days,
+body.is-page-fullscreen #morningBoardView #contactFairyNoteBox,
+body.is-page-fullscreen #morningBoardView #contactFairyNoteBox3Days {
+  padding: 0.2rem 0.5rem !important;
+}
+
+body.is-page-fullscreen #contactProjectionModal:not(.hidden) #contactProjFairyNoteBox > div,
+body.is-page-fullscreen #contactProjectionModal:not(.hidden) #contactProjFairyNoteBox3Days > div,
+#contactProjectionModal:fullscreen #contactProjFairyNoteBox > div,
+#contactProjectionModal.proj-compact-header #contactProjFairyNoteBox > div,
+#contactProjectionModal:fullscreen #contactProjFairyNoteBox3Days > div,
+#contactProjectionModal.proj-compact-header #contactProjFairyNoteBox3Days > div,
+body.is-page-fullscreen #morningBoardView #contactFairyNoteBox > div,
+body.is-page-fullscreen #morningBoardView #contactFairyNoteBox3Days > div {
+  font-size: clamp(1.2rem, 2.75vh, 2.55rem) !important;
+  line-height: 1.18 !important;
+}
