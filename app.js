@@ -5047,14 +5047,15 @@ class KingdomStore {
       const isFuture = (hw.dueDate && hw.dueDate > today) || (!hw.dueDate && hw.date && hw.date > today);
       if (isFuture) return;
 
-      const rec = (hw.records && (hw.records[seatNo] !== undefined ? hw.records[seatNo] : hw.records[sId])) || 'submitted';
+      const rec = (hw.records && (hw.records[sId] !== undefined ? hw.records[sId] : hw.records[seatNo])) || 'submitted';
       if (rec === 'pending' || rec === 'missing') {
         const hwDate = hw.dueDate || hw.date || today;
-        const isPresentThatDay = this.isStudentPresentOnDate(student, hwDate);
         const isOnLeave = this.isStudentOnLeaveOnDate(student, hwDate) ||
                           this.isStudentOnLeaveOnDate(student, hw.date) ||
                           this.isStudentOnLeaveOnDate(student, hw.dueDate);
-        if (isPresentThatDay && !isOnLeave) {
+        // ★ v116：作業已全面預設為「準時已繳交」，凡導師明確標記為「未交」者，僅豁免「已請假」學生；
+        // 不再因學生尚未打卡（例如晨間到校前或忘記打卡）而被下課紅綠燈隱藏！ ★
+        if (!isOnLeave) {
           missingList.push(hw);
         }
       } else if (rec === 'revision') {

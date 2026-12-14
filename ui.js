@@ -8080,17 +8080,15 @@ function renderTrafficHomeworkDrawer() {
     const hwDate = hw.dueDate || hw.date || today;
 
     students.forEach(st => {
-      const rec = (hw.records && (hw.records[st.seatNo] !== undefined ? hw.records[st.seatNo] : hw.records[st.id])) || 'submitted';
+      const rec = (hw.records && (hw.records[st.id] !== undefined ? hw.records[st.id] : hw.records[st.seatNo])) || 'submitted';
       if (rec === 'pending' || rec === 'missing') {
-        const isPresentThatDay = (typeof store.isStudentPresentOnDate === 'function')
-          ? store.isStudentPresentOnDate(st, hwDate)
-          : true;
         const isOnLeave = (typeof store.isStudentOnLeaveOnDate === 'function') && (
           store.isStudentOnLeaveOnDate(st, hwDate) ||
           store.isStudentOnLeaveOnDate(st, hw.date) ||
           store.isStudentOnLeaveOnDate(st, hw.dueDate)
         );
-        if (isPresentThatDay && !isOnLeave) {
+        // v116：作業預設全員已繳交，導師標記為未交者僅豁免已請假學生，不再因尚未打卡而被隱藏
+        if (!isOnLeave) {
           missingStudents.push(st);
         }
       } else if (rec === 'revision') {
