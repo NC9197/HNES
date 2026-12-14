@@ -3994,6 +3994,55 @@ class KingdomStore {
     return nextBc;
   }
 
+  // ★ v114：自動修正今日與未來日期（如 12/15）於舊版建立且尚未開始點收（全班 27 人皆為未繳交、0 人已交／遲交／訂正）之作業，全面改為預設「準時已繳交 (submitted)」 ★
+  migrateUntouchedUpcomingHomeworkToSubmitted({ triggerPush = false } = {}) {
+    if (!this.data || !Array.isArray(this.data.homework) || !Array.isArray(this.data.students)) return 0;
+    const students = this.data.students;
+    if (students.length === 0) return 0;
+    const today = getTodayDateString();
+    let migratedCount = 0;
+
+    this.data.homework.forEach(hw => {
+      if (!hw || hw._defaultSubmittedMigratedV114) return;
+      const hwDate = hw.dueDate || hw.date || '';
+      // 僅自動轉換「今日與未來日期」（如 12/15）尚未開始點收的舊預設作業，絕不誤改過去已結算的歷史作業
+      if (!hwDate || hwDate < today) return;
+      if (!hw.records || typeof hw.records !== 'object') hw.records = {};
+
+      let hasNonPending = false;
+      let pendingCount = 0;
+      students.forEach(st => {
+        const val = hw.records[st.id] !== undefined ? hw.records[st.id] : hw.records[st.seatNo];
+        if (val === 'submitted' || val === 'excellent' || val === 'late' || val === 'revision') {
+          hasNonPending = true;
+        } else if (val === 'pending' || val === 'missing' || val === undefined) {
+          pendingCount++;
+        }
+      });
+
+      if (!hasNonPending && pendingCount === students.length) {
+        students.forEach(st => {
+          hw.records[st.id] = 'submitted';
+        });
+        hw._defaultSubmittedMigratedV114 = true;
+        migratedCount++;
+      }
+    });
+
+    if (migratedCount > 0) {
+      if (triggerPush) {
+        this.lastLocalHomeworkEditTime = Date.now();
+        this.save(`自動將 ${migratedCount} 項未點收作業調整為預設準時已繳交`);
+        if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync && typeof window.KingdomApp.cloudSync.push === 'function') {
+          window.KingdomApp.cloudSync.push({ silent: true, force: true });
+        }
+      } else {
+        this.saveInternal({ updateTimestamp: false, triggerPush: false });
+      }
+    }
+    return migratedCount;
+  }
+
   // 本機專屬「教室打卡機」授權憑證（僅存本機 localStorage，絕不同步到雲端，家長裝置永遠拿不到）
   getClassroomDeviceAuth() {
     try {
@@ -6802,6 +6851,9 @@ class KingdomCloudSync {
           });
           this.store.saveInternal({ updateTimestamp: false, triggerPush: false });
           if (typeof window !== 'undefined') {
+            if (this.store && typeof this.store.migrateUntouchedUpcomingHomeworkToSubmitted === 'function') {
+              this.store.migrateUntouchedUpcomingHomeworkToSubmitted({ triggerPush: true });
+            }
             if (this.store && typeof this.store.syncAllStudentsCards === 'function') {
               // v76 核彈級根治：拉取後必須傳 { saveQuietly: true }，絕不可呼叫 this.save() 設髒與反推蓋掉他端！
               this.store.syncAllStudentsCards({ saveQuietly: true });

@@ -4348,6 +4348,37 @@ function openHwPendingReflectionConfirmModal(hwId) {
   });
 }
 
+function markAllHomeworkStudentsSubmitted(hwId) {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || !store.data) return;
+  const hw = (store.data.homework || []).find(h => String(h.id) === String(hwId));
+  if (!hw) return;
+  if (!hw.records) hw.records = {};
+  let changed = 0;
+  (store.data.students || []).forEach(st => {
+    const rec = hw.records[st.id] !== undefined ? hw.records[st.id] : hw.records[st.seatNo];
+    if (rec === 'pending' || rec === 'missing' || !rec) {
+      hw.records[st.id] = 'submitted';
+      changed++;
+    }
+  });
+  hw._defaultSubmittedMigratedV114 = true;
+  if (changed === 0) {
+    showToast("✅ 目前沒有需要轉換的未繳交學生！");
+    return;
+  }
+  store.lastLocalHomeworkEditTime = Date.now();
+  store.save(`一鍵將【${hw.title || '作業'}】${changed} 位設為準時已繳交`);
+  if (window.KingdomApp.cloudSync && typeof window.KingdomApp.cloudSync.push === 'function') {
+    window.KingdomApp.cloudSync.push({ silent: true, force: true });
+  }
+  if (window.KingdomApp.sound && window.KingdomApp.sound.playCoin) window.KingdomApp.sound.playCoin();
+  renderHomeworkSummaryBoard();
+  renderTrafficView();
+  renderHomeworkSettlementTable();
+  showToast(`✅ 已將【${hw.title || '作業'}】${changed} 位小小兵全部設為「準時已繳交」！`);
+}
+
 if (typeof window !== 'undefined') {
   window.toggleHwStudentActionDrawer = toggleHwStudentActionDrawer;
   window.openHwReflectionConfirmModal = openHwReflectionConfirmModal;
@@ -4356,6 +4387,7 @@ if (typeof window !== 'undefined') {
   window.closeHwReflectionConfirmModal = closeHwReflectionConfirmModal;
   window.confirmHwReflectionModal = confirmHwReflectionModal;
   window.openHwPendingReflectionConfirmModal = openHwPendingReflectionConfirmModal;
+  window.markAllHomeworkStudentsSubmitted = markAllHomeworkStudentsSubmitted;
 }
 
 function applyStudentHomeworkStatusCommitted(hwId, studentId, targetStatus) {
@@ -4737,8 +4769,8 @@ function renderHomeworkSummaryBoard() {
                       <span>${col.icon}</span>
                       <span>${col.title}</span>
                     </span>
-                    <div class="flex items-center space-x-1.5">
-                      ${col.id === 'pending' && col.list.length > 0 ? `<button type="button" onclick="openHwPendingReflectionConfirmModal('${hw.id}')" class="px-2 py-0.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-black shadow-2xs transition active:scale-95 whitespace-nowrap" title="檢視未繳交名單並手動確認是否新增自省卡">🪑 發自省卡</button>` : ''}
+                    <div class="flex items-center space-x-1">
+                      ${col.id === 'pending' && col.list.length > 0 ? `<button type="button" onclick="markAllHomeworkStudentsSubmitted('${hw.id}')" class="px-2 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black shadow-2xs transition active:scale-95 whitespace-nowrap" title="一鍵將此欄所有未繳交學生設為「準時已繳交」">✅ 全設已交</button><button type="button" onclick="openHwPendingReflectionConfirmModal('${hw.id}')" class="px-2 py-0.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-black shadow-2xs transition active:scale-95 whitespace-nowrap" title="檢視未繳交名單並手動確認是否新增自省卡">🪑 發自省卡</button>` : ''}
                       <span class="px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-black ${col.badgeClass} shadow-2xs">
                         ${col.list.length} 人
                       </span>
@@ -5729,6 +5761,7 @@ function autoSyncHomeworkFromPreviousContactBook(options = {}) {
       date: targetDate,
       dueDate: targetDate,
       desc: `依 ${prevSchoolDate} 聯絡簿作業快捷自動發布點收`,
+      _defaultSubmittedMigratedV114: true,
       records: {}
     };
 
@@ -6033,6 +6066,7 @@ function submitNewHomework(e) {
     date: targetDate,
     dueDate: dueDate || targetDate,
     desc,
+    _defaultSubmittedMigratedV114: true,
     records: {}
   };
 
@@ -7855,11 +7889,12 @@ if (typeof window !== 'undefined') {
 function renderTrafficRevisionCheckInBoard() {
   const section = document.getElementById("trafficRevisionCheckInSection");
   const bodyEl = document.getElementById("trafficRevBoardBody");
+  const topBodyEl = document.getElementById("trafficTopRevBoardBody");
   const chipsEl = document.getElementById("trafficRevFilterChips");
   const countEl = document.getElementById("trafficRevPendingCount");
   const recentBar = document.getElementById("trafficRecentRevisedBar");
   const recentList = document.getElementById("trafficRecentRevisedList");
-  if (!section || !bodyEl) return;
+  if (!bodyEl && !topBodyEl) return;
 
   const store = window.KingdomApp && window.KingdomApp.store;
   if (!store || !store.data) return;
@@ -7977,8 +8012,7 @@ function renderTrafficRevisionCheckInBoard() {
       `;
     }).join('');
   }
-  bodyEl.innerHTML = boardHtml;
-  const topBodyEl = document.getElementById("trafficTopRevBoardBody");
+  if (bodyEl) bodyEl.innerHTML = boardHtml;
   if (topBodyEl) topBodyEl.innerHTML = boardHtml;
 
   // 渲染近期完成訂正之誤觸復原條（上下同步）
@@ -19446,6 +19480,7 @@ function checkAndDisplayLiveBroadcast({ fromSync = false } = {}) {
   const bc = store.getLiveBroadcast();
 
   const navDot = document.getElementById("navBroadcastLiveDot");
+  const navGroupDot = document.getElementById("navBoardBroadcastLiveDot");
   const activeStrip = document.getElementById("liveBroadcastActiveStrip");
   const stripMeta = document.getElementById("liveBroadcastStripMeta");
   const stripText = document.getElementById("liveBroadcastStripText");
@@ -19453,6 +19488,7 @@ function checkAndDisplayLiveBroadcast({ fromSync = false } = {}) {
 
   const isActive = Boolean(bc && bc.active && bc.id && bc.message && bc.message.trim());
   if (navDot) navDot.classList.toggle("hidden", !isActive);
+  if (navGroupDot) navGroupDot.classList.toggle("hidden", !isActive);
 
   if (!isActive) {
     clearLiveBroadcastCountdown();
@@ -19532,6 +19568,101 @@ if (typeof window !== 'undefined') {
         }
       } catch (e) {}
     }
+  });
+}
+
+// ===================================================================
+// ★ v115：頂部導航列雙抽屜控制器（課堂工具：定時鬧鐘／倒數計時／安靜提醒；白板廣播：仙女大白板／仙女廣播：） ★
+// ===================================================================
+const NAV_DRAWER_CONFIG = {
+  classroomTools: {
+    btnId: 'btnNavClassroomToolsDrawer',
+    panelId: 'navClassroomToolsDropdown',
+    arrowId: 'arrowNavClassroomTools'
+  },
+  boardBroadcast: {
+    btnId: 'btnNavBoardBroadcastDrawer',
+    panelId: 'navBoardBroadcastDropdown',
+    arrowId: 'arrowNavBoardBroadcast'
+  }
+};
+
+function closeAllNavDrawers() {
+  Object.keys(NAV_DRAWER_CONFIG).forEach(key => {
+    const cfg = NAV_DRAWER_CONFIG[key];
+    const panel = document.getElementById(cfg.panelId);
+    const btn = document.getElementById(cfg.btnId);
+    const arrow = document.getElementById(cfg.arrowId);
+    if (panel) panel.classList.add('hidden');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+    if (arrow) arrow.textContent = '▾';
+  });
+}
+
+function positionNavDrawerPanel(btn, panel) {
+  if (!btn || !panel) return;
+  const rect = btn.getBoundingClientRect();
+  const panelWidth = panel.offsetWidth || 260;
+  const vw = window.innerWidth || 1280;
+  const margin = 12;
+  let left = rect.left;
+  if (left + panelWidth > vw - margin) {
+    left = Math.max(margin, vw - panelWidth - margin);
+  }
+  if (left < margin) left = margin;
+  const top = Math.max(60, rect.bottom + 8);
+  panel.style.left = `${Math.round(left)}px`;
+  panel.style.top = `${Math.round(top)}px`;
+}
+
+function toggleNavDrawer(key, evt) {
+  if (evt && typeof evt.stopPropagation === 'function') evt.stopPropagation();
+  const cfg = NAV_DRAWER_CONFIG[key];
+  if (!cfg) return;
+  const panel = document.getElementById(cfg.panelId);
+  const btn = document.getElementById(cfg.btnId);
+  const arrow = document.getElementById(cfg.arrowId);
+  if (!panel || !btn) return;
+
+  const willOpen = panel.classList.contains('hidden');
+  closeAllNavDrawers();
+  // 若系統設定選單正開啟，一併收合避免重疊
+  const sysDropdown = document.getElementById('systemDropdown');
+  if (sysDropdown) sysDropdown.classList.add('hidden');
+
+  if (willOpen) {
+    panel.classList.remove('hidden');
+    positionNavDrawerPanel(btn, panel);
+    btn.setAttribute('aria-expanded', 'true');
+    if (arrow) arrow.textContent = '▴';
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.toggleNavDrawer = toggleNavDrawer;
+  window.closeAllNavDrawers = closeAllNavDrawers;
+
+  document.addEventListener('click', (evt) => {
+    const target = evt && evt.target;
+    if (!target) return;
+    const insidePanel = target.closest && target.closest('.nav-drawer-panel');
+    const insideTrigger = target.closest && (
+      target.closest('#btnNavClassroomToolsDrawer') ||
+      target.closest('#btnNavBoardBroadcastDrawer')
+    );
+    if (!insidePanel && !insideTrigger) {
+      closeAllNavDrawers();
+    }
+  });
+
+  window.addEventListener('keydown', (evt) => {
+    if (evt && evt.key === 'Escape') {
+      closeAllNavDrawers();
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    closeAllNavDrawers();
   });
 }
 

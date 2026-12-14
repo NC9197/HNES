@@ -3439,3 +3439,19 @@ body.is-page-fullscreen #liveBroadcastPopupModal:not(.hidden) {
   display: flex !important;
   z-index: 999999 !important;
 }
+
+/* ★ v115：頂部導航列雙抽屜浮動選單進場動畫 ★ */
+@keyframes navDrawerDropIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.nav-drawer-panel {
+  animation: navDrawerDropIn 0.16s ease-out both;
+}

@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261210_v113">
+  <link rel="stylesheet" href="styles.css?v=20261210_v115">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v113 (更新確認標籤)">v113</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v115 (更新確認標籤)">v115</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -102,33 +102,20 @@
             </span>
           </button>
         </div>
-        <!-- 課堂常規與實用神器快捷組 (全時保持單排、字樣完整不折疊) -->
+        <!-- 課堂常規與實用神器雙抽屜整合組 (v115：將定時鬧鐘／倒數計時／安靜提醒與白板／廣播改以雙抽屜收納，大幅節省頂部導航空間！) -->
         <div class="flex items-center space-x-1.5 shrink-0 whitespace-nowrap">
-          <!-- 課堂定時鬧鐘快捷鈕 -->
-          <button onclick="openAlarmDirectModal()" id="btnNavAlarm" class="px-2.5 py-1.5 rounded-xl bg-amber-100/90 border border-amber-500 text-amber-950 font-black hover:bg-amber-200 transition shadow-sm flex items-center space-x-1 text-xs whitespace-nowrap shrink-0" title="課堂作息定時鬧鐘與下課鐘聲">
-            <span>⏰</span>
-            <span class="whitespace-nowrap font-bold">定時鬧鐘</span>
+          <!-- 抽屜 1：🧰 課堂工具（整合：定時鬧鐘、倒數計時、安靜提醒） -->
+          <button type="button" id="btnNavClassroomToolsDrawer" onclick="toggleNavDrawer('classroomTools', event)" aria-expanded="false" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-100/95 hover:bg-amber-200 border-2 border-amber-500 text-amber-950 font-black transition shadow-sm flex items-center space-x-1.5 text-xs whitespace-nowrap shrink-0 active:scale-95" title="展開課堂工具抽屜（定時鬧鐘、倒數計時、安靜提醒）">
+            <span>🧰</span>
+            <span class="whitespace-nowrap font-black">課堂工具</span>
+            <span id="arrowNavClassroomTools" class="text-[11px] font-black text-amber-800">▾</span>
           </button>
-          <!-- 倒數計時快捷鈕 -->
-          <button onclick="openTimerModal()" class="px-2.5 py-1.5 rounded-xl bg-white/90 border border-amber-500 text-amber-950 font-bold hover:bg-white transition shadow-sm flex items-center space-x-1 text-xs whitespace-nowrap shrink-0" title="課堂活動倒數計時器">
-            <span>⏱️</span>
-            <span class="whitespace-nowrap font-bold">倒數計時</span>
-          </button>
-          <!-- 安靜提醒快捷鈕 -->
-          <button onclick="openSilenceModal()" class="px-2.5 py-1.5 rounded-xl bg-white/90 border border-amber-500 text-amber-950 font-bold hover:bg-white transition shadow-sm flex items-center space-x-1 text-xs whitespace-nowrap shrink-0" title="安靜提醒與音量守護者">
-            <span>🤫</span>
-            <span class="whitespace-nowrap font-bold">安靜提醒</span>
-          </button>
-          <!-- 🧚‍♀️ 仙女大白板快捷鈕 (v78：可愛仙女邊框臨時宣布大白板) -->
-          <button id="btnNavFairyBoard" onclick="openFairyWhiteboardModal()" class="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-pink-100 via-rose-100 to-fuchsia-100 border-2 border-pink-400 text-pink-950 font-black hover:from-pink-200 hover:to-fuchsia-200 transition shadow-sm flex items-center space-x-1 text-xs whitespace-nowrap shrink-0" title="開啟可愛仙女邊框臨時宣布大白板">
+          <!-- 抽屜 2：🧚‍♀️ 白板廣播（整合：仙女大白板、仙女廣播：） -->
+          <button type="button" id="btnNavBoardBroadcastDrawer" onclick="toggleNavDrawer('boardBroadcast', event)" aria-expanded="false" class="relative px-2.5 sm:px-3 py-1.5 rounded-xl bg-gradient-to-r from-pink-100 via-rose-100 to-amber-100 hover:from-pink-200 hover:to-amber-200 border-2 border-rose-400 text-rose-950 font-black transition shadow-sm flex items-center space-x-1.5 text-xs whitespace-nowrap shrink-0 active:scale-95" title="展開白板與廣播抽屜（仙女大白板、仙女廣播：）">
             <span>🧚‍♀️</span>
-            <span class="whitespace-nowrap font-black">仙女大白板</span>
-          </button>
-          <!-- 📢 仙女廣播快捷鈕 (v111/v113：導師尚未到教室時遠端打字廣播，自動在其他已開啟裝置上跳出維持約 1 分半鐘) -->
-          <button id="btnNavLiveBroadcast" onclick="openBroadcastComposeModal()" class="relative px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-rose-500 via-orange-500 to-amber-500 border-2 border-rose-700 text-white font-black hover:from-rose-600 hover:to-amber-600 transition shadow-sm flex items-center space-x-1 text-xs whitespace-nowrap shrink-0 active:scale-95" title="仙女廣播：遠端打字交代事項，其他已登入網頁之裝置將自動跳出大字視窗並維持約 1 分半鐘">
-            <span>📢</span>
-            <span class="whitespace-nowrap font-black">仙女廣播：</span>
-            <span id="navBroadcastLiveDot" class="hidden w-2.5 h-2.5 rounded-full bg-yellow-300 border border-rose-900 animate-ping"></span>
+            <span class="whitespace-nowrap font-black">白板廣播</span>
+            <span id="navBoardBroadcastLiveDot" class="hidden w-2.5 h-2.5 rounded-full bg-rose-600 border border-white animate-ping"></span>
+            <span id="arrowNavBoardBroadcast" class="text-[11px] font-black text-rose-800">▾</span>
           </button>
           <!-- 💾 一鍵下載資料備份到電腦快捷鈕 (v83：防止資料遺失，隨時下載 JSON 存檔) -->
           <button id="btnNavQuickBackup" onclick="exportDataJSON()" class="px-2.5 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 border-2 border-emerald-500 text-emerald-950 font-black transition shadow-sm flex items-center space-x-1 text-xs whitespace-nowrap shrink-0" title="一鍵將目前所有班級資料（聯絡簿、點名、蘋果、座位表等）下載備份檔存到電腦">
@@ -194,6 +181,59 @@
       </div>
     </div>
   </header>
+  <!-- ★ v115：頂部導航列雙抽屜浮動選單（獨立置於 header 之外採 fixed 定位，永不被 overflow-x-auto 裁切！） ★ -->
+  <!-- 抽屜面板 1：🧰 課堂工具（定時鬧鐘、倒數計時、安靜提醒） -->
+  <div id="navClassroomToolsDropdown" class="hidden no-print nav-drawer-panel fixed top-[4.85rem] z-[90] w-64 bg-white border-2 border-amber-400 rounded-2xl shadow-2xl p-2 space-y-1.5">
+    <div class="px-2.5 py-1 text-[11px] font-black text-amber-800 flex items-center justify-between border-b border-amber-200/80">
+      <span>🧰 課堂常用工具抽屜</span>
+      <button type="button" onclick="closeAllNavDrawers()" class="text-slate-400 hover:text-amber-900 font-black text-xs px-1">✕</button>
+    </div>
+    <button type="button" id="btnNavAlarm" onclick="closeAllNavDrawers(); openAlarmDirectModal();" class="w-full text-left px-3 py-2.5 rounded-xl bg-amber-50/80 hover:bg-amber-100 border border-amber-300 text-amber-950 transition flex items-center space-x-2.5 active:scale-[0.99]" title="課堂作息定時鬧鐘與下課鐘聲">
+      <span class="text-xl shrink-0">⏰</span>
+      <div class="min-w-0">
+        <div class="font-black text-sm leading-tight">定時鬧鐘</div>
+        <div class="text-[11px] font-bold text-amber-800/80">課堂作息定時鬧鐘與下課鐘聲</div>
+      </div>
+    </button>
+    <button type="button" id="btnNavTimer" onclick="closeAllNavDrawers(); openTimerModal();" class="w-full text-left px-3 py-2.5 rounded-xl bg-white hover:bg-amber-50 border border-amber-200 text-amber-950 transition flex items-center space-x-2.5 active:scale-[0.99]" title="課堂活動倒數計時器">
+      <span class="text-xl shrink-0">⏱️</span>
+      <div class="min-w-0">
+        <div class="font-black text-sm leading-tight">倒數計時</div>
+        <div class="text-[11px] font-bold text-amber-800/80">課堂分組活動與下課倒數計時器</div>
+      </div>
+    </button>
+    <button type="button" id="btnNavSilence" onclick="closeAllNavDrawers(); openSilenceModal();" class="w-full text-left px-3 py-2.5 rounded-xl bg-white hover:bg-amber-50 border border-amber-200 text-amber-950 transition flex items-center space-x-2.5 active:scale-[0.99]" title="安靜提醒與音量守護者">
+      <span class="text-xl shrink-0">🤫</span>
+      <div class="min-w-0">
+        <div class="font-black text-sm leading-tight">安靜提醒</div>
+        <div class="text-[11px] font-bold text-amber-800/80">音量守護者與班級安靜提醒</div>
+      </div>
+    </button>
+  </div>
+  <!-- 抽屜面板 2：🧚‍♀️ 白板與廣播（仙女大白板、仙女廣播：） -->
+  <div id="navBoardBroadcastDropdown" class="hidden no-print nav-drawer-panel fixed top-[4.85rem] z-[90] w-68 bg-white border-2 border-rose-400 rounded-2xl shadow-2xl p-2 space-y-1.5">
+    <div class="px-2.5 py-1 text-[11px] font-black text-rose-800 flex items-center justify-between border-b border-rose-200/80">
+      <span>🧚‍♀️ 白板與仙女廣播抽屜</span>
+      <button type="button" onclick="closeAllNavDrawers()" class="text-slate-400 hover:text-rose-900 font-black text-xs px-1">✕</button>
+    </div>
+    <button type="button" id="btnNavFairyBoard" onclick="closeAllNavDrawers(); openFairyWhiteboardModal();" class="w-full text-left px-3 py-2.5 rounded-xl bg-gradient-to-r from-pink-50 via-rose-50 to-fuchsia-50 hover:from-pink-100 hover:to-fuchsia-100 border border-pink-300 text-pink-950 transition flex items-center space-x-2.5 active:scale-[0.99]" title="開啟可愛仙女邊框臨時宣布大白板">
+      <span class="text-xl shrink-0">🧚‍♀️</span>
+      <div class="min-w-0">
+        <div class="font-black text-sm leading-tight">仙女大白板</div>
+        <div class="text-[11px] font-bold text-pink-800/80">可愛仙女邊框臨時宣布大白板</div>
+      </div>
+    </button>
+    <button type="button" id="btnNavLiveBroadcast" onclick="closeAllNavDrawers(); openBroadcastComposeModal();" class="relative w-full text-left px-3 py-2.5 rounded-xl bg-gradient-to-r from-rose-500 via-orange-500 to-amber-500 hover:from-rose-600 hover:to-amber-600 border-2 border-rose-700 text-white transition shadow-sm flex items-center justify-between gap-2 active:scale-[0.99]" title="仙女廣播：遠端打字交代事項，其他已登入網頁之裝置將自動跳出大字視窗並維持約 1 分半鐘">
+      <div class="flex items-center space-x-2.5 min-w-0">
+        <span class="text-xl shrink-0">📢</span>
+        <div class="min-w-0">
+          <div class="font-black text-sm leading-tight">仙女廣播：</div>
+          <div class="text-[11px] font-bold text-amber-100">跨裝置自動跳出（維持約 1 分半鐘）</div>
+        </div>
+      </div>
+      <span id="navBroadcastLiveDot" class="hidden w-2.5 h-2.5 rounded-full bg-yellow-300 border border-rose-900 animate-ping shrink-0"></span>
+    </button>
+  </div>
   <!-- 吸頂懸浮倒數微型計時條 (當計時器運行且大螢幕彈窗關閉時自動顯示) -->
   <div id="floatingTimerBar" class="hidden no-print fixed top-24 right-4 z-40 bg-amber-950/95 text-amber-200 border-2 border-amber-400 rounded-2xl shadow-2xl px-4 py-2 flex items-center space-x-3 backdrop-blur-md animate-bounce-subtle">
     <div class="flex items-center space-x-2.5 cursor-pointer" onclick="openTimerModal()">
@@ -976,44 +1016,7 @@
           💡 點擊受限小小兵名字可查看詳情或核銷放行
         </div>
       </div>
-      <!-- ★ v97/v100：作業已訂正 ‧ 學生自助點選登記區（支援上收／下拉節省版面，預設收合，點標題條立刻下拉展開！） ★ -->
-      <div id="trafficRevisionCheckInSection" class="bg-gradient-to-br from-emerald-50 via-white to-amber-50 border-2 border-emerald-400 rounded-2xl shadow-md overflow-hidden">
-        <!-- 標題與即時統計橫條（點擊整條皆可下拉展開／上收折疊） -->
-        <div onclick="toggleTrafficBottomRevisionDrawer()" class="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-emerald-100/85 via-white to-amber-100/80 cursor-pointer hover:from-emerald-100 hover:to-amber-100 transition select-none">
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="text-xl">✏️</span>
-            <h3 class="text-sm sm:text-base font-black text-emerald-950 flex items-center flex-wrap gap-2">
-              <span>作業訂正完成 ‧ 學生點選登記區</span>
-              <span class="px-2.5 py-0.5 rounded-full bg-amber-100 border border-amber-400 text-amber-950 text-xs font-black">
-                🟡 待訂正 <span id="trafficRevPendingCount" class="font-digital text-sm">0</span> 筆
-              </span>
-            </h3>
-            <span class="text-[11px] font-bold text-emerald-800 hidden md:inline">（完成訂正的小小兵點開後直接點自己名字即可消燈）</span>
-          </div>
-          <div class="flex items-center space-x-2" onclick="event.stopPropagation()">
-            <div id="trafficRevFilterChips" class="flex flex-wrap items-center gap-1.5">
-              <!-- 動態渲染各待訂正作業快速篩選鈕 -->
-            </div>
-            <button type="button" id="btnTrafficBottomRevToggle" onclick="toggleTrafficBottomRevisionDrawer()" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black shadow-2xs transition shrink-0">
-              <span>▾ 下拉展開</span>
-            </button>
-          </div>
-        </div>
-        <!-- 抽屜展開內容區（預設 hidden 上收省版面） -->
-        <div id="trafficRevSectionCollapseBody" class="hidden p-3.5 sm:p-4 border-t border-emerald-200/80 space-y-3">
-          <!-- 待訂正作業與學生自助點選大按鈕區 -->
-          <div id="trafficRevBoardBody" class="space-y-2.5">
-            <!-- 由 ui.js renderTrafficRevisionCheckInBoard() 動態渲染 -->
-          </div>
-          <!-- 剛剛完成訂正紀錄列（附誤觸復原鍵，防止學生點錯） -->
-          <div id="trafficRecentRevisedBar" class="hidden pt-2 border-t border-emerald-200 flex flex-wrap items-center gap-1.5 text-xs">
-            <span class="font-black text-emerald-800 shrink-0">✅ 剛剛登記已訂正（若誤點可復原）：</span>
-            <div id="trafficRecentRevisedList" class="flex flex-wrap items-center gap-1.5">
-              <!-- 動態渲染近期完成訂正之復原鈕 -->
-            </div>
-          </div>
-        </div>
-      </div>
+      <!-- ★ v114：已移除重複的底部「作業訂正完成‧學生點選登記區」，保留上方「待訂正抽屜」與「各項作業缺交＆訂正名單（作業統計）」 ★ -->
     </div>
     <!-- VIEW 5: 教室座位表 (Seating Chart 5x6) ＆ 幸運抽籤點名 -->
     <div id="seatingView" class="hidden space-y-4">
@@ -5871,8 +5874,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261210_v113"></script>
-  <script src="ui.js?v=20261210_v113"></script>
+  <script src="app.js?v=20261210_v115"></script>
+  <script src="ui.js?v=20261210_v115"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {
@@ -6582,6 +6585,7 @@
             date: targetDate,
             dueDate: targetDate,
             desc: '依 ' + prevSchoolDate + ' 聯絡簿作業快捷自動發布點收',
+            _defaultSubmittedMigratedV114: true,
             records: {}
           };
 
@@ -7383,7 +7387,7 @@
                 }).join('');
 
             var pendingConfirmBtn = (col.id === 'pending' && col.list.length > 0)
-              ? '<button type="button" onclick="openHwPendingReflectionConfirmModal(\'' + hw.id + '\')" class="px-2 py-0.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-black shadow-2xs transition active:scale-95 whitespace-nowrap" title="檢視未繳交名單並手動確認是否新增自省卡">🪑 發自省卡</button>'
+              ? '<button type="button" onclick="markAllHomeworkStudentsSubmitted(\'' + hw.id + '\')" class="px-2 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black shadow-2xs transition active:scale-95 whitespace-nowrap" title="一鍵將此欄所有未繳交學生設為「準時已繳交」">✅ 全設已交</button><button type="button" onclick="openHwPendingReflectionConfirmModal(\'' + hw.id + '\')" class="px-2 py-0.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-black shadow-2xs transition active:scale-95 whitespace-nowrap" title="檢視未繳交名單並手動確認是否新增自省卡">🪑 發自省卡</button>'
               : '';
             return '<div class="rounded-xl border-2 ' + col.bgClass + ' p-3 flex flex-col space-y-2">' +
               '<div class="flex items-center justify-between gap-1.5 pb-1.5 border-b border-amber-200/70 font-black">' +
@@ -8010,9 +8014,13 @@
             }, 5000);
           }
 
-          // v110：已停用未交作業自動新增自省卡，改由導師登記作業繳交情形時手動彈窗確認，補交絕不自動移除
+          // v110/v114：停用未交自動自省卡，並自動將今日與未來（如 12/15）尚未開始點收之舊預設作業改為預設「準時已繳交」
           if (storeObj) {
             storeObj._manualHwReflectionConfirmV110 = true;
+            if (!storeObj._migratedUpcomingHwV114 && typeof storeObj.migrateUntouchedUpcomingHomeworkToSubmitted === 'function') {
+              storeObj._migratedUpcomingHwV114 = true;
+              storeObj.migrateUntouchedUpcomingHomeworkToSubmitted({ triggerPush: true });
+            }
           }
         }
 
