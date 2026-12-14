@@ -1075,24 +1075,28 @@ function formatVerticalContactText(rawText) {
     return `\x01${start}\x02\x03\x01${end}\x02`;
   });
 
-  // 4. 其餘未標記之英文字母、數字 (切分已產生的標記避免重複包裹)
+  // 4. 其餘未標記之英文字母、數字與直式冒號 (切分已產生的標記避免重複包裹)
+  // ★ v109：所有全形/半形/直式冒號統一標記為 \x04 -> <span class="v-colon">：</span>，維持教育部直書標準上下兩點正立置中，絕不被 vertical-rl 旋轉成左右兩點
   const pattern = /(\x01.*?\x02|\x03)/g;
   const parts = str.split(pattern);
   str = parts.map(part => {
     if (part.startsWith('\x01') || part === '\x03') return part;
     const norm = convertFullwidthToHalfwidth(part);
-    return norm.replace(/[A-Za-z0-9\.\*#/@%]+(?:\s+[A-Za-z0-9\.\*#/@%]+)*/g, token => {
-      if (token.includes(' ')) {
-        return token.split(/\s+/).filter(Boolean).map(sub => `\x01${sub}\x02`).join('');
-      }
-      return `\x01${token}\x02`;
-    });
+    return norm
+      .replace(/[A-Za-z0-9\.\*#/@%]+(?:\s+[A-Za-z0-9\.\*#/@%]+)*/g, token => {
+        if (token.includes(' ')) {
+          return token.split(/\s+/).filter(Boolean).map(sub => `\x01${sub}\x02`).join('');
+        }
+        return `\x01${token}\x02`;
+      })
+      .replace(/[:：\uFE13\uFE30\uFE55]/g, '\x04');
   }).join('');
 
   // 5. HTML 安全跳脫處理，並還原標籤
   let result = escapeContactHtml(str)
     .replace(/\x01(.*?)\x02/g, (_, content) => content === 'P.' ? `<span class="tcy page-prefix">${content}</span>` : `<span class="tcy">${content}</span>`)
     .replace(/\x03/g, '<span class="v-dash">︱</span>')
+    .replace(/\x04/g, '<span class="v-colon">：</span>')
     .replace(/\r?\n/g, '<br>');
 
   return result;
@@ -4090,14 +4094,16 @@ function handleHwDropZoneDrop(event, hwId, targetStatus) {
 
   if (hwIdToUse && studentIdToUse) {
     setStudentHomeworkStatus(hwIdToUse, studentIdToUse, targetStatus);
-    const student = window.KingdomApp.store.data.students.find(s => s.id == studentIdToUse);
-    const statusNames = {
-      submitted: '✅ 準時已繳交',
-      late: '⏰ 遲交已補',
-      revision: '⚠️ 需訂正',
-      pending: '❌ 未繳交'
-    };
-    showToast(`📜 已將 ${student ? student.name : '小小兵'} 移動至【${statusNames[targetStatus] || targetStatus}】`, "✨");
+    if (targetStatus !== 'pending' && targetStatus !== 'missing') {
+      const student = window.KingdomApp.store.data.students.find(s => s.id == studentIdToUse);
+      const statusNames = {
+        submitted: '✅ 準時已繳交',
+        late: '⏰ 遲交已補',
+        revision: '⚠️ 需訂正',
+        pending: '❌ 未繳交'
+      };
+      showToast(`📜 已將 ${student ? student.name : '小小兵'} 移動至【${statusNames[targetStatus] || targetStatus}】`, "✨");
+    }
   }
   currentDraggedHwInfo = null;
 }
@@ -4126,11 +4132,233 @@ function toggleHwStudentActionDrawer(hwId, studentId, evt) {
   }
 }
 
-if (typeof window !== 'undefined') {
-  window.toggleHwStudentActionDrawer = toggleHwStudentActionDrawer;
+// ★ v110：導師登記作業繳交情形前，詢問「是否新增自省卡？」手動確認彈窗控制器 ★
+// 徹底停用未交作業自動新增與補交自動刪除；所有自省卡皆由導師確認新增，補交作業不會自動移除！
+let pendingHwReflectionConfirmCtx = null;
+
+function hasExistingReflectionForHw(studentId, hwId) {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const b = store && store.data && store.data.behaviorCards && store.data.behaviorCards[studentId];
+  if (!b || !Array.isArray(b.reflectionReasons)) return false;
+  const hwIdStr = String(hwId);
+  return b.reflectionReasons.some(r => r && r.hwId !== undefined && r.hwId !== null && String(r.hwId) === hwIdStr);
 }
 
-function setStudentHomeworkStatus(hwId, studentId, targetStatus) {
+function updateHwReflectionConfirmButtonCount() {
+  if (!pendingHwReflectionConfirmCtx) return;
+  const checkedCount = pendingHwReflectionConfirmCtx.checkedStudentIds.size;
+  const btnWith = document.getElementById("btnHwReflectionConfirmWithCard");
+  const btnNo = document.getElementById("btnHwReflectionConfirmNoCard");
+  const isIssueOnly = pendingHwReflectionConfirmCtx.mode === 'pending-list-only';
+  if (btnWith) {
+    if (isIssueOnly) {
+      btnWith.textContent = checkedCount > 0 ? `🪑 確認新增自省卡 (${checkedCount}人)` : '🪑 請先勾選小小兵';
+      btnWith.disabled = checkedCount === 0;
+      btnWith.classList.toggle('opacity-50', checkedCount === 0);
+      btnWith.classList.toggle('cursor-not-allowed', checkedCount === 0);
+    } else {
+      btnWith.disabled = false;
+      btnWith.classList.remove('opacity-50', 'cursor-not-allowed');
+      btnWith.textContent = checkedCount > 0
+        ? `🪑 確認登記 ＋ 新增自省卡 (${checkedCount}人)`
+        : '📝 確認登記（不新增自省卡）';
+    }
+  }
+  if (btnNo) {
+    btnNo.classList.toggle('hidden', isIssueOnly);
+  }
+}
+
+function renderHwReflectionConfirmList() {
+  const listEl = document.getElementById("hwReflectionConfirmStudentList");
+  if (!listEl || !pendingHwReflectionConfirmCtx) return;
+  const store = window.KingdomApp.store;
+  const hw = pendingHwReflectionConfirmCtx.hw;
+  const hwDate = (hw && (hw.dueDate || hw.date)) || (window.KingdomApp.getTodayDateString ? window.KingdomApp.getTodayDateString() : '');
+  const students = pendingHwReflectionConfirmCtx.students || [];
+
+  const bulkBtns = document.getElementById("hwReflectionConfirmBulkBtns");
+  if (bulkBtns) {
+    bulkBtns.classList.toggle('hidden', students.length <= 1);
+  }
+
+  listEl.innerHTML = students.map(st => {
+    const isChecked = pendingHwReflectionConfirmCtx.checkedStudentIds.has(st.id);
+    const alreadyHas = hasExistingReflectionForHw(st.id, hw.id);
+    const isPresent = (typeof store.isStudentPresentOnDate === 'function') ? store.isStudentPresentOnDate(st, hwDate) : true;
+    const seatPad = String(st.seatNo).padStart(2, '0');
+    const tags = [];
+    if (!isPresent) {
+      tags.push('<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 font-black">🏖️ 當日未出席</span>');
+    }
+    if (alreadyHas) {
+      tags.push('<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-200 text-rose-900 font-black">已有此作業自省卡</span>');
+    }
+    return `
+      <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl border-2 cursor-pointer transition select-none ${isChecked ? 'bg-rose-50 border-rose-400 shadow-xs' : 'bg-white border-slate-200 hover:border-amber-300'}">
+        <div class="flex items-center space-x-2 min-w-0">
+          <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleHwReflectionConfirmStudent(${st.id})" class="w-4 h-4 accent-rose-600 rounded cursor-pointer shrink-0">
+          <span class="font-mono text-xs font-black px-1.5 py-0.5 rounded bg-amber-100 text-amber-950 border border-amber-300 shrink-0">${seatPad}</span>
+          <span class="font-black text-sm text-slate-900 truncate">${st.name}</span>
+        </div>
+        ${tags.length > 0 ? `<div class="flex flex-wrap items-center gap-1 shrink-0">${tags.join('')}</div>` : ''}
+      </label>
+    `;
+  }).join('');
+
+  updateHwReflectionConfirmButtonCount();
+}
+
+function openHwReflectionConfirmModal(ctx) {
+  if (!ctx || !ctx.hw || !Array.isArray(ctx.students) || ctx.students.length === 0) return;
+  const store = window.KingdomApp.store;
+  const hw = ctx.hw;
+  const hwDate = hw.dueDate || hw.date || (window.KingdomApp.getTodayDateString ? window.KingdomApp.getTodayDateString() : '');
+  const checkedSet = new Set();
+
+  ctx.students.forEach(st => {
+    const alreadyHas = hasExistingReflectionForHw(st.id, hw.id);
+    const isPresent = (typeof store.isStudentPresentOnDate === 'function') ? store.isStudentPresentOnDate(st, hwDate) : true;
+    // 預設勾選：當日有出席且尚未針對此作業開立自省卡者（若為單人點選且已開卡或未出席，仍可由老師手動勾選）
+    if (isPresent && !alreadyHas) {
+      checkedSet.add(st.id);
+    }
+  });
+
+  pendingHwReflectionConfirmCtx = Object.assign({}, ctx, { checkedStudentIds: checkedSet });
+
+  const titleEl = document.getElementById("hwReflectionConfirmTitle");
+  const subEl = document.getElementById("hwReflectionConfirmSubtitle");
+  const listLabelEl = document.getElementById("hwReflectionConfirmListLabel");
+  if (titleEl) {
+    titleEl.textContent = ctx.mode === 'pending-list-only'
+      ? `未繳交名單確認：要為哪些小小兵新增自省卡？`
+      : (ctx.students.length === 1
+          ? `將 ${String(ctx.students[0].seatNo).padStart(2, '0')}號 ${ctx.students[0].name} 標記為未交，是否新增自省卡？`
+          : `登記 ${ctx.students.length} 位未繳交，是否同時新增自省卡？`);
+  }
+  if (subEl) {
+    subEl.textContent = `📚 作業項目：【${hw.subject || '作業'}】${hw.title || hw.presetName || '日常作業'}（${hwDate}）`;
+  }
+  if (listLabelEl) {
+    listLabelEl.textContent = ctx.students.length === 1
+      ? '請確認是否為此位小小兵新增 1 張座位自省卡：'
+      : `本次未繳交共 ${ctx.students.length} 人（可取消勾選有特殊狀況之小小兵）：`;
+  }
+
+  renderHwReflectionConfirmList();
+  const modal = document.getElementById("hwReflectionConfirmModal");
+  if (modal) modal.classList.remove("hidden");
+}
+
+function toggleHwReflectionConfirmStudent(studentId) {
+  if (!pendingHwReflectionConfirmCtx) return;
+  if (pendingHwReflectionConfirmCtx.checkedStudentIds.has(studentId)) {
+    pendingHwReflectionConfirmCtx.checkedStudentIds.delete(studentId);
+  } else {
+    pendingHwReflectionConfirmCtx.checkedStudentIds.add(studentId);
+  }
+  renderHwReflectionConfirmList();
+}
+
+function selectAllHwReflectionConfirm(selectAll) {
+  if (!pendingHwReflectionConfirmCtx) return;
+  pendingHwReflectionConfirmCtx.checkedStudentIds.clear();
+  if (selectAll) {
+    (pendingHwReflectionConfirmCtx.students || []).forEach(st => {
+      pendingHwReflectionConfirmCtx.checkedStudentIds.add(st.id);
+    });
+  }
+  renderHwReflectionConfirmList();
+}
+
+function closeHwReflectionConfirmModal() {
+  const modal = document.getElementById("hwReflectionConfirmModal");
+  if (modal) modal.classList.add("hidden");
+  pendingHwReflectionConfirmCtx = null;
+}
+
+function confirmHwReflectionModal(shouldAddCards) {
+  if (!pendingHwReflectionConfirmCtx) return;
+  const ctx = pendingHwReflectionConfirmCtx;
+  const store = window.KingdomApp.store;
+  const hw = ctx.hw;
+  const hwLabel = hw.title || hw.presetName || '日常作業';
+  const hwDate = hw.dueDate || hw.date || (window.KingdomApp.getTodayDateString ? window.KingdomApp.getTodayDateString() : '');
+  const selectedIds = shouldAddCards ? Array.from(ctx.checkedStudentIds) : [];
+
+  // 1. 先執行作業狀態寫入回呼（若為單筆標記或批次登記）
+  if (typeof ctx.onCommitHomework === 'function') {
+    ctx.onCommitHomework();
+  }
+
+  // 2. 依導師勾選名單手動新增「導師確認型」自省卡（補交作業絕不自動刪除）
+  let addedCardCount = 0;
+  selectedIds.forEach(sId => {
+    store.addReflectionCard(sId, `作業未交（${hwLabel}）`, {
+      hwId: String(hw.id),
+      hwDate: hwDate,
+      teacherConfirmed: true
+    });
+    addedCardCount++;
+  });
+
+  if (addedCardCount > 0 && window.KingdomApp && window.KingdomApp.cloudSync && typeof window.KingdomApp.cloudSync.push === 'function') {
+    window.KingdomApp.cloudSync.push({ silent: true, force: true });
+  }
+
+  closeHwReflectionConfirmModal();
+  renderHomeworkSummaryBoard();
+  renderTrafficView();
+  renderHomeworkSettlementTable();
+
+  if (ctx.mode === 'pending-list-only') {
+    if (addedCardCount > 0) {
+      if (window.KingdomApp.sound && window.KingdomApp.sound.playCoin) window.KingdomApp.sound.playCoin();
+      showToast(`🪑 已為 ${addedCardCount} 位未交小小兵新增座位自省卡（補交不自動移除，須導師確認移除）`);
+    }
+  } else if (addedCardCount > 0) {
+    if (window.KingdomApp.sound && window.KingdomApp.sound.playCoin) window.KingdomApp.sound.playCoin();
+    showToast(`❌ 已登記未交並為 ${addedCardCount} 位小小兵新增自省卡（須導師確認才可移除）`);
+  } else {
+    if (window.KingdomApp.sound && window.KingdomApp.sound.playCoin) window.KingdomApp.sound.playCoin();
+    showToast(`📝 已完成作業未交登記（本次未新增自省卡）`);
+  }
+}
+
+function openHwPendingReflectionConfirmModal(hwId) {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || !store.data) return;
+  const hw = (store.data.homework || []).find(h => String(h.id) === String(hwId));
+  if (!hw) return;
+  const students = store.data.students || [];
+  const pendingStudents = students.filter(st => {
+    const rec = (hw.records && (hw.records[st.id] !== undefined ? hw.records[st.id] : hw.records[st.seatNo])) || 'submitted';
+    return rec === 'pending' || rec === 'missing';
+  });
+  if (pendingStudents.length === 0) {
+    showToast("🎉 此項作業目前沒有未繳交的小小兵！");
+    return;
+  }
+  openHwReflectionConfirmModal({
+    mode: 'pending-list-only',
+    hw,
+    students: pendingStudents,
+    onCommitHomework: null
+  });
+}
+
+if (typeof window !== 'undefined') {
+  window.toggleHwStudentActionDrawer = toggleHwStudentActionDrawer;
+  window.openHwReflectionConfirmModal = openHwReflectionConfirmModal;
+  window.toggleHwReflectionConfirmStudent = toggleHwReflectionConfirmStudent;
+  window.selectAllHwReflectionConfirm = selectAllHwReflectionConfirm;
+  window.closeHwReflectionConfirmModal = closeHwReflectionConfirmModal;
+  window.confirmHwReflectionModal = confirmHwReflectionModal;
+  window.openHwPendingReflectionConfirmModal = openHwPendingReflectionConfirmModal;
+}
+
+function applyStudentHomeworkStatusCommitted(hwId, studentId, targetStatus) {
   if (window.hwOpenChipDrawers) {
     window.hwOpenChipDrawers.delete(`${hwId}_${studentId}`);
   }
@@ -4141,14 +4369,7 @@ function setStudentHomeworkStatus(hwId, studentId, targetStatus) {
   hw.records[studentId] = targetStatus;
   window.KingdomApp.store.lastLocalHomeworkEditTime = Date.now();
 
-  if (targetStatus === 'pending' || targetStatus === 'missing') {
-    const b = window.KingdomApp.store.data.behaviorCards && window.KingdomApp.store.data.behaviorCards[studentId];
-    if (b && b.dismissedHwCards) {
-      delete b.dismissedHwCards[String(hwId)];
-    }
-  }
-
-  // 作業未交自動同步自省卡（一項未交自動新增一張自省卡，標示哪項作業；導師全手動移除，系統無須自動移除）
+  // v110：徹底停用自動新增與補交自動刪除自省卡！只做計數安全對齊，絕不自動增刪自省卡
   window.KingdomApp.store.syncHomeworkReflectionCards(studentId);
 
   window.KingdomApp.store.save();
@@ -4156,6 +4377,34 @@ function setStudentHomeworkStatus(hwId, studentId, targetStatus) {
   renderHomeworkSummaryBoard();
   renderTrafficView();         // 即時連動下課紅綠燈！
   renderHomeworkSettlementTable(); // 即時連動學期結算統計！
+}
+
+function setStudentHomeworkStatus(hwId, studentId, targetStatus, options = {}) {
+  if (window.hwOpenChipDrawers) {
+    window.hwOpenChipDrawers.delete(`${hwId}_${studentId}`);
+  }
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const hw = store && store.data && (store.data.homework || []).find(h => h.id == hwId);
+  if (!hw) return;
+  const currentStatus = (hw.records && (hw.records[studentId] !== undefined ? hw.records[studentId] : hw.records[String(studentId)])) || 'submitted';
+
+  // v110：當導師將學生標記為「未繳交 (pending)」時，確認前先詢問是否新增自省卡
+  if (!options.skipConfirm && (targetStatus === 'pending' || targetStatus === 'missing') && currentStatus !== 'pending' && currentStatus !== 'missing') {
+    const st = (store.data.students || []).find(s => String(s.id) === String(studentId) || String(s.seatNo) === String(studentId));
+    if (st && document.getElementById("hwReflectionConfirmModal")) {
+      openHwReflectionConfirmModal({
+        mode: 'single-pending',
+        hw,
+        students: [st],
+        onCommitHomework: () => {
+          applyStudentHomeworkStatusCommitted(hwId, studentId, targetStatus);
+        }
+      });
+      return;
+    }
+  }
+
+  applyStudentHomeworkStatusCommitted(hwId, studentId, targetStatus);
 }
 
 function renderHomeworkSummaryBoard() {
@@ -4197,7 +4446,7 @@ function renderHomeworkSummaryBoard() {
     let pendingCount = 0;
     let revisionCount = 0;
     students.forEach(st => {
-      const status = (hw.records && (hw.records[st.id] !== undefined ? hw.records[st.id] : hw.records[st.seatNo])) || 'pending';
+      const status = (hw.records && (hw.records[st.id] !== undefined ? hw.records[st.id] : hw.records[st.seatNo])) || 'submitted';
       if (status === 'pending' || status === 'missing') pendingCount++;
       else if (status === 'revision') revisionCount++;
     });
@@ -4328,7 +4577,7 @@ function renderHomeworkSummaryBoard() {
                 let pendingCount = 0;
                 let revisionCount = 0;
                 students.forEach(st => {
-                  const status = (h.records && (h.records[st.id] !== undefined ? h.records[st.id] : h.records[st.seatNo])) || 'pending';
+                  const status = (h.records && (h.records[st.id] !== undefined ? h.records[st.id] : h.records[st.seatNo])) || 'submitted';
                   if (status === 'pending') pendingCount++;
                   else if (status === 'revision') revisionCount++;
                 });
@@ -4372,7 +4621,7 @@ function renderHomeworkSummaryBoard() {
     const pendingList = [];
 
     students.forEach(st => {
-      const status = (hw.records && (hw.records[st.id] !== undefined ? hw.records[st.id] : hw.records[st.seatNo])) || 'pending';
+      const status = (hw.records && (hw.records[st.id] !== undefined ? hw.records[st.id] : hw.records[st.seatNo])) || 'submitted';
       if (status === 'revision') {
         revisionList.push(st);
       } else if (status === 'late') {
@@ -4483,14 +4732,17 @@ function renderHomeworkSummaryBoard() {
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
               ${columns.map(col => `
                 <div class="rounded-xl border-2 ${col.bgClass} p-3 flex flex-col space-y-2">
-                  <div class="flex items-center justify-between pb-1.5 border-b border-amber-200/70 font-black">
+                  <div class="flex items-center justify-between gap-1.5 pb-1.5 border-b border-amber-200/70 font-black">
                     <span class="flex items-center space-x-1.5 text-base sm:text-lg ${col.colorText}">
                       <span>${col.icon}</span>
                       <span>${col.title}</span>
                     </span>
-                    <span class="px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-black ${col.badgeClass} shadow-2xs">
-                      ${col.list.length} 人
-                    </span>
+                    <div class="flex items-center space-x-1.5">
+                      ${col.id === 'pending' && col.list.length > 0 ? `<button type="button" onclick="openHwPendingReflectionConfirmModal('${hw.id}')" class="px-2 py-0.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-black shadow-2xs transition active:scale-95 whitespace-nowrap" title="檢視未繳交名單並手動確認是否新增自省卡">🪑 發自省卡</button>` : ''}
+                      <span class="px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-black ${col.badgeClass} shadow-2xs">
+                        ${col.list.length} 人
+                      </span>
+                    </div>
                   </div>
 
                   <!-- 可放置區域 Dropzone (v107：每欄可見 3~5 人特大字體，支援滑鼠滾輪檢閱與拖曳放置) -->
@@ -4770,7 +5022,7 @@ function cycleHwStatus(hwId, studentId) {
   if (!hw) return;
   if (!hw.records) hw.records = {};
 
-  const current = hw.records[studentId] || 'pending';
+  const current = hw.records[studentId] || 'submitted';
   let nextStatus = 'submitted';
 
   if (current === 'submitted' || current === 'excellent') {
@@ -4783,17 +5035,15 @@ function cycleHwStatus(hwId, studentId) {
     nextStatus = 'submitted';  // 未交 -> 準時已交 (綠色)
   }
 
+  if (nextStatus === 'pending' || nextStatus === 'missing') {
+    setStudentHomeworkStatus(hwId, studentId, nextStatus);
+    return;
+  }
+
   hw.records[studentId] = nextStatus;
   window.KingdomApp.store.lastLocalHomeworkEditTime = Date.now();
 
-  if (nextStatus === 'pending' || nextStatus === 'missing') {
-    const b = window.KingdomApp.store.data.behaviorCards && window.KingdomApp.store.data.behaviorCards[studentId];
-    if (b && b.dismissedHwCards) {
-      delete b.dismissedHwCards[String(hwId)];
-    }
-  }
-
-  // 作業未交自動同步自省卡（一項未交自動新增一張自省卡，標示哪項作業；導師全手動移除，系統無須自動移除）
+  // v110：徹底停用未交自動新增與補交自動刪除自省卡
   window.KingdomApp.store.syncHomeworkReflectionCards(studentId);
   window.KingdomApp.store.save();
   window.KingdomApp.sound.playCoin();
@@ -5081,10 +5331,10 @@ function loadCurrentHwStatusSeatsInternal(hw, targetStatus) {
   activeBatchStudentIds.clear();
 
   students.forEach(st => {
-    const rec = hw.records[st.id] !== undefined ? hw.records[st.id] : hw.records[st.seatNo];
+    const rec = (hw.records[st.id] !== undefined ? hw.records[st.id] : hw.records[st.seatNo]) || 'submitted';
     if (targetStatus === 'revision' && rec === 'revision') {
       activeBatchStudentIds.add(st.id);
-    } else if (targetStatus === 'pending' && (rec === 'pending' || rec === 'missing' || !rec)) {
+    } else if (targetStatus === 'pending' && (rec === 'pending' || rec === 'missing')) {
       activeBatchStudentIds.add(st.id);
     } else if (targetStatus === 'late' && rec === 'late') {
       activeBatchStudentIds.add(st.id);
@@ -5105,18 +5355,16 @@ function loadCurrentHwStatusSeats() {
   showToast(`📋 已載入目前【${hw.title}】的現況名單`);
 }
 
-function saveRevisionSelection() {
-  if (!activeRevisionHwId) return;
-  const hw = window.KingdomApp.store.data.homework.find(h => String(h.id) === String(activeRevisionHwId));
+function commitRevisionSelection(hw, targetStatus, selectedIdSet, options = {}) {
   if (!hw) return;
   if (!hw.records) hw.records = {};
 
   const students = window.KingdomApp.store.data.students || [];
   let updatedCount = 0;
 
-  if (activeBatchTargetStatus === 'revision') {
+  if (targetStatus === 'revision') {
     students.forEach(st => {
-      if (activeBatchStudentIds.has(st.id)) {
+      if (selectedIdSet.has(st.id)) {
         hw.records[st.id] = 'revision';
         updatedCount++;
       } else {
@@ -5125,9 +5373,9 @@ function saveRevisionSelection() {
         }
       }
     });
-  } else if (activeBatchTargetStatus === 'pending') {
+  } else if (targetStatus === 'pending') {
     students.forEach(st => {
-      if (activeBatchStudentIds.has(st.id)) {
+      if (selectedIdSet.has(st.id)) {
         hw.records[st.id] = 'pending';
         updatedCount++;
       } else {
@@ -5136,16 +5384,16 @@ function saveRevisionSelection() {
         }
       }
     });
-  } else if (activeBatchTargetStatus === 'late') {
+  } else if (targetStatus === 'late') {
     students.forEach(st => {
-      if (activeBatchStudentIds.has(st.id)) {
+      if (selectedIdSet.has(st.id)) {
         hw.records[st.id] = 'late';
         updatedCount++;
       }
     });
-  } else if (activeBatchTargetStatus === 'submitted') {
+  } else if (targetStatus === 'submitted') {
     students.forEach(st => {
-      if (activeBatchStudentIds.has(st.id)) {
+      if (selectedIdSet.has(st.id)) {
         hw.records[st.id] = 'submitted';
         updatedCount++;
       }
@@ -5153,14 +5401,44 @@ function saveRevisionSelection() {
   }
 
   window.KingdomApp.store.lastLocalHomeworkEditTime = Date.now();
+  // v110：補交／變更作業狀態絕不自動增刪自省卡
   window.KingdomApp.store.syncAllHomeworkReflectionCards();
-  window.KingdomApp.store.save(`批次設置作業${activeBatchTargetStatus}`);
-  window.KingdomApp.sound.playCoin();
-  showToast(`✅ 已成功登記【${hw.title}】共 ${activeBatchStudentIds.size} 位小小兵！`);
+  window.KingdomApp.store.save(`批次設置作業${targetStatus}`);
+  if (!options.silentToast) {
+    window.KingdomApp.sound.playCoin();
+    showToast(`✅ 已成功登記【${hw.title}】共 ${selectedIdSet.size} 位小小兵！`);
+  }
   closeSetRevisionModal();
   renderHomeworkSummaryBoard();
   renderTrafficView();
   renderHomeworkSettlementTable();
+}
+
+function saveRevisionSelection() {
+  if (!activeRevisionHwId) return;
+  const hw = window.KingdomApp.store.data.homework.find(h => String(h.id) === String(activeRevisionHwId));
+  if (!hw) return;
+
+  const selectedSnapshot = new Set(activeBatchStudentIds);
+  const targetSnapshot = activeBatchTargetStatus;
+
+  // ★ v110：批次登記【未繳交 ❌】確認前，先彈出詢問導師是否為未交學生新增自省卡！
+  if (targetSnapshot === 'pending' && selectedSnapshot.size > 0 && document.getElementById("hwReflectionConfirmModal")) {
+    const students = (window.KingdomApp.store.data.students || []).filter(st => selectedSnapshot.has(st.id));
+    if (students.length > 0) {
+      openHwReflectionConfirmModal({
+        mode: 'batch-pending',
+        hw,
+        students,
+        onCommitHomework: () => {
+          commitRevisionSelection(hw, targetSnapshot, selectedSnapshot, { silentToast: true });
+        }
+      });
+      return;
+    }
+  }
+
+  commitRevisionSelection(hw, targetSnapshot, selectedSnapshot);
 }
 
 // -------------------------------------------------------------------
@@ -5454,8 +5732,9 @@ function autoSyncHomeworkFromPreviousContactBook(options = {}) {
       records: {}
     };
 
+    // v112：新作業預設全班皆為「準時已繳交 (submitted)」，僅需標記少數未交／遲交同學
     store.data.students.forEach(st => {
-      newHw.records[st.id] = 'pending';
+      newHw.records[st.id] = 'submitted';
     });
 
     newHwList.push(newHw);
@@ -5757,8 +6036,9 @@ function submitNewHomework(e) {
     records: {}
   };
 
+  // v112：新作業預設全班皆為「準時已繳交 (submitted)」，僅需將少數未交或遲交的同學移出登記即可
   window.KingdomApp.store.data.students.forEach(st => {
-    newHw.records[st.id] = 'pending';
+    newHw.records[st.id] = 'submitted';
   });
 
   const store = window.KingdomApp.store;
@@ -5814,7 +6094,7 @@ function renderHomeworkSettlementTable() {
     let missing = 0;
 
     homeworkList.forEach(hw => {
-      const rec = (hw.records && (hw.records[st.id] !== undefined ? hw.records[st.id] : hw.records[st.seatNo])) || 'pending';
+      const rec = (hw.records && (hw.records[st.id] !== undefined ? hw.records[st.id] : hw.records[st.seatNo])) || 'submitted';
       if (rec === 'submitted' || rec === 'excellent') onTime++;
       else if (rec === 'late') late++;
       else if (rec === 'revision') revision++;
@@ -6441,6 +6721,12 @@ function toggleTrafficDrawer() {
     trafficCategoryDrawerState[cat] = nextState;
   });
   syncTrafficCategoryDrawerUI();
+  if (nextState) {
+    const sec = document.getElementById("trafficCategoryDrawersSection");
+    if (sec && typeof sec.scrollIntoView === 'function') {
+      sec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }
 }
 
 function toggleTrafficBottomRevisionDrawer(forceOpen) {
@@ -7594,7 +7880,7 @@ function renderTrafficRevisionCheckInBoard() {
   }).sort((a, b) => String(b.dueDate || b.date || '').localeCompare(String(a.dueDate || a.date || ''))).forEach(hw => {
     const revStudents = [];
     students.forEach(st => {
-      const rec = (hw.records && (hw.records[st.seatNo] !== undefined ? hw.records[st.seatNo] : hw.records[st.id])) || 'pending';
+      const rec = (hw.records && (hw.records[st.seatNo] !== undefined ? hw.records[st.seatNo] : hw.records[st.id])) || 'submitted';
       if (rec === 'revision') {
         revStudents.push(st);
       }
@@ -7760,7 +8046,7 @@ function renderTrafficHomeworkDrawer() {
     const hwDate = hw.dueDate || hw.date || today;
 
     students.forEach(st => {
-      const rec = (hw.records && (hw.records[st.seatNo] !== undefined ? hw.records[st.seatNo] : hw.records[st.id])) || 'pending';
+      const rec = (hw.records && (hw.records[st.seatNo] !== undefined ? hw.records[st.seatNo] : hw.records[st.id])) || 'submitted';
       if (rec === 'pending' || rec === 'missing') {
         const isPresentThatDay = (typeof store.isStudentPresentOnDate === 'function')
           ? store.isStudentPresentOnDate(st, hwDate)
@@ -8463,7 +8749,7 @@ function openTrafficDetailModal(studentId) {
     const isFutureHw = (hw.dueDate && hw.dueDate > modalTodayStr) || (!hw.dueDate && hw.date && hw.date > modalTodayStr);
     return !isFutureHw;
   }).map(hw => {
-    const rec = (hw.records && (hw.records[st.id] !== undefined ? hw.records[st.id] : hw.records[st.seatNo])) || 'pending';
+    const rec = (hw.records && (hw.records[st.id] !== undefined ? hw.records[st.id] : hw.records[st.seatNo])) || 'submitted';
     let badge = '';
     if (rec === 'submitted' || rec === 'excellent') {
       badge = `<span class="text-emerald-800 bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 rounded-lg font-black text-xs sm:text-sm">✅ 準時已交</span>`;
@@ -8520,7 +8806,7 @@ function openTrafficDetailModal(studentId) {
             <span class="text-2xl">🪑</span>
             <div>
               <h4 class="text-base sm:text-lg font-black text-rose-950">座位自省卡專區</h4>
-              <span class="text-[11px] text-rose-700 font-bold">作業未交自動新增（當日未出席不列入）＋ 導師手動核發與移除</span>
+              <span class="text-[11px] text-rose-700 font-bold">已停用未交自動新增・改由導師登記作業時手動確認（補交不自動刪除，須導師確認移除）</span>
             </div>
           </div>
           <div class="text-right">
@@ -8550,8 +8836,8 @@ function openTrafficDetailModal(studentId) {
                 <div class="flex items-center justify-between p-2 rounded-xl bg-rose-50 border border-rose-200 text-xs sm:text-sm">
                   <div class="flex items-center space-x-1.5 truncate mr-2">
                     <span class="font-black text-rose-950">${rIdx + 1}. ${r.text}</span>
-                    ${r.isAutoHw
-                      ? '<span class="text-[10px] bg-rose-200 text-rose-900 px-1.5 py-0.5 rounded font-black">🤖 未交自動</span>'
+                    ${r.teacherConfirmed
+                      ? '<span class="text-[10px] bg-rose-200 text-rose-900 px-1.5 py-0.5 rounded font-black">👩‍🏫 導師確認</span>'
                       : '<span class="text-[10px] bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded font-bold">導師手動</span>'}
                   </div>
                   <button type="button" onclick="removeStudentReflectionReasonByIndex(${st.id}, ${rIdx})" class="px-2.5 py-1 rounded-lg text-xs font-black bg-white hover:bg-rose-600 hover:text-white text-rose-700 border border-rose-300 transition shadow-xs flex-shrink-0" title="導師手動核銷移除此張自省卡">
@@ -12774,7 +13060,7 @@ function renderParentDashboardContent() {
       hwBox.innerHTML = `<p class="text-xs text-slate-500">目前暫無各科作業要求</p>`;
     } else {
       hwBox.innerHTML = homeworkList.map(hw => {
-        const stStatus = (hw.records && (hw.records[student.id] !== undefined ? hw.records[student.id] : hw.records[student.seatNo])) || 'pending';
+        const stStatus = (hw.records && (hw.records[student.id] !== undefined ? hw.records[student.id] : hw.records[student.seatNo])) || 'submitted';
         const isFutureHw = (hw.dueDate && hw.dueDate > todayStr) || (!hw.dueDate && hw.date && hw.date > todayStr);
         let badgeHtml = '';
         if (stStatus === 'submitted') {
@@ -18828,6 +19114,423 @@ if (typeof window !== 'undefined') {
       if (zooModal && !zooModal.classList.contains("hidden")) {
         closeZooProjectionModal();
       }
+      const bcComposeModal = document.getElementById("broadcastComposeModal");
+      if (bcComposeModal && !bcComposeModal.classList.contains("hidden")) {
+        closeBroadcastComposeModal();
+      }
+    }
+  });
+}
+
+// ===================================================================
+// ★ v111：導師即時廣播系統 (遠端打字傳訊，自動在其他已登入網頁裝置上跳出大字視窗) ★
+// ===================================================================
+const LIVE_BROADCAST_DISMISSED_KEY = 'xining_dismissed_broadcast_id';
+const LIVE_BROADCAST_SENT_KEY = 'xining_last_sent_broadcast_id';
+const LIVE_BROADCAST_SEEN_MAP_KEY = 'xining_broadcast_seen_at_map';
+let lastPopupShownBroadcastId = '';
+let liveBroadcastCountdownTimer = null;
+
+function clearLiveBroadcastCountdown() {
+  if (liveBroadcastCountdownTimer) {
+    clearInterval(liveBroadcastCountdownTimer);
+    liveBroadcastCountdownTimer = null;
+  }
+}
+
+function getBroadcastLocalFirstSeenAt(bcId) {
+  if (!bcId) return Date.now();
+  try {
+    const raw = localStorage.getItem(LIVE_BROADCAST_SEEN_MAP_KEY);
+    const map = raw ? JSON.parse(raw) : {};
+    if (map && typeof map === 'object' && Number(map[bcId]) > 0) {
+      return Number(map[bcId]);
+    }
+    const now = Date.now();
+    const nextMap = (map && typeof map === 'object') ? map : {};
+    nextMap[bcId] = now;
+    // 只保留最近 10 筆紀錄避免膨脹
+    const keys = Object.keys(nextMap);
+    if (keys.length > 10) {
+      keys.sort((a, b) => (nextMap[a] || 0) - (nextMap[b] || 0));
+      keys.slice(0, keys.length - 10).forEach(k => delete nextMap[k]);
+    }
+    localStorage.setItem(LIVE_BROADCAST_SEEN_MAP_KEY, JSON.stringify(nextMap));
+    return now;
+  } catch (e) {
+    return Date.now();
+  }
+}
+
+function formatBroadcastCountdownMMSS(totalSec) {
+  const sec = Math.max(0, Math.ceil(Number(totalSec) || 0));
+  const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+  const ss = String(sec % 60).padStart(2, '0');
+  return `${mm}:${ss}`;
+}
+
+function startLiveBroadcastCountdown(bc, { forceReset = false } = {}) {
+  clearLiveBroadcastCountdown();
+  if (!bc || !bc.id) return;
+  const durationSec = Math.min(600, Math.max(15, parseInt(bc.durationSeconds, 10) || 90));
+  const durationMs = durationSec * 1000;
+  const startAt = forceReset ? Date.now() : getBroadcastLocalFirstSeenAt(bc.id);
+  const endAt = startAt + durationMs;
+
+  const badgeEl = document.getElementById("liveBroadcastCountdownBadge");
+  const barEl = document.getElementById("liveBroadcastProgressBar");
+
+  const updateTick = () => {
+    const remainMs = Math.max(0, endAt - Date.now());
+    const remainSec = Math.ceil(remainMs / 1000);
+    const pct = Math.max(0, Math.min(100, (remainMs / durationMs) * 100));
+    if (badgeEl) {
+      badgeEl.textContent = `⏳ 剩餘 ${formatBroadcastCountdownMMSS(remainSec)}`;
+    }
+    if (barEl) {
+      barEl.style.width = `${pct.toFixed(1)}%`;
+    }
+    if (remainMs <= 0) {
+      clearLiveBroadcastCountdown();
+      dismissLiveBroadcastPopup();
+    }
+  };
+
+  updateTick();
+  liveBroadcastCountdownTimer = setInterval(updateTick, 500);
+}
+
+function formatBroadcastClockTime(ts) {
+  if (!ts) return '剛剛';
+  try {
+    const d = new Date(Number(ts));
+    if (isNaN(d.getTime())) return '剛剛';
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    return `${hh}:${mm}`;
+  } catch (e) {
+    return '剛剛';
+  }
+}
+
+function escapeBroadcastHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function renderBroadcastComposeStatusAndHistory() {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || typeof store.getLiveBroadcast !== 'function') return;
+  const bc = store.getLiveBroadcast();
+
+  const activeCard = document.getElementById("broadcastComposeActiveCard");
+  const activeTimeEl = document.getElementById("broadcastComposeActiveTime");
+  const activeMsgEl = document.getElementById("broadcastComposeActiveMsg");
+  if (activeCard) {
+    if (bc.active && bc.message && bc.message.trim()) {
+      activeCard.classList.remove("hidden");
+      if (activeTimeEl) activeTimeEl.textContent = `發送時間：${formatBroadcastClockTime(bc.createdAt || bc.updatedAt)}`;
+      if (activeMsgEl) activeMsgEl.textContent = bc.message;
+    } else {
+      activeCard.classList.add("hidden");
+    }
+  }
+
+  const histSection = document.getElementById("broadcastHistorySection");
+  const histList = document.getElementById("broadcastHistoryList");
+  const history = Array.isArray(bc.history) ? bc.history : [];
+  if (histSection && histList) {
+    if (history.length === 0) {
+      histSection.classList.add("hidden");
+    } else {
+      histSection.classList.remove("hidden");
+      histList.innerHTML = history.map((item, idx) => {
+        const tStr = formatBroadcastClockTime(item.createdAt);
+        return `
+          <button type="button" onclick="refillBroadcastFromHistory(${idx})" class="w-full text-left px-3 py-2 rounded-xl bg-white hover:bg-amber-50 border border-amber-200 hover:border-rose-300 transition flex items-center justify-between gap-2 text-xs">
+            <span class="font-bold text-slate-800 truncate">${escapeBroadcastHtml(item.message)}</span>
+            <span class="font-mono text-[11px] text-amber-800 shrink-0">${tStr} ↻</span>
+          </button>
+        `;
+      }).join('');
+    }
+  }
+}
+
+function refillBroadcastFromHistory(idx) {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || typeof store.getLiveBroadcast !== 'function') return;
+  const history = store.getLiveBroadcast().history || [];
+  const item = history[idx];
+  if (!item) return;
+  const titleEl = document.getElementById("broadcastTitleInput");
+  const msgEl = document.getElementById("broadcastMessageInput");
+  if (titleEl && item.title) titleEl.value = item.title;
+  if (msgEl) {
+    msgEl.value = item.message || '';
+    msgEl.focus();
+  }
+}
+
+function openBroadcastComposeModal() {
+  if (typeof checkTeacherAuth === 'function' && !checkTeacherAuth("使用導師即時廣播功能")) return;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const bc = (store && typeof store.getLiveBroadcast === 'function') ? store.getLiveBroadcast() : null;
+
+  const titleEl = document.getElementById("broadcastTitleInput");
+  const senderEl = document.getElementById("broadcastSenderInput");
+  const durationEl = document.getElementById("broadcastDurationSelect");
+  const soundEl = document.getElementById("broadcastPlaySoundCheckbox");
+  const msgEl = document.getElementById("broadcastMessageInput");
+  if (titleEl) titleEl.value = (bc && bc.title && bc.title !== '📢 導師即時廣播') ? bc.title : '仙女廣播：';
+  if (senderEl && bc && bc.sender) senderEl.value = bc.sender;
+  if (durationEl) durationEl.value = String((bc && bc.durationSeconds) || 90);
+  if (soundEl && bc) soundEl.checked = bc.playSound !== false;
+
+  renderBroadcastComposeStatusAndHistory();
+  const modal = document.getElementById("broadcastComposeModal");
+  if (modal) modal.classList.remove("hidden");
+  if (msgEl) setTimeout(() => msgEl.focus(), 60);
+}
+
+function closeBroadcastComposeModal() {
+  const modal = document.getElementById("broadcastComposeModal");
+  if (modal) modal.classList.add("hidden");
+}
+
+function fillBroadcastPreset(text) {
+  const msgEl = document.getElementById("broadcastMessageInput");
+  if (!msgEl) return;
+  msgEl.value = text || '';
+  msgEl.focus();
+}
+
+function submitLiveBroadcast() {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || typeof store.sendLiveBroadcast !== 'function') return;
+  const titleEl = document.getElementById("broadcastTitleInput");
+  const senderEl = document.getElementById("broadcastSenderInput");
+  const durationEl = document.getElementById("broadcastDurationSelect");
+  const msgEl = document.getElementById("broadcastMessageInput");
+  const soundEl = document.getElementById("broadcastPlaySoundCheckbox");
+
+  const message = msgEl ? msgEl.value.trim() : '';
+  if (!message) {
+    showToast("⚠️ 請先輸入要透過仙女廣播交代給全班的內容！");
+    if (msgEl) msgEl.focus();
+    return;
+  }
+
+  const title = (titleEl && titleEl.value.trim()) || '仙女廣播：';
+  const sender = (senderEl && senderEl.value.trim()) || '🧚‍♀️ 導師';
+  const durationSeconds = (durationEl && parseInt(durationEl.value, 10)) || 90;
+  const playSound = soundEl ? Boolean(soundEl.checked) : true;
+
+  const sentBc = store.sendLiveBroadcast({ title, message, sender, playSound, durationSeconds });
+  if (!sentBc) return;
+
+  // 標記此裝置為發送端，避免自己的手機／電腦在剛送出時又被自己跳出的視窗蓋住
+  try {
+    sessionStorage.setItem(LIVE_BROADCAST_SENT_KEY, sentBc.id);
+    localStorage.setItem(LIVE_BROADCAST_SENT_KEY, sentBc.id);
+  } catch (e) {}
+
+  if (msgEl) msgEl.value = '';
+  renderBroadcastComposeStatusAndHistory();
+  checkAndDisplayLiveBroadcast({ fromSync: false });
+  closeBroadcastComposeModal();
+
+  if (window.KingdomApp && window.KingdomApp.sound && typeof window.KingdomApp.sound.playCoin === 'function') {
+    window.KingdomApp.sound.playCoin();
+  }
+  showToast(`🧚‍♀️ 仙女廣播已發送！其他已登入裝置將自動跳出並維持 ${durationSeconds} 秒（學生收到可隨時關閉）`);
+}
+
+function stopLiveBroadcastFromUI() {
+  if (typeof checkTeacherAuth === 'function' && !checkTeacherAuth("結束並收回仙女廣播")) return;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || typeof store.stopLiveBroadcast !== 'function') return;
+  clearLiveBroadcastCountdown();
+  store.stopLiveBroadcast();
+  lastPopupShownBroadcastId = '';
+
+  const popup = document.getElementById("liveBroadcastPopupModal");
+  if (popup) popup.classList.add("hidden");
+  if (typeof window !== 'undefined' && window.speechSynthesis) {
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+  }
+
+  renderBroadcastComposeStatusAndHistory();
+  checkAndDisplayLiveBroadcast({ fromSync: false });
+  showToast("🔕 已結束仙女廣播！所有裝置上的廣播視窗與提示條將自動關閉");
+}
+
+function showLiveBroadcastPopup({ forceShow = false, playAudio = true } = {}) {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || typeof store.getLiveBroadcast !== 'function') return false;
+  const bc = store.getLiveBroadcast();
+  if (!bc || !bc.active || !bc.message || !bc.message.trim()) return false;
+
+  const titleEl = document.getElementById("liveBroadcastPopupTitle");
+  const metaEl = document.getElementById("liveBroadcastPopupMeta");
+  const msgEl = document.getElementById("liveBroadcastPopupMessage");
+  const modal = document.getElementById("liveBroadcastPopupModal");
+  if (!modal) return false;
+
+  const displayTitle = (bc.title && bc.title !== '📢 導師即時廣播') ? bc.title : '仙女廣播：';
+  if (titleEl) titleEl.textContent = displayTitle;
+  if (metaEl) metaEl.textContent = `${bc.sender || '🧚‍♀️ 導師'} • 傳送時間 ${formatBroadcastClockTime(bc.createdAt || bc.updatedAt)}`;
+  if (msgEl) msgEl.textContent = bc.message;
+
+  const wasHidden = modal.classList.contains("hidden");
+  const isNewBroadcast = lastPopupShownBroadcastId !== bc.id;
+  modal.classList.remove("hidden");
+  lastPopupShownBroadcastId = bc.id;
+
+  // v113：啟動 90 秒（1 分半鐘）自動維持倒數與進度條；若為預覽或手動重看則重新計時 90 秒
+  startLiveBroadcastCountdown(bc, { forceReset: forceShow });
+
+  if (playAudio && bc.playSound !== false && (forceShow || wasHidden || isNewBroadcast)) {
+    if (window.KingdomApp && window.KingdomApp.sound && typeof window.KingdomApp.sound.playBroadcastChime === 'function') {
+      window.KingdomApp.sound.playBroadcastChime();
+    }
+  }
+  return true;
+}
+
+function previewLiveBroadcastPopup() {
+  showLiveBroadcastPopup({ forceShow: true, playAudio: true });
+}
+
+function dismissLiveBroadcastPopup() {
+  clearLiveBroadcastCountdown();
+  const modal = document.getElementById("liveBroadcastPopupModal");
+  if (modal) modal.classList.add("hidden");
+  if (typeof window !== 'undefined' && window.speechSynthesis) {
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+  }
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const bc = (store && typeof store.getLiveBroadcast === 'function') ? store.getLiveBroadcast() : null;
+  if (bc && bc.id) {
+    try { localStorage.setItem(LIVE_BROADCAST_DISMISSED_KEY, bc.id); } catch (e) {}
+  }
+}
+
+function speakLiveBroadcastMessage() {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const bc = (store && typeof store.getLiveBroadcast === 'function') ? store.getLiveBroadcast() : null;
+  if (!bc || !bc.message) return;
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    showToast("ℹ️ 此裝置瀏覽器不支援語音朗讀功能");
+    return;
+  }
+  try {
+    window.speechSynthesis.cancel();
+    const cleanTitle = String(bc.title || '仙女廣播').replace(/[^\u4e00-\u9fffA-Za-z0-9\s，。！？]/g, '');
+    const utter = new SpeechSynthesisUtterance(`${cleanTitle}。${bc.message}`);
+    utter.lang = 'zh-TW';
+    utter.rate = 0.94;
+    utter.pitch = 1.05;
+    window.speechSynthesis.speak(utter);
+  } catch (e) {
+    showToast("ℹ️ 語音朗讀啟動失敗");
+  }
+}
+
+function checkAndDisplayLiveBroadcast({ fromSync = false } = {}) {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || typeof store.getLiveBroadcast !== 'function') return { active: false, shown: false };
+  const bc = store.getLiveBroadcast();
+
+  const navDot = document.getElementById("navBroadcastLiveDot");
+  const activeStrip = document.getElementById("liveBroadcastActiveStrip");
+  const stripMeta = document.getElementById("liveBroadcastStripMeta");
+  const stripText = document.getElementById("liveBroadcastStripText");
+  const popup = document.getElementById("liveBroadcastPopupModal");
+
+  const isActive = Boolean(bc && bc.active && bc.id && bc.message && bc.message.trim());
+  if (navDot) navDot.classList.toggle("hidden", !isActive);
+
+  if (!isActive) {
+    clearLiveBroadcastCountdown();
+    if (activeStrip) activeStrip.classList.add("hidden");
+    if (popup && !popup.classList.contains("hidden")) {
+      popup.classList.add("hidden");
+    }
+    lastPopupShownBroadcastId = '';
+    return { active: false, shown: false };
+  }
+
+  // 更新頂部廣播中快捷橫條
+  if (activeStrip) {
+    activeStrip.classList.remove("hidden");
+    if (stripMeta) stripMeta.textContent = `${bc.sender || '🧚‍♀️ 導師'} • ${formatBroadcastClockTime(bc.createdAt || bc.updatedAt)}`;
+    if (stripText) stripText.textContent = bc.message.replace(/\s+/g, ' ');
+  }
+
+  // 若控制台正開啟，同步刷新其狀態卡
+  const composeModal = document.getElementById("broadcastComposeModal");
+  if (composeModal && !composeModal.classList.contains("hidden")) {
+    renderBroadcastComposeStatusAndHistory();
+  }
+
+  let dismissedId = '';
+  let sentId = '';
+  try {
+    dismissedId = localStorage.getItem(LIVE_BROADCAST_DISMISSED_KEY) || '';
+    sentId = sessionStorage.getItem(LIVE_BROADCAST_SENT_KEY) || localStorage.getItem(LIVE_BROADCAST_SENT_KEY) || '';
+  } catch (e) {}
+
+  // 若非本裝置發送且尚未在此裝置按「收到關閉」或逾時自動關閉，立即自動跳出維持約 90 秒！
+  if (bc.id !== dismissedId && bc.id !== sentId) {
+    const durationMs = Math.min(600, Math.max(15, parseInt(bc.durationSeconds, 10) || 90)) * 1000;
+    const firstSeenAt = getBroadcastLocalFirstSeenAt(bc.id);
+    if (Date.now() - firstSeenAt >= durationMs) {
+      dismissLiveBroadcastPopup();
+      return { active: true, shown: false, expired: true };
+    }
+    const shown = showLiveBroadcastPopup({ forceShow: false, playAudio: true });
+    return { active: true, shown };
+  }
+
+  return { active: true, shown: false };
+}
+
+if (typeof window !== 'undefined') {
+  window.openBroadcastComposeModal = openBroadcastComposeModal;
+  window.closeBroadcastComposeModal = closeBroadcastComposeModal;
+  window.fillBroadcastPreset = fillBroadcastPreset;
+  window.refillBroadcastFromHistory = refillBroadcastFromHistory;
+  window.submitLiveBroadcast = submitLiveBroadcast;
+  window.stopLiveBroadcastFromUI = stopLiveBroadcastFromUI;
+  window.showLiveBroadcastPopup = showLiveBroadcastPopup;
+  window.previewLiveBroadcastPopup = previewLiveBroadcastPopup;
+  window.dismissLiveBroadcastPopup = dismissLiveBroadcastPopup;
+  window.speakLiveBroadcastMessage = speakLiveBroadcastMessage;
+  window.checkAndDisplayLiveBroadcast = checkAndDisplayLiveBroadcast;
+
+  // 頁面啟動自動檢查是否有進行中的導師廣播
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      checkAndDisplayLiveBroadcast({ fromSync: false });
+    }, 450);
+  });
+
+  // 同電腦多分頁即時連動（localStorage 變更立刻彈出廣播）
+  window.addEventListener('storage', (evt) => {
+    if (evt && evt.key && evt.key.indexOf('xining_kingdom') >= 0) {
+      try {
+        if (window.KingdomApp && window.KingdomApp.store && typeof window.KingdomApp.store.load === 'function') {
+          const fresh = window.KingdomApp.store.load();
+          if (fresh && fresh.liveBroadcast) {
+            window.KingdomApp.store.data.liveBroadcast = fresh.liveBroadcast;
+            checkAndDisplayLiveBroadcast({ fromSync: true });
+          }
+        }
+      } catch (e) {}
     }
   });
 }

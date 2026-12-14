@@ -682,7 +682,7 @@ class KingdomStore {
       'students', 'attendance', 'attendanceDayNotes', 'homework', 'deletedHomeworkIds',
       'contactBook', 'contactBookHistory', 'pointLogs',
       'pointPresets', 'homeworkPresets', 'behaviorReasons',
-      'alarmPresets', 'timerPresets', 'bellSchedule', 'reminderPresets', 'deletedReminderPresetIds', 'leaveReasonPresets', 'attendanceDayNotePresets', 'breakBellConfig', 'checkInGuard', 'fairyWhiteboard',
+      'alarmPresets', 'timerPresets', 'bellSchedule', 'reminderPresets', 'deletedReminderPresetIds', 'leaveReasonPresets', 'attendanceDayNotePresets', 'breakBellConfig', 'checkInGuard', 'fairyWhiteboard', 'liveBroadcast',
       'announcements', 'rewardCards', 'rewardRedemptions',
       'behaviorCards', 'trafficOverrides',
       'seatingChart', 'seatingLayout', 'lateThreshold', 'queenPassword'
@@ -824,7 +824,7 @@ class KingdomStore {
       'students', 'attendance', 'attendanceDayNotes', 'homework', 'deletedHomeworkIds',
       'contactBook', 'contactBookHistory', 'pointLogs',
       'pointPresets', 'homeworkPresets', 'behaviorReasons',
-      'alarmPresets', 'timerPresets', 'bellSchedule', 'reminderPresets', 'deletedReminderPresetIds', 'leaveReasonPresets', 'attendanceDayNotePresets', 'breakBellConfig', 'checkInGuard', 'fairyWhiteboard',
+      'alarmPresets', 'timerPresets', 'bellSchedule', 'reminderPresets', 'deletedReminderPresetIds', 'leaveReasonPresets', 'attendanceDayNotePresets', 'breakBellConfig', 'checkInGuard', 'fairyWhiteboard', 'liveBroadcast',
       'announcements', 'rewardCards', 'rewardRedemptions',
       'behaviorCards', 'trafficOverrides',
       'seatingChart', 'seatingLayout', 'lateThreshold', 'queenPassword'
@@ -1613,6 +1613,27 @@ class KingdomStore {
       fairyWhiteboard: ((protectLocalUnsynced && localDiff.changedFields.includes('fairyWhiteboard')) || !remoteFieldWinsByTs('fairyWhiteboard'))
         ? (local.fairyWhiteboard || remote.fairyWhiteboard)
         : (isRemoteNewer ? (remote.fairyWhiteboard || local.fairyWhiteboard) : (local.fairyWhiteboard || remote.fairyWhiteboard)),
+      liveBroadcast: (() => {
+        const localBc = (local.liveBroadcast && typeof local.liveBroadcast === 'object') ? local.liveBroadcast : null;
+        const remoteTopBc = (remote.liveBroadcast && typeof remote.liveBroadcast === 'object') ? remote.liveBroadcast : null;
+        const remoteMirrorBc = (remote.fairyWhiteboard && remote.fairyWhiteboard.liveBroadcast && typeof remote.fairyWhiteboard.liveBroadcast === 'object')
+          ? remote.fairyWhiteboard.liveBroadcast : null;
+        const remoteBc = (remoteTopBc && remoteMirrorBc)
+          ? ((Number(remoteTopBc.updatedAt) || 0) >= (Number(remoteMirrorBc.updatedAt) || 0) ? remoteTopBc : remoteMirrorBc)
+          : (remoteTopBc || remoteMirrorBc);
+        if (protectLocalUnsynced && localDiff.changedFields.includes('liveBroadcast') && localBc) {
+          return localBc;
+        }
+        const lTs = Number(localBc && localBc.updatedAt) || 0;
+        const rTs = Number(remoteBc && remoteBc.updatedAt) || 0;
+        if (rTs > lTs) {
+          const mergedHist = (remoteBc && Array.isArray(remoteBc.history) && remoteBc.history.length > 0)
+            ? remoteBc.history
+            : ((localBc && Array.isArray(localBc.history)) ? localBc.history : []);
+          return Object.assign({}, remoteBc, { history: mergedHist });
+        }
+        return localBc || remoteBc || { id: '', active: false, title: '仙女廣播：', message: '', sender: '🧚‍♀️ 導師', playSound: true, durationSeconds: 90, createdAt: 0, expiresAt: 0, updatedAt: 0, history: [] };
+      })(),
       lateThreshold: remoteFieldWinsByTs('lateThreshold') ? (remote.lateThreshold || local.lateThreshold || '07:40') : (local.lateThreshold || remote.lateThreshold || '07:40'),
       trafficOverrides: remoteFieldWinsByTs('trafficOverrides') ? (remote.trafficOverrides || local.trafficOverrides || {}) : (local.trafficOverrides || remote.trafficOverrides || {}),
       fieldTimestamps: mergedFieldTimestamps,
@@ -1735,6 +1756,37 @@ class KingdomStore {
       if (!parsed.fairyWhiteboard.textColor) parsed.fairyWhiteboard.textColor = '#4a2c2a';
       if (parsed.fairyWhiteboard.pinToTop === undefined) parsed.fairyWhiteboard.pinToTop = false;
     }
+
+    // ★ v111：導師即時廣播 (liveBroadcast) 正規化（同時相容舊版 GAS 透過 fairyWhiteboard.liveBroadcast 同步之鏡像） ★
+    const rawTopBc = (parsed.liveBroadcast && typeof parsed.liveBroadcast === 'object') ? parsed.liveBroadcast : null;
+    const rawMirrorBc = (parsed.fairyWhiteboard && parsed.fairyWhiteboard.liveBroadcast && typeof parsed.fairyWhiteboard.liveBroadcast === 'object')
+      ? parsed.fairyWhiteboard.liveBroadcast : null;
+    const chosenBc = (rawTopBc && rawMirrorBc)
+      ? ((Number(rawTopBc.updatedAt) || 0) >= (Number(rawMirrorBc.updatedAt) || 0) ? rawTopBc : rawMirrorBc)
+      : (rawTopBc || rawMirrorBc || {});
+    const normBcTitle = (t) => {
+      const s = String(t || '').trim();
+      if (!s || s === '📢 導師即時廣播' || s === '導師即時廣播') return '仙女廣播：';
+      return s;
+    };
+    const normBcDuration = Math.min(600, Math.max(15, parseInt(chosenBc.durationSeconds, 10) || 90));
+    const normCreatedAt = Number(chosenBc.createdAt) || 0;
+    const normExpiresAt = Number(chosenBc.expiresAt) || (normCreatedAt ? (normCreatedAt + normBcDuration * 1000) : 0);
+    parsed.liveBroadcast = {
+      id: String(chosenBc.id || ''),
+      active: Boolean(chosenBc.active && String(chosenBc.message || '').trim().length > 0),
+      title: normBcTitle(chosenBc.title),
+      message: String(chosenBc.message || ''),
+      sender: String(chosenBc.sender || '🧚‍♀️ 導師'),
+      playSound: chosenBc.playSound !== false,
+      durationSeconds: normBcDuration,
+      createdAt: normCreatedAt,
+      expiresAt: normExpiresAt,
+      updatedAt: Number(chosenBc.updatedAt) || 0,
+      history: Array.isArray(chosenBc.history)
+        ? chosenBc.history.slice(0, 6)
+        : (Array.isArray(rawTopBc && rawTopBc.history) ? rawTopBc.history.slice(0, 6) : [])
+    };
 
     // --- 聯絡簿純淨全手動模式 (絕不自動生成假作業與預設佳句 v90) ---
     const cleanMottoString = (raw) => {
@@ -3835,6 +3887,113 @@ class KingdomStore {
     return this.data.attendanceDayNotePresets;
   }
 
+  // ★ v111/v113：仙女廣播系統 (跨裝置即時跳出訊息通知，預設維持 90 秒一分半鐘，學生收到可隨時關閉) ★
+  getLiveBroadcast() {
+    if (!this.data.liveBroadcast || typeof this.data.liveBroadcast !== 'object') {
+      this.data.liveBroadcast = {
+        id: '',
+        active: false,
+        title: '仙女廣播：',
+        message: '',
+        sender: '🧚‍♀️ 導師',
+        playSound: true,
+        durationSeconds: 90,
+        createdAt: 0,
+        expiresAt: 0,
+        updatedAt: 0,
+        history: []
+      };
+    }
+    if (!this.data.liveBroadcast.durationSeconds) this.data.liveBroadcast.durationSeconds = 90;
+    if (!this.data.liveBroadcast.title || this.data.liveBroadcast.title === '📢 導師即時廣播') {
+      this.data.liveBroadcast.title = '仙女廣播：';
+    }
+    return this.data.liveBroadcast;
+  }
+
+  sendLiveBroadcast({ title = '仙女廣播：', message = '', sender = '🧚‍♀️ 導師', playSound = true, durationSeconds = 90 } = {}) {
+    const cleanMsg = String(message || '').trim();
+    if (!cleanMsg) return null;
+    const syncedNow = (typeof this.getSyncedNow === 'function') ? this.getSyncedNow() : Date.now();
+    const prev = this.getLiveBroadcast();
+    const prevHistory = Array.isArray(prev.history) ? prev.history.slice(0, 5) : [];
+    const bcId = `bc_${syncedNow}_${Math.random().toString(36).slice(2, 6)}`;
+    const cleanTitle = String(title || '仙女廣播：').trim() || '仙女廣播：';
+    const cleanSender = String(sender || '🧚‍♀️ 導師').trim() || '🧚‍♀️ 導師';
+    const cleanDuration = Math.min(600, Math.max(15, parseInt(durationSeconds, 10) || 90));
+    const expiresAt = syncedNow + cleanDuration * 1000;
+
+    const historyEntry = { id: bcId, title: cleanTitle, message: cleanMsg, durationSeconds: cleanDuration, createdAt: syncedNow };
+    const nextHistory = [historyEntry, ...prevHistory.filter(h => h && h.message !== cleanMsg)].slice(0, 6);
+
+    const nextBc = {
+      id: bcId,
+      active: true,
+      title: cleanTitle,
+      message: cleanMsg,
+      sender: cleanSender,
+      playSound: playSound !== false,
+      durationSeconds: cleanDuration,
+      createdAt: syncedNow,
+      expiresAt: expiresAt,
+      updatedAt: syncedNow,
+      history: nextHistory
+    };
+    this.data.liveBroadcast = nextBc;
+
+    // 同步鏡像至 fairyWhiteboard.liveBroadcast，確保無需重新部署舊版 GAS 即可跨手機／教室大屏秒級同步！
+    if (!this.data.fairyWhiteboard || typeof this.data.fairyWhiteboard !== 'object') {
+      this.data.fairyWhiteboard = { title: '🧚‍♀️ 仙女臨時宣布事項', content: '', theme: 'pink', fontSize: 44, textAlign: 'center', textColor: '#4a2c2a', pinToTop: false, updatedAt: 0 };
+    }
+    this.data.fairyWhiteboard.liveBroadcast = {
+      id: nextBc.id,
+      active: nextBc.active,
+      title: nextBc.title,
+      message: nextBc.message,
+      sender: nextBc.sender,
+      playSound: nextBc.playSound,
+      durationSeconds: nextBc.durationSeconds,
+      createdAt: nextBc.createdAt,
+      expiresAt: nextBc.expiresAt,
+      updatedAt: nextBc.updatedAt
+    };
+
+    this.save('發送仙女廣播');
+    if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync && typeof window.KingdomApp.cloudSync.push === 'function') {
+      window.KingdomApp.cloudSync.push({ silent: true, force: true });
+    }
+    return nextBc;
+  }
+
+  stopLiveBroadcast() {
+    const syncedNow = (typeof this.getSyncedNow === 'function') ? this.getSyncedNow() : Date.now();
+    const cur = this.getLiveBroadcast();
+    const nextBc = Object.assign({}, cur, {
+      active: false,
+      updatedAt: syncedNow
+    });
+    this.data.liveBroadcast = nextBc;
+    if (this.data.fairyWhiteboard && typeof this.data.fairyWhiteboard === 'object') {
+      this.data.fairyWhiteboard.liveBroadcast = {
+        id: nextBc.id,
+        active: false,
+        title: nextBc.title,
+        message: nextBc.message,
+        sender: nextBc.sender,
+        playSound: nextBc.playSound,
+        durationSeconds: nextBc.durationSeconds || 90,
+        createdAt: nextBc.createdAt,
+        expiresAt: nextBc.expiresAt || 0,
+        updatedAt: syncedNow
+      };
+    }
+    this.save('結束仙女廣播');
+    if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync && typeof window.KingdomApp.cloudSync.push === 'function') {
+      window.KingdomApp.cloudSync.push({ silent: true, force: true });
+    }
+    return nextBc;
+  }
+
   // 本機專屬「教室打卡機」授權憑證（僅存本機 localStorage，絕不同步到雲端，家長裝置永遠拿不到）
   getClassroomDeviceAuth() {
     try {
@@ -4537,85 +4696,24 @@ class KingdomStore {
     return rec.status === 'leave' || rec.status === '請假' || Boolean(rec.leaveType);
   }
 
-  // --- 座位自省卡同步 (v103：恢復「作業未交自動新增自省卡」，若該作業當日學生未出席（請假或未打卡）則嚴格不列入計算！) ---
+  // --- 座位自省卡同步 (v110：徹底停用「作業未交自動新增自省卡」與「補交自動刪除自省卡」) ---
+  // 改由導師於登記作業繳交情況時手動彈窗確認是否新增自省卡；新增後不會因作業補交自動刪除，須由導師確認後手動移除。
   syncHomeworkReflectionCards(studentId) {
     const student = (this.data.students || []).find(s => s.id === studentId || s.seatNo === studentId);
     if (!student) return false;
     const sId = student.id;
-    const seatNo = student.seatNo;
-
-    if (!this.data.behaviorCards) this.data.behaviorCards = {};
-    if (!this.data.behaviorCards[sId]) {
-      this.data.behaviorCards[sId] = {
-        reflectionCount: 0,
-        reflectionCard: false,
-        reflectionReason: '',
-        reflectionReasons: [],
-        serviceCount: 0,
-        serviceCard: false,
-        serviceReason: '',
-        serviceReasons: [],
-        dismissedHwCards: {}
-      };
-    }
+    if (!this.data.behaviorCards || !this.data.behaviorCards[sId]) return false;
     const b = this.data.behaviorCards[sId];
     if (!Array.isArray(b.reflectionReasons)) b.reflectionReasons = [];
-    if (!b.dismissedHwCards || typeof b.dismissedHwCards !== 'object') b.dismissedHwCards = {};
-
-    const prevSig = JSON.stringify(b.reflectionReasons);
-    const today = getTodayDateString();
-    const nowTime = new Date().toTimeString().slice(0, 5);
-
-    // 保留所有導師手動核發之自省卡，並索引既有的自動作業自省卡以保留原始時間
-    const manualCards = [];
-    const existingAutoMap = new Map();
-    b.reflectionReasons.forEach(r => {
-      if (!r || !r.text) return;
-      if (r.isAutoHw && r.hwId !== undefined && r.hwId !== null) {
-        existingAutoMap.set(String(r.hwId), r);
-      } else if (!r.isAutoHw) {
-        manualCards.push(r);
-      }
-    });
-
-    const nextAutoCards = [];
-    (this.data.homework || []).forEach(hw => {
-      if (!hw || hw.id === undefined || hw.id === null) return;
-      // 嚴格排除未來時間的作業（老師提前建檔不計入）
-      const isFuture = (hw.dueDate && hw.dueDate > today) || (!hw.dueDate && hw.date && hw.date > today);
-      if (isFuture) return;
-
-      const hwIdStr = String(hw.id);
-      const rec = (hw.records && (hw.records[seatNo] !== undefined ? hw.records[seatNo] : hw.records[sId])) || 'pending';
-      const isMissing = (rec === 'pending' || rec === 'missing');
-      if (!isMissing) return;
-
-      // 若導師已手動撤銷／特赦此項作業自動自省卡，絕不復活
-      if (b.dismissedHwCards[hwIdStr]) return;
-
-      // 核心規則 (v103)：檢查該作業日期學生是否「有出席」（present 或 late）；若當天未出席（請假或未打卡），不列入計算！
-      const hwDate = hw.dueDate || hw.date || today;
-      const attendedThatDay = this.isStudentPresentOnDate(student, hwDate);
-      if (!attendedThatDay) return;
-
-      const prevAuto = existingAutoMap.get(hwIdStr);
-      const hwLabel = hw.title || hw.presetName || '日常作業';
-      nextAutoCards.push({
-        text: `作業未交（${hwLabel}）`,
-        isAutoHw: true,
-        hwId: hwIdStr,
-        hwDate: hwDate,
-        date: (prevAuto && prevAuto.date) || hwDate,
-        time: (prevAuto && prevAuto.time) || nowTime
-      });
-    });
-
-    // 合併：自動作業自省卡 ＋ 導師手動自省卡
-    b.reflectionReasons = [...nextAutoCards, ...manualCards];
-    b.reflectionCount = b.reflectionReasons.length;
-    b.reflectionCard = b.reflectionCount > 0;
-    b.reflectionReason = b.reflectionReasons.map(r => r.text).join('、');
-    return JSON.stringify(b.reflectionReasons) !== prevSig;
+    // v110：只同步計數與文字摘要，嚴格不自動新增任何未交自省卡，也絕不因補交作業自動移除既有自省卡
+    const nextCount = b.reflectionReasons.length;
+    const nextCard = nextCount > 0;
+    const nextReason = b.reflectionReasons.map(r => (r && r.text) ? r.text : '').filter(Boolean).join('、');
+    const changed = (b.reflectionCount !== nextCount || b.reflectionCard !== nextCard || b.reflectionReason !== nextReason);
+    b.reflectionCount = nextCount;
+    b.reflectionCard = nextCard;
+    b.reflectionReason = nextReason;
+    return changed;
   }
 
   syncAllHomeworkReflectionCards({ saveQuietly = false } = {}) {
@@ -4634,19 +4732,25 @@ class KingdomStore {
     }
   }
 
-  addReflectionCard(studentId, reason = "") {
+  addReflectionCard(studentId, reason = "", extraMeta = null) {
     if (!this.data.behaviorCards) this.data.behaviorCards = {};
     if (!this.data.behaviorCards[studentId]) {
       this.data.behaviorCards[studentId] = { reflectionCount: 0, serviceCount: 0, reflectionReasons: [], serviceReasons: [], dismissedHwCards: {} };
     }
     const b = this.data.behaviorCards[studentId];
     if (!Array.isArray(b.reflectionReasons)) b.reflectionReasons = [];
-    b.reflectionReasons.push({
+    const entry = {
       text: reason || "課堂座位自省",
       isAutoHw: false,
+      teacherConfirmed: true,
       date: getTodayDateString(),
       time: new Date().toTimeString().slice(0, 5)
-    });
+    };
+    if (extraMeta && typeof extraMeta === 'object') {
+      if (extraMeta.hwId !== undefined && extraMeta.hwId !== null) entry.hwId = String(extraMeta.hwId);
+      if (extraMeta.hwDate) entry.hwDate = String(extraMeta.hwDate);
+    }
+    b.reflectionReasons.push(entry);
     b.reflectionCount = b.reflectionReasons.length;
     b.reflectionCard = true;
     b.reflectionReason = b.reflectionReasons.map(r => r.text).join('、');
@@ -4894,7 +4998,7 @@ class KingdomStore {
       const isFuture = (hw.dueDate && hw.dueDate > today) || (!hw.dueDate && hw.date && hw.date > today);
       if (isFuture) return;
 
-      const rec = (hw.records && (hw.records[seatNo] !== undefined ? hw.records[seatNo] : hw.records[sId])) || 'pending';
+      const rec = (hw.records && (hw.records[seatNo] !== undefined ? hw.records[seatNo] : hw.records[sId])) || 'submitted';
       if (rec === 'pending' || rec === 'missing') {
         const hwDate = hw.dueDate || hw.date || today;
         const isPresentThatDay = this.isStudentPresentOnDate(student, hwDate);
@@ -5397,6 +5501,29 @@ class KingdomSound {
     });
   }
 
+  playBroadcastChime() {
+    if (!this.enabled) return;
+    try {
+      this.init();
+      if (!this.ctx) return;
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      const times = [0, 0.16, 0.32, 0.5];
+      notes.forEach((freq, i) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        const startTime = this.ctx.currentTime + times[i];
+        gain.gain.setValueAtTime(0.24, startTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.48);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(startTime);
+        osc.stop(startTime + 0.5);
+      });
+    } catch (e) {}
+  }
+
   playCoin() {
     if (!this.enabled) return;
     this.init();
@@ -5890,7 +6017,7 @@ class KingdomCloudSync {
       if (now < (this._backoffUntil || 0)) return;
 
       const idleMs = now - (this._lastUserActivityTime || now);
-      const dynamicIntervalMs = idleMs < 120000 ? 10000 : (idleMs < 600000 ? 30000 : 60000);
+      const dynamicIntervalMs = idleMs < 120000 ? 10000 : (idleMs < 600000 ? 15000 : 25000);
       if (now - (this._lastAutoPollAttemptTime || 0) < dynamicIntervalMs) return;
 
       this._lastAutoPollAttemptTime = now;
@@ -6699,6 +6826,7 @@ class KingdomCloudSync {
             if (isElVisible('contactProjectionModal') && typeof renderContactProjectionView === 'function') renderContactProjectionView();
             if (isElVisible('pointsProjectionModal') && typeof renderPointsProjection === 'function') renderPointsProjection();
             if (typeof renderFairyWhiteboard === 'function') renderFairyWhiteboard();
+            if (typeof checkAndDisplayLiveBroadcast === 'function') checkAndDisplayLiveBroadcast({ fromSync: true });
             if ((isElVisible('parentView') || isElVisible('parentDashboard')) && typeof renderParentPortal === 'function') renderParentPortal();
           }
           // 徹底移除背景自動同步時彈出的右下角 Toast，保持大螢幕與操作介面極致純淨，不再干擾導師

@@ -760,6 +760,13 @@ function mergeDatasets(base, incoming, opts) {
     breakBellConfig: fieldIncomingWins('breakBellConfig') ? (incoming.breakBellConfig || base.breakBellConfig) : (base.breakBellConfig || incoming.breakBellConfig),
     checkInGuard: fieldIncomingWins('checkInGuard') ? (incoming.checkInGuard || base.checkInGuard) : (base.checkInGuard || incoming.checkInGuard),
     fairyWhiteboard: fieldIncomingWins('fairyWhiteboard') ? (incoming.fairyWhiteboard || base.fairyWhiteboard) : (base.fairyWhiteboard || incoming.fairyWhiteboard),
+    liveBroadcast: (function() {
+      var bBc = base.liveBroadcast || (base.fairyWhiteboard && base.fairyWhiteboard.liveBroadcast) || null;
+      var iBc = incoming.liveBroadcast || (incoming.fairyWhiteboard && incoming.fairyWhiteboard.liveBroadcast) || null;
+      var bTs = (bBc && Number(bBc.updatedAt)) || 0;
+      var iTs = (iBc && Number(iBc.updatedAt)) || 0;
+      return (iTs > bTs || (fieldIncomingWins('liveBroadcast') && iTs >= bTs)) ? (iBc || bBc) : (bBc || iBc);
+    })(),
     announcements: fieldIncomingWins('announcements') ? ((incoming.announcements !== undefined && incoming.announcements !== null) ? incoming.announcements : (base.announcements || [])) : (base.announcements || incoming.announcements || []),
     rewardCards: fieldIncomingWins('rewardCards') ? (incoming.rewardCards || base.rewardCards) : (base.rewardCards || incoming.rewardCards),
     rewardRedemptions: mergedRedemptions,

@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261210_v108">
+  <link rel="stylesheet" href="styles.css?v=20261210_v113">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v108 (更新確認標籤)">v108</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v113 (更新確認標籤)">v113</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -123,6 +123,12 @@
           <button id="btnNavFairyBoard" onclick="openFairyWhiteboardModal()" class="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-pink-100 via-rose-100 to-fuchsia-100 border-2 border-pink-400 text-pink-950 font-black hover:from-pink-200 hover:to-fuchsia-200 transition shadow-sm flex items-center space-x-1 text-xs whitespace-nowrap shrink-0" title="開啟可愛仙女邊框臨時宣布大白板">
             <span>🧚‍♀️</span>
             <span class="whitespace-nowrap font-black">仙女大白板</span>
+          </button>
+          <!-- 📢 仙女廣播快捷鈕 (v111/v113：導師尚未到教室時遠端打字廣播，自動在其他已開啟裝置上跳出維持約 1 分半鐘) -->
+          <button id="btnNavLiveBroadcast" onclick="openBroadcastComposeModal()" class="relative px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-rose-500 via-orange-500 to-amber-500 border-2 border-rose-700 text-white font-black hover:from-rose-600 hover:to-amber-600 transition shadow-sm flex items-center space-x-1 text-xs whitespace-nowrap shrink-0 active:scale-95" title="仙女廣播：遠端打字交代事項，其他已登入網頁之裝置將自動跳出大字視窗並維持約 1 分半鐘">
+            <span>📢</span>
+            <span class="whitespace-nowrap font-black">仙女廣播：</span>
+            <span id="navBroadcastLiveDot" class="hidden w-2.5 h-2.5 rounded-full bg-yellow-300 border border-rose-900 animate-ping"></span>
           </button>
           <!-- 💾 一鍵下載資料備份到電腦快捷鈕 (v83：防止資料遺失，隨時下載 JSON 存檔) -->
           <button id="btnNavQuickBackup" onclick="exportDataJSON()" class="px-2.5 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 border-2 border-emerald-500 text-emerald-950 font-black transition shadow-sm flex items-center space-x-1 text-xs whitespace-nowrap shrink-0" title="一鍵將目前所有班級資料（聯絡簿、點名、蘋果、座位表等）下載備份檔存到電腦">
@@ -205,6 +211,27 @@
   </div>
   <!-- 主內容容器 -->
   <main class="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 py-4">
+    <!-- 📢 仙女廣播進行中提示條 (v111/v113：即使學生先關閉了大彈窗，廣播結束前頂部仍保留快速重看入口) -->
+    <div id="liveBroadcastActiveStrip" class="hidden mb-3 rounded-2xl px-4 py-2.5 bg-gradient-to-r from-rose-600 via-orange-500 to-amber-500 text-white border-2 border-amber-300 shadow-lg flex flex-wrap items-center justify-between gap-2.5 cursor-pointer transition hover:brightness-105" onclick="showLiveBroadcastPopup({ forceShow: true, playAudio: false })" title="點擊重新放大檢視仙女廣播">
+      <div class="flex items-center space-x-2.5 min-w-0 flex-1">
+        <span class="text-2xl shrink-0 animate-bounce">🧚‍♀️</span>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center space-x-2 text-xs font-black text-amber-100">
+            <span class="px-2 py-0.2 rounded-full bg-white/25 text-white">📢 仙女廣播：</span>
+            <span id="liveBroadcastStripMeta">🧚‍♀️ 仙女廣播：</span>
+          </div>
+          <div id="liveBroadcastStripText" class="text-sm sm:text-lg font-black text-white truncate"></div>
+        </div>
+      </div>
+      <div class="flex items-center space-x-1.5 shrink-0" onclick="event.stopPropagation()">
+        <button type="button" onclick="showLiveBroadcastPopup({ forceShow: true, playAudio: false })" class="px-3 py-1 rounded-xl bg-white text-rose-700 hover:bg-amber-50 font-black text-xs shadow-sm transition active:scale-95">
+          🔍 放大檢視
+        </button>
+        <button type="button" onclick="stopLiveBroadcastFromUI()" class="px-2.5 py-1 rounded-xl bg-rose-950/70 hover:bg-rose-950 text-amber-200 border border-amber-300/60 font-black text-xs transition active:scale-95" title="導師結束此次廣播並同步關閉各裝置提示">
+          🔕 結束廣播
+        </button>
+      </div>
+    </div>
     <!-- 🧚‍♀️ 仙女大白板頂部釘選臨時宣布橫幅 (v78：僅當老師開啟「釘選首頁」且白板有內容時顯示) -->
     <div id="fairyWhiteboardPinnedBanner" class="hidden mb-3 fairy-pin-banner rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3 cursor-pointer transition hover:shadow-lg" onclick="openFairyWhiteboardModal()" title="點擊展開完整仙女大白板">
       <div class="flex items-center space-x-3 min-w-0 flex-1">
@@ -659,21 +686,11 @@
           </div>
         </div>
       </div>
-      <!-- 快速受限通報條 (日常緊湊顯示受限小小兵，點擊開啟彈窗) -->
-      <div id="trafficRestrictedStrip" class="bg-amber-50/90 border border-amber-300 px-3 py-1.5 rounded-xl flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="font-black text-amber-950 flex items-center space-x-1">
-            <span>📋 通行受限名單：</span>
-          </span>
-          <div id="trafficCompactRestrictedPills" class="flex flex-wrap items-center gap-1.5">
-            <!-- 動態渲染受限名單標籤 -->
-          </div>
-        </div>
-        <div class="text-[11px] text-amber-800 font-bold hidden sm:inline">
-          💡 點擊受限小小兵名字可查看詳情或核銷放行
-        </div>
+      <!-- 27 位小小兵下課通行卡片網格 (大屏模式固定 5 欄排版，縮放絕不折疊變更) -->
+      <div id="trafficCardsGrid" class="traffic-grid-5x5">
+        <!-- 動態渲染 27 位小小兵卡片 -->
       </div>
-      <!-- ★ v100：下課紅綠燈四大分類「上收／下拉抽屜中心」（待訂正、愛班卡、自省卡、提醒單，預設全部上收超省版面！） ★ -->
+      <!-- ★ v100/v109：下課紅綠燈四大分類「上收／下拉抽屜中心」（待訂正、愛班卡、自省卡、提醒單，移至紅綠燈座位表下方，預設全部上收超省版面！） ★ -->
       <div id="trafficCategoryDrawersSection" class="space-y-2">
         <!-- 四大分類精巧一鍵下拉／上收橫列 -->
         <div id="trafficFourDrawersBar" class="grid grid-cols-2 lg:grid-cols-4 gap-2">
@@ -813,7 +830,7 @@
                     <span>座位自省卡專區</span>
                     <span class="text-[10px] bg-rose-200 text-rose-900 px-1.5 py-0.2 rounded-full font-bold">禁止下課・留座自省</span>
                   </h3>
-                  <span class="text-[11px] text-rose-800 font-bold">作業未交自動新增（當日未出席不列入）＋ 導師手動核發與移除</span>
+                  <span class="text-[11px] text-rose-800 font-bold">已停用未交自動新增・改由導師登記作業時手動確認（補交不自動刪除，須由導師確認後手動移除）</span>
                 </div>
               </div>
               <div class="flex items-center space-x-3">
@@ -902,7 +919,7 @@
           </div>
         </div>
       </div>
-      <!-- ★ v88：各項作業缺交＆需訂正名單抽屜（置於下課紅綠燈座位表正上方，預設收合省空間，點一下作業標籤或展開鈕立刻展開！） ★ -->
+      <!-- ★ v88/v109：各項作業缺交＆需訂正名單抽屜（移至下課紅綠燈座位表下方，預設收合省空間，點一下作業標籤或展開鈕立刻展開！） ★ -->
       <div id="trafficHomeworkDrawerSection" class="bg-gradient-to-r from-amber-50 via-white to-yellow-50 border-2 border-amber-400 rounded-2xl shadow-sm overflow-hidden">
         <!-- 頂部精巧抽屜橫條（常駐顯示統計與各作業快捷標籤） -->
         <div class="px-3 py-2 flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-amber-100/90 via-yellow-50 to-amber-100/80">
@@ -945,9 +962,19 @@
           </div>
         </div>
       </div>
-      <!-- 27 位小小兵下課通行卡片網格 (大屏模式固定 5 欄排版，縮放絕不折疊變更) -->
-      <div id="trafficCardsGrid" class="traffic-grid-5x5">
-        <!-- 動態渲染 27 位小小兵卡片 -->
+      <!-- 快速受限通報條 (日常緊湊顯示受限小小兵，點擊開啟彈窗) -->
+      <div id="trafficRestrictedStrip" class="bg-amber-50/90 border border-amber-300 px-3 py-1.5 rounded-xl flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-black text-amber-950 flex items-center space-x-1">
+            <span>📋 通行受限名單：</span>
+          </span>
+          <div id="trafficCompactRestrictedPills" class="flex flex-wrap items-center gap-1.5">
+            <!-- 動態渲染受限名單標籤 -->
+          </div>
+        </div>
+        <div class="text-[11px] text-amber-800 font-bold hidden sm:inline">
+          💡 點擊受限小小兵名字可查看詳情或核銷放行
+        </div>
       </div>
       <!-- ★ v97/v100：作業已訂正 ‧ 學生自助點選登記區（支援上收／下拉節省版面，預設收合，點標題條立刻下拉展開！） ★ -->
       <div id="trafficRevisionCheckInSection" class="bg-gradient-to-br from-emerald-50 via-white to-amber-50 border-2 border-emerald-400 rounded-2xl shadow-md overflow-hidden">
@@ -2395,6 +2422,206 @@
       </div>
     </div>
   </div>
+  <!-- MODAL (v110): 登記未交作業前詢問導師「是否新增自省卡？」手動確認彈窗 -->
+  <div id="hwReflectionConfirmModal" class="hidden fixed inset-0 z-[60] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="parchment-card max-w-lg w-full p-4 sm:p-5 space-y-3.5 shadow-2xl border-2 border-rose-400">
+      <!-- 標題列 -->
+      <div class="flex items-start justify-between gap-2 border-b-2 border-rose-200 pb-2.5">
+        <div class="flex items-start space-x-2.5">
+          <div class="w-10 h-10 rounded-xl bg-rose-100 border-2 border-rose-400 flex items-center justify-center text-2xl shrink-0">
+            🪑
+          </div>
+          <div>
+            <span class="text-[11px] font-black text-rose-800 bg-rose-100 px-2 py-0.5 rounded-full border border-rose-300">👩‍🏫 導師確認後才新增自省卡</span>
+            <h3 id="hwReflectionConfirmTitle" class="text-base sm:text-lg font-black text-rose-950 mt-0.5">
+              是否同時新增座位自省卡？
+            </h3>
+            <p id="hwReflectionConfirmSubtitle" class="text-xs font-bold text-amber-900 mt-0.5">
+              作業項目
+            </p>
+          </div>
+        </div>
+        <button type="button" onclick="closeHwReflectionConfirmModal()" class="w-8 h-8 rounded-full bg-white hover:bg-rose-100 text-slate-600 hover:text-rose-700 border border-rose-200 flex items-center justify-center font-black transition shrink-0" title="取消此次操作">
+          ✕
+        </button>
+      </div>
+      <!-- 規則提醒 -->
+      <div class="px-3 py-2 rounded-xl bg-rose-50/90 border border-rose-200 text-xs font-bold text-rose-900 leading-relaxed">
+        💡 勾選並確認新增的自省卡，<span class="underline decoration-rose-400">不會因學生後續補交作業而自動刪除</span>，學生當天下課須在座位上反省，經導師確認後再手動移除。
+      </div>
+      <!-- 勾選名單區 -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between text-xs font-black text-slate-700">
+          <span id="hwReflectionConfirmListLabel">請勾選需要新增自省卡的小小兵：</span>
+          <div id="hwReflectionConfirmBulkBtns" class="flex items-center space-x-1.5">
+            <button type="button" onclick="selectAllHwReflectionConfirm(true)" class="px-2 py-0.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-900 font-black text-[11px] border border-rose-300 transition">全選</button>
+            <button type="button" onclick="selectAllHwReflectionConfirm(false)" class="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-[11px] border border-slate-300 transition">全不選</button>
+          </div>
+        </div>
+        <div id="hwReflectionConfirmStudentList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[38vh] overflow-y-auto p-1">
+          <!-- 由 ui.js 動態渲染勾選卡片 -->
+        </div>
+      </div>
+      <!-- 底部一鍵確認列 -->
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2 pt-2.5 border-t-2 border-rose-200">
+        <button type="button" onclick="closeHwReflectionConfirmModal()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs sm:text-sm transition order-3 sm:order-1">
+          取消
+        </button>
+        <button type="button" id="btnHwReflectionConfirmNoCard" onclick="confirmHwReflectionModal(false)" class="px-3.5 py-2 rounded-xl border-2 border-amber-400 bg-amber-50 hover:bg-amber-100 text-amber-950 font-black text-xs sm:text-sm shadow-2xs transition active:scale-95 order-2">
+          📝 僅登記未交（不加自省卡）
+        </button>
+        <button type="button" id="btnHwReflectionConfirmWithCard" onclick="confirmHwReflectionModal(true)" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xs sm:text-sm shadow-md transition active:scale-95 order-1 sm:order-3">
+          🪑 確認並新增自省卡
+        </button>
+      </div>
+    </div>
+  </div>
+  <!-- MODAL (v111): 📢 導師即時廣播控制台（遠端輸入訊息，發送到所有已開啟網頁的裝置） -->
+  <div id="broadcastComposeModal" class="hidden fixed inset-0 z-[70] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="parchment-card max-w-xl w-full p-4 sm:p-6 space-y-4 shadow-2xl border-2 border-rose-400 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-2 border-b-2 border-rose-200 pb-3">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-rose-500 to-amber-500 text-white flex items-center justify-center text-2xl shadow-md shrink-0">
+            📢
+          </div>
+          <div>
+            <span class="text-[11px] font-black text-rose-800 bg-rose-100 px-2 py-0.5 rounded-full border border-rose-300">📡 跨裝置即時傳訊 ‧ 預設維持 1 分半鐘（90 秒）</span>
+            <h3 class="text-lg sm:text-xl font-black text-rose-950 mt-0.5">🧚‍♀️ 仙女廣播：控制台</h3>
+            <p class="text-xs font-bold text-amber-900/80">老師尚未到教室時可在此輸入交代事項，其他已開啟網頁的裝置將自動跳出大字視窗並維持約 1 分半鐘（學生收到可隨時點選關閉）！</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeBroadcastComposeModal()" class="w-8 h-8 rounded-full bg-white hover:bg-rose-100 text-slate-600 hover:text-rose-700 border border-rose-200 flex items-center justify-center font-black transition shrink-0">
+          ✕
+        </button>
+      </div>
+      <!-- 目前廣播中狀態卡片 -->
+      <div id="broadcastComposeActiveCard" class="hidden p-3.5 rounded-2xl bg-gradient-to-r from-rose-50 via-orange-50 to-amber-50 border-2 border-rose-400 space-y-2 shadow-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center space-x-2">
+            <span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-black animate-pulse">LIVE 廣播進行中</span>
+            <span id="broadcastComposeActiveTime" class="text-xs font-mono font-bold text-rose-800"></span>
+          </div>
+          <div class="flex items-center space-x-1.5">
+            <button type="button" onclick="previewLiveBroadcastPopup()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-100 text-amber-950 border border-amber-400 text-xs font-black transition">
+              👁️ 預覽大屏彈窗
+            </button>
+            <button type="button" onclick="stopLiveBroadcastFromUI()" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-black shadow-2xs transition">
+              🔕 結束並收回廣播
+            </button>
+          </div>
+        </div>
+        <div id="broadcastComposeActiveMsg" class="text-sm sm:text-base font-black text-rose-950 whitespace-pre-wrap bg-white/80 rounded-xl p-2.5 border border-rose-200"></div>
+      </div>
+      <!-- 常用快捷語句 -->
+      <div class="space-y-1.5">
+        <span class="text-xs font-black text-amber-950 block">⚡ 常用臨時交代快捷（點擊立即填入，可再修改）：</span>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" onclick="fillBroadcastPreset('老師正在開會／處理事務，會晚 5 分鐘進教室，請大家先安靜自習！')" class="px-2.5 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-bold transition active:scale-95">⏳ 老師晚 5 分鐘進教室</button>
+          <button type="button" onclick="fillBroadcastPreset('請班長與各科小老師先帶領全班收齊聯絡簿與作業，放上講台！')" class="px-2.5 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-bold transition active:scale-95">📚 請先收齊聯絡簿與作業</button>
+          <button type="button" onclick="fillBroadcastPreset('請全班整理桌面、帶齊學用品，準備排隊前往科任教室／操場集合！')" class="px-2.5 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-bold transition active:scale-95">🏃 準備前往科任教室／集合</button>
+          <button type="button" onclick="fillBroadcastPreset('請大家先回到座位保持安靜，等老師回到教室再宣布重要事項！')" class="px-2.5 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-bold transition active:scale-95">🤫 回座位保持安靜等老師</button>
+          <button type="button" onclick="fillBroadcastPreset('請先拿出課本安靜預習或閱讀課外書，表現優異的組別老師回來加分！')" class="px-2.5 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-bold transition active:scale-95">📖 安靜閱讀預習加分</button>
+        </div>
+      </div>
+      <!-- 標題與訊息輸入框 -->
+      <div class="space-y-2.5">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div>
+            <label for="broadcastTitleInput" class="text-xs font-black text-amber-950 block mb-1">📌 廣播標題字樣：</label>
+            <input type="text" id="broadcastTitleInput" value="仙女廣播：" maxlength="30" class="w-full px-3 py-2 rounded-xl border-2 border-amber-300 bg-white font-black text-sm text-amber-950 focus:outline-hidden focus:border-rose-400">
+          </div>
+          <div>
+            <label for="broadcastSenderInput" class="text-xs font-black text-amber-950 block mb-1">👩‍🏫 傳話者名稱：</label>
+            <input type="text" id="broadcastSenderInput" value="🧚‍♀️ 導師" maxlength="20" class="w-full px-3 py-2 rounded-xl border-2 border-amber-300 bg-white font-black text-sm text-amber-950 focus:outline-hidden focus:border-rose-400">
+          </div>
+          <div>
+            <label for="broadcastDurationSelect" class="text-xs font-black text-amber-950 block mb-1">⏳ 視窗維持時間：</label>
+            <select id="broadcastDurationSelect" class="w-full px-3 py-2 rounded-xl border-2 border-amber-300 bg-white font-black text-sm text-amber-950 focus:outline-hidden focus:border-rose-400">
+              <option value="60">1 分鐘 (60 秒)</option>
+              <option value="90" selected>1 分半鐘 (90 秒 ‧ 預設)</option>
+              <option value="120">2 分鐘 (120 秒)</option>
+              <option value="180">3 分鐘 (180 秒)</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="broadcastMessageInput" class="text-xs font-black text-amber-950 flex items-center justify-between mb-1">
+            <span>💬 要交代的廣播內容（支援換行，按 Ctrl + Enter 立即發送）：</span>
+            <span class="text-[11px] text-rose-700 font-bold">教室大屏自動以特大字跳出</span>
+          </label>
+          <textarea id="broadcastMessageInput" rows="4" onkeydown="if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){event.preventDefault();submitLiveBroadcast();}" placeholder="請輸入要立即交代給全班同學的事項，例如：&#10;老師開會晚 5 分鐘回教室，請大家先安靜寫數習第 42 頁，寫完看課外書！" class="w-full px-3.5 py-2.5 rounded-2xl border-2 border-rose-300 bg-white font-bold text-base text-slate-900 shadow-inner focus:outline-hidden focus:border-rose-500 focus:ring-2 focus:ring-rose-200"></textarea>
+        </div>
+        <label class="flex items-center space-x-2 text-xs font-black text-rose-950 cursor-pointer select-none">
+          <input type="checkbox" id="broadcastPlaySoundCheckbox" checked class="w-4 h-4 accent-rose-600 rounded">
+          <span>🔔 在其他裝置自動跳出廣播時，播放「叮咚噹」提示鈴聲提醒學生抬頭看螢幕</span>
+        </label>
+      </div>
+      <!-- 底部發送列 -->
+      <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t-2 border-rose-200">
+        <button type="button" onclick="closeBroadcastComposeModal()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs sm:text-sm">
+          關閉
+        </button>
+        <button type="button" id="btnSendLiveBroadcast" onclick="submitLiveBroadcast()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 via-orange-500 to-amber-500 hover:from-rose-700 hover:to-amber-600 text-white font-black text-sm sm:text-base shadow-lg transition active:scale-95 flex items-center space-x-1.5">
+          <span>📢</span>
+          <span>立即廣播到所有已開啟裝置</span>
+        </button>
+      </div>
+      <!-- 近期廣播紀錄 -->
+      <div id="broadcastHistorySection" class="hidden pt-2 border-t border-amber-200 space-y-1.5">
+        <span class="text-xs font-black text-amber-900 block">🕒 近期廣播紀錄（點擊可快速重新填入）：</span>
+        <div id="broadcastHistoryList" class="space-y-1.5 max-h-36 overflow-y-auto"></div>
+      </div>
+    </div>
+  </div>
+  <!-- MODAL (v111): 📢 其他已開啟裝置自動跳出的全屏高可見度廣播視窗 (z-[9999]，蓋過所有頁面與全螢幕) -->
+  <div id="liveBroadcastPopupModal" class="hidden fixed inset-0 z-[9999] bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4 sm:p-6">
+    <div class="live-broadcast-popup-card relative max-w-4xl w-[95vw] rounded-3xl overflow-hidden shadow-2xl">
+      <!-- 頂部醒目廣播橫幅 -->
+      <div class="bg-gradient-to-r from-rose-600 via-orange-500 to-amber-500 px-5 sm:px-7 py-4 text-white flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center space-x-3">
+          <span class="text-3xl sm:text-4xl animate-bounce drop-shadow">🧚‍♀️</span>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-white text-rose-700 text-xs font-black shadow-2xs">📢 仙女廣播：</span>
+              <span id="liveBroadcastPopupMeta" class="text-xs sm:text-sm font-black text-amber-100">🧚‍♀️ 導師 • 剛剛</span>
+              <span id="liveBroadcastCountdownBadge" class="px-2.5 py-0.5 rounded-full bg-rose-950/75 text-amber-200 border border-amber-300/70 font-digital text-xs sm:text-sm font-black shadow-2xs" title="廣播視窗自動倒數維持時間（學生收到訊息亦可隨時點選關閉）">⏳ 剩餘 01:30</span>
+            </div>
+            <h2 id="liveBroadcastPopupTitle" class="text-2xl sm:text-3xl font-black tracking-wide drop-shadow-sm mt-0.5">
+              仙女廣播：
+            </h2>
+          </div>
+        </div>
+        <button type="button" onclick="dismissLiveBroadcastPopup()" class="w-10 h-10 rounded-full bg-white/20 hover:bg-white/35 text-white font-black text-xl flex items-center justify-center transition shrink-0" title="收到訊息！關閉廣播視窗">
+          ✕
+        </button>
+      </div>
+      <!-- 90 秒自動維持倒數視覺進度條 -->
+      <div class="w-full h-2 bg-amber-200/80 overflow-hidden">
+        <div id="liveBroadcastProgressBar" class="h-full bg-gradient-to-r from-rose-500 via-amber-400 to-emerald-400 transition-all duration-500" style="width: 100%;"></div>
+      </div>
+      <!-- 中央特大字廣播內容區（後排學生也看得一清二楚） -->
+      <div class="bg-gradient-to-b from-amber-50 via-white to-rose-50 px-6 sm:px-10 py-8 sm:py-12 min-h-[220px] max-h-[60vh] overflow-y-auto flex items-center justify-center">
+        <div id="liveBroadcastPopupMessage" class="live-broadcast-message-text text-center font-black text-slate-900 whitespace-pre-wrap break-words w-full">
+        </div>
+      </div>
+      <!-- 底部操作列 -->
+      <div class="bg-amber-100/90 border-t-2 border-amber-300 px-5 sm:px-7 py-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center space-x-2">
+          <button type="button" onclick="speakLiveBroadcastMessage()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-amber-50 text-amber-950 border-2 border-amber-400 font-black text-xs sm:text-sm shadow-xs transition active:scale-95 flex items-center space-x-1.5" title="使用電腦語音朗讀廣播內容">
+            <span>🔊</span>
+            <span>語音朗讀</span>
+          </button>
+          <button type="button" onclick="stopLiveBroadcastFromUI()" class="px-3 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-300 font-black text-xs sm:text-sm transition active:scale-95" title="導師專用：結束並收回所有裝置上的此則廣播">
+            🔕 結束廣播
+          </button>
+        </div>
+        <button type="button" id="btnDismissLiveBroadcast" onclick="dismissLiveBroadcastPopup()" class="px-6 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-base sm:text-lg shadow-lg transition active:scale-95 flex items-center space-x-2">
+          <span>✅</span>
+          <span>已收到訊息！點此關閉</span>
+        </button>
+      </div>
+    </div>
+  </div>
   <!-- MODAL: 內閣名冊批次管理中心 (姓名、幹部名稱、生日密碼 3合1) -->
   <div id="batchCenterModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="parchment-card max-w-lg w-full p-6 space-y-4 shadow-2xl">
@@ -2881,6 +3108,9 @@
         <div>
           <label class="block font-bold text-amber-950 mb-1">作業說明與叮嚀：</label>
           <textarea id="newHwDesc" rows="3" placeholder="例如：完成練習題並訂正錯誤，請家長簽名..." class="w-full px-3 py-2 rounded-lg border border-amber-300 bg-white font-medium"></textarea>
+        </div>
+        <div class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 font-bold text-[11px]">
+          ✅ 新作業預設全班皆為「準時已繳交」，僅需將少數未交、遲交或需訂正的同學移出登記（標記未交時將自動詢問是否發派自省卡）。
         </div>
         <div class="flex items-center justify-end space-x-2 pt-2 border-t border-amber-200">
           <button type="button" onclick="closeNewHomeworkModal()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 font-bold">
@@ -5641,8 +5871,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261210_v108"></script>
-  <script src="ui.js?v=20261210_v108"></script>
+  <script src="app.js?v=20261210_v113"></script>
+  <script src="ui.js?v=20261210_v113"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {
@@ -6355,8 +6585,9 @@
             records: {}
           };
 
+          // v112：新作業預設全班皆為「準時已繳交 (submitted)」，僅需將少數未交／遲交同學移出登記
           (store.data.students || []).forEach(function(st) {
-            newHw.records[st.id] = 'pending';
+            newHw.records[st.id] = 'submitted';
           });
 
           newHwList.push(newHw);
@@ -6958,7 +7189,7 @@
           var pendingCount = 0;
           var revisionCount = 0;
           students.forEach(function(st) {
-            var status = (hw.records && (hw.records[st.id] !== undefined ? hw.records[st.id] : hw.records[st.seatNo])) || 'pending';
+            var status = (hw.records && (hw.records[st.id] !== undefined ? hw.records[st.id] : hw.records[st.seatNo])) || 'submitted';
             if (status === 'pending' || status === 'missing') pendingCount++;
             else if (status === 'revision') revisionCount++;
           });
@@ -7038,7 +7269,7 @@
           var pendingCount = 0;
           var revisionCount = 0;
           students.forEach(function(st) {
-            var status = (h.records && (h.records[st.id] !== undefined ? h.records[st.id] : h.records[st.seatNo])) || 'pending';
+            var status = (h.records && (h.records[st.id] !== undefined ? h.records[st.id] : h.records[st.seatNo])) || 'submitted';
             if (status === 'pending') pendingCount++;
             else if (status === 'revision') revisionCount++;
           });
@@ -7105,7 +7336,7 @@
           var pendingList = [];
 
           students.forEach(function(st) {
-            var status = (hw.records && (hw.records[st.id] !== undefined ? hw.records[st.id] : hw.records[st.seatNo])) || 'pending';
+            var status = (hw.records && (hw.records[st.id] !== undefined ? hw.records[st.id] : hw.records[st.seatNo])) || 'submitted';
             if (status === 'revision') revisionList.push(st);
             else if (status === 'late') lateList.push(st);
             else if (status === 'submitted' || status === 'excellent') submittedList.push(st);
@@ -7151,10 +7382,16 @@
                     '</div>';
                 }).join('');
 
+            var pendingConfirmBtn = (col.id === 'pending' && col.list.length > 0)
+              ? '<button type="button" onclick="openHwPendingReflectionConfirmModal(\'' + hw.id + '\')" class="px-2 py-0.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-black shadow-2xs transition active:scale-95 whitespace-nowrap" title="檢視未繳交名單並手動確認是否新增自省卡">🪑 發自省卡</button>'
+              : '';
             return '<div class="rounded-xl border-2 ' + col.bgClass + ' p-3 flex flex-col space-y-2">' +
-              '<div class="flex items-center justify-between pb-1.5 border-b border-amber-200/70 font-black">' +
+              '<div class="flex items-center justify-between gap-1.5 pb-1.5 border-b border-amber-200/70 font-black">' +
                 '<span class="flex items-center space-x-1.5 text-base sm:text-lg ' + col.colorText + '"><span>' + col.icon + '</span><span>' + col.title + '</span></span>' +
-                '<span class="px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-black ' + col.badgeClass + ' shadow-2xs">' + col.list.length + ' 人</span>' +
+                '<div class="flex items-center space-x-1.5">' +
+                  pendingConfirmBtn +
+                  '<span class="px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-black ' + col.badgeClass + ' shadow-2xs">' + col.list.length + ' 人</span>' +
+                '</div>' +
               '</div>' +
               '<div class="hw-dropzone flex-1 min-h-[220px] max-h-[365px] overflow-y-auto space-y-2 p-2 rounded-lg border-2 border-dashed border-slate-300/80 transition-all" data-hw-id="' + hw.id + '" data-status="' + col.id + '" ondragover="handleHwDropZoneOver(event)" ondragleave="handleHwDropZoneLeave(event)" ondrop="handleHwDropZoneDrop(event, \'' + hw.id + '\', \'' + col.id + '\')">' +
                 chips +
@@ -7766,17 +8003,16 @@
               }
               if (storeObj && storeObj.lastLocalEditTime && (now - storeObj.lastLocalEditTime < 3500)) return;
               var idleMs = now - (sync._lastUserActivityTime || now);
-              var dynInterval = idleMs < 120000 ? 10000 : (idleMs < 600000 ? 30000 : 60000);
+              var dynInterval = idleMs < 120000 ? 10000 : (idleMs < 600000 ? 15000 : 25000);
               if (now - (sync._lastAutoPollAttemptTime || 0) < dynInterval) return;
               sync._lastAutoPollAttemptTime = now;
               sync.pull({ silent: true });
             }, 5000);
           }
 
-          // v103：已依導師指示恢復「作業未交自動新增自省卡（當天未出席不列入計算）」，啟動時執行一次靜默對齊
-          if (storeObj && !storeObj._autoHwReflectionV103Synced && typeof storeObj.syncAllHomeworkReflectionCards === 'function') {
-            storeObj._autoHwReflectionV103Synced = true;
-            storeObj.syncAllHomeworkReflectionCards({ saveQuietly: true });
+          // v110：已停用未交作業自動新增自省卡，改由導師登記作業繳交情形時手動彈窗確認，補交絕不自動移除
+          if (storeObj) {
+            storeObj._manualHwReflectionConfirmV110 = true;
           }
         }
 
