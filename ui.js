@@ -177,6 +177,9 @@ function submitTeacherAuthModal(e) {
 
     closeTeacherAuthModal(false);
     showToast("👑 導師身分驗證成功！", "🎉");
+    if (typeof updateTrafficAuthLockUI === "function") {
+      updateTrafficAuthLockUI();
+    }
 
     setTimeout(() => {
       try {
@@ -239,9 +242,57 @@ function lockTeacherSession() {
   if (typeof updateCheckInGuardUI === "function") {
     updateCheckInGuardUI();
   }
+  if (typeof updateTrafficAuthLockUI === "function") {
+    updateTrafficAuthLockUI();
+  }
   if (typeof switchMainView === "function") {
     switchMainView("morning");
   }
+}
+
+function updateTrafficAuthLockUI() {
+  const btn = document.getElementById("btnTrafficAuthLockToggle");
+  if (btn) {
+    if (isTeacherAuthenticated) {
+      btn.className = "px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white border-2 border-emerald-700 text-xs transition font-black shadow-2xs flex items-center space-x-1 whitespace-nowrap cursor-pointer";
+      btn.title = "目前已解鎖導師編輯權限，點擊立即重新上鎖（維持在下課紅綠燈畫面）";
+      btn.innerHTML = '<span>🔓 編輯已解鎖・點此上鎖</span>';
+    } else {
+      btn.className = "px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border-2 border-amber-400 text-xs transition font-black shadow-2xs flex items-center space-x-1 whitespace-nowrap cursor-pointer";
+      btn.title = "下課紅綠燈編輯功能已受導師密碼保護，點擊輸入密碼解鎖";
+      btn.innerHTML = '<span>🔒 編輯需密碼</span>';
+    }
+  }
+  const detailModal = document.getElementById("trafficDetailModal");
+  if (detailModal && !detailModal.classList.contains("hidden") && typeof activeTrafficStudentId !== "undefined" && activeTrafficStudentId && typeof openTrafficDetailModal === "function") {
+    const badgeEl = document.getElementById("trafficDetailAuthBadge");
+    if (badgeEl) {
+      if (isTeacherAuthenticated) {
+        badgeEl.className = "text-[11px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-400 font-black";
+        badgeEl.textContent = "🔓 導師已解鎖";
+      } else {
+        badgeEl.className = "text-[11px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-950 border border-amber-400 font-black";
+        badgeEl.textContent = "🔒 編輯需密碼";
+      }
+    }
+  }
+}
+
+function toggleTrafficTeacherAuthLock() {
+  if (isTeacherAuthenticated) {
+    isTeacherAuthenticated = false;
+    updateTrafficAuthLockUI();
+    showToast("🔒 下課紅綠燈已鎖定編輯權限，需驗證導師密碼才可變更！", "🛡️");
+  } else {
+    checkTeacherAuth("解鎖下課紅綠燈導師編輯權限", () => {
+      updateTrafficAuthLockUI();
+    });
+  }
+}
+
+if (typeof window !== "undefined") {
+  window.updateTrafficAuthLockUI = updateTrafficAuthLockUI;
+  window.toggleTrafficTeacherAuthLock = toggleTrafficTeacherAuthLock;
 }
 
 function openChangePasswordModal() {
@@ -2799,18 +2850,41 @@ function renderAttendanceDayNotePresetButtons() {
     const safeLabel = escapeAttHtml(p.label || '🏷️ 未打卡原因');
     const safeReason = escapeAttHtml(p.reason || '');
     return `
-      <div class="relative group flex items-stretch">
+      <div class="relative group flex items-stretch rounded-xl border-2 ${isSel ? 'ring-2 ring-indigo-500 bg-indigo-100 border-indigo-500' : 'border-indigo-200 bg-white hover:bg-indigo-50'} overflow-hidden transition">
         <button type="button" onclick="selectAttendanceDayNotePresetById('${safeId}')" data-note-preset="${safeType}" data-note-preset-id="${safeId}"
-          class="att-day-note-preset-btn flex-1 py-2 pl-2.5 pr-7 rounded-xl border-2 ${isSel ? 'ring-2 ring-indigo-500 bg-indigo-100 border-indigo-500' : 'border-indigo-200 bg-white hover:bg-indigo-50'} text-indigo-950 font-black text-left transition flex items-center space-x-1 truncate">
+          class="att-day-note-preset-btn flex-1 py-2 pl-2.5 pr-1 text-indigo-950 font-black text-left transition flex items-center space-x-1 truncate min-w-0">
           <span class="truncate">${safeLabel}</span>
         </button>
-        <button type="button" onclick="deleteAttendanceDayNotePresetUI('${safeId}')" title="刪除此快捷鍵"
-          class="absolute right-1.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-md bg-rose-50 hover:bg-rose-500 text-rose-600 hover:text-white text-[10px] font-black flex items-center justify-center opacity-70 hover:opacity-100 transition">
-          ✕
-        </button>
+        <div class="flex items-center border-l border-indigo-200 bg-indigo-50/50 shrink-0">
+          <button type="button" onclick="event.stopPropagation(); editAttendanceDayNotePresetUI('${safeId}')" title="編輯此快捷鍵"
+            class="px-1.5 h-full text-amber-700 hover:bg-amber-200 text-[11px] font-black flex items-center justify-center transition cursor-pointer">
+            ✏️
+          </button>
+          <button type="button" onclick="event.stopPropagation(); deleteAttendanceDayNotePresetUI('${safeId}')" title="刪除此快捷鍵"
+            class="px-1.5 h-full text-rose-600 hover:bg-rose-500 hover:text-white text-[10px] font-black flex items-center justify-center border-l border-indigo-200/70 transition cursor-pointer">
+            🗑️
+          </button>
+        </div>
       </div>
     `;
   }).join('');
+}
+
+function editAttendanceDayNotePresetUI(presetId) {
+  if (!checkTeacherAuth("編輯全班未出席原因快捷鍵")) return;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || typeof store.getAttendanceDayNotePresets !== 'function') return;
+  const cur = store.getAttendanceDayNotePresets().find(p => p && String(p.id) === String(presetId));
+  if (!cur) return;
+  const newLabel = prompt("修改快捷按鈕名稱：", cur.label || "");
+  if (newLabel === null || !newLabel.trim()) return;
+  const newReason = prompt("修改套用時的詳細說明文字：", cur.reason || "");
+  if (newReason === null) return;
+  if (typeof store.updateAttendanceDayNotePreset === 'function') {
+    store.updateAttendanceDayNotePreset(presetId, { label: newLabel.trim(), reason: newReason.trim() });
+    renderAttendanceDayNotePresetButtons();
+    showToast(`✏️ 已更新全班未出席原因快捷鍵「${newLabel.trim()}」`, "🏷️");
+  }
 }
 
 function selectAttendanceDayNotePresetById(presetId) {
@@ -3869,13 +3943,34 @@ function renderLeaveReasonPresetButtons() {
           class="px-2 py-1 text-[11px] font-black text-amber-950 hover:bg-amber-200/80 transition cursor-pointer">
           ${safeLabel}
         </button>
+        <button type="button" onclick="editLeaveReasonPresetUI('${safeId}')" title="編輯此快捷鍵"
+          class="px-1.5 py-1 text-[10px] font-black text-amber-700 hover:bg-amber-200 border-l border-amber-200 transition cursor-pointer">
+          ✏️
+        </button>
         <button type="button" onclick="deleteLeaveReasonPresetUI('${safeId}')" title="刪除此快捷鍵"
           class="px-1.5 py-1 text-[10px] font-black text-rose-500 hover:bg-rose-500 hover:text-white border-l border-amber-200 transition cursor-pointer">
-          ✕
+          🗑️
         </button>
       </span>
     `;
   }).join('');
+}
+
+function editLeaveReasonPresetUI(presetId) {
+  if (!checkTeacherAuth("編輯未出席請假原因快捷鍵")) return;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || typeof store.getLeaveReasonPresets !== 'function') return;
+  const cur = store.getLeaveReasonPresets().find(p => p && String(p.id) === String(presetId));
+  if (!cur) return;
+  const newLabel = prompt("修改未出席原因快捷按鈕名稱：", cur.label || "");
+  if (newLabel === null || !newLabel.trim()) return;
+  const newText = prompt("修改套用時的詳細事由備註：", cur.text || cur.label || "");
+  if (newText === null) return;
+  if (typeof store.updateLeaveReasonPreset === 'function') {
+    store.updateLeaveReasonPreset(presetId, { label: newLabel.trim(), text: (newText || newLabel).trim() });
+    renderLeaveReasonPresetButtons();
+    showToast(`✏️ 已更新未出席原因快捷鍵「${newLabel.trim()}」`, "🏖️");
+  }
 }
 
 function applyLeaveReasonPreset(presetId) {
@@ -4410,6 +4505,7 @@ function toggleHwTopStatsDrawer(type, forceOpen) {
 }
 
 function issueHomeworkReflectionCardDirect(hwId, studentId) {
+  if (!checkTeacherAuth("派發作業未交自省卡", () => issueHomeworkReflectionCardDirect(hwId, studentId))) return;
   const store = window.KingdomApp && window.KingdomApp.store;
   if (!store || !store.data) return;
   const hw = (store.data.homework || []).find(h => String(h.id) === String(hwId));
@@ -4437,8 +4533,12 @@ function issueHomeworkReflectionCardDirect(hwId, studentId) {
   showToast(`🪑 已為 ${String(st.seatNo).padStart(2, '0')}號 ${st.name} 發派自省卡（作業未交：${hwLabel}）`);
 }
 
-function toggleTrafficDetailHwRevised(hwId, studentId, isRevised) {
+function toggleTrafficDetailHwRevised(hwId, studentId, isRevised, checkboxEl = null) {
   if (!isRevised) return;
+  if (!checkTeacherAuth("勾選作業訂正完畢", () => toggleTrafficDetailHwRevised(hwId, studentId, true, null))) {
+    if (checkboxEl) checkboxEl.checked = false;
+    return;
+  }
   if (typeof studentMarkHomeworkRevised === 'function') {
     studentMarkHomeworkRevised(hwId, studentId);
   } else {
@@ -4451,6 +4551,8 @@ function toggleTrafficDetailHwRevised(hwId, studentId, isRevised) {
 }
 
 function quickCompleteTrafficHwFromDetailModal(hwId, studentId, targetStatus) {
+  const actionTitle = targetStatus === 'submitted' ? "登記作業訂正完畢" : "標記作業補交";
+  if (!checkTeacherAuth(actionTitle, () => quickCompleteTrafficHwFromDetailModal(hwId, studentId, targetStatus))) return;
   applyStudentHomeworkStatusCommitted(hwId, studentId, targetStatus || 'late');
   if (window.KingdomApp && window.KingdomApp.cloudSync && typeof window.KingdomApp.cloudSync.push === 'function') {
     window.KingdomApp.cloudSync.push({ silent: true, force: true });
@@ -6967,6 +7069,9 @@ function formatTrafficRows(item) {
 }
 
 function renderTrafficView() {
+  if (typeof updateTrafficAuthLockUI === "function") {
+    updateTrafficAuthLockUI();
+  }
   const grid = document.getElementById("trafficCardsGrid");
   if (!grid) return;
 
@@ -7730,6 +7835,7 @@ function selectTrafficRevFilter(hwId) {
 }
 
 function studentMarkHomeworkRevised(hwId, studentId) {
+  if (!checkTeacherAuth("標記作業訂正完畢", () => studentMarkHomeworkRevised(hwId, studentId))) return;
   const store = window.KingdomApp && window.KingdomApp.store;
   if (!store || !store.data) return;
   const hw = (store.data.homework || []).find(h => String(h.id) === String(hwId));
@@ -7775,6 +7881,7 @@ function studentMarkHomeworkRevised(hwId, studentId) {
 }
 
 function undoStudentHomeworkRevised(hwId, studentId) {
+  if (!checkTeacherAuth("復原作業待訂正狀態", () => undoStudentHomeworkRevised(hwId, studentId))) return;
   const store = window.KingdomApp && window.KingdomApp.store;
   if (!store || !store.data) return;
   const hw = (store.data.homework || []).find(h => String(h.id) === String(hwId));
@@ -7812,6 +7919,8 @@ const trafficRecentRemovedCardsLog = {
 };
 
 function quickRemoveTrafficCardByClick(studentId, cardType) {
+  const cardLabel = cardType === 'service' ? '愛班卡' : (cardType === 'reflection' ? '自省卡' : '提醒單');
+  if (!checkTeacherAuth(`移除小小兵${cardLabel}`, () => quickRemoveTrafficCardByClick(studentId, cardType))) return;
   const store = window.KingdomApp && window.KingdomApp.store;
   if (!store || !store.data) return;
   const st = (store.data.students || []).find(s => Number(s.id) === Number(studentId) || Number(s.seatNo) === Number(studentId));
@@ -7912,6 +8021,7 @@ function quickRemoveTrafficCardByClick(studentId, cardType) {
 }
 
 function undoQuickRemoveTrafficCard(cardType, undoId) {
+  if (!checkTeacherAuth("復原已移除的常規卡牌", () => undoQuickRemoveTrafficCard(cardType, undoId))) return;
   const store = window.KingdomApp && window.KingdomApp.store;
   if (!store || !store.data) return;
   const list = trafficRecentRemovedCardsLog[cardType];
@@ -8698,6 +8808,15 @@ function setReminderTimesInput(val) {
   renderReminderTimesShortcuts();
 }
 
+function saveReminderTimesPresetsList(numbers) {
+  const uniqueNumbers = Array.from(new Set(numbers.map(n => parseInt(n, 10)).filter(n => !isNaN(n) && n > 0 && n <= 500))).sort((a, b) => a - b);
+  try {
+    localStorage.setItem('xining_reminder_times_presets', JSON.stringify(uniqueNumbers));
+  } catch (e) {}
+  renderReminderTimesShortcuts();
+  return uniqueNumbers;
+}
+
 function renderReminderTimesShortcuts() {
   const container = document.getElementById("behaviorReminderTimesShortcuts");
   if (!container) return;
@@ -8708,12 +8827,63 @@ function renderReminderTimesShortcuts() {
   container.innerHTML = presets.map(times => {
     const isActive = currentVal === times;
     return `
-      <button type="button" onclick="setReminderTimesInput(${times})"
-        class="px-2.5 py-1 rounded-lg border font-black transition active:scale-95 shadow-2xs ${isActive ? 'bg-amber-500 text-white border-amber-600 ring-2 ring-amber-300' : 'bg-white hover:bg-yellow-100 text-amber-950 border-amber-300'}">
-        ${times}次
-      </button>
+      <span class="inline-flex items-center rounded-lg border overflow-hidden shadow-2xs ${isActive ? 'bg-amber-500 text-white border-amber-600 ring-2 ring-amber-300' : 'bg-white text-amber-950 border-amber-300'}">
+        <button type="button" onclick="setReminderTimesInput(${times})"
+          class="px-2 py-1 font-black transition active:scale-95 ${isActive ? 'text-white' : 'hover:bg-yellow-100 text-amber-950'}">
+          ${times}次
+        </button>
+        <button type="button" onclick="editSingleReminderTimesPreset(${times})" title="編輯此提醒次數快捷"
+          class="px-1 py-1 text-[10px] border-l ${isActive ? 'border-amber-400 hover:bg-amber-600 text-amber-100' : 'border-amber-200 hover:bg-amber-100 text-amber-700'} transition cursor-pointer">
+          ✏️
+        </button>
+        <button type="button" onclick="deleteSingleReminderTimesPreset(${times})" title="刪除此提醒次數快捷"
+          class="px-1 py-1 text-[10px] border-l ${isActive ? 'border-amber-400 hover:bg-rose-600 text-amber-100' : 'border-amber-200 hover:bg-rose-500 hover:text-white text-rose-500'} transition cursor-pointer">
+          🗑️
+        </button>
+      </span>
     `;
-  }).join('');
+  }).join('') + `
+    <button type="button" onclick="addSingleReminderTimesPreset()" title="新增自訂提醒次數快捷"
+      class="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 font-black text-[11px] transition cursor-pointer">
+      ➕ 新增
+    </button>
+  `;
+}
+
+function addSingleReminderTimesPreset() {
+  if (!checkTeacherAuth("新增提醒次數快捷")) return;
+  const valStr = prompt("請輸入要新增的提醒次數（1~500 之間數字，例如：15）：");
+  if (valStr === null) return;
+  const num = parseInt(valStr.trim(), 10);
+  if (isNaN(num) || num <= 0 || num > 500) {
+    showToast("⚠️ 請輸入 1~500 之間的有效數字！", "⚠️");
+    return;
+  }
+  const list = getReminderTimesPresets();
+  list.push(num);
+  saveReminderTimesPresetsList(list);
+  showToast(`✨ 已新增提醒次數快捷：${num}次`, "📝");
+}
+
+function editSingleReminderTimesPreset(oldVal) {
+  if (!checkTeacherAuth("編輯提醒次數快捷")) return;
+  const valStr = prompt(`將提醒次數快捷【${oldVal}次】修改為（1~500）：`, String(oldVal));
+  if (valStr === null) return;
+  const num = parseInt(valStr.trim(), 10);
+  if (isNaN(num) || num <= 0 || num > 500) {
+    showToast("⚠️ 請輸入 1~500 之間的有效數字！", "⚠️");
+    return;
+  }
+  const list = getReminderTimesPresets().map(n => n === oldVal ? num : n);
+  saveReminderTimesPresetsList(list);
+  showToast(`✏️ 已更新提醒次數快捷為：${num}次`, "📝");
+}
+
+function deleteSingleReminderTimesPreset(targetVal) {
+  if (!checkTeacherAuth("刪除提醒次數快捷")) return;
+  const list = getReminderTimesPresets().filter(n => n !== targetVal);
+  saveReminderTimesPresetsList(list);
+  showToast(`🗑️ 已刪除提醒次數快捷：${targetVal}次`, "📝");
 }
 
 function editReminderTimesPresets() {
@@ -8811,6 +8981,7 @@ function toggleAllBehaviorStudents(select) {
 
 function submitBehaviorCards(e) {
   e.preventDefault();
+  if (!checkTeacherAuth("派發常規紀律卡牌")) return;
   const typeRadio = document.querySelector('input[name="behaviorCardType"]:checked');
   const type = typeRadio ? typeRadio.value : 'reflection';
   const reason = document.getElementById("behaviorReasonInput").value.trim() || (type === 'reminder' ? '常規提醒' : '常規違規');
@@ -8878,7 +9049,10 @@ function openTrafficDetailModal(studentId) {
 
   const titleEl = document.getElementById("trafficModalStudentTitle");
   if (titleEl) {
-    titleEl.innerHTML = `<span>🚦 小小兵下課通行詳情：${String(st.seatNo).padStart(2, '0')}號 ${st.name}</span>`;
+    const authBadgeHtml = isTeacherAuthenticated
+      ? `<span id="trafficDetailAuthBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-400 font-black">🔓 導師已解鎖</span>`
+      : `<span id="trafficDetailAuthBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-950 border border-amber-400 font-black">🔒 編輯需密碼</span>`;
+    titleEl.innerHTML = `<span class="flex flex-wrap items-center gap-2"><span>🚦 小小兵下課通行詳情：${String(st.seatNo).padStart(2, '0')}號 ${st.name}</span>${authBadgeHtml}</span>`;
   }
 
   const content = document.getElementById("trafficModalContent");
@@ -8918,7 +9092,7 @@ function openTrafficDetailModal(studentId) {
         <div class="flex items-center space-x-1.5 shrink-0">
           <span class="text-purple-900 bg-purple-100 border border-purple-300 px-2 py-0.5 rounded-lg font-black text-xs">⚠️ 需訂正</span>
           <label class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-500 text-emerald-950 font-black text-xs cursor-pointer transition active:scale-95 shadow-2xs" title="勾選即標記此項作業訂正完畢並即時消燈">
-            <input type="checkbox" class="traffic-detail-rev-checkbox w-4 h-4 accent-emerald-600 rounded cursor-pointer" onchange="toggleTrafficDetailHwRevised('${hwIdEsc}', ${st.id}, this.checked)">
+            <input type="checkbox" class="traffic-detail-rev-checkbox w-4 h-4 accent-emerald-600 rounded cursor-pointer" onchange="toggleTrafficDetailHwRevised('${hwIdEsc}', ${st.id}, this.checked, this)">
             <span>訂正完畢</span>
           </label>
         </div>
@@ -9139,6 +9313,7 @@ function closeTrafficDetailModal() {
 }
 
 function setTrafficOverrideFromModal(studentId, overrideLight) {
+  if (!checkTeacherAuth("手動覆寫下課通行燈號", () => setTrafficOverrideFromModal(studentId, overrideLight))) return;
   window.KingdomApp.store.setTrafficOverride(studentId, overrideLight);
   const student = window.KingdomApp.store.data.students.find(s => s.id === studentId);
   const name = student ? student.name : '';
@@ -9215,12 +9390,13 @@ function renderZooHabitatShared(containerId = "pointsZooGrid", statsPillId = "zo
       st.lifetimePoints = 0;
     }
     totalFood += lifetime;
-    const petStatus = window.KingdomApp.getAnimalStatus(aType, lifetime);
+    const pets = st.pets || [{ type: aType }];
+    const petCap = (window.KingdomApp && window.KingdomApp.PET_MAX_POINTS) || 1000;
+    const maxAllowed = 1 + Math.floor(lifetime / petCap);
+    const primaryExp = Math.min(petCap, lifetime);
+    const petStatus = window.KingdomApp.getAnimalStatus(aType, primaryExp);
     if (petStatus.isGolden) goldenCount++;
     const svgCode = window.KingdomApp.renderAnimalSVG(aType, petStatus.stageIndex);
-
-    const pets = st.pets || [{ type: aType }];
-    const maxAllowed = 1 + Math.floor(lifetime / 500);
     if (pets.length > 1) doublePetCount++;
 
     let multiPetPills = '';
@@ -9228,25 +9404,29 @@ function renderZooHabitatShared(containerId = "pointsZooGrid", statsPillId = "zo
       multiPetPills = pets.slice(1).map((p, idx) => {
         const slotIdx = idx + 1;
         const sType = p.type.toLowerCase();
-        const sExp = Math.max(0, lifetime - slotIdx * 500);
+        const sExp = Math.min(petCap, Math.max(0, lifetime - slotIdx * petCap));
         const sStatus = window.KingdomApp.getAnimalStatus(sType, sExp);
         return `
-          <div class="mt-1 flex items-center justify-between w-full bg-purple-50 px-1.5 py-0.5 rounded-lg border border-purple-200" title="第${slotIdx + 1}守護萌寵：${sStatus.animalName} (${sExp}點)">
-            <span class="text-[9px] font-black text-purple-900 truncate">👑 ${sStatus.animalIcon} ${sStatus.animalName}</span>
+          <div class="mt-1 flex items-center justify-between w-full bg-purple-50 px-1.5 py-0.5 rounded-lg border border-purple-200" title="第${slotIdx + 1}守護萌寵：${sStatus.animalName} (${sExp}/${petCap}點・${sStatus.stageTitle})">
+            <span class="text-[9px] font-black text-purple-900 truncate">👑 ${sStatus.animalIcon} ${sStatus.animalName} (${sExp}/${petCap})</span>
             <button type="button" onclick="openChangeAnimalModal(${st.id}, ${slotIdx})" class="text-[8px] text-purple-700 hover:underline font-bold" title="更換第${slotIdx + 1}隻萌寵">[換]</button>
           </div>
         `;
       }).join('');
     }
     const nextSlot = pets.length;
-    const reqPtsForNext = nextSlot * 500;
+    const reqPtsForNext = nextSlot * petCap;
     if (pets.length < maxAllowed && lifetime >= reqPtsForNext) {
       multiPetPills += `
-        <button type="button" onclick="openChangeAnimalModal(${st.id}, ${nextSlot})" class="mt-1 w-full bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 rounded px-1 py-0.5 text-[9px] font-black shadow-2xs">
-          🐣 認養第${nextSlot + 1}萌寵！
+        <button type="button" onclick="openChangeAnimalModal(${st.id}, ${nextSlot})" class="mt-1 w-full bg-amber-200 hover:bg-amber-300 text-amber-950 border-2 border-amber-500 rounded-lg px-1 py-0.5 text-[9px] font-black shadow-2xs animate-pulse">
+          🐣 滿${reqPtsForNext}點！認養第${nextSlot + 1}隻萌寵
         </button>
       `;
     }
+
+    const evoProgressLabel = petStatus.isMaxed
+      ? `👑 滿級 ${petCap}/${petCap}`
+      : `進化 ${primaryExp}/${petCap} (下階差${petStatus.pointsToNext})`;
 
     return `
       <div id="zooAnimalCard-${containerId}-${st.id}" class="bg-white/90 hover:bg-white rounded-2xl p-2 border ${petStatus.isGolden ? 'border-amber-400 ring-2 ring-amber-300 shadow-md bg-gradient-to-b from-amber-50 to-white' : 'border-emerald-300/80 hover:border-emerald-500'} shadow-xs hover:shadow-lg transition-all duration-200 flex flex-col items-center justify-between text-center relative group transform hover:-translate-y-1">
@@ -9255,12 +9435,12 @@ function renderZooHabitatShared(containerId = "pointsZooGrid", statsPillId = "zo
           ${seatPad} ${st.name} ${pets.length > 1 ? `👑x${pets.length}` : ''}
         </span>
 
-        <!-- 萌寵 SVG 生動頭像 (點擊可開啟投餵舍) -->
-        <div onclick="openZooFeedModal(${st.id})" class="w-14 h-14 flex items-center justify-center p-0.5 cursor-pointer transform group-hover:scale-110 transition-transform duration-200" title="點擊投餵 ${st.name} 的 ${petStatus.animalName} (投餵飼料伴寵物長大)">
+        <!-- 萌寵 SVG 生動頭像 (點擊可開啟進化培育舍) -->
+        <div onclick="openZooFeedModal(${st.id})" class="w-14 h-14 flex items-center justify-center p-0.5 cursor-pointer transform group-hover:scale-110 transition-transform duration-200" title="點擊為 ${st.name} 的 ${petStatus.animalName} 累積進化點數（每 200 點進化一階，滿 1000 點可認養新寵物）">
           ${svgCode}
         </div>
 
-        <!-- 動物名稱與階段 (附帶更換動物捷徑) -->
+        <!-- 動物名稱與進化階段 (附帶更換動物捷徑) -->
         <div class="mt-1 w-full">
           <div class="flex items-center justify-center space-x-1">
             <span class="text-[10px] font-black text-slate-800 truncate" title="${petStatus.animalName}">
@@ -9271,25 +9451,30 @@ function renderZooHabitatShared(containerId = "pointsZooGrid", statsPillId = "zo
           <div class="text-[9px] font-bold px-1.5 py-0.2 rounded-full mt-0.5 inline-block ${petStatus.isGolden ? 'bg-amber-300 text-amber-950 border border-amber-400 font-black' : 'bg-emerald-100 text-emerald-900'}">
             ${petStatus.stageTitle}
           </div>
+          <!-- 進化進度條 (每 200 點進化一階，上限 1000 點) -->
+          <div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden mt-1" title="${evoProgressLabel}">
+            <div class="h-full ${petStatus.isMaxed ? 'bg-gradient-to-r from-amber-400 to-yellow-500' : 'bg-gradient-to-r from-emerald-400 via-teal-400 to-amber-500'} rounded-full transition-all" style="width: ${petStatus.totalProgressPct}%"></div>
+          </div>
+          <div class="text-[8px] font-mono font-bold text-emerald-900 mt-0.5 truncate">${evoProgressLabel}</div>
         </div>
 
         <!-- 萌寵狀態標籤 (若有多寵或可認養) -->
         ${multiPetPills}
 
-        <!-- 可用蘋果與萌寵成長狀態 -->
+        <!-- 可用蘋果與總累積進化點數 -->
         <div class="mt-1 flex items-center justify-center space-x-1 text-[10px] font-mono font-bold text-slate-700 bg-emerald-50/80 w-full py-0.5 rounded-lg border border-emerald-200">
           <span class="font-black text-rose-700" title="可用蘋果">🍎${st.points || 0}</span>
           <span class="text-slate-300">|</span>
-          <span class="text-emerald-800" title="累積成長經驗">🐾${lifetime}</span>
+          <span class="text-emerald-800" title="總累積進化點數">✨${lifetime}</span>
         </div>
 
-        <!-- 快捷互動按鈕：+1 🍎 與 🍎 投餵飼料 -->
+        <!-- 快捷互動按鈕：+1 🍎 與 ✨ 進化點數 +1 -->
         <div class="mt-1.5 flex items-center space-x-1 w-full pt-1 border-t border-emerald-100">
-          <button onclick="awardSingleStudent(${st.id}, 1, '課堂嘉獎獎勵蘋果')" class="flex-1 py-0.5 rounded-md bg-rose-100 hover:bg-rose-200 text-rose-950 font-black text-[10px] transition border border-rose-300 shadow-xs" title="給予 +1 顆紅蘋果">
+          <button onclick="awardSingleStudent(${st.id}, 1, '課堂嘉獎獎勵蘋果')" class="flex-1 py-0.5 rounded-md bg-rose-100 hover:bg-rose-200 text-rose-950 font-black text-[10px] transition border border-rose-300 shadow-xs" title="給予 +1 顆紅蘋果並同步累積寵物進化點數">
             +1🍎
           </button>
-          <button onclick="quickFeedStudentInZoo(${st.id})" class="flex-1 py-0.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-black text-[10px] transition shadow-xs" title="投餵飼料 1 顆蘋果伴寵物長大">
-            🍎投餵飼料
+          <button onclick="quickFeedStudentInZoo(${st.id})" class="flex-1 py-0.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-black text-[10px] transition shadow-xs" title="累積 +1 進化點數伴寵物進化">
+            ✨進化+1
           </button>
         </div>
       </div>
@@ -10398,6 +10583,93 @@ function renderPointPresets() {
       </div>
     `).join('');
   }
+
+  if (typeof renderQuickPointDeltaPresets === 'function') {
+    renderQuickPointDeltaPresets();
+  }
+}
+
+// --- v119：手動輸入座號快捷加減點按鈕（可自由新增、編輯、刪除） ---
+function renderQuickPointDeltaPresets() {
+  const bar = document.getElementById("quickPointDeltaPresetsBar");
+  if (!bar) return;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const presets = (store && typeof store.getQuickPointDeltaPresets === 'function')
+    ? store.getQuickPointDeltaPresets()
+    : ((window.KingdomApp && window.KingdomApp.DEFAULT_QUICK_POINT_DELTA_PRESETS) || []);
+
+  if (!presets || presets.length === 0) {
+    bar.innerHTML = '<span class="text-[11px] text-amber-800/70 font-bold">可點「➕」新增快捷點數</span>';
+    return;
+  }
+
+  bar.innerHTML = presets.map(p => {
+    const isPlus = Number(p.delta) > 0;
+    const safeId = escapeAttHtml(p.id);
+    const safeLabel = escapeAttHtml(p.label || (isPlus ? `+${p.delta} 🍎` : `${p.delta} ⚠️`));
+    const baseColor = isPlus ? 'bg-emerald-600 hover:bg-emerald-700 border-emerald-700' : 'bg-rose-600 hover:bg-rose-700 border-rose-700';
+    const subColor = isPlus ? 'border-emerald-500/80 hover:bg-emerald-800' : 'border-rose-500/80 hover:bg-rose-800';
+    return `
+      <span class="inline-flex items-center rounded-lg overflow-hidden shadow-2xs border ${baseColor} text-white font-black text-xs">
+        <button type="button" onclick="applyQuickPoints(${Number(p.delta)})" class="px-2 py-1 transition active:scale-95 cursor-pointer" title="為輸入座號各${isPlus ? '加 ' + p.delta : '扣 ' + Math.abs(p.delta)} 顆蘋果">${safeLabel}</button>
+        <button type="button" onclick="editQuickPointDeltaPresetUI('${safeId}')" class="px-1 py-1 text-[10px] border-l ${subColor} transition cursor-pointer" title="編輯此加減點快捷">✏️</button>
+        <button type="button" onclick="deleteQuickPointDeltaPresetUI('${safeId}')" class="px-1 py-1 text-[10px] border-l ${subColor} transition cursor-pointer" title="刪除此加減點快捷">🗑️</button>
+      </span>
+    `;
+  }).join('');
+}
+
+function promptAddQuickPointDeltaPreset() {
+  if (!checkTeacherAuth("新增手動輸入座號加減點快捷")) return;
+  const deltaStr = prompt("請輸入快捷增減點數（正數為加點，負數為扣點，例如：10 或 -3）：", "10");
+  if (deltaStr === null) return;
+  const num = parseInt(deltaStr.trim(), 10);
+  if (isNaN(num) || num === 0) {
+    showToast("⚠️ 請輸入非零整數！", "⚠️");
+    return;
+  }
+  const defaultLabel = num > 0 ? `+${num} 🍎` : `${num} ⚠️`;
+  const label = prompt("請輸入按鈕顯示名稱（留空採用預設）：", defaultLabel);
+  if (label === null) return;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (store && typeof store.addQuickPointDeltaPreset === 'function') {
+    store.addQuickPointDeltaPreset({ delta: num, label: label.trim() || defaultLabel });
+    renderQuickPointDeltaPresets();
+    showToast(`✨ 已新增加減點快捷「${label.trim() || defaultLabel}」`, "🍎");
+  }
+}
+
+function editQuickPointDeltaPresetUI(presetId) {
+  if (!checkTeacherAuth("編輯手動輸入座號加減點快捷")) return;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || typeof store.getQuickPointDeltaPresets !== 'function') return;
+  const cur = store.getQuickPointDeltaPresets().find(p => p && String(p.id) === String(presetId));
+  if (!cur) return;
+  const deltaStr = prompt("修改加減點數（正數加點、負數扣點）：", String(cur.delta));
+  if (deltaStr === null) return;
+  const num = parseInt(deltaStr.trim(), 10);
+  if (isNaN(num) || num === 0) {
+    showToast("⚠️ 請輸入非零整數！", "⚠️");
+    return;
+  }
+  const defaultLabel = num > 0 ? `+${num} 🍎` : `${num} ⚠️`;
+  const newLabel = prompt("修改按鈕顯示名稱：", cur.delta === num ? cur.label : defaultLabel);
+  if (newLabel === null) return;
+  if (typeof store.updateQuickPointDeltaPreset === 'function') {
+    store.updateQuickPointDeltaPreset(presetId, { delta: num, label: newLabel.trim() || defaultLabel });
+    renderQuickPointDeltaPresets();
+    showToast(`✏️ 已更新加減點快捷「${newLabel.trim() || defaultLabel}」`, "🍎");
+  }
+}
+
+function deleteQuickPointDeltaPresetUI(presetId) {
+  if (!checkTeacherAuth("刪除手動輸入座號加減點快捷")) return;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (store && typeof store.deleteQuickPointDeltaPreset === 'function') {
+    store.deleteQuickPointDeltaPreset(presetId);
+    renderQuickPointDeltaPresets();
+    showToast("🗑️ 已刪除該加減點快捷", "🍎");
+  }
 }
 
 // ===================================================================
@@ -10953,7 +11225,8 @@ function renderRosterView() {
       st.lifetimePoints = currentPts;
     }
     const effectivePts = lifetime;
-    const maxAllowed = 1 + Math.floor(lifetime / 500);
+    const petCap = (window.KingdomApp && window.KingdomApp.PET_MAX_POINTS) || 1000;
+    const maxAllowed = 1 + Math.floor(lifetime / petCap);
     const validPets = (st.pets || [{ type: defaultPet }]).slice(0, maxAllowed);
     st.pets = validPets;
 
@@ -10968,12 +11241,12 @@ function renderRosterView() {
 
     const curPet = validPets[activeIdx] || validPets[0];
     const curType = curPet.type.toLowerCase();
-    const curExp = activeIdx === 0 ? effectivePts : Math.max(0, effectivePts - activeIdx * 500);
+    const curExp = Math.min(petCap, Math.max(0, effectivePts - activeIdx * petCap));
     const curStatus = window.KingdomApp.getAnimalStatus(curType, curExp);
     const curSvg = window.KingdomApp.renderAnimalSVG(curType, curStatus.stageIndex);
 
     const isDrawerOpen = window.rosterOpenPetDrawers && window.rosterOpenPetDrawers.has(st.id);
-    const reqPtsForNext = validPets.length * 500;
+    const reqPtsForNext = validPets.length * petCap;
 
     return `
       <tr class="hover:bg-amber-100/60 transition text-center">
@@ -11050,7 +11323,7 @@ function renderRosterView() {
                     title="切換當前想在小小兵名冊顯示的寵物">
                     ${validPets.map((p, pIdx) => {
                       const sType = p.type.toLowerCase();
-                      const sExp = pIdx === 0 ? effectivePts : Math.max(0, effectivePts - pIdx * 500);
+                      const sExp = Math.min(petCap, Math.max(0, effectivePts - pIdx * petCap));
                       const sStatus = window.KingdomApp.getAnimalStatus(sType, sExp);
                       const isLatest = pIdx === validPets.length - 1;
                       return `<option value="${pIdx}" ${pIdx === activeIdx ? 'selected' : ''}>${isLatest ? '🌟 ' : '🐾 '}第${pIdx + 1}隻: ${sStatus.animalName} (${sStatus.stageTitle})</option>`;
@@ -11079,7 +11352,7 @@ function renderRosterView() {
                   <div class="space-y-2">
                     ${validPets.map((p, pIdx) => {
                       const sType = p.type.toLowerCase();
-                      const sExp = pIdx === 0 ? effectivePts : Math.max(0, effectivePts - pIdx * 500);
+                      const sExp = Math.min(petCap, Math.max(0, effectivePts - pIdx * petCap));
                       const sStatus = window.KingdomApp.getAnimalStatus(sType, sExp);
                       const sSvg = window.KingdomApp.renderAnimalSVG(sType, sStatus.stageIndex);
                       const isLatest = pIdx === validPets.length - 1;
@@ -12958,30 +13231,32 @@ function renderParentDashboardContent() {
   document.getElementById("parentStudentName").textContent = `${student.name} 小小兵`;
   document.getElementById("parentStudentCoins").innerHTML = `<span>🪙</span><span>${student.points}</span>`;
 
-  // 可愛守護動物 (金化進度與生涯總額)
+  // 可愛守護動物 (v119 進化制：每 200 點進化一階，上限 1000 點滿級即可認養另一隻寵物)
+  const petCap = (window.KingdomApp && window.KingdomApp.PET_MAX_POINTS) || 1000;
   const aType = student.animalType || student.petType || 'lion';
   const lifetime = student.lifetimePoints !== undefined ? student.lifetimePoints : (student.points || 0);
-  const petStatus = window.KingdomApp.getAnimalStatus(aType, lifetime);
+  const firstPetPts = Math.min(petCap, lifetime);
+  const petStatus = window.KingdomApp.getAnimalStatus(aType, firstPetPts);
   document.getElementById("parentPetStageTag").textContent = `${petStatus.animalIcon} ${petStatus.stageTitle}`;
   document.getElementById("parentPetName").textContent = `${petStatus.animalName} (${petStatus.stageTitle})`;
   document.getElementById("parentPetDesc").textContent = petStatus.stageDesc;
-  document.getElementById("parentPetProgressText").textContent = petStatus.isGolden 
-    ? `已達到純金神聖頂點 (${lifetime} 🌟)` 
-    : `生涯總額 ${lifetime} / ${petStatus.nextThreshold} 🌟 (金化進度)`;
-  document.getElementById("parentPetProgressBar").style.width = `${petStatus.progressPercent}%`;
+  document.getElementById("parentPetProgressText").textContent = petStatus.isMaxed 
+    ? `👑 已達進化上限 (${petCap}/${petCap} 點 MAX，已解鎖認養新寵物！)` 
+    : `進化點數 ${firstPetPts} / ${petCap} 點（距下次進化 ${petStatus.nextThreshold} 點還差 ${petStatus.pointsToNext} 點）`;
+  document.getElementById("parentPetProgressBar").style.width = `${petStatus.totalProgressPct}%`;
 
   const svgContainer = document.getElementById("parentPetSVGContainer");
   if (svgContainer) {
     svgContainer.innerHTML = window.KingdomApp.renderAnimalSVG(aType, petStatus.stageIndex);
   }
 
-  // 第二守護萌寵展示 (解鎖滿500點雙寵)
+  // 第二守護萌寵展示 (滿 1000 點達上限後認養第 2 隻寵物)
   const secondPetBox = document.getElementById("parentSecondPetContainer");
   if (secondPetBox) {
     if (student.secondPetType) {
       secondPetBox.classList.remove("hidden");
       const sType = student.secondPetType.toLowerCase();
-      const sExp = student.secondPetExp !== undefined ? student.secondPetExp : Math.max(0, lifetime - 500);
+      const sExp = Math.min(petCap, Math.max(0, lifetime - petCap));
       const sStatus = window.KingdomApp.getAnimalStatus(sType, sExp);
       
       const sTag = document.getElementById("parentSecondPetStageTag");
@@ -12991,10 +13266,10 @@ function renderParentDashboardContent() {
       if (sName) sName.textContent = `${sStatus.animalName} (${sStatus.stageTitle})`;
       
       const sDesc = document.getElementById("parentSecondPetDesc");
-      if (sDesc) sDesc.textContent = `第二守護萌寵 ‧ 飽食度 ${sExp} 點 (${sStatus.stageDesc})`;
+      if (sDesc) sDesc.textContent = `第二守護萌寵 ‧ 進化點數 ${sExp}/${petCap} 點（${sStatus.stageDesc}）`;
       
       const sBar = document.getElementById("parentSecondPetProgressBar");
-      if (sBar) sBar.style.width = `${sStatus.progressPercent}%`;
+      if (sBar) sBar.style.width = `${sStatus.totalProgressPct}%`;
       
       const sSvg = document.getElementById("parentSecondPetSVGContainer");
       if (sSvg) sSvg.innerHTML = window.KingdomApp.renderAnimalSVG(sType, sStatus.stageIndex);
@@ -14272,6 +14547,106 @@ function renderTimerPresets() {
   }).join('');
 
   initLucideIcons();
+  if (typeof renderBreakQuickTimerPresets === 'function') {
+    renderBreakQuickTimerPresets();
+  }
+}
+
+// --- v119：下課快速倒數快捷按鈕（可自由新增、編輯、刪除與恢復預設） ---
+function renderBreakQuickTimerPresets() {
+  const grid = document.getElementById("timerBreakQuickPresetsGrid");
+  if (!grid) return;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const presets = (store && typeof store.getBreakQuickTimerPresets === 'function')
+    ? store.getBreakQuickTimerPresets()
+    : ((window.KingdomApp && window.KingdomApp.DEFAULT_BREAK_QUICK_TIMER_PRESETS) || []);
+
+  if (!presets || presets.length === 0) {
+    grid.innerHTML = '<span class="text-[11px] text-amber-800/70 font-bold">尚無下課快速倒數快捷，可點右上角「➕ 新增」</span>';
+    return;
+  }
+
+  grid.innerHTML = presets.map(p => {
+    const safeId = escapeAttHtml(p.id);
+    const safeLabelJs = String(p.label || `${p.minutes}分鐘下課`).replace(/'/g, "\\'");
+    const safeBtnText = escapeAttHtml(p.btnText || `⏱️ ${p.minutes}分`);
+    const mins = Math.max(1, parseInt(p.minutes, 10) || 10);
+    const cls = p.highlight
+      ? 'bg-amber-300 border-amber-500 text-amber-950'
+      : 'bg-white border-amber-400 text-amber-950';
+    return `
+      <span class="inline-flex items-center rounded-lg border ${cls} shadow-2xs overflow-hidden">
+        <button type="button" onclick="startQuickBreakTimer(${mins}, '${safeLabelJs}')" class="px-2 py-1 hover:bg-amber-200 transition active:scale-95 cursor-pointer" title="一鍵開始 ${mins} 分鐘倒數">${safeBtnText}</button>
+        <button type="button" onclick="editBreakQuickTimerPresetUI('${safeId}')" class="px-1.5 py-1 text-[10px] text-amber-800 hover:bg-amber-200 border-l border-amber-300 transition cursor-pointer" title="編輯此下課倒數快捷">✏️</button>
+        <button type="button" onclick="deleteBreakQuickTimerPresetUI('${safeId}')" class="px-1.5 py-1 text-[10px] text-rose-600 hover:bg-rose-500 hover:text-white border-l border-amber-300 transition cursor-pointer" title="刪除此下課倒數快捷">🗑️</button>
+      </span>
+    `;
+  }).join('');
+}
+
+function promptAddBreakQuickTimerPreset() {
+  if (!checkTeacherAuth("新增下課快速倒數快捷")) return;
+  const minsStr = prompt("請輸入倒數分鐘數（1~180，例如：15）：", "15");
+  if (minsStr === null) return;
+  const mins = parseInt(minsStr.trim(), 10);
+  if (isNaN(mins) || mins < 1 || mins > 180) {
+    showToast("⚠️ 請輸入 1~180 之間的有效分鐘數！", "⚠️");
+    return;
+  }
+  const btnText = prompt("請輸入按鈕標籤（例如：⏱️ 15分）：", `⏱️ ${mins}分`);
+  if (btnText === null) return;
+  const label = prompt("請輸入倒數活動名稱（例如：15分鐘彈性下課）：", `${mins}分鐘下課`);
+  if (label === null) return;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (store && typeof store.addBreakQuickTimerPreset === 'function') {
+    store.addBreakQuickTimerPreset({ minutes: mins, btnText: btnText.trim() || `⏱️ ${mins}分`, label: label.trim() || `${mins}分鐘下課` });
+    renderBreakQuickTimerPresets();
+    showToast(`✨ 已新增下課倒數快捷「${btnText.trim() || mins + '分'}」`, "⏱️");
+  }
+}
+
+function editBreakQuickTimerPresetUI(presetId) {
+  if (!checkTeacherAuth("編輯下課快速倒數快捷")) return;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || typeof store.getBreakQuickTimerPresets !== 'function') return;
+  const cur = store.getBreakQuickTimerPresets().find(p => p && String(p.id) === String(presetId));
+  if (!cur) return;
+  const minsStr = prompt("修改倒數分鐘數（1~180）：", String(cur.minutes || 10));
+  if (minsStr === null) return;
+  const mins = parseInt(minsStr.trim(), 10);
+  if (isNaN(mins) || mins < 1 || mins > 180) {
+    showToast("⚠️ 請輸入 1~180 之間的有效分鐘數！", "⚠️");
+    return;
+  }
+  const btnText = prompt("修改按鈕顯示標籤：", cur.btnText || `⏱️ ${mins}分`);
+  if (btnText === null) return;
+  const label = prompt("修改倒數活動名稱：", cur.label || `${mins}分鐘下課`);
+  if (label === null) return;
+  if (typeof store.updateBreakQuickTimerPreset === 'function') {
+    store.updateBreakQuickTimerPreset(presetId, { minutes: mins, btnText: btnText.trim() || `⏱️ ${mins}分`, label: label.trim() || `${mins}分鐘下課` });
+    renderBreakQuickTimerPresets();
+    showToast(`✏️ 已更新下課倒數快捷「${btnText.trim() || mins + '分'}」`, "⏱️");
+  }
+}
+
+function deleteBreakQuickTimerPresetUI(presetId) {
+  if (!checkTeacherAuth("刪除下課快速倒數快捷")) return;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (store && typeof store.deleteBreakQuickTimerPreset === 'function') {
+    store.deleteBreakQuickTimerPreset(presetId);
+    renderBreakQuickTimerPresets();
+    showToast("🗑️ 已刪除該下課倒數快捷", "⏱️");
+  }
+}
+
+function resetBreakQuickTimerPresetsUI() {
+  if (!checkTeacherAuth("恢復預設下課快速倒數快捷")) return;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (store && typeof store.resetBreakQuickTimerPresets === 'function') {
+    store.resetBreakQuickTimerPresets();
+    renderBreakQuickTimerPresets();
+    showToast("🔄 已恢復預設下課快速倒數快捷", "⏱️");
+  }
 }
 
 function openAddTimerPresetModal() {
@@ -16576,16 +16951,31 @@ function renderAlarmPresets() {
     const bgClass = isHl
       ? "bg-amber-200 hover:bg-amber-300 text-amber-950 border-amber-400 font-black shadow-xs"
       : "bg-amber-100 hover:bg-amber-200 text-amber-950 border-amber-300 font-bold";
+    const safeId = (p.id || "").replace(/'/g, "\\'");
     const safeTime = (p.time || "").replace(/'/g, "\\'");
     const safeLabel = (p.label || "").replace(/'/g, "\\'");
     const safeBtnText = (p.btnText || p.time || "").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const safeTitle = `${p.time} - ${p.label || ''}`.replace(/"/g, '&quot;');
     return `
-      <button type="button" onclick="setAlarmPreset('${safeTime}', '${safeLabel}')" class="px-2 py-1.5 rounded-lg ${bgClass} border text-center transition truncate cursor-pointer" title="${safeTitle}">
-        ${safeBtnText}
-      </button>
+      <div class="flex items-stretch rounded-lg border ${bgClass} overflow-hidden">
+        <button type="button" onclick="setAlarmPreset('${safeTime}', '${safeLabel}')" class="flex-1 px-1.5 py-1.5 text-center transition truncate cursor-pointer min-w-0" title="${safeTitle}">
+          ${safeBtnText}
+        </button>
+        <div class="flex items-center border-l border-amber-300/80 bg-white/60 shrink-0">
+          <button type="button" onclick="event.stopPropagation(); openEditAlarmPresetDirect('${safeId}')" class="px-1 h-full text-[10px] text-amber-800 hover:bg-amber-200 transition cursor-pointer" title="編輯此鬧鐘快捷">✏️</button>
+          <button type="button" onclick="event.stopPropagation(); deleteAlarmPresetItem('${safeId}')" class="px-1 h-full text-[10px] text-rose-600 hover:bg-rose-500 hover:text-white border-l border-amber-200/70 transition cursor-pointer" title="刪除此鬧鐘快捷">🗑️</button>
+        </div>
+      </div>
     `;
   }).join('');
+}
+
+function openEditAlarmPresetDirect(presetId) {
+  if (!checkTeacherAuth("編輯課堂作息鐘聲快捷")) return;
+  openManageAlarmPresetsModal();
+  if (typeof editAlarmPresetInline === 'function') {
+    editAlarmPresetInline(presetId);
+  }
 }
 
 function openManageAlarmPresetsModal() {
@@ -16898,6 +17288,7 @@ function updateActiveBellLabelUI() {
 }
 
 function openBreakBellManagerModal() {
+  if (!checkTeacherAuth("管理自訂下課鐘聲音樂", () => openBreakBellManagerModal())) return;
   const modal = document.getElementById('breakBellManagerModal');
   if (!modal) return;
   renderBreakBellManagerLists();
@@ -17263,11 +17654,12 @@ function openChangeAnimalModal(studentId, slot = 0) {
     lifetime = 0;
     student.lifetimePoints = 0;
   }
-  const maxAllowed = 1 + Math.floor(lifetime / 500);
-  const requiredPoints = slotIndex * 500;
+  const petCap = (window.KingdomApp && window.KingdomApp.PET_MAX_POINTS) || 1000;
+  const maxAllowed = 1 + Math.floor(lifetime / petCap);
+  const requiredPoints = slotIndex * petCap;
 
   if (slotIndex >= maxAllowed || lifetime < requiredPoints) {
-    showToast(`需累積滿 ${requiredPoints} 顆蘋果才可認養第 ${slotIndex + 1} 隻萌寵！目前累積為 ${lifetime} 顆。`, "⚠️");
+    showToast(`前一隻寵物需進化達上限 ${requiredPoints} 點才可認養第 ${slotIndex + 1} 隻萌寵！目前累積為 ${lifetime} 點。`, "⚠️");
     return;
   }
 
@@ -17283,16 +17675,16 @@ function openChangeAnimalModal(studentId, slot = 0) {
   const isNewAdoption = slotIndex >= student.pets.length;
   if (modalTitle) {
     modalTitle.innerHTML = isNewAdoption
-      ? `<span>🏆 認養第 ${slotIndex + 1} 隻守護萌寵 ‧ 9大可愛動物</span>`
-      : `<span>更換第 ${slotIndex + 1} 隻認養萌寵 ‧ 9大可愛動物</span>`;
+      ? `<span>🏆 認養第 ${slotIndex + 1} 隻守護萌寵 ‧ 每 200 點進化（上限 1000 點）</span>`
+      : `<span>更換第 ${slotIndex + 1} 隻認養萌寵 ‧ 每 200 點進化（上限 1000 點）</span>`;
   }
 
   if (targetLabel) {
     targetLabel.textContent = `${String(student.seatNo).padStart(2, '0')}號 ${student.name} 小小兵 (第 ${slotIndex + 1} 隻萌寵)`;
   }
-  const previewPts = Math.max(0, lifetime - slotIndex * 500);
+  const previewPts = Math.min(petCap, Math.max(0, lifetime - slotIndex * petCap));
   if (lifetimeLabel) {
-    lifetimeLabel.textContent = `${previewPts} 點 (此萌寵成長飽食度)`;
+    lifetimeLabel.textContent = `${previewPts} / ${petCap} 點 (每 200 點進化一階)`;
   }
 
   if (grid) {
@@ -17417,12 +17809,16 @@ function executeFeedStudent(amount, foodName) {
 
   window.KingdomApp.sound.playFeedMunch();
 
-  if (res.grewUp) {
+  if (res.unlockedNewPet) {
     window.KingdomApp.sound.playFanfare();
     window.KingdomApp.triggerConfetti();
-    showToast(`🎉 哇！【${res.student.name}】認養的萌寵【${res.status.animalName}】吃得好飽好滿足，成功長大為【${res.status.stageTitle}】囉！`, "✨");
+    showToast(`👑 恭喜！【${res.student.name}】的【${res.status.animalName}】進化達 1000 點滿級 MAX，已解鎖認養另一隻新寵物！`, "🏆");
+  } else if (res.grewUp) {
+    window.KingdomApp.sound.playFanfare();
+    window.KingdomApp.triggerConfetti();
+    showToast(`🎉 進化成功！【${res.student.name}】的【${res.status.animalName}】成功進化為【${res.status.stageTitle}】囉！`, "✨");
   } else {
-    showToast(`🍎 已投餵【${res.student.name}】的萌寵【${res.foodName}】！飽食度 +${res.foodAmount}！`, "😋");
+    showToast(`✨ 已為【${res.student.name}】的萌寵累積進化點數 +${res.foodAmount}（目前 ${res.status.currentPoints}/1000 點）！`, "🐾");
   }
 
   openZooFeedModal(activeFeedStudentId);
@@ -18915,7 +19311,7 @@ function renderFairyWhiteboardPinnedBanner() {
     banner.classList.remove("hidden");
     const titleEl = document.getElementById("fairyPinnedTitle");
     const textEl = document.getElementById("fairyPinnedText");
-    if (titleEl) titleEl.textContent = wb.title || '🧚‍♀️ 仙女臨時宣布事項';
+    if (titleEl) titleEl.textContent = (wb.title && wb.title !== '🧚‍♀️ 仙女臨時宣布事項') ? wb.title : '✨ 宣布事項';
     if (textEl) textEl.textContent = text.replace(/\s*\n+\s*/g, ' ｜ ');
   } else {
     banner.classList.add("hidden");
@@ -18926,7 +19322,7 @@ function renderFairyWhiteboard() {
   const store = window.KingdomApp && window.KingdomApp.store;
   const wb = (store && typeof store.getFairyWhiteboardConfig === 'function')
     ? store.getFairyWhiteboardConfig()
-    : { title: '🧚‍♀️ 仙女臨時宣布事項', content: '', theme: 'pink', fontSize: 44, textAlign: 'center', textColor: '#4a2c2a', pinToTop: false };
+    : { title: '宣布事項', content: '', theme: 'pink', fontSize: 44, textAlign: 'center', textColor: '#4a2c2a', pinToTop: false };
 
   renderFairyWhiteboardPinnedBanner();
 
@@ -18946,7 +19342,7 @@ function renderFairyWhiteboard() {
 
   const titleInput = document.getElementById("fairyWhiteboardTitleInput");
   if (titleInput && document.activeElement !== titleInput) {
-    titleInput.value = wb.title || '🧚‍♀️ 仙女臨時宣布事項';
+    titleInput.value = (wb.title && wb.title !== '🧚‍♀️ 仙女臨時宣布事項') ? wb.title : '宣布事項';
   }
 
   const textarea = document.getElementById("fairyWhiteboardTextarea");
@@ -18976,6 +19372,107 @@ function renderFairyWhiteboard() {
 
   const pinCheckbox = document.getElementById("fairyWhiteboardPinCheckbox");
   if (pinCheckbox) pinCheckbox.checked = Boolean(wb.pinToTop);
+
+  if (typeof renderFairyWhiteboardPresets === 'function') {
+    renderFairyWhiteboardPresets();
+  }
+}
+
+// --- v119：仙女白板「宣布事項」快捷（完整支援新增、編輯 ✏️、刪除 🗑️ 與恢復預設） ---
+function renderFairyWhiteboardPresets() {
+  const listEl = document.getElementById("whiteboardPresetsList");
+  if (!listEl) return;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const presets = (store && typeof store.getWhiteboardPresets === 'function')
+    ? store.getWhiteboardPresets()
+    : ((window.KingdomApp && window.KingdomApp.DEFAULT_WHITEBOARD_PRESETS) || []);
+
+  if (!presets || presets.length === 0) {
+    listEl.innerHTML = '<span class="text-[11px] text-pink-700/70 font-bold">尚無白板快捷，請點右側「➕ 新增快捷」</span>';
+    return;
+  }
+
+  const colorStyles = {
+    pink: 'bg-pink-50 border-pink-200 text-pink-900',
+    purple: 'bg-purple-50 border-purple-200 text-purple-900',
+    amber: 'bg-amber-50 border-amber-200 text-amber-900',
+    emerald: 'bg-emerald-50 border-emerald-200 text-emerald-900',
+    sky: 'bg-sky-50 border-sky-200 text-sky-900',
+    rose: 'bg-rose-50 border-rose-200 text-rose-900'
+  };
+
+  listEl.innerHTML = presets.map(p => {
+    const safeId = escapeAttHtml(p.id);
+    const safeLabel = escapeAttHtml(p.label || '宣布快捷');
+    const safeText = escapeAttHtml(p.text || p.label || '');
+    const cls = colorStyles[p.color] || colorStyles.pink;
+    return `
+      <span class="inline-flex items-center rounded-xl border ${cls} overflow-hidden shadow-2xs">
+        <button type="button" onclick="applyWhiteboardPreset('${safeId}')" class="px-2.5 py-1 hover:brightness-95 font-bold transition cursor-pointer" title="點擊帶入：${safeText}">${safeLabel}</button>
+        <button type="button" onclick="editWhiteboardPresetUI('${safeId}')" class="px-1.5 py-1 text-[10px] hover:bg-amber-200/80 border-l border-current/20 transition cursor-pointer" title="編輯此白板快捷">✏️</button>
+        <button type="button" onclick="deleteWhiteboardPresetUI('${safeId}')" class="px-1.5 py-1 text-[10px] text-rose-600 hover:bg-rose-500 hover:text-white border-l border-current/20 transition cursor-pointer" title="刪除此白板快捷">🗑️</button>
+      </span>
+    `;
+  }).join('');
+}
+
+function applyWhiteboardPreset(presetId) {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const presets = (store && typeof store.getWhiteboardPresets === 'function') ? store.getWhiteboardPresets() : [];
+  const item = presets.find(p => p && String(p.id) === String(presetId));
+  if (!item) return;
+  insertFairyWhiteboardSnippet(item.text || item.label || '');
+}
+
+function promptAddWhiteboardPreset() {
+  if (!checkTeacherAuth("新增白板宣布快捷")) return;
+  const label = prompt("請輸入白板快捷按鈕名稱（例如：📢 走廊排隊集合）：");
+  if (!label || !label.trim()) return;
+  const text = prompt("請輸入點擊後要插入白板的完整宣布內容：", label.trim());
+  if (text === null) return;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (store && typeof store.addWhiteboardPreset === 'function') {
+    store.addWhiteboardPreset({ label: label.trim(), text: (text || label).trim() });
+    renderFairyWhiteboardPresets();
+    showToast(`✨ 已新增白板快捷「${label.trim()}」`, "🧚‍♀️");
+  }
+}
+
+function editWhiteboardPresetUI(presetId) {
+  if (!checkTeacherAuth("編輯白板宣布快捷")) return;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || typeof store.getWhiteboardPresets !== 'function') return;
+  const cur = store.getWhiteboardPresets().find(p => p && String(p.id) === String(presetId));
+  if (!cur) return;
+  const newLabel = prompt("修改白板快捷按鈕名稱：", cur.label || "");
+  if (newLabel === null || !newLabel.trim()) return;
+  const newText = prompt("修改點擊後插入白板的完整內容：", cur.text || cur.label || "");
+  if (newText === null) return;
+  if (typeof store.updateWhiteboardPreset === 'function') {
+    store.updateWhiteboardPreset(presetId, { label: newLabel.trim(), text: (newText || newLabel).trim() });
+    renderFairyWhiteboardPresets();
+    showToast(`✏️ 已更新白板快捷「${newLabel.trim()}」`, "🧚‍♀️");
+  }
+}
+
+function deleteWhiteboardPresetUI(presetId) {
+  if (!checkTeacherAuth("刪除白板宣布快捷")) return;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (store && typeof store.deleteWhiteboardPreset === 'function') {
+    store.deleteWhiteboardPreset(presetId);
+    renderFairyWhiteboardPresets();
+    showToast("🗑️ 已刪除該白板快捷", "🧚‍♀️");
+  }
+}
+
+function resetWhiteboardPresetsUI() {
+  if (!checkTeacherAuth("恢復預設白板宣布快捷")) return;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (store && typeof store.resetWhiteboardPresets === 'function') {
+    store.resetWhiteboardPresets();
+    renderFairyWhiteboardPresets();
+    showToast("🔄 已恢復預設白板快捷", "🧚‍♀️");
+  }
 }
 
 function openFairyWhiteboardModal() {
@@ -19349,9 +19846,99 @@ function openBroadcastComposeModal() {
   if (soundEl && bc) soundEl.checked = bc.playSound !== false;
 
   renderBroadcastComposeStatusAndHistory();
+  if (typeof renderBroadcastPresets === 'function') {
+    renderBroadcastPresets();
+  }
   const modal = document.getElementById("broadcastComposeModal");
   if (modal) modal.classList.remove("hidden");
   if (msgEl) setTimeout(() => msgEl.focus(), 60);
+}
+
+// --- v119：仙女廣播常用快捷語句（完整支援新增、編輯 ✏️、刪除 🗑️ 與恢復預設） ---
+function renderBroadcastPresets() {
+  const bar = document.getElementById("broadcastPresetsBar");
+  if (!bar) return;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const presets = (store && typeof store.getBroadcastPresets === 'function')
+    ? store.getBroadcastPresets()
+    : ((window.KingdomApp && window.KingdomApp.DEFAULT_BROADCAST_PRESETS) || []);
+
+  if (!presets || presets.length === 0) {
+    bar.innerHTML = '<span class="text-[11px] text-amber-800/70 font-bold">尚無廣播快捷，可點右上方「➕ 新增快捷」建立</span>';
+    return;
+  }
+
+  bar.innerHTML = presets.map(p => {
+    const safeId = escapeAttHtml(p.id);
+    const safeLabel = escapeAttHtml(p.label || '廣播快捷');
+    const safeText = escapeAttHtml(p.text || p.label || '');
+    return `
+      <span class="inline-flex items-center rounded-xl bg-amber-100 border border-amber-300 text-amber-950 text-xs font-bold overflow-hidden shadow-2xs">
+        <button type="button" onclick="applyBroadcastPreset('${safeId}')" class="px-2.5 py-1 hover:bg-amber-200 transition active:scale-95 cursor-pointer" title="點擊填入：${safeText}">${safeLabel}</button>
+        <button type="button" onclick="editBroadcastPresetUI('${safeId}')" class="px-1.5 py-1 text-[10px] text-amber-800 hover:bg-amber-300 border-l border-amber-300 transition cursor-pointer" title="編輯此廣播快捷">✏️</button>
+        <button type="button" onclick="deleteBroadcastPresetUI('${safeId}')" class="px-1.5 py-1 text-[10px] text-rose-600 hover:bg-rose-500 hover:text-white border-l border-amber-300 transition cursor-pointer" title="刪除此廣播快捷">🗑️</button>
+      </span>
+    `;
+  }).join('');
+}
+
+function applyBroadcastPreset(presetId) {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const presets = (store && typeof store.getBroadcastPresets === 'function') ? store.getBroadcastPresets() : [];
+  const item = presets.find(p => p && String(p.id) === String(presetId));
+  if (!item) return;
+  fillBroadcastPreset(item.text || item.label || '');
+}
+
+function promptAddBroadcastPreset() {
+  if (!checkTeacherAuth("新增仙女廣播快捷")) return;
+  const label = prompt("請輸入廣播快捷按鈕名稱（例如：📢 準備領牛奶）：");
+  if (!label || !label.trim()) return;
+  const text = prompt("請輸入點擊後填入的完整廣播內容：", label.trim());
+  if (text === null) return;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (store && typeof store.addBroadcastPreset === 'function') {
+    store.addBroadcastPreset({ label: label.trim(), text: (text || label).trim() });
+    renderBroadcastPresets();
+    showToast(`✨ 已新增廣播快捷「${label.trim()}」`, "📢");
+  }
+}
+
+function editBroadcastPresetUI(presetId) {
+  if (!checkTeacherAuth("編輯仙女廣播快捷")) return;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || typeof store.getBroadcastPresets !== 'function') return;
+  const cur = store.getBroadcastPresets().find(p => p && String(p.id) === String(presetId));
+  if (!cur) return;
+  const newLabel = prompt("修改廣播快捷按鈕名稱：", cur.label || "");
+  if (newLabel === null || !newLabel.trim()) return;
+  const newText = prompt("修改點擊後填入的完整廣播內容：", cur.text || cur.label || "");
+  if (newText === null) return;
+  if (typeof store.updateBroadcastPreset === 'function') {
+    store.updateBroadcastPreset(presetId, { label: newLabel.trim(), text: (newText || newLabel).trim() });
+    renderBroadcastPresets();
+    showToast(`✏️ 已更新廣播快捷「${newLabel.trim()}」`, "📢");
+  }
+}
+
+function deleteBroadcastPresetUI(presetId) {
+  if (!checkTeacherAuth("刪除仙女廣播快捷")) return;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (store && typeof store.deleteBroadcastPreset === 'function') {
+    store.deleteBroadcastPreset(presetId);
+    renderBroadcastPresets();
+    showToast("🗑️ 已刪除該廣播快捷", "📢");
+  }
+}
+
+function resetBroadcastPresetsUI() {
+  if (!checkTeacherAuth("恢復預設仙女廣播快捷")) return;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (store && typeof store.resetBroadcastPresets === 'function') {
+    store.resetBroadcastPresets();
+    renderBroadcastPresets();
+    showToast("🔄 已恢復預設廣播快捷", "📢");
+  }
 }
 
 function closeBroadcastComposeModal() {
@@ -19665,6 +20252,34 @@ function toggleNavDrawer(key, evt) {
 if (typeof window !== 'undefined') {
   window.toggleNavDrawer = toggleNavDrawer;
   window.closeAllNavDrawers = closeAllNavDrawers;
+  // v119 全站快捷新增／編輯／刪除全域匯出
+  window.renderFairyWhiteboardPresets = renderFairyWhiteboardPresets;
+  window.applyWhiteboardPreset = applyWhiteboardPreset;
+  window.promptAddWhiteboardPreset = promptAddWhiteboardPreset;
+  window.editWhiteboardPresetUI = editWhiteboardPresetUI;
+  window.deleteWhiteboardPresetUI = deleteWhiteboardPresetUI;
+  window.resetWhiteboardPresetsUI = resetWhiteboardPresetsUI;
+  window.renderBroadcastPresets = renderBroadcastPresets;
+  window.applyBroadcastPreset = applyBroadcastPreset;
+  window.promptAddBroadcastPreset = promptAddBroadcastPreset;
+  window.editBroadcastPresetUI = editBroadcastPresetUI;
+  window.deleteBroadcastPresetUI = deleteBroadcastPresetUI;
+  window.resetBroadcastPresetsUI = resetBroadcastPresetsUI;
+  window.renderBreakQuickTimerPresets = renderBreakQuickTimerPresets;
+  window.promptAddBreakQuickTimerPreset = promptAddBreakQuickTimerPreset;
+  window.editBreakQuickTimerPresetUI = editBreakQuickTimerPresetUI;
+  window.deleteBreakQuickTimerPresetUI = deleteBreakQuickTimerPresetUI;
+  window.resetBreakQuickTimerPresetsUI = resetBreakQuickTimerPresetsUI;
+  window.renderQuickPointDeltaPresets = renderQuickPointDeltaPresets;
+  window.promptAddQuickPointDeltaPreset = promptAddQuickPointDeltaPreset;
+  window.editQuickPointDeltaPresetUI = editQuickPointDeltaPresetUI;
+  window.deleteQuickPointDeltaPresetUI = deleteQuickPointDeltaPresetUI;
+  window.editAttendanceDayNotePresetUI = editAttendanceDayNotePresetUI;
+  window.editLeaveReasonPresetUI = editLeaveReasonPresetUI;
+  window.addSingleReminderTimesPreset = addSingleReminderTimesPreset;
+  window.editSingleReminderTimesPreset = editSingleReminderTimesPreset;
+  window.deleteSingleReminderTimesPreset = deleteSingleReminderTimesPreset;
+  window.openEditAlarmPresetDirect = openEditAlarmPresetDirect;
 
   document.addEventListener('click', (evt) => {
     const target = evt && evt.target;

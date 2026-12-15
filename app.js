@@ -97,7 +97,43 @@ const DEFAULT_REMINDER_PRESETS = [
   { id: 'rem_pre_8', label: '🪥 餐後潔牙整理', text: '生活提醒：用餐完畢徹底潔牙並整理桌面' }
 ];
 
-// v105：預設個別學生未出席／請假原因快捷鍵（導師可一鍵套用、自由新增、刪除與恢復預設）
+// v119：預設仙女白板宣布事項快捷庫（可自由新增、編輯、刪除、恢復預設，不會自動復活已刪項目）
+const DEFAULT_WHITEBOARD_PRESETS = [
+  { id: 'wb_pre_1', label: '📢 鐘響回座', text: '📢 鐘響囉！請各位小小兵立刻回座位安靜坐好！', color: 'pink' },
+  { id: 'wb_pre_2', label: '🚶‍♀️ 專科教室集合', text: '🚶‍♀️ 下一節課請帶好課本與鉛筆盒，至走廊排隊前往專科教室！', color: 'purple' },
+  { id: 'wb_pre_3', label: '🍱 午餐打菜提醒', text: '🍱 午餐時間到！請抬餐小幫手洗手準備打菜，其餘同學拿出餐具！', color: 'amber' },
+  { id: 'wb_pre_4', label: '🧹 放學整潔檢查', text: '🧹 放學前請檢查：抽屜清空、地板乾淨、椅子靠攏、水壺餐袋帶回家！', color: 'emerald' },
+  { id: 'wb_pre_5', label: '📝 補抄聯絡簿', text: '📝 臨時通知：請打開聯絡簿，補抄最新宣布事項！', color: 'sky' },
+  { id: 'wb_pre_6', label: '🎉 嘉獎全班', text: '🎉 太棒了！今天全班表現超級優秀，給自己一個愛的鼓勵！', color: 'rose' }
+];
+
+// v119：預設仙女廣播常用快捷語句庫（可自由新增、編輯、刪除、恢復預設）
+const DEFAULT_BROADCAST_PRESETS = [
+  { id: 'bc_pre_1', label: '⏳ 老師晚 5 分鐘進教室', text: '老師正在開會／處理事務，會晚 5 分鐘進教室，請大家先安靜自習！' },
+  { id: 'bc_pre_2', label: '📚 請先收齊聯絡簿與作業', text: '請班長與各科小老師先帶領全班收齊聯絡簿與作業，放上講台！' },
+  { id: 'bc_pre_3', label: '🏃 準備前往科任教室／集合', text: '請全班整理桌面、帶齊學用品，準備排隊前往科任教室／操場集合！' },
+  { id: 'bc_pre_4', label: '🤫 回座位保持安靜等老師', text: '請大家先回到座位保持安靜，等老師回到教室再宣布重要事項！' },
+  { id: 'bc_pre_5', label: '📖 安靜閱讀預習加分', text: '請先拿出課本安靜預習或閱讀課外書，表現優異的組別老師回來加分！' }
+];
+
+// v119：預設下課快速倒數快捷庫（可自由新增、編輯、刪除、恢復預設）
+const DEFAULT_BREAK_QUICK_TIMER_PRESETS = [
+  { id: 'bq_pre_1', minutes: 5, label: '5分鐘短下課', btnText: '⏱️ 5分', highlight: false },
+  { id: 'bq_pre_2', minutes: 10, label: '10分鐘下課', btnText: '⏱️ 10分', highlight: false },
+  { id: 'bq_pre_3', minutes: 20, label: '20分鐘大下課', btnText: '🌟 20分大下課', highlight: true }
+];
+
+// v119：預設手動輸入座號快捷加減點按鈕庫（可自由新增、編輯、刪除、恢復預設）
+const DEFAULT_QUICK_POINT_DELTA_PRESETS = [
+  { id: 'qpd_pre_1', delta: 1, label: '+1 🍎' },
+  { id: 'qpd_pre_2', delta: 2, label: '+2 🍎' },
+  { id: 'qpd_pre_3', delta: 3, label: '+3 🍎' },
+  { id: 'qpd_pre_4', delta: 5, label: '+5 🍎' },
+  { id: 'qpd_pre_5', delta: -1, label: '-1 ⚠️' },
+  { id: 'qpd_pre_6', delta: -2, label: '-2 ⚠️' }
+];
+
+// v105：預設個別學生未出席／請假原因快捷鍵（導師可一鍵套用、自由新增、編輯、刪除與恢復預設）
 const DEFAULT_LEAVE_REASON_PRESETS = [
   { id: 'lv_pre_1', leaveType: 'sick', label: '🤒 發燒就醫', text: '發燒身體不適，門診就醫休養' },
   { id: 'lv_pre_2', leaveType: 'sick', label: '🤧 感冒休養', text: '感冒咳嗽流鼻水，在家休養' },
@@ -197,8 +233,12 @@ const DEFAULT_CONTACT_BOOK = {
 const DEFAULT_CONTACT_BOOK_HISTORY = {};
 
 // ============================================================================
-// 2. 可愛守護動物九大神獸庫 (5階金化進化門檻：0, 30, 60, 100, 150)
+// 2. 可愛守護動物九大神獸進化庫 (v119 進化制：每累積 200 點進化一階，上限 1000 點滿級即可認養另一隻寵物！)
+// 進化門檻：0 (幼崽) ➔ 200 (成長進化) ➔ 400 (進階進化) ➔ 600 (高階進化) ➔ 800 (菁英進化) ➔ 1000 (究極滿級 MAX)
 // ============================================================================
+const PET_EVOLUTION_STEP = 200;
+const PET_MAX_POINTS = 1000;
+
 const ANIMAL_DEFINITIONS = {
   lion: {
     id: "lion",
@@ -206,13 +246,14 @@ const ANIMAL_DEFINITIONS = {
     icon: "🦁",
     color: "#f59e0b",
     bgGradient: "from-amber-400 to-amber-600",
-    desc: "象徵勇氣、正義與領導力，食量充沛、體格雄偉壯碩。",
+    desc: "象徵勇氣、正義與領導力，累積每 200 點進化一階，滿 1000 點究極進化！",
     stages: [
-      { min: 0, title: "🍼 喝奶小幼獅 (幼幼期)", icon: "🍼", desc: "剛來到動物園的巴掌大初生小獅子寶寶，最喜歡大口大口喝溫牛奶！" },
-      { min: 30, title: "🌿 蹦跳小獅童 (成長期)", icon: "🦁", desc: "在草地上活蹦亂跳，食量逐漸變大，開始吃碎肉泥和營養小點心！" },
-      { min: 60, title: "🏃 健壯少年獅 (探索期)", icon: "🍖", desc: "體格健美、長出帥氣小鬃毛，最喜歡追著小皮球練習奔跑！" },
-      { min: 100, title: "🦁 威風大成雄獅 (成熟期)", icon: "🦁", desc: "體魄魁梧、鬃毛濃密健康，每天吃飽飽、精神奕奕的大成體！" },
-      { min: 150, title: "👑 動物園鎮園獅王 (巨星期)", icon: "🌟", desc: "被全班小小兵餵得圓滾滾、體格雄偉健康，佩戴金色榮譽勳章的園區第一招牌巨星！" }
+      { min: 0, title: "🍼 初生小幼獅 (0~199)", icon: "🍼", desc: "剛孵化的巴掌大初生小獅子，累積滿 200 點即可首次進化！" },
+      { min: 200, title: "🌱 一階進化・蹦跳幼獅 (200+)", icon: "🦁", desc: "滿 200 點一階進化！長出小鬃毛，活蹦亂跳充滿活力！" },
+      { min: 400, title: "⚡ 二階進化・疾風少年獅 (400+)", icon: "⚡", desc: "滿 400 點二階進化！體格矯健如風，英氣逼人！" },
+      { min: 600, title: "🔥 三階進化・烈焰戰獅 (600+)", icon: "🔥", desc: "滿 600 點三階進化！鬃毛燃燒著勇氣火光，威風凜凜！" },
+      { min: 800, title: "🌟 四階進化・星光獅將 (800+)", icon: "🌟", desc: "滿 800 點四階菁英進化！距離 1000 點滿級僅差最後一步！" },
+      { min: 1000, title: "👑 滿級究極・黃金獅王 (MAX)", icon: "👑", desc: "達成 1000 點進化上限 MAX！已解鎖認養下一隻全新守護寵物！" }
     ]
   },
   dog: {
@@ -221,13 +262,14 @@ const ANIMAL_DEFINITIONS = {
     icon: "🐶",
     color: "#f97316",
     bgGradient: "from-orange-400 to-amber-600",
-    desc: "象徵忠誠、守望與溫暖，永遠陪伴在小小兵身旁。",
+    desc: "象徵忠誠、守望與溫暖，累積每 200 點進化一階，滿 1000 點究極進化！",
     stages: [
-      { min: 0, title: "🍼 圓滾萌奶柴 (幼幼期)", icon: "🍼", desc: "毛茸茸肉嘟嘟的柴犬幼崽，走起路來東倒西歪，愛喝奶愛撒嬌。" },
-      { min: 30, title: "🌿 搖尾小幼柴 (成長期)", icon: "🐶", desc: "學會搖尾巴打招呼，天天大口嗑磨牙餅乾，耳朵開始立起來囉！" },
-      { min: 60, title: "🏃 敏捷少年柴 (探索期)", icon: "🦴", desc: "活力滿點的接飛盤高手，體態勻稱結實，最愛啃營養潔牙大骨！" },
-      { min: 100, title: "🐶 忠誠成年柴 (成熟期)", icon: "🐶", desc: "英挺帥氣的成熟柴犬，腮幫子肉嘟嘟，是班級最忠心耿耿的守護者！" },
-      { min: 150, title: "👑 動物園超人氣名柴 (巨星期)", icon: "🌟", desc: "被投餵得圓滾滾、笑咪咪的網紅大明星，胸前掛著金色冠軍獎牌！" }
+      { min: 0, title: "🍼 圓滾萌奶柴 (0~199)", icon: "🍼", desc: "毛茸茸肉嘟嘟的柴犬幼崽，累積滿 200 點即可首次進化！" },
+      { min: 200, title: "🌱 一階進化・搖尾小柴 (200+)", icon: "🐶", desc: "滿 200 點一階進化！尖耳朵立起來，元氣滿滿！" },
+      { min: 400, title: "⚡ 二階進化・疾奔少年柴 (400+)", icon: "⚡", desc: "滿 400 點二階進化！身手敏捷、活力滿點！" },
+      { min: 600, title: "🔥 三階進化・守護戰柴 (600+)", icon: "🔥", desc: "滿 600 點三階進化！英挺帥氣，忠誠守護五年二班！" },
+      { min: 800, title: "🌟 四階進化・星耀名柴 (800+)", icon: "🌟", desc: "滿 800 點四階菁英進化！散發星耀光芒，邁向滿級！" },
+      { min: 1000, title: "👑 滿級究極・黃金柴王 (MAX)", icon: "👑", desc: "達成 1000 點進化上限 MAX！已解鎖認養下一隻全新守護寵物！" }
     ]
   },
   cat: {
@@ -236,13 +278,14 @@ const ANIMAL_DEFINITIONS = {
     icon: "🐱",
     color: "#a855f7",
     bgGradient: "from-purple-400 to-indigo-600",
-    desc: "象徵敏捷、智慧與冷靜，擁有看穿一切問題的慧眼。",
+    desc: "象徵敏捷、智慧與冷靜，累積每 200 點進化一階，滿 1000 點究極進化！",
     stages: [
-      { min: 0, title: "🍼 呼嚕小萌貓 (幼幼期)", icon: "🍼", desc: "掌心大小的粉嫩肉球小貓咪，喝完奶就發出舒服的呼嚕呼嚕聲。" },
-      { min: 30, title: "🌿 撲球小貓童 (成長期)", icon: "🐱", desc: "長出尖尖小耳朵，最愛撲逗貓棒和吃美味肉泥點心條！" },
-      { min: 60, title: "🏃 輕盈少年貓 (探索期)", icon: "🐟", desc: "身手矯健敏捷，喜歡在高跳台散步，每天都要吃一罐香噴噴魚肉罐頭！" },
-      { min: 100, title: "🐱 優雅成年貓 (成熟期)", icon: "🐱", desc: "毛皮如絲綢般亮麗順滑，舉止優雅從容，健康又自信的大貓咪。" },
-      { min: 150, title: "👑 動物園人氣招財貓皇 (巨星期)", icon: "🌟", desc: "被大家疼愛投餵得胖嘟嘟圓滾滾、全園最受寵愛的頂流貓皇大巨星！" }
+      { min: 0, title: "🍼 呼嚕小萌貓 (0~199)", icon: "🍼", desc: "掌心大小的粉嫩肉球小貓咪，累積滿 200 點即可首次進化！" },
+      { min: 200, title: "🌱 一階進化・撲球小貓 (200+)", icon: "🐱", desc: "滿 200 點一階進化！身手靈巧又好奇！" },
+      { min: 400, title: "⚡ 二階進化・月影靈貓 (400+)", icon: "⚡", desc: "滿 400 點二階進化！步伐輕盈如月光閃耀！" },
+      { min: 600, title: "🔥 三階進化・幻光雅貓 (600+)", icon: "🔥", desc: "滿 600 點三階進化！毛皮亮麗如絲綢，氣質非凡！" },
+      { min: 800, title: "🌟 四階進化・星辰貓爵 (800+)", icon: "🌟", desc: "滿 800 點四階菁英進化！即將邁向 1000 點究極傳說！" },
+      { min: 1000, title: "👑 滿級究極・黃金貓皇 (MAX)", icon: "👑", desc: "達成 1000 點進化上限 MAX！已解鎖認養下一隻全新守護寵物！" }
     ]
   },
   rabbit: {
@@ -251,13 +294,14 @@ const ANIMAL_DEFINITIONS = {
     icon: "🐰",
     color: "#ec4899",
     bgGradient: "from-pink-400 to-rose-600",
-    desc: "象徵純潔、友善與蓬勃生機，步伐輕盈飛躍。",
+    desc: "象徵純潔、友善與蓬勃生機，累積每 200 點進化一階，滿 1000 點究極進化！",
     stages: [
-      { min: 0, title: "🍼 垂耳萌兔崽 (幼幼期)", icon: "🍼", desc: "巴掌大的雪白小毛球，抱在手心暖呼呼，正在安心喝幼兔奶。" },
-      { min: 30, title: "🌿 啃草小幼兔 (成長期)", icon: "🐰", desc: "兩顆門牙喀滋喀滋啃新鮮牧草與紅蘿蔔，長耳朵一晃一晃超級萌！" },
-      { min: 60, title: "🏃 飛躍少年兔 (探索期)", icon: "🥕", desc: "後腿肌肉健壯發達，輕輕一躍就能跳過障礙，最愛吃甘甜蘋果丁！" },
-      { min: 100, title: "🐰 健美成年大白兔 (成熟期)", icon: "🐰", desc: "毛茸茸的健美大白兔，眼睛亮晶晶，體能滿分精力充沛！" },
-      { min: 150, title: "👑 動物園人氣福氣巨兔 (巨星期)", icon: "🌟", desc: "像大棉花糖一樣巨大圓潤又毛茸茸的超級明星兔，全園小朋友都搶著看它！" }
+      { min: 0, title: "🍼 垂耳萌兔崽 (0~199)", icon: "🍼", desc: "巴掌大的雪白小毛球，累積滿 200 點即可首次進化！" },
+      { min: 200, title: "🌱 一階進化・蹦跳幼兔 (200+)", icon: "🐰", desc: "滿 200 點一階進化！長耳朵一晃一晃超可愛！" },
+      { min: 400, title: "⚡ 二階進化・飛躍少年兔 (400+)", icon: "⚡", desc: "滿 400 點二階進化！輕輕一躍飛過雲朵！" },
+      { min: 600, title: "🔥 三階進化・彩虹風兔 (600+)", icon: "🔥", desc: "滿 600 點三階進化！步伐生風，活力滿分！" },
+      { min: 800, title: "🌟 四階進化・星願月兔 (800+)", icon: "🌟", desc: "滿 800 點四階菁英進化！散發柔和月華星光！" },
+      { min: 1000, title: "👑 滿級究極・黃金福氣兔王 (MAX)", icon: "👑", desc: "達成 1000 點進化上限 MAX！已解鎖認養下一隻全新守護寵物！" }
     ]
   },
   bear: {
@@ -266,13 +310,14 @@ const ANIMAL_DEFINITIONS = {
     icon: "🐻",
     color: "#854d0e",
     bgGradient: "from-amber-600 to-yellow-800",
-    desc: "象徵穩健、厚重與堅毅，是動物園最厚實強大的大將。",
+    desc: "象徵穩健、厚重與堅毅，累積每 200 點進化一階，滿 1000 點究極進化！",
     stages: [
-      { min: 0, title: "🍼 抱抱小奶熊 (幼幼期)", icon: "🍼", desc: "抱著小奶瓶打瞌睡的毛茸茸熊寶寶，憨態可掬惹人憐愛。" },
-      { min: 30, title: "🌿 爬樹小熊童 (成長期)", icon: "🐻", desc: "好奇地在草地上翻跟斗，愛吃甜甜蘋果和香濃燕麥蜂蜜粥！" },
-      { min: 60, title: "🏃 壯碩少年熊 (探索期)", icon: "🍎", desc: "體格快速抽高變壯，能輕鬆抓起大木頭，食量驚人最愛鮮魚！" },
-      { min: 100, title: "🐻 沉穩大棕熊 (成熟期)", icon: "🐻", desc: "厚實可靠的森林巨獸，穩如泰山，是五年二班最堅實的依靠！" },
-      { min: 150, title: "👑 動物園榮譽大熊王 (巨星期)", icon: "🌟", desc: "吃飽飽、肚子圓滾滾的招牌巨熊，深受全校師生喜愛的超大隻吉祥物！" }
+      { min: 0, title: "🍼 抱抱小奶熊 (0~199)", icon: "🍼", desc: "憨態可掬的小熊寶寶，累積滿 200 點即可首次進化！" },
+      { min: 200, title: "🌱 一階進化・爬樹小熊 (200+)", icon: "🐻", desc: "滿 200 點一階進化！愛吃蜂蜜與紅蘋果，元氣十足！" },
+      { min: 400, title: "⚡ 二階進化・壯碩少年熊 (400+)", icon: "⚡", desc: "滿 400 點二階進化！體格快速抽高變壯，力量大增！" },
+      { min: 600, title: "🔥 三階進化・磐石戰熊 (600+)", icon: "🔥", desc: "滿 600 點三階進化！穩如泰山，最可靠的守護夥伴！" },
+      { min: 800, title: "🌟 四階進化・星盾巨熊 (800+)", icon: "🌟", desc: "滿 800 點四階菁英進化！氣勢雄偉，邁向滿級！" },
+      { min: 1000, title: "👑 滿級究極・黃金大熊王 (MAX)", icon: "👑", desc: "達成 1000 點進化上限 MAX！已解鎖認養下一隻全新守護寵物！" }
     ]
   },
   penguin: {
@@ -281,13 +326,14 @@ const ANIMAL_DEFINITIONS = {
     icon: "🐧",
     color: "#0284c7",
     bgGradient: "from-sky-400 to-blue-600",
-    desc: "象徵冷靜、秩序與不屈毅力，步伐優雅從容。",
+    desc: "象徵冷靜、秩序與不屈毅力，累積每 200 點進化一階，滿 1000 點究極進化！",
     stages: [
-      { min: 0, title: "🍼 絨毛企鵝寶寶 (幼幼期)", icon: "🍼", desc: "全身包覆灰色軟綿絨毛的小企鵝，乖乖躲在育兒箱喝營養魚湯。" },
-      { min: 30, title: "🌿 搖擺小企鵝 (成長期)", icon: "🐧", desc: "換上黑白相間的小燕尾服，走路左右搖擺，開始大口吞小沙丁魚！" },
-      { min: 60, title: "🏃 泳速少年企鵝 (探索期)", icon: "🐟", desc: "在水道中像火箭般滑水飛馳，捕魚身手超一流，精神百倍！" },
-      { min: 100, title: "🐧 挺拔帝王企鵝 (成熟期)", icon: "🐧", desc: "胸膛金黃、氣宇軒昂的企鵝紳士，體格健康端莊，秩序第一！" },
-      { min: 150, title: "👑 動物園極地大明星 (巨星期)", icon: "🌟", desc: "肚子被小魚乾餵得圓溜溜、戴著金獎牌的極地大明星企鵝！" }
+      { min: 0, title: "🍼 絨毛企鵝寶 (0~199)", icon: "🍼", desc: "軟綿絨毛小企鵝，累積滿 200 點即可首次進化！" },
+      { min: 200, title: "🌱 一階進化・搖擺小企鵝 (200+)", icon: "🐧", desc: "滿 200 點一階進化！換上帥氣黑白小燕尾服！" },
+      { min: 400, title: "⚡ 二階進化・破浪少年鵝 (400+)", icon: "⚡", desc: "滿 400 點二階進化！滑水如火箭般飛馳！" },
+      { min: 600, title: "🔥 三階進化・冰晶帝企鵝 (600+)", icon: "🔥", desc: "滿 600 點三階進化！胸膛金黃、氣宇軒昂！" },
+      { min: 800, title: "🌟 四階進化・極光星企鵝 (800+)", icon: "🌟", desc: "滿 800 點四階菁英進化！身披極光星輝！" },
+      { min: 1000, title: "👑 滿級究極・黃金極地帝王 (MAX)", icon: "👑", desc: "達成 1000 點進化上限 MAX！已解鎖認養下一隻全新守護寵物！" }
     ]
   },
   owl: {
@@ -296,13 +342,14 @@ const ANIMAL_DEFINITIONS = {
     icon: "🦉",
     color: "#0d9488",
     bgGradient: "from-teal-400 to-emerald-600",
-    desc: "象徵深邃學識、博學與遠見，黑夜中的智慧燈塔。",
+    desc: "象徵深邃學識、博學與遠見，累積每 200 點進化一階，滿 1000 點究極進化！",
     stages: [
-      { min: 0, title: "🍼 咕嚕小雛鷹 (幼幼期)", icon: "🍼", desc: "剛換上細軟羽毛的小幼梟，大眼睛圓滾滾地盯著世界看，喝溫流質食物。" },
-      { min: 30, title: "🌿 展翼小鷹童 (成長期)", icon: "🦉", desc: "在低枝頭上練習張開翅膀，開始吃營養綜合堅果與高蛋白餐點！" },
-      { min: 60, title: "🏃 巡弋少年梟 (探索期)", icon: "🍇", desc: "羽翼漸漸豐滿堅硬，飛行悄無聲息，最喜歡在黃昏翱翔巡視！" },
-      { min: 100, title: "🦉 威儀大成貓頭鷹 (成熟期)", icon: "🦉", desc: "雙翼展開氣勢雄偉，目光炯炯有神，是守護班級智慧的博學象徵！" },
-      { min: 150, title: "👑 動物園智慧神鵰校長 (巨星期)", icon: "🌟", desc: "羽毛泛著健康金色光澤、吃得飽足健康的超級智慧明星貓頭鷹！" }
+      { min: 0, title: "🍼 咕嚕小雛鷹 (0~199)", icon: "🍼", desc: "圓滾大眼小雛鷹，累積滿 200 點即可首次進化！" },
+      { min: 200, title: "🌱 一階進化・展翼幼梟 (200+)", icon: "🦉", desc: "滿 200 點一階進化！張開雙翼練習翱翔！" },
+      { min: 400, title: "⚡ 二階進化・巡弋少年梟 (400+)", icon: "⚡", desc: "滿 400 點二階進化！羽翼豐滿，飛翔悄無聲息！" },
+      { min: 600, title: "🔥 三階進化・博學智梟 (600+)", icon: "🔥", desc: "滿 600 點三階進化！目光炯炯，智慧滿載！" },
+      { min: 800, title: "🌟 四階進化・星穹賢鷹 (800+)", icon: "🌟", desc: "滿 800 點四階菁英進化！羽尖閃耀星穹光輝！" },
+      { min: 1000, title: "👑 滿級究極・黃金智慧神鷹 (MAX)", icon: "👑", desc: "達成 1000 點進化上限 MAX！已解鎖認養下一隻全新守護寵物！" }
     ]
   },
   fox: {
@@ -311,13 +358,14 @@ const ANIMAL_DEFINITIONS = {
     icon: "🦊",
     color: "#ea580c",
     bgGradient: "from-orange-500 to-red-600",
-    desc: "象徵機靈、創造力與靈活變通，思維敏捷如閃電。",
+    desc: "象徵機靈、創造力與靈活變通，累積每 200 點進化一階，滿 1000 點究極進化！",
     stages: [
-      { min: 0, title: "🍼 蜷曲小狐崽 (幼幼期)", icon: "🍼", desc: "把小鼻子藏在大尾巴裡睡覺的小狐狸，小巧玲瓏，正在喝幼獸奶。" },
-      { min: 30, title: "🌿 靈動小狐童 (成長期)", icon: "🦊", desc: "兩隻耳朵尖尖立起，愛在落葉堆捉迷藏，最愛吃香甜莓果肉片！" },
-      { min: 60, title: "🏃 俊朗少年狐 (探索期)", icon: "🫐", desc: "毛色如紅楓烈火般光鮮亮麗，奔跑如風，食量充沛元氣滿載！" },
-      { min: 100, title: "🦊 健美成年赤狐 (成熟期)", icon: "🦊", desc: "大尾巴蓬鬆如同雲朵，體型修長健美，聰穎機敏的健康成年狐！" },
-      { min: 150, title: "👑 動物園九天仙氣靈狐 (巨星期)", icon: "🌟", desc: "毛髮保養得晶瑩柔順、被愛心投餵得豐滿圓潤的超人氣靈狐！" }
+      { min: 0, title: "🍼 蜷曲小狐崽 (0~199)", icon: "🍼", desc: "小巧玲瓏的小狐狸，累積滿 200 點即可首次進化！" },
+      { min: 200, title: "🌱 一階進化・靈動小狐 (200+)", icon: "🦊", desc: "滿 200 點一階進化！尖耳朵立起，活潑機靈！" },
+      { min: 400, title: "⚡ 二階進化・疾風赤狐 (400+)", icon: "⚡", desc: "滿 400 點二階進化！奔跑如風，尾巴蓬鬆亮麗！" },
+      { min: 600, title: "🔥 三階進化・烈楓靈狐 (600+)", icon: "🔥", desc: "滿 600 點三階進化！毛色如紅楓烈火般耀眼！" },
+      { min: 800, title: "🌟 四階進化・星尾仙狐 (800+)", icon: "🌟", desc: "滿 800 點四階菁英進化！散發仙氣星輝！" },
+      { min: 1000, title: "👑 滿級究極・黃金九天靈狐 (MAX)", icon: "👑", desc: "達成 1000 點進化上限 MAX！已解鎖認養下一隻全新守護寵物！" }
     ]
   },
   hamster: {
@@ -326,13 +374,14 @@ const ANIMAL_DEFINITIONS = {
     icon: "🐹",
     color: "#eab308",
     bgGradient: "from-yellow-400 to-amber-500",
-    desc: "象徵勤奮累積、踏實與自律，一點一滴創造奇蹟。",
+    desc: "象徵勤奮累積、踏實與自律，累積每 200 點進化一階，滿 1000 點究極進化！",
     stages: [
-      { min: 0, title: "🍼 拇指萌鼠崽 (幼幼期)", icon: "🍼", desc: "只有半隻手指頭大的粉紅小毛球，在暖暖木屑堆裡喝特調奶。" },
-      { min: 30, title: "🌿 塞頰小幼鼠 (成長期)", icon: "🐹", desc: "學會用兩隻小爪子捧著葵花子，把腮幫子塞得鼓鼓的！" },
-      { min: 60, title: "🏃 跑輪少年鼠 (探索期)", icon: "🌻", desc: "體態健壯圓實，滾輪轉得飛快，最喜歡吃新鮮高麗菜與黃金核桃！" },
-      { min: 100, title: "🐹 圓胖成年大金絲鼠 (成熟期)", icon: "🐹", desc: "毛色金黃油亮，肚子圓滾滾，糧倉堆得滿滿的健康大倉鼠！" },
-      { min: 150, title: "👑 動物園招牌圓滾滾金鼠 (巨星期)", icon: "🌟", desc: "圓成一顆金黃色大湯圓、吃得超滿足的超級鎮園福氣金鼠大明星！" }
+      { min: 0, title: "🍼 拇指萌鼠崽 (0~199)", icon: "🍼", desc: "小小軟綿萌鼠寶寶，累積滿 200 點即可首次進化！" },
+      { min: 200, title: "🌱 一階進化・塞頰小倉鼠 (200+)", icon: "🐹", desc: "滿 200 點一階進化！腮幫子塞滿元氣葵花子！" },
+      { min: 400, title: "⚡ 二階進化・疾輪少年鼠 (400+)", icon: "⚡", desc: "滿 400 點二階進化！滾輪轉得飛快，勤奮滿點！" },
+      { min: 600, title: "🔥 三階進化・金絲福鼠 (600+)", icon: "🔥", desc: "滿 600 點三階進化！毛色金黃油亮，活力十足！" },
+      { min: 800, title: "🌟 四階進化・星輝圓滾鼠 (800+)", icon: "🌟", desc: "滿 800 點四階菁英進化！閃閃發亮衝向 1000 點！" },
+      { min: 1000, title: "👑 滿級究極・黃金福氣鼠王 (MAX)", icon: "👑", desc: "達成 1000 點進化上限 MAX！已解鎖認養下一隻全新守護寵物！" }
     ]
   }
 };
@@ -1738,7 +1787,7 @@ class KingdomStore {
     }
     if (!parsed.fairyWhiteboard || typeof parsed.fairyWhiteboard !== 'object') {
       parsed.fairyWhiteboard = {
-        title: '🧚‍♀️ 仙女臨時宣布事項',
+        title: '宣布事項',
         content: '',
         theme: 'pink',
         fontSize: 44,
@@ -1748,7 +1797,7 @@ class KingdomStore {
         updatedAt: 0
       };
     } else {
-      if (!parsed.fairyWhiteboard.title) parsed.fairyWhiteboard.title = '🧚‍♀️ 仙女臨時宣布事項';
+      if (!parsed.fairyWhiteboard.title || parsed.fairyWhiteboard.title === '🧚‍♀️ 仙女臨時宣布事項') parsed.fairyWhiteboard.title = '宣布事項';
       if (parsed.fairyWhiteboard.content === undefined || parsed.fairyWhiteboard.content === null) parsed.fairyWhiteboard.content = '';
       if (!parsed.fairyWhiteboard.theme) parsed.fairyWhiteboard.theme = 'pink';
       if (!parsed.fairyWhiteboard.fontSize) parsed.fairyWhiteboard.fontSize = 44;
@@ -2054,11 +2103,11 @@ class KingdomStore {
       st.animalType = a;
       st.petType = a;
 
-      // 確保第二隻守護萌寵結構 (滿 500 點可認養)
+      // 確保第二隻守護萌寵結構 (v119 進化制：單寵進化上限 1000 點，滿 1000 點即可認養下一隻寵物)
       if (st.secondPetType === undefined) st.secondPetType = null;
-      if (st.secondPetExp === undefined) st.secondPetExp = Math.max(0, (st.lifetimePoints || 0) - 500);
+      if (st.secondPetExp === undefined) st.secondPetExp = Math.max(0, (st.lifetimePoints || 0) - PET_MAX_POINTS);
 
-      // 同步多萌寵防呆結構 (每 500 點可多認養一隻，未達標自動裁切超額認養)
+      // 同步多萌寵防呆結構 (每滿 1000 點可多認養一隻，未達標自動裁切超額認養)
       this.syncStudentPets(st);
 
       // 同步卡牌抽屜結構 (存放已兌換卡牌)
@@ -2636,15 +2685,22 @@ class KingdomStore {
     }
   }
 
-  // --- 萌寵認養上限計算 (0~499顆 1隻，滿500顆 2隻，滿1000顆 3隻，以此類推) ---
+  // --- 萌寵認養上限計算 (v119 進化制：每 200 點進化一階，上限 1000 點滿級即可認養下一隻寵物：0~999 點 1 隻，滿 1000 點 2 隻，滿 2000 點 3 隻) ---
   getMaxAllowedPets(lifetimePoints, currentPoints) {
     const p1 = Math.max(0, parseInt(lifetimePoints, 10) || 0);
     const p2 = currentPoints !== undefined ? Math.max(0, parseInt(currentPoints, 10) || 0) : p1;
     const pts = Math.min(p1, p2);
-    return 1 + Math.floor(pts / 500);
+    return 1 + Math.floor(pts / PET_MAX_POINTS);
   }
 
-  // --- 同步與防呆校驗學生萌寵 (支援生涯累積總額歸零與自由調度) ---
+  // --- 計算單隻指定槽位寵物的進化點數 (上限 1000 點) ---
+  getPetSlotPoints(lifetimePoints, slotIndex = 0) {
+    const lifetime = Math.max(0, parseInt(lifetimePoints, 10) || 0);
+    const slot = Math.max(0, parseInt(slotIndex, 10) || 0);
+    return Math.min(PET_MAX_POINTS, Math.max(0, lifetime - slot * PET_MAX_POINTS));
+  }
+
+  // --- 同步與防呆校驗學生萌寵 (支援生涯累積總額歸零與滿 1000 點認養新寵) ---
   syncStudentPets(student) {
     if (!student) return [];
     let lifetime = parseInt(student.lifetimePoints, 10);
@@ -2652,8 +2708,8 @@ class KingdomStore {
       lifetime = 0;
       student.lifetimePoints = 0;
     }
-    student.petExp = lifetime;
-    const maxAllowed = 1 + Math.floor(lifetime / 500);
+    student.petExp = Math.min(PET_MAX_POINTS, lifetime);
+    const maxAllowed = 1 + Math.floor(lifetime / PET_MAX_POINTS);
 
     // 初始化 pets 陣列 (至少有一隻預設萌寵)
     if (!Array.isArray(student.pets)) {
@@ -2670,8 +2726,7 @@ class KingdomStore {
       student.pets.push({ type: ANIMAL_DEFINITIONS[p1] ? p1 : 'dog' });
     }
 
-    // 核心防呆裁切：若因生涯總額歸零或扣除未達門檻，自動移除超出上限之第二隻或第三隻認養寵物
-    // 每 500 點可額外認養一隻 (0~499點 1隻、500~999點 2隻、1000點以上 3隻)
+    // 核心防呆裁切：單寵上限 1000 點滿級才可額外認養下一隻 (0~999 點 1 隻、1000~1999 點 2 隻、2000 點以上 3 隻)
     if (student.pets.length > maxAllowed) {
       student.pets = student.pets.slice(0, maxAllowed);
     }
@@ -2680,7 +2735,7 @@ class KingdomStore {
     student.animalType = student.pets[0]?.type || 'dog';
     student.petType = student.animalType;
     student.secondPetType = student.pets[1]?.type || null;
-    student.secondPetExp = student.secondPetType ? Math.max(0, lifetime - 500) : 0;
+    student.secondPetExp = student.secondPetType ? this.getPetSlotPoints(lifetime, 1) : 0;
 
     return student.pets;
   }
@@ -2751,15 +2806,15 @@ class KingdomStore {
     if (!student) return false;
     this.syncStudentPets(student);
     const effectivePts = Math.max(0, parseInt(student.lifetimePoints, 10) || parseInt(student.points, 10) || 0);
-    const maxAllowed = 1 + Math.floor(effectivePts / 500);
+    const maxAllowed = 1 + Math.floor(effectivePts / PET_MAX_POINTS);
     const slot = parseInt(slotIndex, 10) || 0;
-    const reqPts = slot * 500;
+    const reqPts = slot * PET_MAX_POINTS;
 
     if (slot >= maxAllowed || effectivePts < reqPts) {
       if (typeof alert === 'function') {
-        alert(`累積總蘋果需滿 ${reqPts} 顆才可認養第 ${slot + 1} 隻萌寵！目前累積為 ${effectivePts} 顆。`);
+        alert(`前一隻寵物需進化達上限 ${reqPts} 點才可認養第 ${slot + 1} 隻萌寵！目前累積為 ${effectivePts} 點。`);
       } else {
-        console.warn(`累積總蘋果需滿 ${reqPts} 顆才可認養第 ${slot + 1} 隻萌寵！目前累積為 ${effectivePts} 顆。`);
+        console.warn(`前一隻寵物需進化達上限 ${reqPts} 點才可認養第 ${slot + 1} 隻萌寵！目前累積為 ${effectivePts} 點。`);
       }
       return false;
     }
@@ -2802,20 +2857,24 @@ class KingdomStore {
     if (!student) return null;
 
     if (student.lifetimePoints === undefined) student.lifetimePoints = student.points || 0;
-    const aKey = (student.animalType || student.petType || 'lion').toLowerCase();
-    const oldStage = getAnimalStatus(aKey, student.lifetimePoints).stageIndex;
+    this.syncStudentPets(student);
+    const activeSlot = Math.max(0, (student.pets ? student.pets.length - 1 : 0));
+    const aKey = ((student.pets && student.pets[activeSlot] && student.pets[activeSlot].type) || student.animalType || student.petType || 'lion').toLowerCase();
+    const oldSlotPts = this.getPetSlotPoints(student.lifetimePoints, activeSlot);
+    const oldStage = getAnimalStatus(aKey, oldSlotPts).stageIndex;
 
     student.points = (student.points || 0) + pts;
     student.lifetimePoints = (student.lifetimePoints || 0) + pts;
     this.syncStudentPets(student);
 
-    const newStatus = getAnimalStatus(aKey, student.lifetimePoints);
+    const newSlotPts = this.getPetSlotPoints(student.lifetimePoints, activeSlot);
+    const newStatus = getAnimalStatus(aKey, newSlotPts);
 
     this.data.pointLogs.unshift({
       id: Date.now(),
       studentId: student.id,
       points: pts,
-      reason: `🍎 動物園投餵飼料：${foodName} (+${pts} 飽食成長)`,
+      reason: `✨ 萌寵進化獎勵：${foodName} (+${pts} 進化點數)`,
       date: getTodayDateString(),
       time: new Date().toTimeString().slice(0, 5)
     });
@@ -2826,6 +2885,7 @@ class KingdomStore {
       oldStage,
       newStage: newStatus.stageIndex,
       grewUp: newStatus.stageIndex > oldStage,
+      unlockedNewPet: newStatus.isMaxed && oldSlotPts < PET_MAX_POINTS,
       status: newStatus,
       foodName,
       foodAmount: pts
@@ -3590,7 +3650,7 @@ class KingdomStore {
   getFairyWhiteboardConfig() {
     if (!this.data.fairyWhiteboard || typeof this.data.fairyWhiteboard !== 'object') {
       this.data.fairyWhiteboard = {
-        title: '🧚‍♀️ 仙女臨時宣布事項',
+        title: '宣布事項',
         content: '',
         theme: 'pink',
         fontSize: 44,
@@ -3601,7 +3661,7 @@ class KingdomStore {
       };
     }
     const wb = this.data.fairyWhiteboard;
-    if (!wb.title) wb.title = '🧚‍♀️ 仙女臨時宣布事項';
+    if (!wb.title || wb.title === '🧚‍♀️ 仙女臨時宣布事項') wb.title = '宣布事項';
     if (wb.content === undefined || wb.content === null) wb.content = '';
     if (!wb.theme) wb.theme = 'pink';
     if (!wb.fontSize) wb.fontSize = 44;
@@ -3813,6 +3873,20 @@ class KingdomStore {
     return item;
   }
 
+  updateLeaveReasonPreset(presetId, { label, text, leaveType } = {}) {
+    const list = this.getLeaveReasonPresets();
+    const item = list.find(p => p && String(p.id) === String(presetId));
+    if (!item) return null;
+    if (label !== undefined && String(label).trim()) item.label = String(label).trim();
+    if (text !== undefined) item.text = String(text).trim() || item.label;
+    if (leaveType !== undefined && String(leaveType).trim()) item.leaveType = String(leaveType).trim();
+    this.save(`編輯未出席請假原因快捷 (${item.label})`);
+    if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync) {
+      window.KingdomApp.cloudSync.schedulePush({ force: true });
+    }
+    return item;
+  }
+
   deleteLeaveReasonPreset(presetId) {
     const list = this.getLeaveReasonPresets();
     const before = list.length;
@@ -3864,6 +3938,19 @@ class KingdomStore {
     return item;
   }
 
+  updateAttendanceDayNotePreset(presetId, { label, reason } = {}) {
+    const list = this.getAttendanceDayNotePresets();
+    const item = list.find(p => p && String(p.id) === String(presetId));
+    if (!item) return null;
+    if (label !== undefined && String(label).trim()) item.label = String(label).trim();
+    if (reason !== undefined) item.reason = String(reason).trim();
+    this.save(`編輯全班未打卡原因快捷 (${item.label})`);
+    if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync) {
+      window.KingdomApp.cloudSync.schedulePush({ force: true });
+    }
+    return item;
+  }
+
   deleteAttendanceDayNotePreset(presetId) {
     const list = this.getAttendanceDayNotePresets();
     const before = list.length;
@@ -3885,6 +3972,285 @@ class KingdomStore {
       window.KingdomApp.cloudSync.schedulePush({ force: true });
     }
     return this.data.attendanceDayNotePresets;
+  }
+
+  // --- v119：仙女白板「宣布事項」快捷管理（支援新增、編輯、刪除、恢復預設，已刪項目不自動復原） ---
+  getWhiteboardPresets() {
+    if (!Array.isArray(this.data.whiteboardPresets)) {
+      this.data.whiteboardPresets = this.data.whiteboardPresetsCustomized ? [] : JSON.parse(JSON.stringify(DEFAULT_WHITEBOARD_PRESETS));
+    }
+    return this.data.whiteboardPresets;
+  }
+
+  addWhiteboardPreset({ label, text, color = 'pink' } = {}) {
+    const cleanLabel = String(label || '').trim();
+    const cleanText = String(text || label || '').trim();
+    if (!cleanLabel) return null;
+    const list = this.getWhiteboardPresets();
+    const item = {
+      id: 'wb_pre_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+      label: cleanLabel,
+      text: cleanText,
+      color: color || 'pink'
+    };
+    list.push(item);
+    this.data.whiteboardPresetsCustomized = true;
+    this.save(`新增白板快捷 (${cleanLabel})`);
+    if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync) {
+      window.KingdomApp.cloudSync.schedulePush({ force: true });
+    }
+    return item;
+  }
+
+  updateWhiteboardPreset(presetId, { label, text, color } = {}) {
+    const list = this.getWhiteboardPresets();
+    const item = list.find(p => p && String(p.id) === String(presetId));
+    if (!item) return null;
+    if (label !== undefined && String(label).trim()) item.label = String(label).trim();
+    if (text !== undefined) item.text = String(text).trim() || item.label;
+    if (color !== undefined) item.color = color;
+    this.data.whiteboardPresetsCustomized = true;
+    this.save(`編輯白板快捷 (${item.label})`);
+    if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync) {
+      window.KingdomApp.cloudSync.schedulePush({ force: true });
+    }
+    return item;
+  }
+
+  deleteWhiteboardPreset(presetId) {
+    const list = this.getWhiteboardPresets();
+    const before = list.length;
+    this.data.whiteboardPresets = list.filter(p => p && String(p.id) !== String(presetId));
+    this.data.whiteboardPresetsCustomized = true;
+    if (this.data.whiteboardPresets.length !== before) {
+      this.save('刪除白板快捷');
+      if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync) {
+        window.KingdomApp.cloudSync.schedulePush({ force: true });
+      }
+      return true;
+    }
+    return false;
+  }
+
+  resetWhiteboardPresets() {
+    this.data.whiteboardPresets = JSON.parse(JSON.stringify(DEFAULT_WHITEBOARD_PRESETS));
+    this.data.whiteboardPresetsCustomized = false;
+    this.save('恢復預設白板快捷');
+    if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync) {
+      window.KingdomApp.cloudSync.schedulePush({ force: true });
+    }
+    return this.data.whiteboardPresets;
+  }
+
+  // --- v119：仙女廣播常用快捷語句管理（支援新增、編輯、刪除、恢復預設） ---
+  getBroadcastPresets() {
+    if (!Array.isArray(this.data.broadcastPresets)) {
+      this.data.broadcastPresets = this.data.broadcastPresetsCustomized ? [] : JSON.parse(JSON.stringify(DEFAULT_BROADCAST_PRESETS));
+    }
+    return this.data.broadcastPresets;
+  }
+
+  addBroadcastPreset({ label, text } = {}) {
+    const cleanLabel = String(label || '').trim();
+    const cleanText = String(text || label || '').trim();
+    if (!cleanLabel) return null;
+    const list = this.getBroadcastPresets();
+    const item = {
+      id: 'bc_pre_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+      label: cleanLabel,
+      text: cleanText
+    };
+    list.push(item);
+    this.data.broadcastPresetsCustomized = true;
+    this.save(`新增廣播快捷 (${cleanLabel})`);
+    if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync) {
+      window.KingdomApp.cloudSync.schedulePush({ force: true });
+    }
+    return item;
+  }
+
+  updateBroadcastPreset(presetId, { label, text } = {}) {
+    const list = this.getBroadcastPresets();
+    const item = list.find(p => p && String(p.id) === String(presetId));
+    if (!item) return null;
+    if (label !== undefined && String(label).trim()) item.label = String(label).trim();
+    if (text !== undefined) item.text = String(text).trim() || item.label;
+    this.data.broadcastPresetsCustomized = true;
+    this.save(`編輯廣播快捷 (${item.label})`);
+    if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync) {
+      window.KingdomApp.cloudSync.schedulePush({ force: true });
+    }
+    return item;
+  }
+
+  deleteBroadcastPreset(presetId) {
+    const list = this.getBroadcastPresets();
+    const before = list.length;
+    this.data.broadcastPresets = list.filter(p => p && String(p.id) !== String(presetId));
+    this.data.broadcastPresetsCustomized = true;
+    if (this.data.broadcastPresets.length !== before) {
+      this.save('刪除廣播快捷');
+      if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync) {
+        window.KingdomApp.cloudSync.schedulePush({ force: true });
+      }
+      return true;
+    }
+    return false;
+  }
+
+  resetBroadcastPresets() {
+    this.data.broadcastPresets = JSON.parse(JSON.stringify(DEFAULT_BROADCAST_PRESETS));
+    this.data.broadcastPresetsCustomized = false;
+    this.save('恢復預設廣播快捷');
+    if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync) {
+      window.KingdomApp.cloudSync.schedulePush({ force: true });
+    }
+    return this.data.broadcastPresets;
+  }
+
+  // --- v119：下課快速倒數快捷管理（支援新增、編輯、刪除、恢復預設） ---
+  getBreakQuickTimerPresets() {
+    if (!Array.isArray(this.data.breakQuickTimerPresets)) {
+      this.data.breakQuickTimerPresets = this.data.breakQuickTimerPresetsCustomized ? [] : JSON.parse(JSON.stringify(DEFAULT_BREAK_QUICK_TIMER_PRESETS));
+    }
+    return this.data.breakQuickTimerPresets;
+  }
+
+  addBreakQuickTimerPreset({ minutes, label, btnText, highlight = false } = {}) {
+    const mins = Math.max(1, Math.min(180, parseInt(minutes, 10) || 10));
+    const cleanLabel = String(label || `${mins}分鐘下課`).trim();
+    const cleanBtn = String(btnText || `⏱️ ${mins}分`).trim();
+    const list = this.getBreakQuickTimerPresets();
+    const item = {
+      id: 'bq_pre_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+      minutes: mins,
+      label: cleanLabel,
+      btnText: cleanBtn,
+      highlight: Boolean(highlight)
+    };
+    list.push(item);
+    this.data.breakQuickTimerPresetsCustomized = true;
+    this.save(`新增下課快速倒數快捷 (${cleanBtn})`);
+    if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync) {
+      window.KingdomApp.cloudSync.schedulePush({ force: true });
+    }
+    return item;
+  }
+
+  updateBreakQuickTimerPreset(presetId, { minutes, label, btnText } = {}) {
+    const list = this.getBreakQuickTimerPresets();
+    const item = list.find(p => p && String(p.id) === String(presetId));
+    if (!item) return null;
+    if (minutes !== undefined) {
+      const mins = Math.max(1, Math.min(180, parseInt(minutes, 10) || item.minutes || 10));
+      item.minutes = mins;
+    }
+    if (label !== undefined && String(label).trim()) item.label = String(label).trim();
+    if (btnText !== undefined && String(btnText).trim()) item.btnText = String(btnText).trim();
+    this.data.breakQuickTimerPresetsCustomized = true;
+    this.save(`編輯下課快速倒數快捷 (${item.btnText})`);
+    if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync) {
+      window.KingdomApp.cloudSync.schedulePush({ force: true });
+    }
+    return item;
+  }
+
+  deleteBreakQuickTimerPreset(presetId) {
+    const list = this.getBreakQuickTimerPresets();
+    const before = list.length;
+    this.data.breakQuickTimerPresets = list.filter(p => p && String(p.id) !== String(presetId));
+    this.data.breakQuickTimerPresetsCustomized = true;
+    if (this.data.breakQuickTimerPresets.length !== before) {
+      this.save('刪除下課快速倒數快捷');
+      if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync) {
+        window.KingdomApp.cloudSync.schedulePush({ force: true });
+      }
+      return true;
+    }
+    return false;
+  }
+
+  resetBreakQuickTimerPresets() {
+    this.data.breakQuickTimerPresets = JSON.parse(JSON.stringify(DEFAULT_BREAK_QUICK_TIMER_PRESETS));
+    this.data.breakQuickTimerPresetsCustomized = false;
+    this.save('恢復預設下課快速倒數快捷');
+    if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync) {
+      window.KingdomApp.cloudSync.schedulePush({ force: true });
+    }
+    return this.data.breakQuickTimerPresets;
+  }
+
+  // --- v119：手動輸入座號加減點快捷管理（支援新增、編輯、刪除、恢復預設） ---
+  getQuickPointDeltaPresets() {
+    if (!Array.isArray(this.data.quickPointDeltaPresets)) {
+      this.data.quickPointDeltaPresets = this.data.quickPointDeltaPresetsCustomized ? [] : JSON.parse(JSON.stringify(DEFAULT_QUICK_POINT_DELTA_PRESETS));
+    }
+    return this.data.quickPointDeltaPresets;
+  }
+
+  addQuickPointDeltaPreset({ delta, label } = {}) {
+    const num = parseInt(delta, 10);
+    if (isNaN(num) || num === 0) return null;
+    const cleanLabel = String(label || (num > 0 ? `+${num} 🍎` : `${num} ⚠️`)).trim();
+    const list = this.getQuickPointDeltaPresets();
+    const item = {
+      id: 'qpd_pre_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+      delta: num,
+      label: cleanLabel
+    };
+    list.push(item);
+    this.data.quickPointDeltaPresetsCustomized = true;
+    this.save(`新增快捷加減點 (${cleanLabel})`);
+    if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync) {
+      window.KingdomApp.cloudSync.schedulePush({ force: true });
+    }
+    return item;
+  }
+
+  updateQuickPointDeltaPreset(presetId, { delta, label } = {}) {
+    const list = this.getQuickPointDeltaPresets();
+    const item = list.find(p => p && String(p.id) === String(presetId));
+    if (!item) return null;
+    if (delta !== undefined) {
+      const num = parseInt(delta, 10);
+      if (!isNaN(num) && num !== 0) item.delta = num;
+    }
+    if (label !== undefined && String(label).trim()) {
+      item.label = String(label).trim();
+    } else {
+      item.label = item.delta > 0 ? `+${item.delta} 🍎` : `${item.delta} ⚠️`;
+    }
+    this.data.quickPointDeltaPresetsCustomized = true;
+    this.save(`編輯快捷加減點 (${item.label})`);
+    if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync) {
+      window.KingdomApp.cloudSync.schedulePush({ force: true });
+    }
+    return item;
+  }
+
+  deleteQuickPointDeltaPreset(presetId) {
+    const list = this.getQuickPointDeltaPresets();
+    const before = list.length;
+    this.data.quickPointDeltaPresets = list.filter(p => p && String(p.id) !== String(presetId));
+    this.data.quickPointDeltaPresetsCustomized = true;
+    if (this.data.quickPointDeltaPresets.length !== before) {
+      this.save('刪除快捷加減點');
+      if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync) {
+        window.KingdomApp.cloudSync.schedulePush({ force: true });
+      }
+      return true;
+    }
+    return false;
+  }
+
+  resetQuickPointDeltaPresets() {
+    this.data.quickPointDeltaPresets = JSON.parse(JSON.stringify(DEFAULT_QUICK_POINT_DELTA_PRESETS));
+    this.data.quickPointDeltaPresetsCustomized = false;
+    this.save('恢復預設快捷加減點');
+    if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync) {
+      window.KingdomApp.cloudSync.schedulePush({ force: true });
+    }
+    return this.data.quickPointDeltaPresets;
   }
 
   // ★ v111/v113：仙女廣播系統 (跨裝置即時跳出訊息通知，預設維持 90 秒一分半鐘，學生收到可隨時關閉) ★
@@ -3943,7 +4309,7 @@ class KingdomStore {
 
     // 同步鏡像至 fairyWhiteboard.liveBroadcast，確保無需重新部署舊版 GAS 即可跨手機／教室大屏秒級同步！
     if (!this.data.fairyWhiteboard || typeof this.data.fairyWhiteboard !== 'object') {
-      this.data.fairyWhiteboard = { title: '🧚‍♀️ 仙女臨時宣布事項', content: '', theme: 'pink', fontSize: 44, textAlign: 'center', textColor: '#4a2c2a', pinToTop: false, updatedAt: 0 };
+      this.data.fairyWhiteboard = { title: '宣布事項', content: '', theme: 'pink', fontSize: 44, textAlign: 'center', textColor: '#4a2c2a', pinToTop: false, updatedAt: 0 };
     }
     this.data.fairyWhiteboard.liveBroadcast = {
       id: nextBc.id,
@@ -5223,17 +5589,19 @@ class KingdomStore {
 const store = new KingdomStore();
 
 // ============================================================================
-// 4. 可愛守護動物狀態計算與 SVG 圖繪渲染器 (5階金化神聖期)
+// 4. 可愛守護動物狀態計算與 SVG 圖繪渲染器 (v119 進化制：每 200 點進化一階，上限 1000 點滿級 MAX)
 // ============================================================================
 function getAnimalStatus(animalType, lifetimePoints = 0) {
   let key = (animalType || 'lion').toLowerCase();
   if (key === 'dragon') key = 'lion';
   if (key === 'unicorn') key = 'rabbit';
   const def = ANIMAL_DEFINITIONS[key] || ANIMAL_DEFINITIONS.lion;
-  const pts = Math.max(0, parseInt(lifetimePoints, 10) || 0);
+  const rawPts = Math.max(0, parseInt(lifetimePoints, 10) || 0);
+  const pts = Math.min(PET_MAX_POINTS, rawPts);
+  const maxStageIdx = def.stages.length - 1;
 
   let stageIndex = 0;
-  for (let i = def.stages.length - 1; i >= 0; i--) {
+  for (let i = maxStageIdx; i >= 0; i--) {
     if (pts >= def.stages[i].min) {
       stageIndex = i;
       break;
@@ -5242,7 +5610,6 @@ function getAnimalStatus(animalType, lifetimePoints = 0) {
 
   const currentStage = def.stages[stageIndex];
   const nextStage = def.stages[stageIndex + 1] || null;
-  const nextPoints = nextStage ? nextStage.min : def.stages[def.stages.length - 1].min;
   const prevPoints = currentStage.min;
 
   let progressPct = 100;
@@ -5251,21 +5618,30 @@ function getAnimalStatus(animalType, lifetimePoints = 0) {
     const currentInRange = pts - prevPoints;
     progressPct = Math.min(100, Math.max(0, Math.round((currentInRange / range) * 100)));
   }
+  const totalProgressPct = Math.min(100, Math.max(0, Math.round((pts / PET_MAX_POINTS) * 100)));
+  const isMaxed = rawPts >= PET_MAX_POINTS;
 
   return {
     animalKey: key,
     animalName: def.name,
     animalIcon: def.icon,
     animalColor: def.color,
-    stageIndex, // 0 to 4
+    stageIndex, // 0 to 5 (每 200 點進一階，1000 點滿級)
+    stageCount: def.stages.length,
+    evolutionStep: PET_EVOLUTION_STEP,
+    maxPoints: PET_MAX_POINTS,
     stageTitle: currentStage.title,
     stageIcon: currentStage.icon,
     stageDesc: currentStage.desc,
     currentPoints: pts,
+    rawPoints: rawPts,
     nextThreshold: nextStage ? nextStage.min : null,
     pointsToNext: nextStage ? Math.max(0, nextStage.min - pts) : 0,
     progressPct,
-    isGolden: stageIndex === 4
+    progressPercent: progressPct,
+    totalProgressPct,
+    isMaxed,
+    isGolden: stageIndex >= maxStageIdx
   };
 }
 
@@ -5279,8 +5655,8 @@ function renderAnimalSVG(animalKey, stage = 0) {
   if (key === 'dragon') key = 'lion';
   if (key === 'unicorn') key = 'rabbit';
 
-  const isGolden = stage >= 4;
-  const stageNum = Math.min(4, Math.max(0, parseInt(stage, 10) || 0));
+  const stageNum = Math.min(5, Math.max(0, parseInt(stage, 10) || 0));
+  const isGolden = stageNum >= 5;
 
   const colorMap = {
     lion: { base: '#f59e0b', dark: '#b45309', light: '#fde68a', accent: '#ef4444' },
@@ -5463,17 +5839,28 @@ function renderAnimalSVG(animalKey, stage = 0) {
       <circle cx="80" cy="122" r="8" fill="#fbbf24" stroke="#d97706" stroke-width="2" />
     `;
   } else if (stageNum === 4) {
+    scaleTransform = 'transform="translate(-9, -9) scale(1.11)"';
+    accessory = `
+      <circle cx="80" cy="80" r="74" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="5,5" opacity="0.8" />
+      <polygon points="60,29 69,42 80,25 91,42 100,29 96,50 64,50" fill="#bae6fd" stroke="#0284c7" stroke-width="2" />
+      <circle cx="80" cy="27" r="4" fill="#fbbf24" stroke="#ffffff" stroke-width="1" />
+      <text x="24" y="42" font-size="16">🌟</text>
+      <text x="122" y="42" font-size="16">🌟</text>
+      <path d="M50 109 Q80 132 110 109" stroke="#6366f1" stroke-width="11" stroke-linecap="round" fill="none" />
+      <circle cx="80" cy="123" r="8.5" fill="#e0f2fe" stroke="#0284c7" stroke-width="2" />
+    `;
+  } else if (stageNum >= 5) {
     scaleTransform = 'transform="translate(-12, -12) scale(1.15)"';
     accessory = `
-      <circle cx="80" cy="80" r="76" fill="none" stroke="#fbbf24" stroke-width="3" stroke-dasharray="6,4" opacity="0.8" />
-      <circle cx="80" cy="80" r="72" fill="none" stroke="#f59e0b" stroke-width="2" opacity="0.6" />
+      <circle cx="80" cy="80" r="76" fill="none" stroke="#fbbf24" stroke-width="3" stroke-dasharray="6,4" opacity="0.85" />
+      <circle cx="80" cy="80" r="72" fill="none" stroke="#f59e0b" stroke-width="2" opacity="0.65" />
       <polygon points="58,26 68,40 80,22 92,40 102,26 98,48 62,48" fill="#fef08a" stroke="#b45309" stroke-width="2" />
       <circle cx="80" cy="24" r="4.5" fill="#ef4444" stroke="#ffffff" stroke-width="1" />
       <circle cx="62" cy="28" r="3" fill="#3b82f6" />
       <circle cx="98" cy="28" r="3" fill="#10b981" />
       <text x="25" y="40" font-size="16">✨</text>
       <text x="125" y="40" font-size="16">✨</text>
-      <text x="80" y="145" font-size="14">🌟</text>
+      <text x="80" y="145" font-size="14">👑</text>
       <path d="M48 108 Q80 134 112 108" stroke="#f59e0b" stroke-width="12" stroke-linecap="round" fill="none" />
       <circle cx="80" cy="124" r="9" fill="#fef08a" stroke="#b45309" stroke-width="2.5" />
     `;
@@ -7445,6 +7832,8 @@ if (typeof window !== 'undefined') {
     triggerConfetti,
     getTodayDateString,
     ANIMAL_DEFINITIONS,
+  PET_EVOLUTION_STEP,
+  PET_MAX_POINTS,
     PET_DEFINITIONS,
     DEFAULT_STUDENTS_27,
     DEFAULT_CONTACT_BOOK,
@@ -7452,6 +7841,12 @@ if (typeof window !== 'undefined') {
     DEFAULT_BEHAVIOR_REASONS,
     DEFAULT_ALARM_PRESETS,
     DEFAULT_REMINDER_PRESETS,
+    DEFAULT_LEAVE_REASON_PRESETS,
+    DEFAULT_ATTENDANCE_DAY_NOTE_PRESETS,
+    DEFAULT_WHITEBOARD_PRESETS,
+    DEFAULT_BROADCAST_PRESETS,
+    DEFAULT_BREAK_QUICK_TIMER_PRESETS,
+    DEFAULT_QUICK_POINT_DELTA_PRESETS,
     DEFAULT_SEATING_CHART,
     isDefaultSeatingChart
   };
@@ -7466,6 +7861,8 @@ if (typeof module !== 'undefined' && module.exports) {
     sound,
     cloudSync,
     ANIMAL_DEFINITIONS,
+  PET_EVOLUTION_STEP,
+  PET_MAX_POINTS,
     getAnimalStatus,
     renderAnimalSVG,
     DEFAULT_STUDENTS_27,

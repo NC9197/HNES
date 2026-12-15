@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261210_v117">
+  <link rel="stylesheet" href="styles.css?v=20261210_v119">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v117 (更新確認標籤)">v117</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v119 (更新確認標籤)">v119</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -278,7 +278,7 @@
         <span class="text-2xl sm:text-3xl shrink-0 fairy-float">🧚‍♀️</span>
         <div class="min-w-0 flex-1">
           <div id="fairyPinnedTitle" class="text-xs sm:text-sm font-black text-pink-800 flex items-center space-x-1.5">
-            <span>✨ 仙女臨時宣布事項</span>
+            <span>✨ 宣布事項</span>
           </div>
           <div id="fairyPinnedText" class="text-base sm:text-xl font-black text-rose-950 truncate"></div>
         </div>
@@ -304,17 +304,9 @@
           </div>
         </div>
         <div class="flex items-center space-x-2 sm:space-x-2.5 shrink-0 flex-wrap gap-y-1.5">
-          <!-- 💾 一鍵下載班級資料備份到電腦 (v83：醒目直達，不怕資料消失) -->
-          <button type="button" id="btnMorningQuickBackup" onclick="exportDataJSON()" class="px-3 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-950 border-2 border-emerald-500 text-xs sm:text-sm font-black flex items-center space-x-1.5 shadow-sm transform hover:scale-105 active:scale-95 transition shrink-0" title="立即將目前所有班級資料（聯絡簿、點名、蘋果、座位表等）下載備份檔存到電腦">
-            <span>💾 下載備份</span>
-          </button>
-          <!-- 大屏聯絡簿投影切換按鈕 (含到校打卡功能) -->
+          <!-- 大屏聯絡簿投影切換按鈕 (含到校打卡功能；下載備份已統一置於頂部導航列，座位投影統一置於教室座位表頁) -->
           <button onclick="openContactProjectionModal()" class="btn-royal-gold px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black flex items-center space-x-1.5 shadow-md transform hover:scale-105 active:scale-95 transition shrink-0" title="開啟聯絡簿超大字大屏投影（含座號晨檢打卡功能）">
             <span>🖥️ 大屏聯絡簿投影</span>
-          </button>
-          <!-- 💺 大屏座位投影快捷按鈕 (藍天白雲朝氣一屏全覽) -->
-          <button type="button" id="btnOpenSeatingProjNav" onclick="openSeatingProjectionModal()" class="btn-royal-gold px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black flex items-center space-x-1.5 shadow-md transform hover:scale-105 active:scale-95 transition shrink-0" title="開啟教室座位表大屏全螢幕投影（藍天白雲朝氣一屏全覽）">
-            <span>💺 大屏座位投影</span>
           </button>
         </div>
       </div>
@@ -352,11 +344,8 @@
               <span id="contactBookDateDisplay" class="font-mono tracking-wide"></span>
             </span>
           </div>
-          <!-- 右側操作按鈕：編輯早自修提醒 與 編輯聯絡簿作業 -->
+          <!-- 右側操作按鈕：編輯聯絡簿作業（編輯早自修與提醒保留於下方重要提醒卡片標題列旁，避免重複） -->
           <div class="flex items-center space-x-2 shrink-0 flex-wrap gap-y-1">
-            <button type="button" onclick="openEditRemindersModal()" id="btnOpenEditRemindersNav" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 border-2 border-amber-500 font-black text-xs sm:text-sm shadow-sm flex items-center space-x-1.5 transition transform hover:scale-105 active:scale-95" title="獨立編輯早自修與重要提醒">
-              <span>🔔 編輯早自修與提醒</span>
-            </button>
             <button type="button" onclick="openEditContactModal()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-amber-100 text-amber-950 border-2 border-amber-400 font-black text-xs sm:text-sm shadow-sm flex items-center space-x-1.5 transition">
               <i data-lucide="edit-3" class="w-4 h-4 text-amber-700"></i>
               <span>✏️ 編輯作業</span>
@@ -509,7 +498,7 @@
               <!-- v90：🧚‍♀️ 仙女有話說（有內容時才顯示，無內容自動隱藏不佔版面） -->
               <div id="contactFairyNoteBox" class="hidden bg-gradient-to-r from-pink-50 via-rose-50 to-amber-50 border-2 border-pink-300 px-3.5 py-2 rounded-xl shadow-2xs">
                 <div class="flex items-start space-x-2 text-xl sm:text-2xl lg:text-3xl font-black leading-snug">
-                  <span class="text-pink-700 shrink-0">🧚‍♀️ 仙女有話說：</span>
+                  <span class="text-pink-700 shrink-0">仙女：</span>
                   <span id="contactFairyNoteText" class="text-rose-950 whitespace-pre-wrap break-words flex-1"></span>
                 </div>
               </div>
@@ -615,7 +604,7 @@
               <!-- v90：🧚‍♀️ 仙女有話說（三日模式，有內容才顯示） -->
               <div id="contactFairyNoteBox3Days" class="hidden bg-gradient-to-r from-pink-50 via-rose-50 to-amber-50 border-2 border-pink-300 px-3.5 py-2 rounded-xl shadow-2xs">
                 <div class="flex items-start space-x-2 text-xl sm:text-2xl lg:text-3xl font-black leading-snug">
-                  <span class="text-pink-700 shrink-0">🧚‍♀️ 仙女有話說：</span>
+                  <span class="text-pink-700 shrink-0">仙女：</span>
                   <span id="contactFairyNoteText3Days" class="text-rose-950 whitespace-pre-wrap break-words flex-1"></span>
                 </div>
               </div>
@@ -669,8 +658,11 @@
             </button>
           </div>
         </div>
-        <!-- 右側：展開／收合卡牌管理抽屜 -->
-        <div class="flex items-center">
+        <!-- 右側：導師編輯密碼鎖定狀態與展開／收合卡牌管理抽屜 -->
+        <div class="flex items-center space-x-2">
+          <button type="button" id="btnTrafficAuthLockToggle" onclick="toggleTrafficTeacherAuthLock()" class="px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border-2 border-amber-400 text-xs transition font-black shadow-2xs flex items-center space-x-1 whitespace-nowrap cursor-pointer" title="下課紅綠燈編輯功能已受導師密碼保護，點擊輸入密碼解鎖">
+            <span>🔒 編輯需密碼</span>
+          </button>
           <button type="button" onclick="toggleTrafficDrawer()" id="btnTrafficDrawerToggle" class="px-3 py-1.5 rounded-xl bg-amber-200 hover:bg-amber-300 text-amber-950 border-2 border-amber-400 text-xs transition font-black shadow-2xs" title="展開或收合自省卡、愛班卡與提醒單管理專區">
             <span>📜 管理抽屜 ▾</span>
           </button>
@@ -718,10 +710,6 @@
             </button>
             <button type="button" onclick="openBreakBellManagerModal()" class="px-2.5 py-1.5 rounded-xl bg-amber-100/95 hover:bg-white text-amber-950 border border-amber-400 text-xs font-black shadow flex items-center space-x-1 whitespace-nowrap active:scale-95" title="自行新增音檔或 YouTube 連結作為下課鐘聲音樂">
               <span>🎵 自訂音樂</span>
-            </button>
-            <button type="button" id="btnTrafficFullscreen" data-fullscreen-toggle="page" onclick="toggleFullscreen()" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 text-xs font-black shadow flex items-center space-x-1 whitespace-nowrap active:scale-95" title="切換下課紅綠燈全螢幕投影">
-              <span class="fs-icon">⛶</span>
-              <span class="fs-label">全螢幕</span>
             </button>
           </div>
         </div>
@@ -1202,7 +1190,7 @@
         </button>
         <button onclick="switchTeacherTab('pets')" id="tabBtn-pets" class="px-4 py-2 rounded-xl transition flex items-center space-x-2 text-amber-950 hover:bg-amber-300/80">
           <i data-lucide="sparkles" class="w-4 h-4"></i>
-          <span>🐾 萌寵動物園 (飼育成長)</span>
+          <span>🐾 萌寵進化動物園</span>
         </button>
         <button onclick="switchTeacherTab('roster')" id="tabBtn-roster" class="px-4 py-2 rounded-xl transition flex items-center space-x-2 text-amber-950 hover:bg-amber-300/80">
           <i data-lucide="users" class="w-4 h-4"></i>
@@ -1212,12 +1200,8 @@
           <i data-lucide="megaphone" class="w-4 h-4"></i>
           <span>皇室告示欄</span>
         </button>
-        <!-- 導師專屬全螢幕、通行密碼與權限鎖定快捷鈕 -->
+        <!-- 導師專屬通行密碼與權限鎖定快捷鈕（全螢幕已統一置於頂部導航列） -->
         <div class="ml-auto flex items-center space-x-1.5 sm:space-x-2">
-          <button type="button" id="btnTeacherFullscreen" data-fullscreen-toggle="page" onclick="toggleFullscreen()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-amber-100 text-amber-950 border border-amber-500 font-black text-xs flex items-center space-x-1 shadow-sm transition whitespace-nowrap" title="全螢幕檢視仙女議政廳（點名、作業、集點、動物園、名冊與告示欄）">
-            <span class="fs-icon">⛶</span>
-            <span class="fs-label">全螢幕</span>
-          </button>
           <button onclick="openChangePasswordModal()" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 font-black text-xs flex items-center space-x-1 shadow-sm transition" title="更改導師專屬通行密碼">
             <i data-lucide="key" class="w-3.5 h-3.5 text-amber-700"></i>
             <span>🔑 更改密碼</span>
@@ -1599,14 +1583,12 @@
                   class="flex-1 px-3 py-1.5 rounded-xl border-2 border-amber-400 bg-white font-mono font-bold text-xs sm:text-sm text-slate-900 focus:ring-2 focus:ring-amber-500 shadow-inner">
                 <button type="button" onclick="clearQuickPointSeats()" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold border border-slate-300 shadow-2xs transition" title="清空輸入框與選取">清空</button>
               </div>
-              <div class="flex items-center space-x-1.5 flex-wrap">
+              <div class="flex items-center space-x-1.5 flex-wrap gap-y-1">
                 <span class="text-xs font-black text-amber-950">點數：</span>
-                <button type="button" onclick="applyQuickPoints(1)" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-black text-xs shadow-2xs transition" title="為輸入座號各加 1 顆蘋果">+1 🍎</button>
-                <button type="button" onclick="applyQuickPoints(2)" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-black text-xs shadow-2xs transition" title="為輸入座號各加 2 顆蘋果">+2 🍎</button>
-                <button type="button" onclick="applyQuickPoints(3)" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-black text-xs shadow-2xs transition" title="為輸入座號各加 3 顆蘋果">+3 🍎</button>
-                <button type="button" onclick="applyQuickPoints(5)" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-black text-xs shadow-2xs transition" title="為輸入座號各加 5 顆蘋果">+5 🍎</button>
-                <button type="button" onclick="applyQuickPoints(-1)" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-black text-xs shadow-2xs transition" title="為輸入座號各扣 1 顆蘋果">-1 ⚠️</button>
-                <button type="button" onclick="applyQuickPoints(-2)" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-black text-xs shadow-2xs transition" title="為輸入座號各扣 2 顆蘋果">-2 ⚠️</button>
+                <div id="quickPointDeltaPresetsBar" class="flex items-center gap-1 flex-wrap">
+                  <!-- 動態由 renderQuickPointDeltaPresets() 渲染，每顆支援點擊加減點、✏️ 編輯、🗑️ 刪除 -->
+                </div>
+                <button type="button" onclick="promptAddQuickPointDeltaPreset()" class="px-2 py-1 rounded-lg bg-white hover:bg-amber-100 text-amber-950 border border-amber-400 font-black text-[11px] shadow-2xs transition cursor-pointer" title="新增自訂加減點快捷鈕">➕</button>
                 <button type="button" onclick="openBatchPointModal()" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 active:scale-95 text-amber-950 font-black text-xs shadow-2xs transition">自訂事由 ⚙️</button>
               </div>
             </div>
@@ -1676,10 +1658,10 @@
               </button>
             </div>
           </div>
-          <!-- 動物園成長五大階段說明橫幅 -->
-          <div class="relative z-10 text-xs text-emerald-950 bg-white/85 p-2.5 rounded-xl border border-emerald-300 font-bold flex flex-wrap items-center justify-between gap-2 shadow-2xs">
-            <span>🍎 <strong>動物園投餵飼料 ‧ 長大五大成長期 (依累積總飽食度)：</strong></span>
-            <span class="text-[11px] text-emerald-900 font-bold">🍼 0~29點 喝奶小幼崽 ➔ 🌿 30~59點 活潑小萌童 ➔ 🏃 60~99點 健壯少年期 ➔ 🦁 100~149點 威風大成體 ➔ 👑 150點以上 動物園人氣巨星！</span>
+          <!-- 動物園進化階段說明橫幅 (v119：每 200 點進化一階，上限 1000 點滿級可認養下一隻寵物) -->
+          <div id="zooEvolutionRulesBanner" class="relative z-10 text-xs text-emerald-950 bg-white/90 p-2.5 rounded-xl border border-emerald-300 font-bold flex flex-wrap items-center justify-between gap-2 shadow-2xs">
+            <span>✨ <strong>動物進化規則（每 200 點進化一階・上限 1000 點滿級可認養新寵物）：</strong></span>
+            <span class="text-[11px] text-emerald-900 font-bold">🍼 0~199 幼崽 ➔ 🌱 200 一階進化 ➔ ⚡ 400 二階進化 ➔ 🔥 600 三階進化 ➔ 🌟 800 四階菁英 ➔ 👑 1000 滿級 MAX（解鎖認養下一隻寵物！）</span>
           </div>
           <!-- 動物園草皮圍欄：27 隻動物生動棲息網格 -->
           <div id="petsOverviewGrid" class="relative z-10 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-9 gap-2.5">
@@ -2099,15 +2081,18 @@
         </div>
       </div>
 
-      <!-- 常用臨時宣布一鍵快捷列 -->
-      <div id="fairyWhiteboardPresetsBar" class="bg-white/90 border border-pink-200 rounded-2xl px-3 py-1.5 flex items-center gap-1.5 flex-wrap text-xs shadow-sm">
-        <span class="font-black text-pink-800 shrink-0">✨ 一鍵臨時宣布：</span>
-        <button type="button" onclick="insertFairyWhiteboardSnippet('📢 鐘響囉！請各位小小兵立刻回座位安靜坐好！')" class="px-2.5 py-1 rounded-xl bg-pink-50 hover:bg-pink-100 text-pink-900 border border-pink-200 font-bold transition">📢 鐘響回座</button>
-        <button type="button" onclick="insertFairyWhiteboardSnippet('🚶‍♀️ 下一節課請帶好課本與鉛筆盒，至走廊排隊前往專科教室！')" class="px-2.5 py-1 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-200 font-bold transition">🚶‍♀️ 專科教室集合</button>
-        <button type="button" onclick="insertFairyWhiteboardSnippet('🍱 午餐時間到！請抬餐小幫手洗手準備打菜，其餘同學拿出餐具！')" class="px-2.5 py-1 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-bold transition">🍱 午餐打菜提醒</button>
-        <button type="button" onclick="insertFairyWhiteboardSnippet('🧹 放學前請檢查：抽屜清空、地板乾淨、椅子靠攏、水壺餐袋帶回家！')" class="px-2.5 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 font-bold transition">🧹 放學整潔檢查</button>
-        <button type="button" onclick="insertFairyWhiteboardSnippet('📝 臨時通知：請打開聯絡簿，補抄最新宣布事項！')" class="px-2.5 py-1 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 font-bold transition">📝 補抄聯絡簿</button>
-        <button type="button" onclick="insertFairyWhiteboardSnippet('🎉 太棒了！今天全班表現超級優秀，給自己一個愛的鼓勵！')" class="px-2.5 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-200 font-bold transition">🎉 嘉獎全班</button>
+      <!-- 常用宣布事項一鍵快捷列 (v119：完整支援新增、編輯 ✏️、刪除 🗑️ 與恢復預設) -->
+      <div id="fairyWhiteboardPresetsBar" class="bg-white/90 border border-pink-200 rounded-2xl px-3 py-1.5 flex items-center justify-between gap-2 flex-wrap text-xs shadow-sm">
+        <div class="flex items-center gap-1.5 flex-wrap flex-1 min-w-0">
+          <span class="font-black text-pink-800 shrink-0">✨ 一鍵宣布快捷：</span>
+          <div id="whiteboardPresetsList" class="flex items-center gap-1.5 flex-wrap">
+            <!-- 動態由 renderFairyWhiteboardPresets() 渲染，每顆附編輯 ✏️ 與刪除 🗑️ -->
+          </div>
+        </div>
+        <div class="flex items-center space-x-1 shrink-0">
+          <button type="button" onclick="promptAddWhiteboardPreset()" class="px-2 py-1 rounded-lg bg-pink-100 hover:bg-pink-200 text-pink-900 border border-pink-300 font-black text-[11px] transition cursor-pointer" title="新增自訂白板宣布快捷">➕ 新增快捷</button>
+          <button type="button" onclick="resetWhiteboardPresetsUI()" class="px-2 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 font-bold text-[11px] transition cursor-pointer" title="恢復預設白板快捷">🔄 恢復預設</button>
+        </div>
       </div>
 
       <!-- 🧚‍♀️ 可愛仙女魔法邊框白板主體 -->
@@ -2185,7 +2170,7 @@
           <div class="flex items-center justify-center pt-1">
             <div class="fairy-ribbon-title rounded-full px-5 sm:px-8 py-1.5 sm:py-2 flex items-center space-x-2 max-w-2xl w-full justify-center">
               <span class="text-xl sm:text-2xl shrink-0">✨</span>
-              <input type="text" id="fairyWhiteboardTitleInput" oninput="handleFairyWhiteboardInput()" value="🧚‍♀️ 仙女臨時宣布事項" placeholder="輸入大白板標題..." class="bg-transparent text-center font-black text-lg sm:text-2xl lg:text-3xl text-pink-950 focus:outline-none w-full tracking-wide">
+              <input type="text" id="fairyWhiteboardTitleInput" oninput="handleFairyWhiteboardInput()" value="宣布事項" placeholder="輸入大白板標題..." class="bg-transparent text-center font-black text-lg sm:text-2xl lg:text-3xl text-pink-950 focus:outline-none w-full tracking-wide">
               <span class="text-xl sm:text-2xl shrink-0">✨</span>
             </div>
           </div>
@@ -2277,8 +2262,8 @@
         </div>
         <div>
           <label class="block font-black text-pink-900 mb-1 flex items-center justify-between gap-2">
-            <span class="text-sm">🧚‍♀️ 仙女有話說：（導師臨時提醒或鼓勵的話，有內容才顯示）</span>
-            <button type="button" onclick="var el=document.getElementById('editRemindersFairyNote'); if(el){el.value=''; el.focus();}" class="px-2 py-0.5 rounded-lg bg-pink-100 hover:bg-pink-200 text-pink-900 text-[11px] font-black border border-pink-300 shrink-0" title="清空仙女有話說（清空後大螢幕將自動隱藏不佔版面）">
+            <span class="text-sm">仙女：（導師臨時提醒或鼓勵的話，有內容才顯示）</span>
+            <button type="button" onclick="var el=document.getElementById('editRemindersFairyNote'); if(el){el.value=''; el.focus();}" class="px-2 py-0.5 rounded-lg bg-pink-100 hover:bg-pink-200 text-pink-900 text-[11px] font-black border border-pink-300 shrink-0" title="清空「仙女：」欄位（清空後大螢幕將自動隱藏不佔版面）">
               🧹 清空
             </button>
           </label>
@@ -2519,15 +2504,17 @@
         </div>
         <div id="broadcastComposeActiveMsg" class="text-sm sm:text-base font-black text-rose-950 whitespace-pre-wrap bg-white/80 rounded-xl p-2.5 border border-rose-200"></div>
       </div>
-      <!-- 常用快捷語句 -->
+      <!-- 常用快捷語句 (v119：完整支援新增、編輯 ✏️、刪除 🗑️ 與恢復預設) -->
       <div class="space-y-1.5">
-        <span class="text-xs font-black text-amber-950 block">⚡ 常用臨時交代快捷（點擊立即填入，可再修改）：</span>
-        <div class="flex flex-wrap gap-1.5">
-          <button type="button" onclick="fillBroadcastPreset('老師正在開會／處理事務，會晚 5 分鐘進教室，請大家先安靜自習！')" class="px-2.5 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-bold transition active:scale-95">⏳ 老師晚 5 分鐘進教室</button>
-          <button type="button" onclick="fillBroadcastPreset('請班長與各科小老師先帶領全班收齊聯絡簿與作業，放上講台！')" class="px-2.5 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-bold transition active:scale-95">📚 請先收齊聯絡簿與作業</button>
-          <button type="button" onclick="fillBroadcastPreset('請全班整理桌面、帶齊學用品，準備排隊前往科任教室／操場集合！')" class="px-2.5 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-bold transition active:scale-95">🏃 準備前往科任教室／集合</button>
-          <button type="button" onclick="fillBroadcastPreset('請大家先回到座位保持安靜，等老師回到教室再宣布重要事項！')" class="px-2.5 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-bold transition active:scale-95">🤫 回座位保持安靜等老師</button>
-          <button type="button" onclick="fillBroadcastPreset('請先拿出課本安靜預習或閱讀課外書，表現優異的組別老師回來加分！')" class="px-2.5 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-bold transition active:scale-95">📖 安靜閱讀預習加分</button>
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <span class="text-xs font-black text-amber-950">⚡ 常用臨時交代快捷（點擊立即填入，可自由新增／編輯／刪除）：</span>
+          <div class="flex items-center space-x-1">
+            <button type="button" onclick="promptAddBroadcastPreset()" class="px-2 py-0.5 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 border border-amber-400 text-[11px] font-black transition cursor-pointer">➕ 新增快捷</button>
+            <button type="button" onclick="resetBroadcastPresetsUI()" class="px-2 py-0.5 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 text-[11px] font-bold transition cursor-pointer">🔄 恢復預設</button>
+          </div>
+        </div>
+        <div id="broadcastPresetsBar" class="flex flex-wrap gap-1.5">
+          <!-- 動態由 renderBroadcastPresets() 渲染，每顆附編輯 ✏️ 與刪除 🗑️ -->
         </div>
       </div>
       <!-- 標題與訊息輸入框 -->
@@ -3533,7 +3520,7 @@
             <!-- 🧚‍♀️ 仙女有話說 (v90：大屏單雙日，有內容時才顯示，無則隱藏不佔空間) -->
             <div id="contactProjFairyNoteBox" class="hidden bg-gradient-to-r from-pink-50 via-rose-50 to-amber-50 border-2 border-pink-300 px-3.5 py-2 rounded-xl shadow-2xs">
               <div class="flex items-start space-x-2 text-2xl sm:text-3xl lg:text-4xl font-black leading-snug">
-                <span class="text-pink-700 shrink-0">🧚‍♀️ 仙女有話說：</span>
+                <span class="text-pink-700 shrink-0">仙女：</span>
                 <span id="contactProjFairyNoteText" class="text-rose-950 whitespace-pre-wrap break-words flex-1"></span>
               </div>
             </div>
@@ -3616,7 +3603,7 @@
             <!-- 🧚‍♀️ 仙女有話說 (v90：大屏三日，有內容時才顯示，無則隱藏不佔空間) -->
             <div id="contactProjFairyNoteBox3Days" class="hidden bg-gradient-to-r from-pink-50 via-rose-50 to-amber-50 border-2 border-pink-300 px-3.5 py-2 rounded-xl shadow-2xs">
               <div class="flex items-start space-x-2 text-2xl sm:text-3xl lg:text-4xl font-black leading-snug">
-                <span class="text-pink-700 shrink-0">🧚‍♀️ 仙女有話說：</span>
+                <span class="text-pink-700 shrink-0">仙女：</span>
                 <span id="contactProjFairyNoteText3Days" class="text-rose-950 whitespace-pre-wrap break-words flex-1"></span>
               </div>
             </div>
@@ -4529,16 +4516,20 @@
           <!-- 動態渲染活動情境快捷按鈕 -->
         </div>
       </div>
-      <!-- v93：合併自下課紅綠燈之「下課快速倒數」快捷按鈕群（點擊立即啟動並同步下課紅綠燈倒數） -->
-      <div id="timerBreakQuickBar" class="bg-amber-100/80 border border-amber-300 rounded-xl p-2 flex flex-wrap items-center justify-between gap-2 text-xs font-black">
-        <span class="text-amber-950 flex items-center space-x-1">
-          <span>⚡</span>
-          <span>下課快速倒數：</span>
-        </span>
-        <div class="flex flex-wrap items-center gap-1.5">
-          <button type="button" onclick="startQuickBreakTimer(5, '5分鐘短下課')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-200 text-amber-950 border border-amber-400 shadow-2xs transition active:scale-95" title="一鍵開始 5 分鐘短下課倒數">⏱️ 5分</button>
-          <button type="button" onclick="startQuickBreakTimer(10, '10分鐘下課')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-200 text-amber-950 border border-amber-400 shadow-2xs transition active:scale-95" title="一鍵開始 10 分鐘下課倒數">⏱️ 10分</button>
-          <button type="button" onclick="startQuickBreakTimer(20, '20分鐘大下課')" class="px-2.5 py-1 rounded-lg bg-amber-300 hover:bg-amber-400 text-amber-950 border border-amber-500 shadow-2xs transition active:scale-95" title="一鍵開始 20 分鐘大下課倒數">🌟 20分大下課</button>
+      <!-- v93/v119：合併自下課紅綠燈之「下課快速倒數」快捷按鈕群（支援新增、編輯 ✏️、刪除 🗑️ 與恢復預設） -->
+      <div id="timerBreakQuickBar" class="bg-amber-100/80 border border-amber-300 rounded-xl p-2 space-y-1.5 text-xs font-black">
+        <div class="flex flex-wrap items-center justify-between gap-1.5">
+          <span class="text-amber-950 flex items-center space-x-1">
+            <span>⚡</span>
+            <span>下課快速倒數：</span>
+          </span>
+          <div class="flex items-center space-x-1">
+            <button type="button" onclick="promptAddBreakQuickTimerPreset()" class="px-2 py-0.5 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 border border-amber-400 text-[11px] font-black transition cursor-pointer">➕ 新增</button>
+            <button type="button" onclick="resetBreakQuickTimerPresetsUI()" class="px-2 py-0.5 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 text-[11px] font-bold transition cursor-pointer">🔄 預設</button>
+          </div>
+        </div>
+        <div id="timerBreakQuickPresetsGrid" class="flex flex-wrap items-center gap-1.5">
+          <!-- 動態由 renderBreakQuickTimerPresets() 渲染，每顆附編輯 ✏️ 與刪除 🗑️ -->
         </div>
       </div>
       <!-- 活動名稱自訂 -->
@@ -5878,8 +5869,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261210_v117"></script>
-  <script src="ui.js?v=20261210_v117"></script>
+  <script src="app.js?v=20261210_v119"></script>
+  <script src="ui.js?v=20261210_v119"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {
@@ -7535,7 +7526,8 @@
             st.lifetimePoints = currentPts;
           }
           var effectivePts = lifetime;
-          var maxAllowed = 1 + Math.floor(lifetime / 500);
+          var petCap = (window.KingdomApp && window.KingdomApp.PET_MAX_POINTS) || 1000;
+          var maxAllowed = 1 + Math.floor(lifetime / petCap);
           var validPets = (st.pets || [{ type: defaultPet }]).slice(0, maxAllowed);
           st.pets = validPets;
 
@@ -7549,12 +7541,12 @@
 
           var curPet = validPets[activeIdx] || validPets[0];
           var curType = curPet.type.toLowerCase();
-          var curExp = activeIdx === 0 ? effectivePts : Math.max(0, effectivePts - activeIdx * 500);
-          var curStatus = (window.KingdomApp && window.KingdomApp.getAnimalStatus) ? window.KingdomApp.getAnimalStatus(curType, curExp) : { animalName: '獅子', stageTitle: '幼年', progressPct: 50 };
+          var curExp = Math.min(petCap, Math.max(0, effectivePts - activeIdx * petCap));
+          var curStatus = (window.KingdomApp && window.KingdomApp.getAnimalStatus) ? window.KingdomApp.getAnimalStatus(curType, curExp) : { animalName: '獅子', stageTitle: '幼年', progressPct: 50, totalProgressPct: 50 };
           var curSvg = (window.KingdomApp && window.KingdomApp.renderAnimalSVG) ? window.KingdomApp.renderAnimalSVG(curType, curStatus.stageIndex) : '🦁';
 
           var isDrawerOpen = window.rosterOpenPetDrawers && window.rosterOpenPetDrawers.has(st.id);
-          var reqPtsForNext = validPets.length * 500;
+          var reqPtsForNext = validPets.length * petCap;
 
           var petSectionHtml = 
             '<div class="inline-flex flex-col items-center justify-center w-full min-w-[250px] max-w-[320px]">' +
@@ -7577,7 +7569,7 @@
           if (validPets.length > 1) {
             var optionsPets = validPets.map(function(p, pIdx) {
               var sType = p.type.toLowerCase();
-              var sExp = pIdx === 0 ? effectivePts : Math.max(0, effectivePts - pIdx * 500);
+              var sExp = Math.min(petCap, Math.max(0, effectivePts - pIdx * petCap));
               var sStatus = (window.KingdomApp && window.KingdomApp.getAnimalStatus) ? window.KingdomApp.getAnimalStatus(sType, sExp) : { animalName: '萌寵', stageTitle: '' };
               var isLatest = pIdx === validPets.length - 1;
               return '<option value="' + pIdx + '" ' + (pIdx === activeIdx ? 'selected' : '') + '>' + (isLatest ? '🌟 ' : '🐾 ') + '第' + (pIdx + 1) + '隻: ' + sStatus.animalName + ' (' + sStatus.stageTitle + ')</option>';
@@ -7600,7 +7592,7 @@
             if (isDrawerOpen) {
               var drawerItems = validPets.map(function(p, pIdx) {
                 var sType = p.type.toLowerCase();
-                var sExp = pIdx === 0 ? effectivePts : Math.max(0, effectivePts - pIdx * 500);
+                var sExp = Math.min(petCap, Math.max(0, effectivePts - pIdx * petCap));
                 var sStatus = (window.KingdomApp && window.KingdomApp.getAnimalStatus) ? window.KingdomApp.getAnimalStatus(sType, sExp) : { animalName: '萌寵', stageTitle: '' };
                 var sSvg = (window.KingdomApp && window.KingdomApp.renderAnimalSVG) ? window.KingdomApp.renderAnimalSVG(sType, sStatus.stageIndex) : '🐾';
                 var isLatest = pIdx === validPets.length - 1;
