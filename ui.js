@@ -4185,11 +4185,18 @@ function renderHwReflectionConfirmList() {
   listEl.innerHTML = students.map(st => {
     const isChecked = pendingHwReflectionConfirmCtx.checkedStudentIds.has(st.id);
     const alreadyHas = hasExistingReflectionForHw(st.id, hw.id);
+    const isOnLeave = (typeof store.isStudentOnLeaveOnDate === 'function') && (
+      store.isStudentOnLeaveOnDate(st, hwDate) ||
+      store.isStudentOnLeaveOnDate(st, hw.date) ||
+      store.isStudentOnLeaveOnDate(st, hw.dueDate)
+    );
     const isPresent = (typeof store.isStudentPresentOnDate === 'function') ? store.isStudentPresentOnDate(st, hwDate) : true;
     const seatPad = String(st.seatNo).padStart(2, '0');
     const tags = [];
-    if (!isPresent) {
-      tags.push('<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 font-black">🏖️ 當日未出席</span>');
+    if (isOnLeave) {
+      tags.push('<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 font-black">🏖️ 當日請假</span>');
+    } else if (!isPresent) {
+      tags.push('<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">⏰ 尚未打卡</span>');
     }
     if (alreadyHas) {
       tags.push('<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-200 text-rose-900 font-black">已有此作業自省卡</span>');
@@ -4218,9 +4225,13 @@ function openHwReflectionConfirmModal(ctx) {
 
   ctx.students.forEach(st => {
     const alreadyHas = hasExistingReflectionForHw(st.id, hw.id);
-    const isPresent = (typeof store.isStudentPresentOnDate === 'function') ? store.isStudentPresentOnDate(st, hwDate) : true;
-    // 預設勾選：當日有出席且尚未針對此作業開立自省卡者（若為單人點選且已開卡或未出席，仍可由老師手動勾選）
-    if (isPresent && !alreadyHas) {
+    const isOnLeave = (typeof store.isStudentOnLeaveOnDate === 'function') && (
+      store.isStudentOnLeaveOnDate(st, hwDate) ||
+      store.isStudentOnLeaveOnDate(st, hw.date) ||
+      store.isStudentOnLeaveOnDate(st, hw.dueDate)
+    );
+    // ★ v117：只要未請假且尚未針對此作業開卡，預設即勾選派發自省卡（不再因尚未打卡而漏勾！） ★
+    if (!isOnLeave && !alreadyHas) {
       checkedSet.add(st.id);
     }
   });
@@ -4379,6 +4390,78 @@ function markAllHomeworkStudentsSubmitted(hwId) {
   showToast(`✅ 已將【${hw.title || '作業'}】${changed} 位小小兵全部設為「準時已繳交」！`);
 }
 
+function toggleHwTopStatsDrawer(type, forceOpen) {
+  if (!window.hwTopStatsDrawerState) {
+    window.hwTopStatsDrawerState = { pending: false, revision: false };
+  }
+  if (type !== 'pending' && type !== 'revision') return;
+  const nextState = (typeof forceOpen === 'boolean') ? forceOpen : !window.hwTopStatsDrawerState[type];
+  window.hwTopStatsDrawerState[type] = nextState;
+
+  const panelId = type === 'pending' ? 'hwTopPendingStatsDrawer' : 'homeworkRevisionStatsRow';
+  const btnId = type === 'pending' ? 'btnHwTopStats-pending' : 'btnHwTopStats-revision';
+  const arrowId = type === 'pending' ? 'arrowHwTopStats-pending' : 'arrowHwTopStats-revision';
+  const panel = document.getElementById(panelId);
+  const btn = document.getElementById(btnId);
+  const arrow = document.getElementById(arrowId);
+  if (panel) panel.classList.toggle('hidden', !nextState);
+  if (btn) btn.setAttribute('aria-expanded', nextState ? 'true' : 'false');
+  if (arrow) arrow.textContent = nextState ? '▴' : '▾';
+}
+
+function issueHomeworkReflectionCardDirect(hwId, studentId) {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || !store.data) return;
+  const hw = (store.data.homework || []).find(h => String(h.id) === String(hwId));
+  const st = (store.data.students || []).find(s => String(s.id) === String(studentId) || String(s.seatNo) === String(studentId));
+  if (!hw || !st) return;
+  const hwLabel = hw.title || hw.presetName || '日常作業';
+  const hwDate = hw.dueDate || hw.date || (window.KingdomApp.getTodayDateString ? window.KingdomApp.getTodayDateString() : '');
+  store.addReflectionCard(st.id, `作業未交（${hwLabel}）`, {
+    hwId: String(hw.id),
+    hwDate: hwDate,
+    teacherConfirmed: true
+  });
+  if (window.KingdomApp.cloudSync && typeof window.KingdomApp.cloudSync.push === 'function') {
+    window.KingdomApp.cloudSync.push({ silent: true, force: true });
+  }
+  if (window.KingdomApp.sound && window.KingdomApp.sound.playCoin) window.KingdomApp.sound.playCoin();
+  renderHomeworkSummaryBoard();
+  renderTrafficView();
+  if (typeof activeTrafficStudentId !== 'undefined' && activeTrafficStudentId && String(activeTrafficStudentId) === String(st.id)) {
+    const modal = document.getElementById("trafficDetailModal");
+    if (modal && !modal.classList.contains("hidden")) {
+      openTrafficDetailModal(st.id);
+    }
+  }
+  showToast(`🪑 已為 ${String(st.seatNo).padStart(2, '0')}號 ${st.name} 發派自省卡（作業未交：${hwLabel}）`);
+}
+
+function toggleTrafficDetailHwRevised(hwId, studentId, isRevised) {
+  if (!isRevised) return;
+  if (typeof studentMarkHomeworkRevised === 'function') {
+    studentMarkHomeworkRevised(hwId, studentId);
+  } else {
+    applyStudentHomeworkStatusCommitted(hwId, studentId, 'submitted');
+  }
+  const modal = document.getElementById("trafficDetailModal");
+  if (modal && !modal.classList.contains("hidden")) {
+    openTrafficDetailModal(studentId);
+  }
+}
+
+function quickCompleteTrafficHwFromDetailModal(hwId, studentId, targetStatus) {
+  applyStudentHomeworkStatusCommitted(hwId, studentId, targetStatus || 'late');
+  if (window.KingdomApp && window.KingdomApp.cloudSync && typeof window.KingdomApp.cloudSync.push === 'function') {
+    window.KingdomApp.cloudSync.push({ silent: true, force: true });
+  }
+  const modal = document.getElementById("trafficDetailModal");
+  if (modal && !modal.classList.contains("hidden")) {
+    openTrafficDetailModal(studentId);
+  }
+  showToast(targetStatus === 'submitted' ? '✅ 已登記訂正完畢！' : '⏰ 已標記作業補交（既有自省卡不自動移除）');
+}
+
 if (typeof window !== 'undefined') {
   window.toggleHwStudentActionDrawer = toggleHwStudentActionDrawer;
   window.openHwReflectionConfirmModal = openHwReflectionConfirmModal;
@@ -4388,6 +4471,10 @@ if (typeof window !== 'undefined') {
   window.confirmHwReflectionModal = confirmHwReflectionModal;
   window.openHwPendingReflectionConfirmModal = openHwPendingReflectionConfirmModal;
   window.markAllHomeworkStudentsSubmitted = markAllHomeworkStudentsSubmitted;
+  window.toggleHwTopStatsDrawer = toggleHwTopStatsDrawer;
+  window.issueHomeworkReflectionCardDirect = issueHomeworkReflectionCardDirect;
+  window.toggleTrafficDetailHwRevised = toggleTrafficDetailHwRevised;
+  window.quickCompleteTrafficHwFromDetailModal = quickCompleteTrafficHwFromDetailModal;
 }
 
 function applyStudentHomeworkStatusCommitted(hwId, studentId, targetStatus) {
@@ -4575,25 +4662,34 @@ function renderHomeworkSummaryBoard() {
   }
 
   const isAnyDrawerOpen = window.openHomeworkDrawerIds && window.openHomeworkDrawerIds.size > 0;
+  if (!window.hwTopStatsDrawerState) {
+    window.hwTopStatsDrawerState = { pending: false, revision: false };
+  }
+  const isPendingStatsOpen = Boolean(window.hwTopStatsDrawerState.pending);
+  const isRevisionStatsOpen = Boolean(window.hwTopStatsDrawerState.revision);
 
-  // 產生「當日作業概況與抽屜導航列」 (第一列：各項未交統計＋作業抽屜並排；下方緊接醒目紫色「尚未訂正完成統計」專區)
+  // ★ v117：作業未交最上方統計（各項未交統計＋尚未訂正統計）全面改為「預設收合抽屜」大幅節省版面空間！ ★
   const tabsBarHtml = `
     <div class="space-y-2">
-      <!-- 第一列：左側各項未交統計 ＋ 右側作業抽屜並在同一行，大幅縮減縱向佔位免滾動滑鼠 -->
+      <!-- 單排精簡控制條：左側雙統計抽屜鈕（預設收合）＋ 右側作業抽屜與新增工具 -->
       <div class="bg-gradient-to-r from-amber-100/95 via-yellow-100/95 to-amber-100/95 p-2 sm:p-2.5 rounded-2xl border-2 border-amber-300 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 shadow-xs">
-        <!-- 左側：跨日期每天未交統計按鈕列 (緊湊單行並排，點擊直接催交與展開) -->
-        <div class="flex items-center gap-1.5 flex-wrap flex-1 min-w-0">
-          <span class="text-xs font-black text-amber-900/90 mr-0.5 flex items-center space-x-1 shrink-0">
+        <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+          <button type="button" id="btnHwTopStats-pending" onclick="toggleHwTopStatsDrawer('pending')" aria-expanded="${isPendingStatsOpen ? 'true' : 'false'}" class="px-2.5 py-1.5 rounded-xl text-xs font-black transition flex items-center space-x-1.5 border-2 shadow-2xs active:scale-95 ${allPendingHwItems.length > 0 ? 'bg-rose-50 hover:bg-rose-100 text-rose-950 border-rose-300' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-950 border-emerald-300'}" title="展開或收合跨日期各項未交作業統計抽屜">
             <span>📢</span>
-            <span>各項未交統計：</span>
-          </span>
-          <div class="flex items-center gap-1.5 flex-wrap">
-            ${pendingButtonsHtml}
-          </div>
+            <span>各項未交統計</span>
+            <span class="px-1.5 py-0.2 rounded-full text-[11px] font-black ${allPendingHwItems.length > 0 ? 'bg-rose-500 text-white' : 'bg-emerald-600 text-white'}">${allPendingHwItems.length}項</span>
+            <span id="arrowHwTopStats-pending" class="text-[11px]">${isPendingStatsOpen ? '▴' : '▾'}</span>
+          </button>
+          <button type="button" id="btnHwTopStats-revision" onclick="toggleHwTopStatsDrawer('revision')" aria-expanded="${isRevisionStatsOpen ? 'true' : 'false'}" class="px-2.5 py-1.5 rounded-xl text-xs font-black transition flex items-center space-x-1.5 border-2 shadow-2xs active:scale-95 ${allRevisionHwItems.length > 0 ? 'bg-purple-50 hover:bg-purple-100 text-purple-950 border-purple-300' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-950 border-emerald-300'}" title="展開或收合跨日期尚未訂正完成統計抽屜">
+            <span>✏️</span>
+            <span>尚未訂正統計</span>
+            <span class="px-1.5 py-0.2 rounded-full text-[11px] font-black ${allRevisionHwItems.length > 0 ? 'bg-purple-600 text-white' : 'bg-emerald-600 text-white'}">${allRevisionHwItems.length}項</span>
+            <span id="arrowHwTopStats-revision" class="text-[11px]">${isRevisionStatsOpen ? '▴' : '▾'}</span>
+          </button>
         </div>
 
-        <!-- 右側：當日各項作業抽屜切換與操作列 (並在同一行，免滾動滑鼠) -->
-        <div class="flex items-center space-x-1.5 shrink-0 ml-auto">
+        <!-- 右側：當日各項作業抽屜切換與操作列 -->
+        <div class="flex flex-wrap items-center gap-1.5 shrink-0 ml-auto">
           ${dayHomeworkList.length > 0 ? `
             <span class="text-xs font-black text-amber-950 hidden xl:inline-flex items-center space-x-1 shrink-0">
               <span>📋</span>
@@ -4631,15 +4727,28 @@ function renderHomeworkSummaryBoard() {
         </div>
       </div>
 
-      <!-- 第二列：跨日期「尚未訂正完成統計」獨立醒目紫色專區 (位於各項未交統計正下方，點擊直接跳轉訂正名單) -->
-      <div id="homeworkRevisionStatsRow" class="bg-gradient-to-r from-purple-50 via-fuchsia-50/80 to-purple-50 p-2 sm:p-2.5 rounded-2xl border-2 border-purple-300 flex items-center gap-1.5 flex-wrap shadow-xs">
+      <!-- 展開抽屜 1：📢 各項未交統計名單（預設 hidden 收合省版面） -->
+      <div id="hwTopPendingStatsDrawer" class="${isPendingStatsOpen ? '' : 'hidden'} bg-rose-50/90 p-2.5 rounded-2xl border-2 border-rose-300 flex items-center gap-1.5 flex-wrap shadow-xs">
+        <span class="text-xs font-black text-rose-950 mr-0.5 flex items-center space-x-1 shrink-0">
+          <span>📢</span>
+          <span>各項未交統計：</span>
+        </span>
+        <div class="flex items-center gap-1.5 flex-wrap flex-1">
+          ${pendingButtonsHtml}
+        </div>
+        <button type="button" onclick="toggleHwTopStatsDrawer('pending', false)" class="px-2 py-0.5 rounded-lg bg-rose-200 hover:bg-rose-300 text-rose-950 text-[11px] font-black shrink-0">▴ 收合</button>
+      </div>
+
+      <!-- 展開抽屜 2：✏️ 尚未訂正完成統計名單（預設 hidden 收合省版面） -->
+      <div id="homeworkRevisionStatsRow" class="${isRevisionStatsOpen ? '' : 'hidden'} bg-gradient-to-r from-purple-50 via-fuchsia-50/80 to-purple-50 p-2.5 rounded-2xl border-2 border-purple-300 flex items-center gap-1.5 flex-wrap shadow-xs">
         <span class="text-xs font-black text-purple-950 mr-0.5 flex items-center space-x-1 shrink-0">
           <span>✏️</span>
           <span>尚未訂正完成統計：</span>
         </span>
-        <div class="flex items-center gap-1.5 flex-wrap">
+        <div class="flex items-center gap-1.5 flex-wrap flex-1">
           ${revisionButtonsHtml}
         </div>
+        <button type="button" onclick="toggleHwTopStatsDrawer('revision', false)" class="px-2 py-0.5 rounded-lg bg-purple-200 hover:bg-purple-300 text-purple-950 text-[11px] font-black shrink-0">▴ 收合</button>
       </div>
     </div>
   `;
@@ -4818,6 +4927,9 @@ function renderHomeworkSummaryBoard() {
                             </button>
                             <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'revision')" title="移動至【需訂正】" class="flex-1 px-2 py-1 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-900 border border-purple-300 font-black text-xs transition flex items-center justify-center space-x-1">
                               <span>⚠️</span><span>訂正</span>
+                            </button>
+                            <button type="button" onclick="issueHomeworkReflectionCardDirect('${hw.id}', ${s.id})" title="因未交此作業直接發派 1 張座位自省卡" class="flex-1 px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-black text-xs shadow-2xs transition active:scale-95 flex items-center justify-center space-x-1">
+                              <span>🪑</span><span>${hasExistingReflectionForHw(s.id, hw.id) ? '再發卡' : '發自省卡'}</span>
                             </button>
                           ` : (col.id === 'revision' ? `
                             <button type="button" onclick="setStudentHomeworkStatus('${hw.id}', ${s.id}, 'submitted')" title="標記為【已訂正 (準時已繳交)】" class="flex-1 px-2 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-white font-black text-xs shadow-2xs transition active:scale-95 flex items-center justify-center space-x-1">
@@ -5196,6 +5308,10 @@ function updateBatchHwModalTitleAndButton(hw) {
   }
   if (btnSubmit) {
     btnSubmit.innerHTML = `<span>💾 儲存並登記【${label}】</span>`;
+  }
+  const noticeEl = document.getElementById("batchHwPendingReflectionNotice");
+  if (noticeEl) {
+    noticeEl.classList.toggle("hidden", activeBatchTargetStatus !== 'pending');
   }
 }
 
@@ -8773,324 +8889,234 @@ function openTrafficDetailModal(studentId) {
   const remCount = status.reminderCount || 0;
   const bCard = (window.KingdomApp.store.data.behaviorCards && (window.KingdomApp.store.data.behaviorCards[st.id] || window.KingdomApp.store.data.behaviorCards[st.seatNo])) || {};
 
-  // 作業列表與狀態摘要 (v104：嚴格排除未來日期作業，避免時間未到卻顯示未繳交)
+  // 作業列表與狀態摘要 (v104 排除未來作業；v117：缺交與需訂正置頂，需訂正提供「☑️ 勾選訂正完畢」，未繳交提供「⏰ 補交」與「🪑 發自省卡」)
   const modalTodayStr = (window.KingdomApp && window.KingdomApp.getTodayDateString) ? window.KingdomApp.getTodayDateString() : new Date().toISOString().slice(0, 10);
   let hasPendingOrRevisionHw = false;
-  const hwList = (window.KingdomApp.store.data.homework || []).filter(hw => {
+  let pendingOrRevCount = 0;
+  const visibleHws = (window.KingdomApp.store.data.homework || []).filter(hw => {
     if (!hw) return false;
     const isFutureHw = (hw.dueDate && hw.dueDate > modalTodayStr) || (!hw.dueDate && hw.date && hw.date > modalTodayStr);
     return !isFutureHw;
   }).map(hw => {
     const rec = (hw.records && (hw.records[st.id] !== undefined ? hw.records[st.id] : hw.records[st.seatNo])) || 'submitted';
-    let badge = '';
+    const priority = (rec === 'revision') ? 0 : ((rec === 'pending' || rec === 'missing') ? 1 : 2);
+    return { hw, rec, priority };
+  }).sort((a, b) => a.priority - b.priority);
+
+  const hwList = visibleHws.map(({ hw, rec }) => {
+    const hwIdEsc = String(hw.id).replace(/'/g, "\\'");
+    const hwDateTag = hw.dueDate || hw.date || '';
+    let actionHtml = '';
     if (rec === 'submitted' || rec === 'excellent') {
-      badge = `<span class="text-emerald-800 bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 rounded-lg font-black text-xs sm:text-sm">✅ 準時已交</span>`;
+      actionHtml = `<span class="text-emerald-800 bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded-lg font-black text-xs">✅ 準時已交</span>`;
     } else if (rec === 'late') {
-      badge = `<span class="text-amber-900 bg-amber-100 border border-amber-300 px-2.5 py-0.5 rounded-lg font-black text-xs sm:text-sm">⏰ 遲交已補</span>`;
+      actionHtml = `<span class="text-amber-900 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-lg font-black text-xs">⏰ 遲交已補</span>`;
     } else if (rec === 'revision') {
       hasPendingOrRevisionHw = true;
-      badge = `<span class="text-purple-900 bg-purple-100 border border-purple-300 px-2.5 py-0.5 rounded-lg font-black text-xs sm:text-sm">⚠️ 需訂正</span>`;
+      pendingOrRevCount++;
+      actionHtml = `
+        <div class="flex items-center space-x-1.5 shrink-0">
+          <span class="text-purple-900 bg-purple-100 border border-purple-300 px-2 py-0.5 rounded-lg font-black text-xs">⚠️ 需訂正</span>
+          <label class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-500 text-emerald-950 font-black text-xs cursor-pointer transition active:scale-95 shadow-2xs" title="勾選即標記此項作業訂正完畢並即時消燈">
+            <input type="checkbox" class="traffic-detail-rev-checkbox w-4 h-4 accent-emerald-600 rounded cursor-pointer" onchange="toggleTrafficDetailHwRevised('${hwIdEsc}', ${st.id}, this.checked)">
+            <span>訂正完畢</span>
+          </label>
+        </div>
+      `;
     } else {
       hasPendingOrRevisionHw = true;
-      badge = `<span class="text-rose-900 bg-rose-100 border border-rose-300 px-2.5 py-0.5 rounded-lg font-black text-xs sm:text-sm">❌ 未繳交</span>`;
+      pendingOrRevCount++;
+      const alreadyHasCard = (typeof hasExistingReflectionForHw === 'function') ? hasExistingReflectionForHw(st.id, hw.id) : false;
+      actionHtml = `
+        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+          <span class="text-rose-900 bg-rose-100 border border-rose-300 px-2 py-0.5 rounded-lg font-black text-xs">❌ 未繳交</span>
+          <button type="button" onclick="quickCompleteTrafficHwFromDetailModal('${hwIdEsc}', ${st.id}, 'late')" class="px-2 py-0.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-amber-950 font-black text-xs shadow-2xs transition active:scale-95" title="標記此作業已補交（既有自省卡不會自動移除）">⏰ 補交</button>
+          <button type="button" onclick="issueHomeworkReflectionCardDirect('${hwIdEsc}', ${st.id})" class="px-2 py-0.5 rounded-lg ${alreadyHasCard ? 'bg-rose-100 text-rose-800 border border-rose-300' : 'bg-rose-600 hover:bg-rose-700 text-white shadow-2xs'} font-black text-xs transition active:scale-95" title="因未交此作業發派 1 張座位自省卡">🪑 ${alreadyHasCard ? '已發卡(+1)' : '發自省卡'}</button>
+        </div>
+      `;
     }
     return `
-      <div class="flex items-center justify-between p-2.5 rounded-xl bg-amber-50/70 border border-amber-200">
-        <span class="font-bold text-slate-900 text-sm sm:text-base">${hw.title}</span>
-        ${badge}
+      <div class="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 rounded-xl ${rec === 'revision' ? 'bg-purple-50/90 border-2 border-purple-300' : ((rec === 'pending' || rec === 'missing') ? 'bg-rose-50/90 border-2 border-rose-300' : 'bg-amber-50/50 border border-amber-200')}">
+        <div class="flex items-center space-x-1.5 min-w-0">
+          <span class="font-black text-slate-900 text-xs sm:text-sm truncate">${hw.title}</span>
+          ${hwDateTag ? `<span class="text-[10px] font-mono text-slate-500 shrink-0">(${hwDateTag.slice(5)})</span>` : ''}
+        </div>
+        ${actionHtml}
       </div>
     `;
   }).join('');
 
   content.innerHTML = `
-    <!-- 頂部當前判定結果 (大字體醒目橫幅) -->
-    <div class="p-3.5 sm:p-4 rounded-2xl border-2 ${status.cardClass || ''} flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-xs">
-      <div class="space-y-1">
-        <div class="flex items-center space-x-2">
-          <span class="text-base sm:text-lg font-black">${status.label}</span>
-          ${status.isOverridden ? '<span class="text-xs bg-amber-400 text-amber-950 font-black px-2 py-0.5 rounded-md">導師指定覆寫</span>' : ''}
-        </div>
-        <p class="text-xs sm:text-sm font-bold text-slate-800 leading-relaxed">${status.desc}</p>
+    <!-- 頂部當前判定結果 (精簡醒目橫幅) -->
+    <div class="p-3 rounded-2xl border-2 ${status.cardClass || ''} flex flex-wrap items-center justify-between gap-2 shadow-xs">
+      <div class="flex flex-wrap items-center gap-2 min-w-0">
+        <span class="text-base sm:text-lg font-black shrink-0">${status.label}</span>
+        ${status.isOverridden ? '<span class="text-[11px] bg-amber-400 text-amber-950 font-black px-2 py-0.5 rounded-md">導師覆寫</span>' : ''}
+        <span class="text-xs font-bold text-slate-700 truncate">${status.desc}</span>
       </div>
-      <div class="flex items-center flex-wrap gap-2 flex-shrink-0">
-        <span class="text-xs sm:text-sm font-black px-3 py-1.5 rounded-xl ${remCount > 0 ? 'bg-yellow-100 text-yellow-900 border border-yellow-300' : 'bg-slate-100 text-slate-600'}">
-          📝 提醒單：${remCount} 張
-        </span>
-        <span class="text-xs sm:text-sm font-black px-3 py-1.5 rounded-xl ${refCount > 0 ? 'bg-rose-100 text-rose-900 border border-rose-300' : 'bg-slate-100 text-slate-600'}">
-          🪑 自省卡：${refCount} 張
-        </span>
-        <span class="text-xs sm:text-sm font-black px-3 py-1.5 rounded-xl ${srvCount > 0 ? 'bg-orange-100 text-orange-900 border border-orange-300' : 'bg-slate-100 text-slate-600'}">
-          🧹 愛班卡：${srvCount} 張
-        </span>
+      <div class="flex items-center flex-wrap gap-1.5 flex-shrink-0">
+        <span class="text-xs font-black px-2.5 py-1 rounded-xl ${refCount > 0 ? 'bg-rose-100 text-rose-900 border border-rose-300' : 'bg-slate-100 text-slate-600'}">🪑 自省 ${refCount}</span>
+        <span class="text-xs font-black px-2.5 py-1 rounded-xl ${srvCount > 0 ? 'bg-orange-100 text-orange-900 border border-orange-300' : 'bg-slate-100 text-slate-600'}">🧹 愛班 ${srvCount}</span>
+        <span class="text-xs font-black px-2.5 py-1 rounded-xl ${remCount > 0 ? 'bg-yellow-100 text-yellow-900 border border-yellow-300' : 'bg-slate-100 text-slate-600'}">📝 提醒 ${remCount}</span>
       </div>
     </div>
 
-    <!-- ★ 紀律卡牌兩大獨立專區並排呈現 (免切換Tab、字體放大清晰、一目了然) ★ -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-      
-      <!-- ============================================================== -->
-      <!-- 左欄獨立專區：🪑 座位自省卡專區 (大字舒適、明細清楚、附手動核銷移除) -->
-      <!-- ============================================================== -->
-      <div class="bg-white p-4 rounded-2xl border-2 border-rose-300 space-y-3 shadow-xs">
-        <!-- 專區標題與累計 -->
-        <div class="flex items-center justify-between pb-2.5 border-b-2 border-rose-200">
-          <div class="flex items-center space-x-2">
-            <span class="text-2xl">🪑</span>
-            <div>
-              <h4 class="text-base sm:text-lg font-black text-rose-950">座位自省卡專區</h4>
-              <span class="text-[11px] text-rose-700 font-bold">已停用未交自動新增・改由導師登記作業時手動確認（補交不自動刪除，須導師確認移除）</span>
-            </div>
-          </div>
-          <div class="text-right">
-            <span class="text-[11px] text-rose-800 font-bold block">目前累計</span>
-            <div class="text-base sm:text-lg font-black text-rose-700">
-              <span class="text-xl sm:text-2xl font-digital">${refCount}</span> 張
-            </div>
-          </div>
+    <!-- ★ v117：作業繳交與「☑️ 勾選訂正完畢」專區（缺交／需訂正自動排最上方，可直接勾選訂正完畢或發自省卡！） ★ -->
+    <details id="trafficDetailHomeworkSection" class="bg-white rounded-2xl border-2 ${hasPendingOrRevisionHw ? 'border-amber-400' : 'border-amber-200'} p-3 shadow-xs" ${hasPendingOrRevisionHw ? 'open' : ''}>
+      <summary class="flex items-center justify-between cursor-pointer font-black text-amber-950 text-xs sm:text-sm select-none">
+        <div class="flex items-center space-x-2">
+          <span>📝 作業繳交＆勾選訂正完畢</span>
+          ${hasPendingOrRevisionHw ? `<span class="text-[11px] bg-rose-100 text-rose-800 font-black px-2 py-0.5 rounded-full border border-rose-300">${pendingOrRevCount} 項待處理</span>` : `<span class="text-[11px] bg-emerald-100 text-emerald-800 font-black px-2 py-0.5 rounded-full border border-emerald-300">全部齊全 ✅</span>`}
         </div>
+        <span class="text-[11px] text-amber-800 font-bold">點擊展開／收合 ▾</span>
+      </summary>
+      <div class="mt-2 space-y-1.5 pt-2 border-t border-amber-200 max-h-44 overflow-y-auto pr-1">
+        ${hwList || '<div class="text-center text-xs text-slate-400 py-2">目前無作業紀錄</div>'}
+      </div>
+    </details>
 
-        <!-- 快速調整與特赦按鈕列 -->
-        <div class="flex items-center justify-between gap-1.5">
-          <span class="text-xs font-black text-rose-900">次數增減：</span>
-          <div class="flex items-center space-x-1.5 text-xs sm:text-sm font-black">
-            <button type="button" onclick="removeStudentReflectionOne(${st.id})" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 shadow-2xs font-black" title="導師手動減免 1 次自省卡">-1 次</button>
-            <button type="button" onclick="addStudentReflectionOne(${st.id})" class="px-2.5 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-300 shadow-2xs font-black" title="自省卡加 1 次">+1 次</button>
-            <button type="button" onclick="pardonStudentCard(${st.id}, 'reflection')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-2xs font-black" title="自省卡特赦歸零">🕊️ 特赦</button>
+    <!-- ★ v117：自省卡、愛班卡、提醒單「超緊湊三欄並排」省版面設計（快捷派發收於折疊列，免長捲動一次看齊！） ★ -->
+    <div id="trafficDetailCompactCardsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-2.5 items-start">
+
+      <!-- 欄 1：🪑 座位自省卡（緊湊省空間版） -->
+      <div class="bg-white p-2.5 sm:p-3 rounded-2xl border-2 border-rose-300 space-y-2 shadow-xs">
+        <div class="flex items-center justify-between pb-1.5 border-b border-rose-200">
+          <div class="flex items-center space-x-1.5">
+            <span class="text-lg">🪑</span>
+            <h4 class="text-sm font-black text-rose-950">座位自省卡</h4>
           </div>
+          <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-digital text-sm font-black">${refCount} 張</span>
         </div>
-
-        <!-- 現存自省卡清單 (導師逐筆手動移除核銷專區) -->
-        <div class="space-y-1.5">
-          <span class="text-xs sm:text-sm font-black text-rose-950 block">📋 現存自省卡清單 (點 ❌ 手動核銷移除)：</span>
-          ${(bCard.reflectionReasons && bCard.reflectionReasons.length > 0) ? `
-            <div class="space-y-1.5 max-h-40 overflow-y-auto pr-1">
-              ${bCard.reflectionReasons.map((r, rIdx) => `
-                <div class="flex items-center justify-between p-2 rounded-xl bg-rose-50 border border-rose-200 text-xs sm:text-sm">
-                  <div class="flex items-center space-x-1.5 truncate mr-2">
-                    <span class="font-black text-rose-950">${rIdx + 1}. ${r.text}</span>
-                    ${r.teacherConfirmed
-                      ? '<span class="text-[10px] bg-rose-200 text-rose-900 px-1.5 py-0.5 rounded font-black">👩‍🏫 導師確認</span>'
-                      : '<span class="text-[10px] bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded font-bold">導師手動</span>'}
-                  </div>
-                  <button type="button" onclick="removeStudentReflectionReasonByIndex(${st.id}, ${rIdx})" class="px-2.5 py-1 rounded-lg text-xs font-black bg-white hover:bg-rose-600 hover:text-white text-rose-700 border border-rose-300 transition shadow-xs flex-shrink-0" title="導師手動核銷移除此張自省卡">
-                    ❌ 移除
-                  </button>
-                </div>
-              `).join('')}
-            </div>
-          ` : `
-            <div class="p-3 rounded-xl bg-rose-50/50 border border-dashed border-rose-300 text-slate-500 font-bold text-center text-xs sm:text-sm">
-              🟢 目前無生效中的座位自省卡
-            </div>
-          `}
+        <div class="text-[10px] text-rose-700 font-bold leading-tight">已停用未交自動新增・補交不自動刪除，須導師確認移除</div>
+        <div class="flex items-center gap-1 text-xs font-black">
+          <button type="button" onclick="removeStudentReflectionOne(${st.id})" class="flex-1 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300" title="減免 1 張">-1</button>
+          <button type="button" onclick="addStudentReflectionOne(${st.id})" class="flex-1 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-300" title="新增 1 張">+1</button>
+          <button type="button" onclick="pardonStudentCard(${st.id}, 'reflection')" class="flex-1 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white" title="特赦歸零">🕊️ 特赦</button>
         </div>
-
-        <!-- 自省快捷事由列 (大字體標籤，點擊一鍵核發) -->
-        <div class="pt-2.5 border-t border-rose-200 space-y-1.5">
-          <div class="flex items-center justify-between text-xs sm:text-sm font-black text-rose-950">
-            <span>⚡ 自省事由快捷（點擊核發）：</span>
-            <button type="button" onclick="openAddBehaviorReasonModal('reflection')" class="text-rose-700 hover:underline text-xs">+ 新增快捷</button>
-          </div>
-          <div class="flex flex-wrap gap-1.5">
+        <div class="space-y-1 max-h-28 overflow-y-auto pr-0.5">
+          ${(bCard.reflectionReasons && bCard.reflectionReasons.length > 0) ? bCard.reflectionReasons.map((r, rIdx) => `
+            <div class="flex items-center justify-between gap-1 px-2 py-1 rounded-lg bg-rose-50 border border-rose-200 text-xs">
+              <div class="min-w-0 truncate">
+                <span class="font-black text-rose-950">${rIdx + 1}. ${r.text}</span>
+                ${r.teacherConfirmed ? '<span class="ml-1 text-[9px] bg-rose-200 text-rose-900 px-1 py-0.2 rounded font-black">導師確認</span>' : ''}
+              </div>
+              <button type="button" onclick="removeStudentReflectionReasonByIndex(${st.id}, ${rIdx})" class="px-1.5 py-0.5 rounded bg-white hover:bg-rose-600 hover:text-white text-rose-700 border border-rose-300 text-[11px] font-black shrink-0" title="手動核銷移除">✕</button>
+            </div>
+          `).join('') : '<div class="py-2 rounded-lg bg-rose-50/40 border border-dashed border-rose-200 text-slate-400 font-bold text-center text-xs">🟢 無自省卡</div>'}
+        </div>
+        <details class="pt-1.5 border-t border-rose-200">
+          <summary class="flex items-center justify-between cursor-pointer text-[11px] font-black text-rose-900 select-none">
+            <span>⚡ 自省事由快捷 ▾</span>
+            <button type="button" onclick="event.preventDefault(); event.stopPropagation(); openAddBehaviorReasonModal('reflection')" class="text-rose-700 hover:underline">+ 新增</button>
+          </summary>
+          <div class="flex flex-wrap gap-1 mt-1.5">
             ${(window.KingdomApp.store.data.behaviorReasons || window.KingdomApp.DEFAULT_BEHAVIOR_REASONS || []).filter(r => r.type === 'reflection').map(r => `
-              <div class="inline-flex items-center rounded-xl bg-rose-50 border border-rose-300 text-rose-950 font-black shadow-2xs overflow-hidden">
-                <button type="button" onclick="addCustomReflectionCardToStudent(${st.id}, '${r.text.replace(/'/g, "\\'")}')" class="px-2.5 py-1 text-xs hover:bg-rose-100 transition" title="立即核發 1 次：${r.text}">
-                  ${r.label}
-                </button>
-                <button type="button" onclick="event.stopPropagation(); openEditBehaviorReasonModal('${r.id}')" class="px-1.5 py-1 text-xs text-slate-400 hover:text-amber-800 hover:bg-rose-200 border-l border-rose-200" title="編輯此快捷">✏️</button>
-                <button type="button" onclick="event.stopPropagation(); deleteBehaviorReasonPrompt('${r.id}')" class="px-1.5 py-1 text-xs text-slate-400 hover:text-rose-700 hover:bg-rose-200 border-l border-rose-200" title="刪除此快捷">🗑️</button>
+              <div class="inline-flex items-center rounded-lg bg-rose-50 border border-rose-300 text-rose-950 font-black overflow-hidden">
+                <button type="button" onclick="addCustomReflectionCardToStudent(${st.id}, '${r.text.replace(/'/g, "\\'")}')" class="px-2 py-0.5 text-[11px] hover:bg-rose-100 transition">${r.label}</button>
+                <button type="button" onclick="event.stopPropagation(); openEditBehaviorReasonModal('${r.id}')" class="px-1 py-0.5 text-[10px] text-slate-400 hover:text-amber-800 border-l border-rose-200">✏️</button>
+                <button type="button" onclick="event.stopPropagation(); deleteBehaviorReasonPrompt('${r.id}')" class="px-1 py-0.5 text-[10px] text-slate-400 hover:text-rose-700 border-l border-rose-200">🗑️</button>
               </div>
-            `).join('') || '<span class="text-xs text-slate-400">暫無快捷</span>'}
+            `).join('') || '<span class="text-[11px] text-slate-400">暫無快捷</span>'}
           </div>
-        </div>
+        </details>
       </div>
 
-      <!-- ============================================================== -->
-      <!-- 右欄獨立專區：🧹 愛班服務卡專區 (大字舒適、明細清楚、附手動核銷移除) -->
-      <!-- ============================================================== -->
-      <div class="bg-white p-4 rounded-2xl border-2 border-orange-300 space-y-3 shadow-xs">
-        <!-- 專區標題與累計 -->
-        <div class="flex items-center justify-between pb-2.5 border-b-2 border-orange-200">
-          <div class="flex items-center space-x-2">
-            <span class="text-2xl">🧹</span>
-            <div>
-              <h4 class="text-base sm:text-lg font-black text-orange-950">愛班服務卡專區</h4>
-              <span class="text-[11px] text-orange-700 font-bold">遲到自動派發 / 導師手動指派</span>
-            </div>
+      <!-- 欄 2：🧹 愛班服務卡（緊湊省空間版） -->
+      <div class="bg-white p-2.5 sm:p-3 rounded-2xl border-2 border-orange-300 space-y-2 shadow-xs">
+        <div class="flex items-center justify-between pb-1.5 border-b border-orange-200">
+          <div class="flex items-center space-x-1.5">
+            <span class="text-lg">🧹</span>
+            <h4 class="text-sm font-black text-orange-950">愛班服務卡</h4>
           </div>
-          <div class="text-right">
-            <span class="text-[11px] text-orange-800 font-bold block">目前累計</span>
-            <div class="text-base sm:text-lg font-black text-orange-700">
-              <span class="text-xl sm:text-2xl font-digital">${srvCount}</span> 張
-            </div>
-          </div>
+          <span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 font-digital text-sm font-black">${srvCount} 張</span>
         </div>
-
-        <!-- 快速調整與特赦按鈕列 -->
-        <div class="flex items-center justify-between gap-1.5">
-          <span class="text-xs font-black text-orange-900">次數增減：</span>
-          <div class="flex items-center space-x-1.5 text-xs sm:text-sm font-black">
-            <button type="button" onclick="removeStudentServiceOne(${st.id})" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 shadow-2xs font-black" title="導師手動減免 1 次愛班卡">-1 次</button>
-            <button type="button" onclick="addStudentServiceOne(${st.id})" class="px-2.5 py-1.5 rounded-xl bg-orange-100 hover:bg-orange-200 text-orange-900 border border-orange-300 shadow-2xs font-black" title="愛班卡加 1 次">+1 次</button>
-            <button type="button" onclick="pardonStudentCard(${st.id}, 'service')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-2xs font-black" title="愛班卡特赦歸零">🧹 特赦</button>
-          </div>
+        <div class="text-[10px] text-orange-700 font-bold leading-tight">遲到自動派發 / 導師手動指派與核銷</div>
+        <div class="flex items-center gap-1 text-xs font-black">
+          <button type="button" onclick="removeStudentServiceOne(${st.id})" class="flex-1 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300" title="減免 1 張">-1</button>
+          <button type="button" onclick="addStudentServiceOne(${st.id})" class="flex-1 py-1 rounded-lg bg-orange-100 hover:bg-orange-200 text-orange-900 border border-orange-300" title="新增 1 張">+1</button>
+          <button type="button" onclick="pardonStudentCard(${st.id}, 'service')" class="flex-1 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white" title="特赦歸零">🧹 特赦</button>
         </div>
-
-        <!-- 現存愛班卡清單 (導師逐筆手動移除核銷專區) -->
-        <div class="space-y-1.5">
-          <span class="text-xs sm:text-sm font-black text-orange-950 block">📋 現存愛班卡清單 (點 ❌ 手動核銷移除)：</span>
-          ${(bCard.serviceReasons && bCard.serviceReasons.length > 0) ? `
-            <div class="space-y-1.5 max-h-40 overflow-y-auto pr-1">
-              ${bCard.serviceReasons.map((r, sIdx) => `
-                <div class="flex items-center justify-between p-2 rounded-xl bg-orange-50 border border-orange-200 text-xs sm:text-sm">
-                  <div class="flex items-center space-x-1.5 truncate mr-2">
-                    <span class="font-black text-orange-950">${sIdx + 1}. ${r.text}</span>
-                    ${r.text === '遲到' ? `<span class="text-[10px] bg-orange-200 text-orange-900 px-1.5 py-0.5 rounded font-bold">遲到自動</span>` : `<span class="text-[10px] bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded font-bold">導師手動</span>`}
-                  </div>
-                  <button type="button" onclick="removeStudentServiceReasonByIndex(${st.id}, ${sIdx})" class="px-2.5 py-1 rounded-lg text-xs font-black bg-white hover:bg-orange-600 hover:text-white text-orange-700 border border-orange-300 transition shadow-xs flex-shrink-0" title="導師手動核銷移除此張愛班卡">
-                    ❌ 移除
-                  </button>
-                </div>
-              `).join('')}
+        <div class="space-y-1 max-h-28 overflow-y-auto pr-0.5">
+          ${(bCard.serviceReasons && bCard.serviceReasons.length > 0) ? bCard.serviceReasons.map((r, sIdx) => `
+            <div class="flex items-center justify-between gap-1 px-2 py-1 rounded-lg bg-orange-50 border border-orange-200 text-xs">
+              <div class="min-w-0 truncate">
+                <span class="font-black text-orange-950">${sIdx + 1}. ${r.text}</span>
+              </div>
+              <button type="button" onclick="removeStudentServiceReasonByIndex(${st.id}, ${sIdx})" class="px-1.5 py-0.5 rounded bg-white hover:bg-orange-600 hover:text-white text-orange-700 border border-orange-300 text-[11px] font-black shrink-0" title="手動核銷移除">✕</button>
             </div>
-          ` : `
-            <div class="p-3 rounded-xl bg-orange-50/50 border border-dashed border-orange-300 text-slate-500 font-bold text-center text-xs sm:text-sm">
-              🟢 目前無生效中的愛班服務卡
-            </div>
-          `}
+          `).join('') : '<div class="py-2 rounded-lg bg-orange-50/40 border border-dashed border-orange-200 text-slate-400 font-bold text-center text-xs">🟢 無愛班卡</div>'}
         </div>
-
-        <!-- 愛班快捷事由列 (大字體標籤，點擊一鍵指派) -->
-        <div class="pt-2.5 border-t border-orange-200 space-y-1.5">
-          <div class="flex items-center justify-between text-xs sm:text-sm font-black text-orange-950">
-            <span>⚡ 愛班事由快捷（點擊指派）：</span>
-            <button type="button" onclick="openAddBehaviorReasonModal('service')" class="text-orange-700 hover:underline text-xs">+ 新增快捷</button>
-          </div>
-          <div class="flex flex-wrap gap-1.5">
+        <details class="pt-1.5 border-t border-orange-200">
+          <summary class="flex items-center justify-between cursor-pointer text-[11px] font-black text-orange-900 select-none">
+            <span>⚡ 愛班事由快捷 ▾</span>
+            <button type="button" onclick="event.preventDefault(); event.stopPropagation(); openAddBehaviorReasonModal('service')" class="text-orange-700 hover:underline">+ 新增</button>
+          </summary>
+          <div class="flex flex-wrap gap-1 mt-1.5">
             ${(window.KingdomApp.store.data.behaviorReasons || window.KingdomApp.DEFAULT_BEHAVIOR_REASONS || []).filter(r => r.type === 'service').map(r => `
-              <div class="inline-flex items-center rounded-xl bg-orange-50 border border-orange-300 text-orange-950 font-black shadow-2xs overflow-hidden">
-                <button type="button" onclick="addCustomServiceCardToStudent(${st.id}, '${r.text.replace(/'/g, "\\'")}')" class="px-2.5 py-1 text-xs hover:bg-orange-100 transition" title="立即指派 1 次：${r.text}">
-                  ${r.label}
-                </button>
-                <button type="button" onclick="event.stopPropagation(); openEditBehaviorReasonModal('${r.id}')" class="px-1.5 py-1 text-xs text-slate-400 hover:text-amber-800 hover:bg-orange-200 border-l border-orange-200" title="編輯此快捷">✏️</button>
-                <button type="button" onclick="event.stopPropagation(); deleteBehaviorReasonPrompt('${r.id}')" class="px-1.5 py-1 text-xs text-slate-400 hover:text-rose-700 hover:bg-orange-200 border-l border-orange-200" title="刪除此快捷">🗑️</button>
+              <div class="inline-flex items-center rounded-lg bg-orange-50 border border-orange-300 text-orange-950 font-black overflow-hidden">
+                <button type="button" onclick="addCustomServiceCardToStudent(${st.id}, '${r.text.replace(/'/g, "\\'")}')" class="px-2 py-0.5 text-[11px] hover:bg-orange-100 transition">${r.label}</button>
+                <button type="button" onclick="event.stopPropagation(); openEditBehaviorReasonModal('${r.id}')" class="px-1 py-0.5 text-[10px] text-slate-400 hover:text-amber-800 border-l border-orange-200">✏️</button>
+                <button type="button" onclick="event.stopPropagation(); deleteBehaviorReasonPrompt('${r.id}')" class="px-1 py-0.5 text-[10px] text-slate-400 hover:text-rose-700 border-l border-orange-200">🗑️</button>
               </div>
-            `).join('') || '<span class="text-xs text-slate-400">暫無快捷</span>'}
+            `).join('') || '<span class="text-[11px] text-slate-400">暫無快捷</span>'}
           </div>
-        </div>
+        </details>
       </div>
 
-      <!-- ============================================================== -->
-      <!-- 獨立專區 3：📝 提醒單專區 (常規提醒・書寫省思・附繳驗結清) -->
-      <!-- ============================================================== -->
-      <div class="col-span-1 lg:col-span-2 bg-gradient-to-br from-yellow-50 via-white to-amber-50 p-4 rounded-2xl border-2 border-yellow-400 space-y-3 shadow-xs">
-        <!-- 專區標題與待寫累計 -->
-        <div class="flex items-center justify-between pb-2.5 border-b-2 border-yellow-300">
-          <div class="flex items-center space-x-2">
-            <span class="text-2xl">📝</span>
-            <div>
-              <h4 class="text-base sm:text-lg font-black text-amber-950">常規提醒單專區</h4>
-              <span class="text-[11px] text-amber-800 font-bold">常規違規書寫提醒語句（例如：聽寫簽名未交，寫「聽寫要記得簽名*50次」）</span>
-            </div>
+      <!-- 欄 3：📝 常規提醒單（緊湊省空間版） -->
+      <div class="bg-gradient-to-br from-yellow-50/90 via-white to-amber-50/80 p-2.5 sm:p-3 rounded-2xl border-2 border-yellow-400 space-y-2 shadow-xs">
+        <div class="flex items-center justify-between pb-1.5 border-b border-yellow-300">
+          <div class="flex items-center space-x-1.5">
+            <span class="text-lg">📝</span>
+            <h4 class="text-sm font-black text-amber-950">常規提醒單</h4>
           </div>
-          <div class="text-right">
-            <span class="text-[11px] text-amber-800 font-bold block">待完成提醒單</span>
-            <div class="text-base sm:text-lg font-black text-amber-800">
-              <span class="text-xl sm:text-2xl font-digital">${remCount}</span> 張
-            </div>
-          </div>
+          <span class="px-2 py-0.5 rounded-full bg-yellow-200 text-amber-950 font-digital text-sm font-black">${remCount} 張</span>
         </div>
-
-        <!-- 快速新增與特赦按鈕列 -->
-        <div class="flex flex-wrap items-center justify-between gap-1.5">
-          <span class="text-xs font-black text-amber-900">提醒單管理：</span>
-          <div class="flex items-center space-x-1.5 text-xs sm:text-sm font-black">
-            <button type="button" onclick="addCustomReminderSlipPrompt(${st.id})" class="px-3 py-1.5 rounded-xl bg-yellow-200 hover:bg-yellow-300 text-amber-950 border border-yellow-400 shadow-2xs font-black" title="自訂提醒單事由與次數">+ 自訂提醒單</button>
-            <button type="button" onclick="pardonStudentCard(${st.id}, 'reminder')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-2xs font-black" title="將所有提醒單全部特赦結清">🕊️ 提醒單全清</button>
-          </div>
+        <div class="text-[10px] text-amber-800 font-bold leading-tight">常規書寫提醒，寫完繳驗點 ✅ 結清</div>
+        <div class="flex items-center gap-1 text-xs font-black">
+          <button type="button" onclick="addCustomReminderSlipPrompt(${st.id})" class="flex-1 py-1 rounded-lg bg-yellow-200 hover:bg-yellow-300 text-amber-950 border border-yellow-400" title="自訂提醒單">+ 自訂</button>
+          <button type="button" onclick="pardonStudentCard(${st.id}, 'reminder')" class="flex-1 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white" title="提醒單全清">🕊️ 全清</button>
         </div>
-
-        <!-- 現存提醒單清單 -->
-        <div class="space-y-1.5">
-          <span class="text-xs sm:text-sm font-black text-amber-950 block">📋 現存提醒單明細 (學生寫完請點 ✅ 繳驗結清)：</span>
-          ${(bCard.reminderSlips && bCard.reminderSlips.length > 0) ? `
-            <div class="space-y-2 max-h-48 overflow-y-auto pr-1">
-              ${bCard.reminderSlips.map((slip, sIdx) => {
-                const isPending = slip.status === 'pending';
-                return `
-                  <div class="flex items-center justify-between p-2.5 rounded-xl ${isPending ? 'bg-amber-100/80 border-2 border-amber-300' : 'bg-slate-100 border border-slate-300 opacity-60'} text-xs sm:text-sm">
-                    <div class="flex flex-col min-w-0 mr-2">
-                      <div class="flex items-center space-x-1.5">
-                        <span class="font-black text-amber-950">${sIdx + 1}. 【${slip.reason || '常規提醒'}】</span>
-                        <span class="text-[10px] ${isPending ? 'bg-amber-500 text-white' : 'bg-slate-400 text-white'} px-1.5 py-0.2 rounded font-bold">${isPending ? '🟡 待完成' : '✅ 已繳驗'}</span>
-                      </div>
-                      <div class="text-xs font-black text-amber-900 mt-0.5">
-                        ✍️ 提醒句子：<span class="underline decoration-amber-500 font-bold">「${slip.content}」</span> × <span class="text-rose-700 font-mono text-sm">${slip.targetCount}</span> 次
-                      </div>
-                      <span class="text-[10px] text-slate-500 mt-0.5">派發時間：${slip.date || ''} ${slip.time || ''}</span>
-                    </div>
-                    <div class="flex items-center space-x-1.5 flex-shrink-0">
-                      ${isPending ? `
-                        <button type="button" onclick="completeStudentReminderSlip(${st.id}, '${slip.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs" title="學生已寫完指定次數，核驗並放行">
-                          ✅ 繳驗結清
-                        </button>
-                      ` : ''}
-                      <button type="button" onclick="removeStudentReminderSlip(${st.id}, '${slip.id}')" class="px-2 py-1.5 rounded-lg text-xs font-black bg-white hover:bg-rose-600 hover:text-white text-rose-700 border border-rose-300 shadow-2xs" title="刪除此張提醒單">
-                        ❌ 刪除
-                      </button>
-                    </div>
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          ` : `
-            <div class="p-3 rounded-xl bg-amber-50/50 border border-dashed border-amber-300 text-slate-500 font-bold text-center text-xs sm:text-sm">
-              ✨ 目前無生效中的常規提醒單
-            </div>
-          `}
+        <div class="space-y-1 max-h-28 overflow-y-auto pr-0.5">
+          ${(bCard.reminderSlips && bCard.reminderSlips.length > 0) ? bCard.reminderSlips.map((slip, sIdx) => {
+            const isPending = slip.status === 'pending';
+            return `
+              <div class="flex items-center justify-between gap-1 px-2 py-1 rounded-lg ${isPending ? 'bg-amber-100/80 border border-amber-300' : 'bg-slate-100 border border-slate-200 opacity-60'} text-xs">
+                <div class="min-w-0 truncate" title="${slip.content} × ${slip.targetCount}次">
+                  <span class="font-black text-amber-950">${sIdx + 1}. ${slip.reason || slip.content}</span>
+                  <span class="text-[10px] text-rose-700 font-mono font-bold">*${slip.targetCount}</span>
+                </div>
+                <div class="flex items-center space-x-1 shrink-0">
+                  ${isPending ? `<button type="button" onclick="completeStudentReminderSlip(${st.id}, '${slip.id}')" class="px-1.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black" title="繳驗結清">✅</button>` : ''}
+                  <button type="button" onclick="removeStudentReminderSlip(${st.id}, '${slip.id}')" class="px-1.5 py-0.5 rounded bg-white hover:bg-rose-600 hover:text-white text-rose-700 border border-rose-300 text-[11px] font-black" title="刪除">✕</button>
+                </div>
+              </div>
+            `;
+          }).join('') : '<div class="py-2 rounded-lg bg-amber-50/40 border border-dashed border-amber-200 text-slate-400 font-bold text-center text-xs">✨ 無提醒單</div>'}
         </div>
-
-        <!-- 提醒單快捷核發按鈕列 (支援導師自訂新增、編輯、刪除快捷事由與書寫次數) -->
-        <div class="pt-2.5 border-t border-yellow-300 space-y-1.5">
-          <div class="flex items-center justify-between text-xs sm:text-sm font-black text-amber-950">
-            <span>⚡ 提醒單事由快捷（點擊一鍵核發）：</span>
-            <button type="button" onclick="openAddBehaviorReasonModal('reminder')" class="text-amber-800 hover:underline text-xs font-bold">+ 新增快捷</button>
-          </div>
-          <div class="flex flex-wrap gap-1.5">
+        <details class="pt-1.5 border-t border-yellow-300">
+          <summary class="flex items-center justify-between cursor-pointer text-[11px] font-black text-amber-950 select-none">
+            <span>⚡ 提醒單快捷 ▾</span>
+            <button type="button" onclick="event.preventDefault(); event.stopPropagation(); openAddBehaviorReasonModal('reminder')" class="text-amber-800 hover:underline">+ 新增快捷</button>
+          </summary>
+          <div class="flex flex-wrap gap-1 mt-1.5">
             ${(window.KingdomApp.store.data.behaviorReasons || window.KingdomApp.DEFAULT_BEHAVIOR_REASONS || []).filter(r => r.type === 'reminder').map(r => {
               const count = r.targetCount || 50;
               const safeLabel = (r.label || '').replace(/'/g, "\\'");
               const safeText = (r.text || r.label || '').replace(/'/g, "\\'");
               return `
-                <div class="inline-flex items-center rounded-xl bg-amber-100 border border-amber-300 text-amber-950 font-black shadow-2xs overflow-hidden">
-                  <button type="button" onclick="quickAddReminderSlip(${st.id}, '${safeLabel}', '${safeText}', ${count})" class="px-2.5 py-1 text-xs hover:bg-amber-200 transition" title="立即核發：${safeText} * ${count}次">
-                    📝 ${r.label} (*${count}次)
-                  </button>
-                  <button type="button" onclick="event.stopPropagation(); openEditBehaviorReasonModal('${r.id}')" class="px-1.5 py-1 text-xs text-slate-500 hover:text-amber-900 hover:bg-amber-200 border-l border-amber-200" title="編輯此提醒快捷與次數">✏️</button>
-                  <button type="button" onclick="event.stopPropagation(); deleteBehaviorReasonPrompt('${r.id}')" class="px-1.5 py-1 text-xs text-slate-400 hover:text-rose-700 hover:bg-amber-200 border-l border-amber-200" title="刪除此提醒快捷">🗑️</button>
+                <div class="inline-flex items-center rounded-lg bg-amber-100 border border-amber-300 text-amber-950 font-black overflow-hidden">
+                  <button type="button" onclick="quickAddReminderSlip(${st.id}, '${safeLabel}', '${safeText}', ${count})" class="px-2 py-0.5 text-[11px] hover:bg-amber-200 transition">${r.label}*${count}</button>
+                  <button type="button" onclick="event.stopPropagation(); openEditBehaviorReasonModal('${r.id}')" class="px-1 py-0.5 text-[10px] text-slate-500 hover:text-amber-900 border-l border-amber-200">✏️</button>
+                  <button type="button" onclick="event.stopPropagation(); deleteBehaviorReasonPrompt('${r.id}')" class="px-1 py-0.5 text-[10px] text-slate-400 hover:text-rose-700 border-l border-amber-200">🗑️</button>
                 </div>
               `;
-            }).join('') || '<span class="text-xs text-slate-400">暫無提醒單快捷，可點右上角自訂新增</span>'}
+            }).join('') || '<span class="text-[11px] text-slate-400">暫無快捷</span>'}
           </div>
-        </div>
+        </details>
       </div>
 
     </div>
-
-    <!-- 📝 今日各項作業進度 (折疊卡片，字體大方) -->
-    <details class="bg-white rounded-2xl border-2 border-amber-300 p-3.5 shadow-xs" ${hasPendingOrRevisionHw ? 'open' : ''}>
-      <summary class="flex items-center justify-between cursor-pointer font-black text-amber-950 text-sm sm:text-base select-none">
-        <div class="flex items-center space-x-2">
-          <span>📝 今日各項作業繳交進度</span>
-          ${hasPendingOrRevisionHw ? `<span class="text-xs bg-rose-100 text-rose-800 font-bold px-2 py-0.5 rounded-full border border-rose-300">有待處理項目</span>` : `<span class="text-xs bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full border border-emerald-300">全員已繳齊</span>`}
-        </div>
-        <span class="text-xs text-amber-800 font-bold">點擊展開/收合 ▼</span>
-      </summary>
-      <div class="mt-2.5 space-y-2 pt-2 border-t border-amber-200 max-h-40 overflow-y-auto pr-1">
-        ${hwList}
-      </div>
-    </details>
-
     <!-- 👑 導師手動快速覆寫 (底部按鈕放大清晰) -->
     <div class="pt-2 border-t border-amber-300 space-y-2">
       <span class="font-black text-amber-950 block text-xs sm:text-sm">👑 導師手動快速覆寫通行狀態：</span>
