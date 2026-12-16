@@ -7768,7 +7768,292 @@ function renderTrafficView() {
   if (typeof renderTrafficRevisionCheckInBoard === 'function') {
     renderTrafficRevisionCheckInBoard();
   }
+  if (typeof renderTrafficParkMode === 'function') {
+    renderTrafficParkMode(evaluatedList);
+  }
+  if (typeof applyTrafficViewModeUI === 'function') {
+    applyTrafficViewModeUI();
+  }
   initLucideIcons();
+}
+
+// ===================================================================
+// ★ v129：下課紅綠燈 × 藍天綠地萌寵公園（正向管教「🏡 任務加油站 ‧ 專心充電小屋」連動控制器）★
+// 規則：
+//   - 🟢 綠燈（准許下課）同學的動物 ➔ 在上方「藍天綠地自由放風大草地」戴著節日配件自由漫步玩耍
+//   - 🟡/🔴 未完成作業／待訂正／尚有卡牌任務同學的動物 ➔ 暫時待在下方「🏡 任務加油站 ‧ 專心充電小屋」陪伴加油，
+//     待完成任務消燈後立刻奔回草地慶祝跳躍！
+// ===================================================================
+let trafficViewMode = 'park'; // 'park' (預設合併模式) | 'seating' (傳統座位表)
+try {
+  const savedMode = localStorage.getItem('xining_traffic_view_mode');
+  if (savedMode === 'seating' || savedMode === 'park') trafficViewMode = savedMode;
+} catch (_) {}
+let _prevTrafficStationIds = new Set();
+let _hasInitializedTrafficStationTrack = false;
+
+function applyTrafficViewModeUI() {
+  const parkWrap = document.getElementById('trafficParkModeWrap');
+  const cardsGrid = document.getElementById('trafficCardsGrid');
+  const btnPark = document.getElementById('btnTrafficModePark');
+  const btnSeating = document.getElementById('btnTrafficModeSeating');
+
+  const isPark = trafficViewMode !== 'seating';
+  if (parkWrap) parkWrap.classList.toggle('hidden', !isPark);
+  if (cardsGrid) cardsGrid.classList.toggle('hidden', isPark);
+
+  if (btnPark && btnSeating) {
+    if (isPark) {
+      btnPark.className = 'px-2.5 py-1 rounded-lg font-black transition cursor-pointer bg-emerald-600 text-white shadow-xs';
+      btnSeating.className = 'px-2.5 py-1 rounded-lg font-black transition cursor-pointer text-emerald-900 hover:bg-emerald-200/80';
+    } else {
+      btnSeating.className = 'px-2.5 py-1 rounded-lg font-black transition cursor-pointer bg-emerald-600 text-white shadow-xs';
+      btnPark.className = 'px-2.5 py-1 rounded-lg font-black transition cursor-pointer text-emerald-900 hover:bg-emerald-200/80';
+    }
+  }
+}
+
+function setTrafficViewMode(mode) {
+  trafficViewMode = (mode === 'seating') ? 'seating' : 'park';
+  try { localStorage.setItem('xining_traffic_view_mode', trafficViewMode); } catch (_) {}
+  applyTrafficViewModeUI();
+  if (trafficViewMode === 'park' && typeof renderTrafficView === 'function') {
+    renderTrafficView();
+  }
+}
+
+function renderTrafficParkMode(evaluatedList) {
+  const stage = document.getElementById('trafficParkGreenStage');
+  const stationGrid = document.getElementById('trafficParkStationGrid');
+  if (!stage || !stationGrid) return;
+
+  const list = Array.isArray(evaluatedList)
+    ? evaluatedList
+    : (window.KingdomApp.store.data.students || []).map(st => window.KingdomApp.store.evaluateTrafficStatus(st.id));
+
+  const themeKey = (window.KingdomApp.store && window.KingdomApp.store.getZooHolidayTheme)
+    ? window.KingdomApp.store.getZooHolidayTheme()
+    : 'sunny';
+  const petCap = (window.KingdomApp && window.KingdomApp.PET_MAX_POINTS) || 1000;
+
+  // 區分：🟢 綠燈（草地放風玩耍） vs 🏡 未完成任務（任務加油站・專心充電小屋）；請假學生不進加油站亦不佔草地
+  const greenItems = [];
+  const stationItems = [];
+
+  list.forEach(item => {
+    if (!item || !item.student) return;
+    if (item.light === 'green') {
+      greenItems.push(item);
+    } else if (item.light === 'red' || item.light === 'yellow') {
+      stationItems.push(item);
+    }
+  });
+
+  // 偵測剛剛完成任務、從「任務加油站」回到「草地」的同學，給予正向慶祝回饋！
+  const currentStationIds = new Set(stationItems.map(it => Number(it.student.id)));
+  const newlyReturnedIds = new Set();
+  if (_hasInitializedTrafficStationTrack) {
+    greenItems.forEach(it => {
+      const sid = Number(it.student.id);
+      if (_prevTrafficStationIds.has(sid)) {
+        newlyReturnedIds.add(sid);
+      }
+    });
+    if (newlyReturnedIds.size > 0) {
+      const names = greenItems
+        .filter(it => newlyReturnedIds.has(Number(it.student.id)))
+        .map(it => `${String(it.student.seatNo).padStart(2, '0')}號 ${it.student.name}`);
+      showToast(`🎉 太棒了！${names.join('、')} 完成任務，帶著夥伴回到草地玩耍囉！`, '🏞️');
+    }
+  }
+  _prevTrafficStationIds = currentStationIds;
+  _hasInitializedTrafficStationTrack = true;
+
+  // 更新人數徽章
+  const greenCountEl = document.getElementById('trafficParkGreenCount');
+  const stationCountEl = document.getElementById('trafficParkStationCount');
+  const stationPill = document.getElementById('trafficStationPillBadge');
+  if (greenCountEl) greenCountEl.textContent = String(greenItems.length);
+  if (stationCountEl) stationCountEl.textContent = String(stationItems.length);
+  if (stationPill) {
+    stationPill.textContent = stationItems.length === 0
+      ? '✨ 全班任務完成！'
+      : `${stationItems.length} 位夥伴充電中`;
+  }
+
+  // 1. 渲染上方「🏞️ 藍天綠地 ‧ 自由放風大草地」（僅綠燈准許下課同學的動物！）
+  stage.classList.remove(
+    'zoo-park-theme-sunny',
+    'zoo-park-theme-christmas',
+    'zoo-park-theme-newyear',
+    'zoo-park-theme-lantern',
+    'zoo-park-theme-valentine',
+    'zoo-park-theme-dragonboat',
+    'zoo-park-theme-midautumn',
+    'zoo-park-theme-nationalday'
+  );
+  stage.classList.add('zoo-park-stage', 'traffic-park-stage', `zoo-park-theme-${themeKey}`);
+  stage.setAttribute('data-holiday-theme', themeKey);
+
+  const grassActors = [];
+  greenItems.forEach(item => {
+    const st = item.student;
+    window.KingdomApp.store.syncStudentPets(st);
+    const aType = (st.animalType || st.petType || 'dog').toLowerCase();
+    const lifetime = Math.max(0, parseInt(st.lifetimePoints, 10) || 0);
+    const pets = Array.isArray(st.pets) && st.pets.length > 0 ? st.pets : [{ type: aType }];
+    pets.forEach((p, slotIdx) => {
+      const pType = (p && p.type ? p.type : aType).toLowerCase();
+      const slotExp = Math.min(petCap, Math.max(0, lifetime - slotIdx * petCap));
+      const pStatus = window.KingdomApp.getAnimalStatus(pType, slotExp);
+      grassActors.push({
+        actorKey: `s${st.id}_p${slotIdx}`,
+        student: st,
+        pType,
+        pStatus,
+        justReturned: newlyReturnedIds.has(Number(st.id))
+      });
+    });
+  });
+
+  const actorsHtml = grassActors.map((a, idx) => {
+    const pos = getOrInitParkActorPosition(a.actorKey, idx, Math.max(1, grassActors.length));
+    const seatPad = String(a.student.seatNo).padStart(2, '0');
+    const evoBadge = getZooEvolutionShortBadge(a.pStatus.stageIndex);
+    const svgCode = window.KingdomApp.renderAnimalSVG(a.pType, a.pStatus.stageIndex, {
+      holidayTheme: themeKey,
+      transparentBg: true
+    });
+    return `
+      <button type="button"
+        data-actor-key="${a.actorKey}"
+        data-student-id="${a.student.id}"
+        data-seat-no="${a.student.seatNo}"
+        onclick="openTrafficDetailModal(${a.student.id})"
+        class="park-pet-actor park-pet-idle ${pos.facingLeft ? 'park-pet-facing-left' : ''} ${a.justReturned ? 'park-pet-cheering' : ''}"
+        style="left:${pos.x}%; top:${pos.y}%; z-index:${Math.round(pos.y * 10)};"
+        title="${seatPad}號 ${a.student.name}（🟢 准許下課・${a.pStatus.animalName} ${evoBadge.label}）・點擊檢視詳情">
+        ${a.justReturned ? `<span class="text-[9px] font-black bg-emerald-400 text-emerald-950 border border-white px-1.5 py-0.2 rounded-full shadow-xs mb-0.5">🎉 回到草地！</span>` : ''}
+        <div class="park-pet-sprite">
+          <div class="park-pet-svg-wrap">${svgCode}</div>
+        </div>
+        <div class="park-pet-shadow"></div>
+        <div class="park-pet-tag">
+          <span class="park-pet-seat">${seatPad}號</span>
+          <span class="park-pet-stage-pill ${evoBadge.cls}">${evoBadge.label}</span>
+        </div>
+      </button>
+    `;
+  }).join('');
+
+  const allGreenBanner = (stationItems.length === 0 && greenItems.length > 0)
+    ? `<div class="absolute top-3 left-1/2 -translate-x-1/2 z-20 bg-white/92 border-2 border-emerald-400 text-emerald-900 px-4 py-1.5 rounded-full text-xs sm:text-sm font-black shadow-md pointer-events-none whitespace-nowrap">🎉 太棒了！全班任務全數完成，所有夥伴都在草地上開心玩耍！</div>`
+    : '';
+
+  stage.innerHTML = `
+    ${buildZooParkSceneryHtml(themeKey)}
+    ${allGreenBanner}
+    <div class="zoo-park-actors-layer" id="trafficParkGreenStage-actors">
+      ${actorsHtml}
+    </div>
+  `;
+
+  // 若有剛回到草地的同學，慶祝跳躍 2.2 秒後恢復自然散步
+  if (newlyReturnedIds.size > 0) {
+    setTimeout(() => {
+      stage.querySelectorAll('.park-pet-actor.park-pet-cheering').forEach(el => {
+        el.classList.remove('park-pet-cheering');
+      });
+    }, 2200);
+  }
+
+  // 2. 渲染下方正向管教專區「🏡 任務加油站 ‧ 專心充電小屋」
+  if (stationItems.length === 0) {
+    stationGrid.innerHTML = `
+      <div class="col-span-full bg-emerald-50/90 border-2 border-dashed border-emerald-400 rounded-2xl p-4 text-center space-y-1">
+        <div class="text-base sm:text-lg font-black text-emerald-900">🌈 目前無人留在任務加油站！</div>
+        <div class="text-xs font-bold text-emerald-800">全班小小兵都把作業與任務完成了，所有守護夥伴都在上方藍天綠地快樂奔跑！</div>
+      </div>
+    `;
+  } else {
+    stationGrid.innerHTML = stationItems.map(item => {
+      const st = item.student;
+      const seatPad = String(st.seatNo).padStart(2, '0');
+      window.KingdomApp.store.syncStudentPets(st);
+      const aType = (st.animalType || st.petType || 'dog').toLowerCase();
+      const lifetime = Math.max(0, parseInt(st.lifetimePoints, 10) || 0);
+      const primaryExp = Math.min(petCap, lifetime);
+      const pStatus = window.KingdomApp.getAnimalStatus(aType, primaryExp);
+      const evoBadge = getZooEvolutionShortBadge(pStatus.stageIndex);
+      const svgCode = window.KingdomApp.renderAnimalSVG(aType, pStatus.stageIndex, {
+        holidayTheme: themeKey,
+        transparentBg: true
+      });
+
+      const taskTags = [];
+      const missingTitles = (item.missingList || []).map(h => h.name || h.title).filter(Boolean);
+      const revisionTitles = (item.revisionList || []).map(h => h.name || h.title).filter(Boolean);
+      if (missingTitles.length > 0) {
+        taskTags.push(`<span class="px-2 py-0.5 rounded-lg bg-rose-100 text-rose-900 border border-rose-300 text-[11px] font-black">📚 待補交：${escapeAttHtml(missingTitles.join('、'))}</span>`);
+      }
+      if (revisionTitles.length > 0) {
+        taskTags.push(`<span class="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-950 border border-amber-400 text-[11px] font-black">✏️ 訂正加油：${escapeAttHtml(revisionTitles.join('、'))}</span>`);
+      }
+      const rCount = item.reflectionCount || (item.hasReflection ? 1 : 0);
+      const sCount = item.serviceCount || (item.hasService ? 1 : 0);
+      const remCount = item.reminderCount || 0;
+      if (rCount > 0) {
+        taskTags.push(`<span class="px-2 py-0.5 rounded-lg bg-rose-100 text-rose-900 border border-rose-300 text-[11px] font-black">🪑 靜心自省 ×${rCount}</span>`);
+      }
+      if (sCount > 0) {
+        taskTags.push(`<span class="px-2 py-0.5 rounded-lg bg-orange-100 text-orange-900 border border-orange-300 text-[11px] font-black">🧹 愛班服務 ×${sCount}</span>`);
+      }
+      if (remCount > 0) {
+        taskTags.push(`<span class="px-2 py-0.5 rounded-lg bg-yellow-100 text-amber-950 border border-yellow-400 text-[11px] font-black">📝 提醒小卡 ×${remCount}</span>`);
+      }
+      if (taskTags.length === 0) {
+        taskTags.push(`<span class="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-950 border border-amber-300 text-[11px] font-black">✨ ${escapeAttHtml(item.shortReason || '完成小任務即可放風')}</span>`);
+      }
+
+      const toneClass = item.light === 'red' ? 'is-red' : 'is-yellow';
+      const cheerText = item.light === 'red' ? '📖 專心完成任務中' : '✏️ 訂正完馬上回草地';
+
+      return `
+        <button type="button"
+          data-station-student-id="${st.id}"
+          data-seat-no="${st.seatNo}"
+          onclick="openTrafficDetailModal(${st.id})"
+          class="traffic-station-card ${toneClass} p-2.5 text-left flex items-center gap-2.5 cursor-pointer w-full shadow-xs"
+          title="點擊開啟 ${seatPad}號 ${st.name} 下課通行詳情（完成任務後夥伴立即回到草地）">
+          <!-- 左側：乖巧陪伴充電的守護動物（戴節日配件） -->
+          <div class="flex flex-col items-center shrink-0">
+            <div class="traffic-station-pet-wrap w-14 h-14 flex items-center justify-center relative">
+              ${svgCode}
+              <span class="absolute -bottom-0.5 -right-0.5 text-sm bg-white rounded-full px-0.5 shadow-2xs" title="加油充電中">📖</span>
+            </div>
+            <span class="mt-0.5 text-[10px] font-black px-1.5 py-0.2 rounded-full ${evoBadge.cls}">${evoBadge.label}</span>
+          </div>
+          <!-- 右側：大字座號姓名＋正向任務清單 -->
+          <div class="min-w-0 flex-1 space-y-1">
+            <div class="flex items-center justify-between gap-1">
+              <div class="flex items-center space-x-1.5 min-w-0">
+                <span class="font-mono font-black text-xs px-1.5 py-0.5 rounded-lg ${item.light === 'red' ? 'bg-rose-600 text-white' : 'bg-amber-400 text-amber-950'} shrink-0">${seatPad}號</span>
+                <span class="text-base font-black text-slate-900 truncate">${escapeAttHtml(st.name)}</span>
+              </div>
+              <span class="text-[10px] font-black text-amber-800 shrink-0 hidden sm:inline">${cheerText}</span>
+            </div>
+            <div class="flex flex-wrap gap-1">
+              ${taskTags.join('')}
+            </div>
+          </div>
+        </button>
+      `;
+    }).join('');
+  }
+
+  renderZooHolidayThemeButtons();
+  updateZooParkWalkButtonLabels();
+  startZooParkWanderLoop();
 }
 
 // ===================================================================
@@ -9390,12 +9675,12 @@ let zooParkWalkingEnabled = true;
 
 function getZooEvolutionShortBadge(stageIndex) {
   const map = [
-    { label: '🍼幼崽', cls: 'bg-pink-100 text-pink-800 border border-pink-300' },
-    { label: '🌱一階', cls: 'bg-emerald-100 text-emerald-800 border border-emerald-300' },
-    { label: '⚡二階', cls: 'bg-sky-100 text-sky-800 border border-sky-300' },
-    { label: '🔥三階', cls: 'bg-orange-100 text-orange-800 border border-orange-300' },
-    { label: '🌟四階', cls: 'bg-indigo-100 text-indigo-800 border border-indigo-300' },
-    { label: '👑滿級', cls: 'bg-amber-300 text-amber-950 border border-amber-500' }
+    { label: '🥚寶寶', cls: 'bg-pink-100 text-pink-800 border border-pink-300' },
+    { label: '🌱小將', cls: 'bg-emerald-100 text-emerald-800 border border-emerald-300' },
+    { label: '⚡騎士', cls: 'bg-sky-100 text-sky-800 border border-sky-300' },
+    { label: '🔥戰士', cls: 'bg-orange-100 text-orange-800 border border-orange-300' },
+    { label: '🌟英雄', cls: 'bg-indigo-100 text-indigo-800 border border-indigo-300' },
+    { label: '👑王者', cls: 'bg-amber-300 text-amber-950 border border-amber-500' }
   ];
   return map[Math.min(5, Math.max(0, parseInt(stageIndex, 10) || 0))] || map[0];
 }
@@ -9423,27 +9708,46 @@ function buildZooParkSceneryHtml(themeKey) {
           <path d="M0 320 Q360 284 740 326 T1200 304 L1200 540 L0 540 Z" fill="#e2e8f0" opacity="0.7" />
           <!-- 公園小徑 -->
           <path d="M510 540 Q560 410 610 340 Q645 292 675 262" fill="none" stroke="#cbd5e1" stroke-width="46" stroke-linecap="round" opacity="0.65" />
-          <!-- 左側大聖誕樹 -->
-          <g transform="translate(86, 132)">
+          <!-- 左側閃爍彩燈大聖誕樹＋紅圍巾雪人＋禮物盒 -->
+          <g transform="translate(82, 128)"><g class="park-tree-sway">
             <rect x="34" y="114" width="16" height="24" rx="3" fill="#78350f" />
-            <polygon points="42,10 6,72 78,72" fill="#15803d" />
-            <polygon points="42,40 0,104 84,104" fill="#166534" />
-            <polygon points="42,68 -6,120 90,120" fill="#14532d" />
+            <polygon points="42,10 6,72 78,72" fill="#16a34a" />
+            <polygon points="42,40 0,104 84,104" fill="#15803d" />
+            <polygon points="42,68 -6,120 90,120" fill="#166534" />
+            <path d="M18 68 Q42 78 66 68 M10 98 Q42 110 74 98" fill="none" stroke="#fef08a" stroke-width="2.2" opacity="0.85" />
             <text x="42" y="16" text-anchor="middle" font-size="22">⭐</text>
-            <circle cx="28" cy="62" r="5" fill="#ef4444" />
-            <circle cx="56" cy="76" r="5" fill="#fbbf24" />
-            <circle cx="32" cy="96" r="5" fill="#38bdf8" />
-            <circle cx="62" cy="108" r="5" fill="#f43f5e" />
+            <circle cx="28" cy="62" r="5" fill="#ef4444" class="park-twinkle-bulb" />
+            <circle cx="56" cy="76" r="5" fill="#fbbf24" class="park-twinkle-bulb" style="animation-delay:0.4s;" />
+            <circle cx="32" cy="96" r="5" fill="#38bdf8" class="park-twinkle-bulb" style="animation-delay:0.8s;" />
+            <circle cx="62" cy="108" r="5" fill="#f43f5e" class="park-twinkle-bulb" style="animation-delay:1.2s;" />
+          </g></g>
+          <!-- 樹旁紅藍禮物盒 -->
+          <g transform="translate(172, 224)">
+            <rect x="0" y="10" width="24" height="20" rx="3" fill="#ef4444" stroke="#991b1b" stroke-width="1.5" />
+            <rect x="10" y="10" width="4" height="20" fill="#fef08a" />
+            <rect x="0" y="18" width="24" height="4" fill="#fef08a" />
+            <rect x="28" y="14" width="20" height="16" rx="3" fill="#3b82f6" stroke="#1d4ed8" stroke-width="1.5" />
+            <rect x="36" y="14" width="4" height="16" fill="#fbcfe8" />
           </g>
-          <!-- 右側聖誕樹與禮物 -->
-          <g transform="translate(1010, 145)">
+          <!-- 右側閃爍聖誕樹與紅圍巾小雪人 -->
+          <g transform="translate(1010, 140)"><g class="park-tree-sway">
             <rect x="32" y="102" width="14" height="22" rx="3" fill="#78350f" />
             <polygon points="39,12 8,66 70,66" fill="#16a34a" />
             <polygon points="39,38 2,96 76,96" fill="#15803d" />
             <polygon points="39,62 -4,110 82,110" fill="#166534" />
             <text x="39" y="16" text-anchor="middle" font-size="20">⭐</text>
-            <circle cx="26" cy="58" r="4.5" fill="#fbbf24" />
-            <circle cx="52" cy="84" r="4.5" fill="#ef4444" />
+            <circle cx="26" cy="58" r="4.8" fill="#fbbf24" class="park-twinkle-bulb" style="animation-delay:0.3s;" />
+            <circle cx="52" cy="84" r="4.8" fill="#ef4444" class="park-twinkle-bulb" style="animation-delay:0.9s;" />
+            <circle cx="28" cy="100" r="4.8" fill="#38bdf8" class="park-twinkle-bulb" style="animation-delay:1.3s;" />
+          </g></g>
+          <g transform="translate(950, 204)">
+            <circle cx="22" cy="40" r="16" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.8" />
+            <circle cx="22" cy="20" r="11.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.8" />
+            <rect x="11" y="27" width="22" height="5" rx="2.5" fill="#dc2626" />
+            <rect x="25" y="30" width="5" height="12" rx="2" fill="#dc2626" />
+            <circle cx="18" cy="18" r="1.6" fill="#0f172a" />
+            <circle cx="26" cy="18" r="1.6" fill="#0f172a" />
+            <polygon points="22,20 30,22 22,23.5" fill="#f97316" />
           </g>
         </svg>
         <div class="absolute top-3 left-6 text-2xl sm:text-3xl opacity-90">🎄 🎁 ⛄</div>
@@ -9614,8 +9918,8 @@ function buildZooParkSceneryHtml(themeKey) {
           <rect x="0" y="212" width="1200" height="72" fill="#38bdf8" opacity="0.92" />
           <path d="M60 236 Q120 228 180 236 T300 236 T420 236" fill="none" stroke="#e0f2fe" stroke-width="3" opacity="0.7" />
           <path d="M720 248 Q790 240 860 248 T1000 248 T1140 248" fill="none" stroke="#e0f2fe" stroke-width="3" opacity="0.7" />
-          <!-- 河面上彩繪小龍舟 -->
-          <g transform="translate(465, 206)">
+          <!-- 河面上優雅滑行的彩繪小龍舟動畫 -->
+          <g transform="translate(465, 206)"><g class="park-dragonboat-glide">
             <path d="M18 32 Q125 48 232 32 L218 46 Q125 58 32 46 Z" fill="#dc2626" stroke="#fef08a" stroke-width="2.5" />
             <path d="M40 38 Q125 48 210 38" fill="none" stroke="#fbbf24" stroke-width="4" stroke-dasharray="10,6" />
             <!-- 龍頭與龍尾 -->
@@ -9625,7 +9929,7 @@ function buildZooParkSceneryHtml(themeKey) {
             <!-- 彩旗 -->
             <line x1="125" y1="36" x2="125" y2="10" stroke="#78350f" stroke-width="2.5" />
             <polygon points="125,10 150,17 125,24" fill="#fde047" stroke="#dc2626" stroke-width="1.5" />
-          </g>
+          </g></g>
           <!-- 河畔大片翠綠公園草地 -->
           <path d="M0 272 Q320 242 640 274 T1200 264 L1200 540 L0 540 Z" fill="#4ade80" />
           <path d="M0 356 Q400 322 820 360 T1200 340 L1200 540 L0 540 Z" fill="#22c55e" opacity="0.68" />
@@ -9712,58 +10016,95 @@ function buildZooParkSceneryHtml(themeKey) {
     `;
   }
 
-  // 預設：☀️ 陽光藍天綠地公園（清澈藍天、暖陽、緩飄白雲、遠山綠坡、公園步道、可愛大樹與小花）
+  // 預設：☀️ 陽光藍天綠地動畫電影級公園（旋轉太陽光芒、層次白雲、搖曳大樹、飛舞蝴蝶與花海草坡）
   return `
     <div class="zoo-park-scenery-layer">
       <svg viewBox="0 0 1200 540" preserveAspectRatio="none" class="w-full h-full">
-        <!-- 暖洋洋太陽與光芒 -->
-        <circle cx="1075" cy="76" r="56" fill="#fef08a" opacity="0.35" />
-        <circle cx="1075" cy="76" r="36" fill="#fde047" />
+        <defs>
+          <linearGradient id="sunnyHillBack" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#a7f3d0" />
+            <stop offset="100%" stop-color="#4ade80" />
+          </linearGradient>
+          <linearGradient id="sunnyHillMid" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#86efac" />
+            <stop offset="100%" stop-color="#22c55e" />
+          </linearGradient>
+        </defs>
+        <!-- 旋轉暖太陽光芒射線 -->
+        <g transform="translate(1075, 76)">
+          <g class="park-sun-rays" stroke="#fef08a" stroke-width="4" stroke-linecap="round" opacity="0.65">
+            <line x1="0" y1="-64" x2="0" y2="-48" />
+            <line x1="0" y1="48" x2="0" y2="64" />
+            <line x1="-64" y1="0" x2="-48" y2="0" />
+            <line x1="48" y1="0" x2="64" y2="0" />
+            <line x1="-45" y1="-45" x2="-34" y2="-34" />
+            <line x1="34" y1="34" x2="45" y2="45" />
+            <line x1="45" y1="-45" x2="34" y2="-34" />
+            <line x1="-34" y1="34" x2="-45" y2="45" />
+          </g>
+          <circle cx="0" cy="0" r="52" fill="#fef08a" opacity="0.34" />
+          <circle cx="0" cy="0" r="35" fill="#fde047" />
+        </g>
+        <!-- 柔和蓬鬆卡通白雲 -->
+        <g class="park-cloud-drift" opacity="0.88" fill="#ffffff">
+          <ellipse cx="210" cy="82" rx="46" ry="20" />
+          <circle cx="192" cy="72" r="22" />
+          <circle cx="222" cy="68" r="25" />
+        </g>
+        <g class="park-cloud-drift-slow" opacity="0.78" fill="#ffffff">
+          <ellipse cx="640" cy="108" rx="42" ry="18" />
+          <circle cx="624" cy="98" r="19" />
+          <circle cx="652" cy="96" r="22" />
+        </g>
         <!-- 遠處晴朗山丘 -->
-        <path d="M0 246 Q210 172 450 228 T910 212 T1200 242 L1200 540 L0 540 Z" fill="#86efac" />
+        <path d="M0 246 Q210 168 450 226 T910 210 T1200 242 L1200 540 L0 540 Z" fill="url(#sunnyHillBack)" />
         <!-- 中景翠綠公園大草地 -->
-        <path d="M0 268 Q310 216 640 262 T1200 246 L1200 540 L0 540 Z" fill="#4ade80" />
+        <path d="M0 268 Q310 214 640 262 T1200 246 L1200 540 L0 540 Z" fill="url(#sunnyHillMid)" />
         <!-- 前景柔和深綠草坡 -->
-        <path d="M0 356 Q390 318 800 360 T1200 338 L1200 540 L0 540 Z" fill="#22c55e" opacity="0.65" />
-        <!-- 蜿蜒公園散步小徑 -->
-        <path d="M490 540 Q555 415 612 342 Q648 294 676 256" fill="none" stroke="#fef3c7" stroke-width="48" stroke-linecap="round" opacity="0.52" />
-        <!-- 可愛木柵欄（背景裝飾） -->
-        <g stroke="#d97706" stroke-width="3" fill="#fde68a" opacity="0.72">
+        <path d="M0 356 Q390 318 800 360 T1200 338 L1200 540 L0 540 Z" fill="#16a34a" opacity="0.45" />
+        <!-- 蜿蜒溫暖公園石板小徑 -->
+        <path d="M490 540 Q555 415 612 342 Q648 294 676 256" fill="none" stroke="#fef3c7" stroke-width="50" stroke-linecap="round" opacity="0.56" />
+        <!-- 可愛原木柵欄 -->
+        <g stroke="#b45309" stroke-width="2.5" fill="#fde68a" opacity="0.82">
           <line x1="170" y1="242" x2="430" y2="236" stroke="#b45309" stroke-width="4" />
           <line x1="170" y1="254" x2="430" y2="248" stroke="#b45309" stroke-width="4" />
-          <rect x="184" y="226" width="10" height="36" rx="2" />
-          <rect x="234" y="224" width="10" height="36" rx="2" />
-          <rect x="284" y="223" width="10" height="36" rx="2" />
-          <rect x="334" y="222" width="10" height="36" rx="2" />
-          <rect x="384" y="221" width="10" height="36" rx="2" />
+          <rect x="184" y="226" width="10" height="36" rx="2.5" />
+          <rect x="234" y="224" width="10" height="36" rx="2.5" />
+          <rect x="284" y="223" width="10" height="36" rx="2.5" />
+          <rect x="334" y="222" width="10" height="36" rx="2.5" />
+          <rect x="384" y="221" width="10" height="36" rx="2.5" />
         </g>
-        <!-- 左側公園綠樹 -->
-        <g transform="translate(64, 140)">
+        <!-- 左側隨風輕搖公園大樹 -->
+        <g transform="translate(64, 138)"><g class="park-tree-sway">
           <rect x="34" y="74" width="16" height="58" rx="4" fill="#92400e" />
           <circle cx="42" cy="54" r="38" fill="#16a34a" />
           <circle cx="16" cy="68" r="26" fill="#22c55e" />
           <circle cx="68" cy="68" r="26" fill="#15803d" />
-        </g>
-        <!-- 右側公園綠樹 -->
-        <g transform="translate(1030, 148)">
+          <circle cx="32" cy="42" r="14" fill="#4ade80" opacity="0.55" />
+        </g></g>
+        <!-- 右側隨風輕搖公園大樹 -->
+        <g transform="translate(1030, 146)"><g class="park-tree-sway" style="animation-delay:1.2s;">
           <rect x="30" y="68" width="16" height="52" rx="4" fill="#92400e" />
           <circle cx="38" cy="48" r="34" fill="#15803d" />
           <circle cx="14" cy="62" r="24" fill="#22c55e" />
           <circle cx="62" cy="62" r="24" fill="#16a34a" />
+          <circle cx="30" cy="36" r="12" fill="#4ade80" opacity="0.5" />
+        </g></g>
+        <!-- 草地盛開可愛小花 -->
+        <g>
+          <circle cx="190" cy="365" r="5" fill="#fef08a" /><circle cx="190" cy="365" r="2" fill="#f97316" />
+          <circle cx="206" cy="376" r="4.5" fill="#fbcfe8" /><circle cx="206" cy="376" r="1.8" fill="#ec4899" />
+          <circle cx="940" cy="340" r="5" fill="#fef08a" /><circle cx="940" cy="340" r="2" fill="#f59e0b" />
+          <circle cx="964" cy="354" r="4.5" fill="#ffffff" /><circle cx="964" cy="354" r="1.8" fill="#fbbf24" />
+          <circle cx="340" cy="462" r="4.5" fill="#ffffff" /><circle cx="340" cy="462" r="1.8" fill="#f472b6" />
+          <circle cx="855" cy="468" r="5" fill="#fbcfe8" /><circle cx="855" cy="468" r="2" fill="#f59e0b" />
         </g>
-        <!-- 草地點綴小花 -->
-        <circle cx="190" cy="365" r="4" fill="#fef08a" />
-        <circle cx="204" cy="374" r="3.5" fill="#fbcfe8" />
-        <circle cx="940" cy="340" r="4" fill="#fef08a" />
-        <circle cx="962" cy="352" r="3.5" fill="#ffffff" />
-        <circle cx="340" cy="462" r="4" fill="#ffffff" />
-        <circle cx="855" cy="468" r="4" fill="#fbcfe8" />
       </svg>
-      <div class="absolute top-4 left-24 text-4xl opacity-85 park-cloud-drift">☁️</div>
-      <div class="absolute top-9 left-1/3 text-3xl opacity-75 park-cloud-drift-slow">☁️</div>
-      <div class="absolute top-5 right-44 text-4xl opacity-80 park-cloud-drift">☁️</div>
     </div>
-    <div class="zoo-park-weather-layer"></div>
+    <div class="zoo-park-weather-layer">
+      <span class="park-butterfly-fly text-xl" style="left:16%;top:32%;">🦋</span>
+      <span class="park-butterfly-fly text-lg" style="left:64%;top:28%;animation-delay:-4.5s;animation-duration:13s;">🦋</span>
+    </div>
   `;
 }
 
@@ -9792,8 +10133,10 @@ function renderZooHolidayThemeButtons() {
 
   const bar1 = document.getElementById('zooHolidayThemeBar');
   const bar2 = document.getElementById('zooProjHolidayThemeBar');
+  const bar3 = document.getElementById('trafficParkHolidayBar');
   if (bar1) bar1.innerHTML = html;
   if (bar2) bar2.innerHTML = html;
+  if (bar3) bar3.innerHTML = html;
 }
 
 function setZooHolidayThemeUI(themeKey) {
@@ -9804,6 +10147,9 @@ function setZooHolidayThemeUI(themeKey) {
   const projModal = document.getElementById('zooProjectionModal');
   if (projModal && !projModal.classList.contains('hidden')) {
     renderZooProjection();
+  }
+  if (typeof renderTrafficParkMode === 'function' && document.getElementById('trafficParkGreenStage')) {
+    renderTrafficParkMode();
   }
   showToast(`🎨 公園已切換為【${theme.icon} ${theme.name}】（全班動物配件：${theme.accessoryLabel}）！`, theme.icon);
 }
@@ -9834,7 +10180,7 @@ function getOrInitParkActorPosition(actorKey, index, totalCount) {
 
 function updateZooParkWalkButtonLabels() {
   const txt = zooParkWalkingEnabled ? '🐾 散步中' : '⏸️ 已暫停散步';
-  ['btnToggleZooParkWalk', 'btnToggleZooProjWalk'].forEach(id => {
+  ['btnToggleZooParkWalk', 'btnToggleZooProjWalk', 'btnToggleTrafficParkWalk'].forEach(id => {
     const btn = document.getElementById(id);
     if (btn) btn.innerHTML = `<span>${txt}</span>`;
   });
@@ -9869,9 +10215,16 @@ function triggerZooParkWanderStep() {
   if (projStage && projStage.classList.contains('zoo-park-stage') && projModal && !projModal.classList.contains('hidden')) {
     activeStages.push(projStage);
   }
+  const trafficView = document.getElementById('view-traffic');
+  const trafficParkWrap = document.getElementById('trafficParkModeWrap');
+  const trafficStage = document.getElementById('trafficParkGreenStage');
+  if (trafficStage && trafficStage.classList.contains('zoo-park-stage') && trafficView && !trafficView.classList.contains('hidden') && trafficParkWrap && !trafficParkWrap.classList.contains('hidden')) {
+    activeStages.push(trafficStage);
+  }
   // 即使頁籤隱藏，若手動呼叫測試且元素存在 park-pet-actor 仍可更新座標
-  if (activeStages.length === 0 && mainStage && mainStage.querySelector('.park-pet-actor')) {
-    activeStages.push(mainStage);
+  if (activeStages.length === 0) {
+    if (trafficStage && trafficStage.querySelector('.park-pet-actor')) activeStages.push(trafficStage);
+    else if (mainStage && mainStage.querySelector('.park-pet-actor')) activeStages.push(mainStage);
   }
   if (activeStages.length === 0) return;
 
@@ -10056,7 +10409,7 @@ function renderZooParkStage(containerId = "petsOverviewGrid", statsPillId = "pet
     statsPill.innerHTML = `
       <span>🐾 公園共 <strong>${actors.length}</strong> 隻萌寵漫步</span>
       <span class="text-emerald-400">·</span>
-      <span>👑 滿級神獸 <strong>${maxStageCount}</strong> 隻</span>
+      <span>👑 傳說王者 <strong>${maxStageCount}</strong> 隻</span>
       ${multiPetStudents > 0 ? `<span class="text-emerald-400">·</span><span>✨ 多寵主人 <strong>${multiPetStudents}</strong> 位</span>` : ''}
       <span class="text-emerald-400 hidden sm:inline">·</span>
       <span class="hidden sm:inline">${themeDef.icon} ${themeDef.accessoryLabel}</span>
@@ -21665,7 +22018,7 @@ if (typeof window !== 'undefined') {
   // 即使在大屏聯絡簿投影、大屏座位表、動物園大屏、計時器或任意 Fullscreen API 全螢幕狀態下，
   // 都能 100% 穿透 Top Layer 跳出來覆蓋顯示，且不需退出大螢幕！
   // ===================================================================
-  const TOP_OVERLAY_MODAL_IDS = ['liveBroadcastPopupModal', 'fairyWhiteboardAutoPopupModal', 'globalBigClockWidget', 'alarmAlertOverlay'];
+  const TOP_OVERLAY_MODAL_IDS = ['liveBroadcastPopupModal', 'fairyWhiteboardAutoPopupModal', 'globalBigClockWidget', 'alarmAlertOverlay', 'petEvolutionCinemaModal'];
 
   function getActiveFullscreenOverlayHost(modalEl, { forceBody = false } = {}) {
     if (forceBody || !document.body) return document.body;
@@ -21993,6 +22346,185 @@ if (typeof window !== 'undefined') {
   window.checkScheduledClassAlarms = checkScheduledClassAlarms;
   window.formatAlarmRepeatLabel = formatAlarmRepeatLabel;
   window.resolveAlarmMusicInfo = resolveAlarmMusicInfo;
+
+  // ===================================================================
+  // ★ v128：動物升級進化大動畫電影控制器 (#petEvolutionCinemaModal)
+  // 當學生點數跨過 200 / 400 / 600 / 800 / 1000 門檻時自動華麗登場！
+  // ===================================================================
+  let _petEvoQueue = [];
+  let _petEvoIndex = 0;
+  let _petEvoRevealTimer = null;
+
+  function renderPetEvolutionEventAt(idx) {
+    const ev = _petEvoQueue[idx];
+    if (!ev) return;
+
+    const modal = document.getElementById('petEvolutionCinemaModal');
+    const card = document.getElementById('petEvoCinemaCard');
+    const showcase = document.getElementById('petEvoShowcase');
+    const bannerTitle = document.getElementById('petEvoBannerTitle');
+    const studentSub = document.getElementById('petEvoStudentSubtitle');
+    const fromBadge = document.getElementById('petEvoFromBadge');
+    const toBadge = document.getElementById('petEvoToBadge');
+    const descEl = document.getElementById('petEvoDescText');
+    const unlockBanner = document.getElementById('petEvoUnlockNewBanner');
+    const queueBadge = document.getElementById('petEvoQueueBadge');
+    const btnNext = document.getElementById('btnPetEvoNext');
+    const flashLayer = document.getElementById('petEvoFlashLayer');
+    const ring1 = document.getElementById('petEvoShockwave1');
+    const ring2 = document.getElementById('petEvoShockwave2');
+
+    if (!modal || !card || !showcase) return;
+    if (_petEvoRevealTimer) {
+      clearTimeout(_petEvoRevealTimer);
+      _petEvoRevealTimer = null;
+    }
+
+    const themeKey = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.getZooHolidayTheme)
+      ? window.KingdomApp.store.getZooHolidayTheme()
+      : 'sunny';
+    const seatPad = String(ev.seatNo || '').padStart(2, '0');
+    const cleanFrom = String(ev.fromTitle || '').replace(/\s*\([^)]*\)\s*/g, '').trim();
+    const cleanTo = String(ev.toTitle || '').replace(/\s*\([^)]*\)\s*/g, '').trim();
+
+    if (queueBadge) {
+      if (_petEvoQueue.length > 1) {
+        queueBadge.textContent = `${idx + 1} / ${_petEvoQueue.length}`;
+        queueBadge.classList.remove('hidden');
+      } else {
+        queueBadge.classList.add('hidden');
+      }
+    }
+    if (btnNext) {
+      if (idx + 1 < _petEvoQueue.length) {
+        btnNext.classList.remove('hidden');
+        btnNext.textContent = `👉 下一位進化同學 (${idx + 2}/${_petEvoQueue.length})`;
+      } else {
+        btnNext.classList.add('hidden');
+      }
+    }
+
+    // 階段 1：蓄力變身（先展示進化前的樣子＋能量集氣特效）
+    card.classList.remove('evo-stage-revealed');
+    card.classList.add('evo-stage-charging');
+    if (flashLayer) flashLayer.classList.remove('is-firing');
+    if (ring1) ring1.classList.remove('is-firing');
+    if (ring2) ring2.classList.remove('is-firing');
+
+    if (bannerTitle) bannerTitle.textContent = '⚡ 進化能量集滿中...';
+    if (studentSub) studentSub.textContent = `恭喜 ${seatPad}號 ${ev.studentName} 的【${ev.animalName || '守護夥伴'}】準備進化！`;
+    if (fromBadge) fromBadge.textContent = cleanFrom || '原階級';
+    if (toBadge) toBadge.textContent = '✨ 變身中...';
+    if (descEl) descEl.textContent = '累積的每一份努力正化作閃耀光芒！';
+    if (unlockBanner) unlockBanner.classList.add('hidden');
+
+    showcase.innerHTML = window.KingdomApp.renderAnimalSVG(ev.animalType || 'lion', ev.fromStage || 0, {
+      holidayTheme: themeKey,
+      transparentBg: true
+    });
+
+    modal.classList.remove('hidden');
+    if (typeof mountOverlayAboveFullscreen === 'function') {
+      mountOverlayAboveFullscreen(modal);
+    }
+
+    if (window.KingdomApp && window.KingdomApp.sound && typeof window.KingdomApp.sound.playEvolutionFanfare === 'function') {
+      try { window.KingdomApp.sound.playEvolutionFanfare(); } catch (_) {}
+    }
+
+    // 階段 2 & 3：1.05 秒後聖光大爆發 ➔ 進化後全新帥氣外觀華麗登場！
+    _petEvoRevealTimer = setTimeout(() => {
+      card.classList.remove('evo-stage-charging');
+      void card.offsetWidth;
+      card.classList.add('evo-stage-revealed');
+      if (flashLayer) flashLayer.classList.add('is-firing');
+      if (ring1) ring1.classList.add('is-firing');
+      if (ring2) ring2.classList.add('is-firing');
+
+      showcase.innerHTML = window.KingdomApp.renderAnimalSVG(ev.animalType || 'lion', ev.toStage || 1, {
+        holidayTheme: themeKey,
+        transparentBg: true
+      });
+      if (bannerTitle) {
+        bannerTitle.textContent = ev.toStage >= 5 ? '👑 傳說王者・華麗進化成功！' : '🎉 華麗進化成功！';
+      }
+      if (studentSub) studentSub.textContent = `恭喜 ${seatPad}號 ${ev.studentName} 的【${ev.animalName || '守護夥伴'}】成功進化！`;
+      if (toBadge) toBadge.textContent = cleanTo || '新階級';
+      const animalDef = window.KingdomApp.ANIMAL_DEFINITIONS && window.KingdomApp.ANIMAL_DEFINITIONS[ev.animalType];
+      const stageDesc = animalDef && animalDef.stages && animalDef.stages[ev.toStage] ? animalDef.stages[ev.toStage].desc : '守護夥伴變得更加帥氣強大囉！';
+      if (descEl) descEl.textContent = stageDesc;
+      if (unlockBanner) {
+        unlockBanner.classList.toggle('hidden', !ev.unlockedNewPet);
+      }
+      if (window.KingdomApp && typeof window.KingdomApp.triggerConfetti === 'function') {
+        try { window.KingdomApp.triggerConfetti(); } catch (_) {}
+      }
+    }, 1050);
+  }
+
+  function playPetEvolutionCelebration(events) {
+    if (!Array.isArray(events) || events.length === 0) return;
+    _petEvoQueue = events.slice();
+    _petEvoIndex = 0;
+    renderPetEvolutionEventAt(0);
+  }
+
+  function nextPetEvolutionCelebration() {
+    if (_petEvoIndex + 1 < _petEvoQueue.length) {
+      _petEvoIndex += 1;
+      renderPetEvolutionEventAt(_petEvoIndex);
+    } else {
+      closePetEvolutionCelebration();
+    }
+  }
+
+  function closePetEvolutionCelebration() {
+    if (_petEvoRevealTimer) {
+      clearTimeout(_petEvoRevealTimer);
+      _petEvoRevealTimer = null;
+    }
+    const modal = document.getElementById('petEvolutionCinemaModal');
+    if (modal) {
+      modal.classList.add('hidden');
+      if (typeof restoreOverlayToBody === 'function') {
+        restoreOverlayToBody(modal);
+      }
+    }
+    _petEvoQueue = [];
+    _petEvoIndex = 0;
+    if (typeof renderPetsOverview === 'function') renderPetsOverview();
+  }
+
+  function demoPetEvolutionCelebration() {
+    const students = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.data.students) || [];
+    const sample = students[0] || { id: 1, seatNo: 1, name: '小小兵', animalType: 'lion' };
+    const aType = (sample.animalType || 'lion').toLowerCase();
+    const sFrom = window.KingdomApp.getAnimalStatus(aType, 800);
+    const sTo = window.KingdomApp.getAnimalStatus(aType, 1000);
+    playPetEvolutionCelebration([{
+      studentId: sample.id,
+      seatNo: sample.seatNo,
+      studentName: sample.name,
+      animalType: aType,
+      animalName: sTo.animalName,
+      slotIndex: 0,
+      fromStage: sFrom.stageIndex,
+      toStage: sTo.stageIndex,
+      fromTitle: sFrom.stageTitle,
+      toTitle: sTo.stageTitle,
+      unlockedNewPet: true,
+      lifetimePoints: 1000
+    }]);
+  }
+
+  window.playPetEvolutionCelebration = playPetEvolutionCelebration;
+  window.nextPetEvolutionCelebration = nextPetEvolutionCelebration;
+  window.closePetEvolutionCelebration = closePetEvolutionCelebration;
+  window.demoPetEvolutionCelebration = demoPetEvolutionCelebration;
+  // v129：下課紅綠燈 × 萌寵公園整合模式與任務加油站匯出
+  window.setTrafficViewMode = setTrafficViewMode;
+  window.applyTrafficViewModeUI = applyTrafficViewModeUI;
+  window.renderTrafficParkMode = renderTrafficParkMode;
 
   window.addEventListener('keydown', (evt) => {
     if (evt && evt.key === 'Escape') {

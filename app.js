@@ -244,7 +244,7 @@ const DEFAULT_CONTACT_BOOK_HISTORY = {};
 
 // ============================================================================
 // 2. 可愛守護動物九大神獸進化庫 (v119 進化制：每累積 200 點進化一階，上限 1000 點滿級即可認養另一隻寵物！)
-// 進化門檻：0 (幼崽) ➔ 200 (成長進化) ➔ 400 (進階進化) ➔ 600 (高階進化) ➔ 800 (菁英進化) ➔ 1000 (究極滿級 MAX)
+// 進化門檻：0 (萌芽寶寶) ➔ 200 (冒險小將) ➔ 400 (疾風騎士) ➔ 600 (烈焰戰士) ➔ 800 (閃耀英雄) ➔ 1000 (傳說王者 MAX)
 // ============================================================================
 const PET_EVOLUTION_STEP = 200;
 const PET_MAX_POINTS = 1000;
@@ -336,18 +336,18 @@ const ZOO_HOLIDAY_THEMES = {
 const ANIMAL_DEFINITIONS = {
   lion: {
     id: "lion",
-    name: "威嚴戰獅",
+    name: "威風獅王",
     icon: "🦁",
     color: "#f59e0b",
     bgGradient: "from-amber-400 to-amber-600",
-    desc: "象徵勇氣、正義與領導力，累積每 200 點進化一階，滿 1000 點究極進化！",
+    desc: "象徵勇氣、正義與領導力，每累積 200 點升級進化，滿 1000 點成為傳說王者！",
     stages: [
-      { min: 0, title: "🍼 初生小幼獅 (0~199)", icon: "🍼", desc: "剛孵化的巴掌大初生小獅子，累積滿 200 點即可首次進化！" },
-      { min: 200, title: "🌱 一階進化・蹦跳幼獅 (200+)", icon: "🦁", desc: "滿 200 點一階進化！長出小鬃毛，活蹦亂跳充滿活力！" },
-      { min: 400, title: "⚡ 二階進化・疾風少年獅 (400+)", icon: "⚡", desc: "滿 400 點二階進化！體格矯健如風，英氣逼人！" },
-      { min: 600, title: "🔥 三階進化・烈焰戰獅 (600+)", icon: "🔥", desc: "滿 600 點三階進化！鬃毛燃燒著勇氣火光，威風凜凜！" },
-      { min: 800, title: "🌟 四階進化・星光獅將 (800+)", icon: "🌟", desc: "滿 800 點四階菁英進化！距離 1000 點滿級僅差最後一步！" },
-      { min: 1000, title: "👑 滿級究極・黃金獅王 (MAX)", icon: "👑", desc: "達成 1000 點進化上限 MAX！已解鎖認養下一隻全新守護寵物！" }
+      { min: 0, title: "🥚 蛋殼小獅子 (0~199)", icon: "🥚", desc: "剛破殼的小獅子寶寶，累積滿 200 點就能進化成冒險小將！" },
+      { min: 200, title: "🌱 草原獅小將 (200+)", icon: "🌱", desc: "滿 200 點進化！戴上冒險領巾，充滿勇氣與活力！" },
+      { min: 400, title: "⚡ 疾風獅騎士 (400+)", icon: "⚡", desc: "滿 400 點進化！披上疾風披風與護目鏡，奔跑如風！" },
+      { min: 600, title: "🔥 烈焰獅戰士 (600+)", icon: "🔥", desc: "滿 600 點進化！穿上烈焰戰甲與火焰雙翼，威風無比！" },
+      { min: 800, title: "🌟 閃耀獅英雄 (800+)", icon: "🌟", desc: "滿 800 點進化！展開水晶星翼，離傳說王者只差最後一步！" },
+      { min: 1000, title: "👑 傳說黃金獅王 (MAX)", icon: "👑", desc: "達成 1000 點滿級進化！已解鎖認養下一隻全新守護夥伴！" }
     ]
   },
   dog: {
@@ -356,14 +356,14 @@ const ANIMAL_DEFINITIONS = {
     icon: "🐶",
     color: "#f97316",
     bgGradient: "from-orange-400 to-amber-600",
-    desc: "象徵忠誠、守望與溫暖，累積每 200 點進化一階，滿 1000 點究極進化！",
+    desc: "象徵忠誠、守望與溫暖，每累積 200 點升級進化，滿 1000 點成為傳說王者！",
     stages: [
-      { min: 0, title: "🍼 圓滾萌奶柴 (0~199)", icon: "🍼", desc: "毛茸茸肉嘟嘟的柴犬幼崽，累積滿 200 點即可首次進化！" },
-      { min: 200, title: "🌱 一階進化・搖尾小柴 (200+)", icon: "🐶", desc: "滿 200 點一階進化！尖耳朵立起來，元氣滿滿！" },
-      { min: 400, title: "⚡ 二階進化・疾奔少年柴 (400+)", icon: "⚡", desc: "滿 400 點二階進化！身手敏捷、活力滿點！" },
-      { min: 600, title: "🔥 三階進化・守護戰柴 (600+)", icon: "🔥", desc: "滿 600 點三階進化！英挺帥氣，忠誠守護五年二班！" },
-      { min: 800, title: "🌟 四階進化・星耀名柴 (800+)", icon: "🌟", desc: "滿 800 點四階菁英進化！散發星耀光芒，邁向滿級！" },
-      { min: 1000, title: "👑 滿級究極・黃金柴王 (MAX)", icon: "👑", desc: "達成 1000 點進化上限 MAX！已解鎖認養下一隻全新守護寵物！" }
+      { min: 0, title: "🥚 蛋殼小柴犬 (0~199)", icon: "🥚", desc: "毛茸茸的小柴犬寶寶，累積滿 200 點就能進化成冒險小將！" },
+      { min: 200, title: "🌱 元氣柴小將 (200+)", icon: "🌱", desc: "滿 200 點進化！尖耳朵立起來，元氣滿滿向前衝！" },
+      { min: 400, title: "⚡ 疾風柴騎士 (400+)", icon: "⚡", desc: "滿 400 點進化！披風飄揚、身手敏捷，帥氣滿分！" },
+      { min: 600, title: "🔥 烈焰柴戰士 (600+)", icon: "🔥", desc: "滿 600 點進化！身穿烈焰戰甲，最忠誠的五年二班守護者！" },
+      { min: 800, title: "🌟 閃耀柴英雄 (800+)", icon: "🌟", desc: "滿 800 點進化！散發星光神采，勇闖傳說殿堂！" },
+      { min: 1000, title: "👑 傳說黃金柴王 (MAX)", icon: "👑", desc: "達成 1000 點滿級進化！已解鎖認養下一隻全新守護夥伴！" }
     ]
   },
   cat: {
@@ -372,14 +372,14 @@ const ANIMAL_DEFINITIONS = {
     icon: "🐱",
     color: "#a855f7",
     bgGradient: "from-purple-400 to-indigo-600",
-    desc: "象徵敏捷、智慧與冷靜，累積每 200 點進化一階，滿 1000 點究極進化！",
+    desc: "象徵敏捷、智慧與冷靜，每累積 200 點升級進化，滿 1000 點成為傳說王者！",
     stages: [
-      { min: 0, title: "🍼 呼嚕小萌貓 (0~199)", icon: "🍼", desc: "掌心大小的粉嫩肉球小貓咪，累積滿 200 點即可首次進化！" },
-      { min: 200, title: "🌱 一階進化・撲球小貓 (200+)", icon: "🐱", desc: "滿 200 點一階進化！身手靈巧又好奇！" },
-      { min: 400, title: "⚡ 二階進化・月影靈貓 (400+)", icon: "⚡", desc: "滿 400 點二階進化！步伐輕盈如月光閃耀！" },
-      { min: 600, title: "🔥 三階進化・幻光雅貓 (600+)", icon: "🔥", desc: "滿 600 點三階進化！毛皮亮麗如絲綢，氣質非凡！" },
-      { min: 800, title: "🌟 四階進化・星辰貓爵 (800+)", icon: "🌟", desc: "滿 800 點四階菁英進化！即將邁向 1000 點究極傳說！" },
-      { min: 1000, title: "👑 滿級究極・黃金貓皇 (MAX)", icon: "👑", desc: "達成 1000 點進化上限 MAX！已解鎖認養下一隻全新守護寵物！" }
+      { min: 0, title: "🥚 蛋殼小貓咪 (0~199)", icon: "🥚", desc: "掌心大小的可愛小貓咪寶寶，累積滿 200 點就能首次進化！" },
+      { min: 200, title: "🌱 靈巧貓小將 (200+)", icon: "🌱", desc: "滿 200 點進化！動作輕盈靈活又聰明！" },
+      { min: 400, title: "⚡ 月影貓騎士 (400+)", icon: "⚡", desc: "滿 400 點進化！戴上酷炫護目鏡，穿梭月光如疾風！" },
+      { min: 600, title: "🔥 幻光貓戰士 (600+)", icon: "🔥", desc: "滿 600 點進化！展翅披甲、氣場全開，帥氣耀眼！" },
+      { min: 800, title: "🌟 閃耀貓英雄 (800+)", icon: "🌟", desc: "滿 800 點進化！星光雙翼加身，距離傳說王者只剩一步！" },
+      { min: 1000, title: "👑 傳說黃金貓王 (MAX)", icon: "👑", desc: "達成 1000 點滿級進化！已解鎖認養下一隻全新守護夥伴！" }
     ]
   },
   rabbit: {
@@ -388,62 +388,62 @@ const ANIMAL_DEFINITIONS = {
     icon: "🐰",
     color: "#ec4899",
     bgGradient: "from-pink-400 to-rose-600",
-    desc: "象徵純潔、友善與蓬勃生機，累積每 200 點進化一階，滿 1000 點究極進化！",
+    desc: "象徵純潔、友善與蓬勃生機，每累積 200 點升級進化，滿 1000 點成為傳說王者！",
     stages: [
-      { min: 0, title: "🍼 垂耳萌兔崽 (0~199)", icon: "🍼", desc: "巴掌大的雪白小毛球，累積滿 200 點即可首次進化！" },
-      { min: 200, title: "🌱 一階進化・蹦跳幼兔 (200+)", icon: "🐰", desc: "滿 200 點一階進化！長耳朵一晃一晃超可愛！" },
-      { min: 400, title: "⚡ 二階進化・飛躍少年兔 (400+)", icon: "⚡", desc: "滿 400 點二階進化！輕輕一躍飛過雲朵！" },
-      { min: 600, title: "🔥 三階進化・彩虹風兔 (600+)", icon: "🔥", desc: "滿 600 點三階進化！步伐生風，活力滿分！" },
-      { min: 800, title: "🌟 四階進化・星願月兔 (800+)", icon: "🌟", desc: "滿 800 點四階菁英進化！散發柔和月華星光！" },
-      { min: 1000, title: "👑 滿級究極・黃金福氣兔王 (MAX)", icon: "👑", desc: "達成 1000 點進化上限 MAX！已解鎖認養下一隻全新守護寵物！" }
+      { min: 0, title: "🥚 蛋殼小白兔 (0~199)", icon: "🥚", desc: "雪白蓬鬆的小兔寶寶，累積滿 200 點就能進化成冒險小將！" },
+      { min: 200, title: "🌱 跳跳兔小將 (200+)", icon: "🌱", desc: "滿 200 點進化！長耳朵一晃一晃，活力十足！" },
+      { min: 400, title: "⚡ 疾風兔騎士 (400+)", icon: "⚡", desc: "滿 400 點進化！輕輕一躍飛過雲端，披風超帥氣！" },
+      { min: 600, title: "🔥 彩虹兔戰士 (600+)", icon: "🔥", desc: "滿 600 點進化！烈焰戰翼守護班級，勇往直前！" },
+      { min: 800, title: "🌟 月光兔英雄 (800+)", icon: "🌟", desc: "滿 800 點進化！散發璀璨星月光輝，即將登上王座！" },
+      { min: 1000, title: "👑 傳說黃金兔王 (MAX)", icon: "👑", desc: "達成 1000 點滿級進化！已解鎖認養下一隻全新守護夥伴！" }
     ]
   },
   bear: {
     id: "bear",
-    name: "沉穩棕熊",
+    name: "勇猛棕熊",
     icon: "🐻",
     color: "#854d0e",
     bgGradient: "from-amber-600 to-yellow-800",
-    desc: "象徵穩健、厚重與堅毅，累積每 200 點進化一階，滿 1000 點究極進化！",
+    desc: "象徵穩健、勇敢與堅毅，每累積 200 點升級進化，滿 1000 點成為傳說王者！",
     stages: [
-      { min: 0, title: "🍼 抱抱小奶熊 (0~199)", icon: "🍼", desc: "憨態可掬的小熊寶寶，累積滿 200 點即可首次進化！" },
-      { min: 200, title: "🌱 一階進化・爬樹小熊 (200+)", icon: "🐻", desc: "滿 200 點一階進化！愛吃蜂蜜與紅蘋果，元氣十足！" },
-      { min: 400, title: "⚡ 二階進化・壯碩少年熊 (400+)", icon: "⚡", desc: "滿 400 點二階進化！體格快速抽高變壯，力量大增！" },
-      { min: 600, title: "🔥 三階進化・磐石戰熊 (600+)", icon: "🔥", desc: "滿 600 點三階進化！穩如泰山，最可靠的守護夥伴！" },
-      { min: 800, title: "🌟 四階進化・星盾巨熊 (800+)", icon: "🌟", desc: "滿 800 點四階菁英進化！氣勢雄偉，邁向滿級！" },
-      { min: 1000, title: "👑 滿級究極・黃金大熊王 (MAX)", icon: "👑", desc: "達成 1000 點進化上限 MAX！已解鎖認養下一隻全新守護寵物！" }
+      { min: 0, title: "🥚 蛋殼小棕熊 (0~199)", icon: "🥚", desc: "圓滾滾的小棕熊寶寶，累積滿 200 點就能進化成冒險小將！" },
+      { min: 200, title: "🌱 大力熊小將 (200+)", icon: "🌱", desc: "滿 200 點進化！力氣變大、精神百倍！" },
+      { min: 400, title: "⚡ 鐵壁熊騎士 (400+)", icon: "⚡", desc: "滿 400 點進化！身披騎士披風，成為最可靠的夥伴！" },
+      { min: 600, title: "🔥 烈焰熊戰士 (600+)", icon: "🔥", desc: "滿 600 點進化！厚實戰甲與烈焰雙翼，氣勢磅礴！" },
+      { min: 800, title: "🌟 星盾熊英雄 (800+)", icon: "🌟", desc: "滿 800 點進化！星光護盾閃耀全場，邁向傳說巔峰！" },
+      { min: 1000, title: "👑 傳說黃金熊王 (MAX)", icon: "👑", desc: "達成 1000 點滿級進化！已解鎖認養下一隻全新守護夥伴！" }
     ]
   },
   penguin: {
     id: "penguin",
-    name: "冰原企鵝",
+    name: "極光企鵝",
     icon: "🐧",
     color: "#0284c7",
     bgGradient: "from-sky-400 to-blue-600",
-    desc: "象徵冷靜、秩序與不屈毅力，累積每 200 點進化一階，滿 1000 點究極進化！",
+    desc: "象徵冷靜、秩序與不屈毅力，每累積 200 點升級進化，滿 1000 點成為傳說王者！",
     stages: [
-      { min: 0, title: "🍼 絨毛企鵝寶 (0~199)", icon: "🍼", desc: "軟綿絨毛小企鵝，累積滿 200 點即可首次進化！" },
-      { min: 200, title: "🌱 一階進化・搖擺小企鵝 (200+)", icon: "🐧", desc: "滿 200 點一階進化！換上帥氣黑白小燕尾服！" },
-      { min: 400, title: "⚡ 二階進化・破浪少年鵝 (400+)", icon: "⚡", desc: "滿 400 點二階進化！滑水如火箭般飛馳！" },
-      { min: 600, title: "🔥 三階進化・冰晶帝企鵝 (600+)", icon: "🔥", desc: "滿 600 點三階進化！胸膛金黃、氣宇軒昂！" },
-      { min: 800, title: "🌟 四階進化・極光星企鵝 (800+)", icon: "🌟", desc: "滿 800 點四階菁英進化！身披極光星輝！" },
-      { min: 1000, title: "👑 滿級究極・黃金極地帝王 (MAX)", icon: "👑", desc: "達成 1000 點進化上限 MAX！已解鎖認養下一隻全新守護寵物！" }
+      { min: 0, title: "🥚 蛋殼小企鵝 (0~199)", icon: "🥚", desc: "毛絨絨的小企鵝寶寶，累積滿 200 點就能進化成冒險小將！" },
+      { min: 200, title: "🌱 衝浪企鵝將 (200+)", icon: "🌱", desc: "滿 200 點進化！換上冒險領巾，準備乘風破浪！" },
+      { min: 400, title: "⚡ 破冰鵝騎士 (400+)", icon: "⚡", desc: "滿 400 點進化！滑行速度如閃電般飛快！" },
+      { min: 600, title: "🔥 極光鵝戰士 (600+)", icon: "🔥", desc: "滿 600 點進化！身穿戰甲展翅起飛，氣宇軒昂！" },
+      { min: 800, title: "🌟 星辰鵝英雄 (800+)", icon: "🌟", desc: "滿 800 點進化！身披星辰極光聖翼，帥氣破表！" },
+      { min: 1000, title: "👑 傳說黃金企鵝王 (MAX)", icon: "👑", desc: "達成 1000 點滿級進化！已解鎖認養下一隻全新守護夥伴！" }
     ]
   },
   owl: {
     id: "owl",
-    name: "睿智貓頭鷹",
+    name: "智慧貓頭鷹",
     icon: "🦉",
     color: "#0d9488",
     bgGradient: "from-teal-400 to-emerald-600",
-    desc: "象徵深邃學識、博學與遠見，累積每 200 點進化一階，滿 1000 點究極進化！",
+    desc: "象徵智慧、博學與遠見，每累積 200 點升級進化，滿 1000 點成為傳說王者！",
     stages: [
-      { min: 0, title: "🍼 咕嚕小雛鷹 (0~199)", icon: "🍼", desc: "圓滾大眼小雛鷹，累積滿 200 點即可首次進化！" },
-      { min: 200, title: "🌱 一階進化・展翼幼梟 (200+)", icon: "🦉", desc: "滿 200 點一階進化！張開雙翼練習翱翔！" },
-      { min: 400, title: "⚡ 二階進化・巡弋少年梟 (400+)", icon: "⚡", desc: "滿 400 點二階進化！羽翼豐滿，飛翔悄無聲息！" },
-      { min: 600, title: "🔥 三階進化・博學智梟 (600+)", icon: "🔥", desc: "滿 600 點三階進化！目光炯炯，智慧滿載！" },
-      { min: 800, title: "🌟 四階進化・星穹賢鷹 (800+)", icon: "🌟", desc: "滿 800 點四階菁英進化！羽尖閃耀星穹光輝！" },
-      { min: 1000, title: "👑 滿級究極・黃金智慧神鷹 (MAX)", icon: "👑", desc: "達成 1000 點進化上限 MAX！已解鎖認養下一隻全新守護寵物！" }
+      { min: 0, title: "🥚 蛋殼小貓頭鷹 (0~199)", icon: "🥚", desc: "大眼睛小貓頭鷹寶寶，累積滿 200 點就能進化成冒險小將！" },
+      { min: 200, title: "🌱 展翅鷹小將 (200+)", icon: "🌱", desc: "滿 200 點進化！張開小翅膀練習飛翔！" },
+      { min: 400, title: "⚡ 御風鷹騎士 (400+)", icon: "⚡", desc: "滿 400 點進化！戴上飛行護目鏡，翱翔藍天！" },
+      { min: 600, title: "🔥 智慧鷹戰士 (600+)", icon: "🔥", desc: "滿 600 點進化！智慧與勇氣兼具的守護戰士！" },
+      { min: 800, title: "🌟 星光鷹英雄 (800+)", icon: "🌟", desc: "滿 800 點進化！羽翼閃耀星辰光彩，邁向王者寶座！" },
+      { min: 1000, title: "👑 傳說黃金鷹王 (MAX)", icon: "👑", desc: "達成 1000 點滿級進化！已解鎖認養下一隻全新守護夥伴！" }
     ]
   },
   fox: {
@@ -452,14 +452,14 @@ const ANIMAL_DEFINITIONS = {
     icon: "🦊",
     color: "#ea580c",
     bgGradient: "from-orange-500 to-red-600",
-    desc: "象徵機靈、創造力與靈活變通，累積每 200 點進化一階，滿 1000 點究極進化！",
+    desc: "象徵機靈、創意與靈活變通，每累積 200 點升級進化，滿 1000 點成為傳說王者！",
     stages: [
-      { min: 0, title: "🍼 蜷曲小狐崽 (0~199)", icon: "🍼", desc: "小巧玲瓏的小狐狸，累積滿 200 點即可首次進化！" },
-      { min: 200, title: "🌱 一階進化・靈動小狐 (200+)", icon: "🦊", desc: "滿 200 點一階進化！尖耳朵立起，活潑機靈！" },
-      { min: 400, title: "⚡ 二階進化・疾風赤狐 (400+)", icon: "⚡", desc: "滿 400 點二階進化！奔跑如風，尾巴蓬鬆亮麗！" },
-      { min: 600, title: "🔥 三階進化・烈楓靈狐 (600+)", icon: "🔥", desc: "滿 600 點三階進化！毛色如紅楓烈火般耀眼！" },
-      { min: 800, title: "🌟 四階進化・星尾仙狐 (800+)", icon: "🌟", desc: "滿 800 點四階菁英進化！散發仙氣星輝！" },
-      { min: 1000, title: "👑 滿級究極・黃金九天靈狐 (MAX)", icon: "👑", desc: "達成 1000 點進化上限 MAX！已解鎖認養下一隻全新守護寵物！" }
+      { min: 0, title: "🥚 蛋殼小狐狸 (0~199)", icon: "🥚", desc: "小巧機靈的小狐狸寶寶，累積滿 200 點就能進化成冒險小將！" },
+      { min: 200, title: "🌱 機靈狐小將 (200+)", icon: "🌱", desc: "滿 200 點進化！尖耳朵立起，聰明又活潑！" },
+      { min: 400, title: "⚡ 疾風狐騎士 (400+)", icon: "⚡", desc: "滿 400 點進化！奔跑如風、披風帥氣飛揚！" },
+      { min: 600, title: "🔥 烈火狐戰士 (600+)", icon: "🔥", desc: "滿 600 點進化！毛色如烈火耀眼，戰力滿點！" },
+      { min: 800, title: "🌟 星尾狐英雄 (800+)", icon: "🌟", desc: "滿 800 點進化！星光圍繞，距離傳說王者只差一步！" },
+      { min: 1000, title: "👑 傳說黃金狐王 (MAX)", icon: "👑", desc: "達成 1000 點滿級進化！已解鎖認養下一隻全新守護夥伴！" }
     ]
   },
   hamster: {
@@ -468,14 +468,14 @@ const ANIMAL_DEFINITIONS = {
     icon: "🐹",
     color: "#eab308",
     bgGradient: "from-yellow-400 to-amber-500",
-    desc: "象徵勤奮累積、踏實與自律，累積每 200 點進化一階，滿 1000 點究極進化！",
+    desc: "象徵勤奮累積、踏實與自律，每累積 200 點升級進化，滿 1000 點成為傳說王者！",
     stages: [
-      { min: 0, title: "🍼 拇指萌鼠崽 (0~199)", icon: "🍼", desc: "小小軟綿萌鼠寶寶，累積滿 200 點即可首次進化！" },
-      { min: 200, title: "🌱 一階進化・塞頰小倉鼠 (200+)", icon: "🐹", desc: "滿 200 點一階進化！腮幫子塞滿元氣葵花子！" },
-      { min: 400, title: "⚡ 二階進化・疾輪少年鼠 (400+)", icon: "⚡", desc: "滿 400 點二階進化！滾輪轉得飛快，勤奮滿點！" },
-      { min: 600, title: "🔥 三階進化・金絲福鼠 (600+)", icon: "🔥", desc: "滿 600 點三階進化！毛色金黃油亮，活力十足！" },
-      { min: 800, title: "🌟 四階進化・星輝圓滾鼠 (800+)", icon: "🌟", desc: "滿 800 點四階菁英進化！閃閃發亮衝向 1000 點！" },
-      { min: 1000, title: "👑 滿級究極・黃金福氣鼠王 (MAX)", icon: "👑", desc: "達成 1000 點進化上限 MAX！已解鎖認養下一隻全新守護寵物！" }
+      { min: 0, title: "🥚 蛋殼小倉鼠 (0~199)", icon: "🥚", desc: "軟綿可愛的小倉鼠寶寶，累積滿 200 點就能進化成冒險小將！" },
+      { min: 200, title: "🌱 元氣鼠小將 (200+)", icon: "🌱", desc: "滿 200 點進化！臉頰塞滿能量點心，努力向前衝！" },
+      { min: 400, title: "⚡ 極速鼠騎士 (400+)", icon: "⚡", desc: "滿 400 點進化！戴上疾風護目鏡，衝勁十足！" },
+      { min: 600, title: "🔥 金甲鼠戰士 (600+)", icon: "🔥", desc: "滿 600 點進化！穿上酷炫戰甲與雙翼，勇氣爆棚！" },
+      { min: 800, title: "🌟 閃耀鼠英雄 (800+)", icon: "🌟", desc: "滿 800 點進化！星光閃耀全班，即將成為傳說王者！" },
+      { min: 1000, title: "👑 傳說黃金鼠王 (MAX)", icon: "👑", desc: "達成 1000 點滿級進化！已解鎖認養下一隻全新守護夥伴！" }
     ]
   }
 };
@@ -2977,7 +2977,7 @@ class KingdomStore {
     });
 
     this.save();
-    return {
+    const evoResult = {
       student,
       oldStage,
       newStage: newStatus.stageIndex,
@@ -2987,6 +2987,62 @@ class KingdomStore {
       foodName,
       foodAmount: pts
     };
+    if (evoResult.grewUp) {
+      const oldStatus = getAnimalStatus(aKey, oldSlotPts);
+      const ev = {
+        studentId: student.id,
+        seatNo: student.seatNo,
+        studentName: student.name,
+        animalType: aKey,
+        animalName: newStatus.animalName,
+        slotIndex: activeSlot,
+        fromStage: oldStage,
+        toStage: newStatus.stageIndex,
+        fromTitle: oldStatus.stageTitle,
+        toTitle: newStatus.stageTitle,
+        unlockedNewPet: evoResult.unlockedNewPet,
+        lifetimePoints: student.lifetimePoints
+      };
+      this.lastEvolutionEvents = [ev];
+      if (typeof window !== 'undefined' && typeof window.playPetEvolutionCelebration === 'function') {
+        setTimeout(() => window.playPetEvolutionCelebration([ev]), 80);
+      }
+    }
+    return evoResult;
+  }
+
+  // v128：偵測學生點數增加前後是否有寵物達成進化門檻（每 200 點進化一階、滿 1000 點王者滿級）
+  detectPetEvolutionEvents(student, beforeLifetime, afterLifetime) {
+    if (!student || afterLifetime <= beforeLifetime) return [];
+    this.syncStudentPets(student);
+    const pets = Array.isArray(student.pets) && student.pets.length > 0
+      ? student.pets
+      : [{ type: (student.animalType || student.petType || 'dog').toLowerCase() }];
+    const events = [];
+    pets.forEach((p, slotIdx) => {
+      const aKey = (p && p.type ? p.type : (student.animalType || 'dog')).toLowerCase();
+      const oldPts = this.getPetSlotPoints(beforeLifetime, slotIdx);
+      const newPts = this.getPetSlotPoints(afterLifetime, slotIdx);
+      const oldStatus = getAnimalStatus(aKey, oldPts);
+      const newStatus = getAnimalStatus(aKey, newPts);
+      if (newStatus.stageIndex > oldStatus.stageIndex) {
+        events.push({
+          studentId: student.id,
+          seatNo: student.seatNo,
+          studentName: student.name,
+          animalType: aKey,
+          animalName: newStatus.animalName,
+          slotIndex: slotIdx,
+          fromStage: oldStatus.stageIndex,
+          toStage: newStatus.stageIndex,
+          fromTitle: oldStatus.stageTitle,
+          toTitle: newStatus.stageTitle,
+          unlockedNewPet: newStatus.isMaxed && oldPts < PET_MAX_POINTS,
+          lifetimePoints: afterLifetime
+        });
+      }
+    });
+    return events;
   }
 
   // --- 加扣點操作記錄器 (支援全班加點與個人加點錯誤復原機制) ---
@@ -3027,9 +3083,10 @@ class KingdomStore {
 
     const updatedStudents = [];
     const snapshots = [];
+    const evolutionEvents = [];
 
     studentIds.forEach(id => {
-      const student = this.data.students.find(s => s.id === id || s.seatNo === id);
+      const student = this.data.students.find(s => String(s.id) === String(id) || String(s.seatNo) === String(id));
       if (student) {
         if (student.lifetimePoints === undefined || student.lifetimePoints === null || isNaN(student.lifetimePoints)) {
           student.lifetimePoints = student.points || 0;
@@ -3038,20 +3095,25 @@ class KingdomStore {
           student.lifetimePoints = student.points || 0;
         }
 
+        const beforeLifetime = student.lifetimePoints || 0;
         // 加點前精準快照 (含金幣、總飽食度、第二寵物經驗值)
         snapshots.push({
           studentId: student.id,
           seatNo: student.seatNo,
           name: student.name,
           pointsBefore: student.points || 0,
-          lifetimeBefore: student.lifetimePoints || 0,
+          lifetimeBefore: beforeLifetime,
           secondPetExpBefore: student.secondPetExp || 0
         });
 
         if (pts > 0) {
           student.points = (student.points || 0) + pts;
-          student.lifetimePoints = (student.lifetimePoints || 0) + pts;
+          student.lifetimePoints = beforeLifetime + pts;
           this.syncStudentPets(student);
+          const evs = this.detectPetEvolutionEvents(student, beforeLifetime, student.lifetimePoints);
+          if (evs.length > 0) {
+            evolutionEvents.push(...evs);
+          }
         } else {
           student.points = Math.max(0, (student.points || 0) + pts);
         }
@@ -3100,6 +3162,10 @@ class KingdomStore {
       });
 
       this.save();
+      this.lastEvolutionEvents = evolutionEvents;
+      if (evolutionEvents.length > 0 && typeof window !== 'undefined' && typeof window.playPetEvolutionCelebration === 'function') {
+        setTimeout(() => window.playPetEvolutionCelebration(evolutionEvents), 90);
+      }
     }
     return updatedStudents;
   }
@@ -5957,7 +6023,7 @@ function renderAnimalSVG(animalKey, stage = 0, options = {}) {
   _animalSvgGradCounter = (_animalSvgGradCounter + 1) % 1000000;
   const gid = `${key}_s${stageNum}_${_animalSvgGradCounter}`;
 
-  // 基礎毛色表（隨進化階段進階：幼崽偏粉嫩柔和 ➔ 中階鮮明亮麗 ➔ 四階星穹藍紫炫光 ➔ 五階璀璨純金傳說）
+  // 基礎毛色表（隨進化階段進階：寶寶偏粉嫩柔和 ➔ 中階鮮明亮麗 ➔ 四階星光藍紫炫光 ➔ 五階璀璨純金傳說）
   const colorMap = {
     lion:    { base: '#f59e0b', dark: '#92400e', light: '#fef3c7', baby: '#fcd34d', accent: '#ef4444', mane: '#b45309' },
     dog:     { base: '#f97316', dark: '#9a3412', light: '#ffedd5', baby: '#fdba74', accent: '#dc2626', mane: '#ea580c' },
@@ -6330,7 +6396,7 @@ function renderAnimalSVG(animalKey, stage = 0, options = {}) {
   }
 
   // ------------------------------------------------------------
-  // 5. 眼神與眉宇隨進化蛻變（幼崽水汪大眼 ➔ 戰士英氣眉 ➔ 聖靈星眸）
+  // 5. 眼神與眉宇隨進化蛻變（寶寶水汪大眼 ➔ 戰士英氣眉 ➔ 聖靈星眸）
   // ------------------------------------------------------------
   let eyesLayer = '';
   if (stageNum === 0) {
@@ -6439,92 +6505,198 @@ function renderAnimalSVG(animalKey, stage = 0, options = {}) {
   }
 
   // ------------------------------------------------------------
-  // 7. v127：台灣各大節日限定動物配件圖層（聖誕帽／新年福帽／元宵小燈籠／情人節愛心蝴蝶結／端午三角肉粽帽／中秋柚子帽／國慶彩星帽）
+  // 7. v128：動畫級精雕台灣各大節日動物頭頂配件圖層（立體漸層、高光折痕與細膩細節）
   // ------------------------------------------------------------
   let holidayAccessory = '';
   if (holidayTheme === 'christmas') {
-    // 🎄 聖誕節：經典紅白絨球聖誕帽＋金色小鈴鐺
+    // 🎄 聖誕節：立體絲絨聖誕帽＋蓬鬆毛球白帽簷＋冬青葉紅果實＋立體金鈴鐺
     holidayAccessory = `
       <g class="pet-holiday-accessory" data-holiday-accessory="christmas">
-        <path d="M46 43 Q74 4 114 26 Q98 30 96 42 Z" fill="#dc2626" stroke="#991b1b" stroke-width="2.2" stroke-linejoin="round" />
-        <path d="M52 38 Q75 14 102 25" fill="none" stroke="#ef4444" stroke-width="3" stroke-linecap="round" opacity="0.65" />
-        <rect x="43" y="38" width="60" height="11" rx="5.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.8" />
-        <circle cx="115" cy="27" r="7.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.8" />
-        <circle cx="52" cy="48" r="3.6" fill="#fbbf24" stroke="#b45309" stroke-width="1.2" />
+        <defs>
+          <linearGradient id="xmasHat_${gid}" x1="15%" y1="0%" x2="85%" y2="100%">
+            <stop offset="0%" stop-color="#f87171" />
+            <stop offset="45%" stop-color="#dc2626" />
+            <stop offset="100%" stop-color="#991b1b" />
+          </linearGradient>
+        </defs>
+        <path d="M44 44 C50 18 74 2 100 13 C109 17 115 24 117 30 C105 29 98 34 97 44 Z" fill="url(#xmasHat_${gid})" stroke="#7f1d1d" stroke-width="2.1" stroke-linejoin="round" />
+        <path d="M55 37 C63 18 78 10 95 16" fill="none" stroke="#fecaca" stroke-width="3.2" stroke-linecap="round" opacity="0.65" />
+        <!-- 蓬鬆白絨毛帽簷 -->
+        <g fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5">
+          <circle cx="48" cy="43" r="6.8" />
+          <circle cx="59" cy="41.5" r="7.4" />
+          <circle cx="71" cy="41" r="7.6" />
+          <circle cx="83" cy="41.5" r="7.4" />
+          <circle cx="94" cy="43" r="6.8" />
+        </g>
+        <!-- 冬青綠葉與紅果實 -->
+        <path d="M48 39 Q40 31 49 32 Q53 26 57 34 Z" fill="#16a34a" stroke="#14532d" stroke-width="1.2" />
+        <path d="M54 39 Q62 32 61 40 Q56 44 52 40 Z" fill="#22c55e" stroke="#14532d" stroke-width="1.2" />
+        <circle cx="53" cy="39" r="2.6" fill="#ef4444" stroke="#991b1b" stroke-width="0.9" />
+        <circle cx="57" cy="37.5" r="2.2" fill="#f87171" stroke="#991b1b" stroke-width="0.9" />
+        <!-- 垂墜毛球與金鈴鐺 -->
+        <circle cx="117" cy="31" r="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.7" />
+        <circle cx="114.5" cy="28.5" r="2.5" fill="#f1f5f9" />
+        <circle cx="109" cy="39" r="4.2" fill="#fbbf24" stroke="#b45309" stroke-width="1.2" />
+        <path d="M107 40 Q109 42 111 40" stroke="#92400e" stroke-width="1" fill="none" />
       </g>
     `;
   } else if (holidayTheme === 'newyear') {
-    // 🧧 農曆新年：喜氣紅金瓜皮拜年帽＋金色「福」圓徽＋左右紅流蘇
+    // 🧧 農曆新年：精繡紅金織錦拜年帽＋立體金邊滾條＋發光玉佩「福」字＋雙金珠紅流蘇
     holidayAccessory = `
       <g class="pet-holiday-accessory" data-holiday-accessory="newyear">
-        <path d="M46 45 C46 18 114 18 114 45 Z" fill="#dc2626" stroke="#991b1b" stroke-width="2.2" />
-        <path d="M44 43 Q80 38 116 43 L114 50 Q80 45 46 50 Z" fill="#fbbf24" stroke="#b45309" stroke-width="1.8" />
-        <circle cx="80" cy="18" r="5.5" fill="#ef4444" stroke="#fbbf24" stroke-width="2" />
-        <circle cx="80" cy="33" r="8.5" fill="#fef08a" stroke="#b45309" stroke-width="1.8" />
-        <text x="80" y="37" text-anchor="middle" font-size="10" font-weight="900" fill="#b91c1c">福</text>
-        <line x1="47" y1="47" x2="43" y2="60" stroke="#ef4444" stroke-width="2.4" stroke-linecap="round" />
-        <circle cx="43" cy="61" r="2.6" fill="#fbbf24" />
-        <line x1="113" y1="47" x2="117" y2="60" stroke="#ef4444" stroke-width="2.4" stroke-linecap="round" />
-        <circle cx="117" cy="61" r="2.6" fill="#fbbf24" />
+        <defs>
+          <linearGradient id="nyHat_${gid}" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#f87171" />
+            <stop offset="48%" stop-color="#dc2626" />
+            <stop offset="100%" stop-color="#991b1b" />
+          </linearGradient>
+        </defs>
+        <path d="M45 45 C45 16 115 16 115 45 Z" fill="url(#nyHat_${gid})" stroke="#7f1d1d" stroke-width="2.2" />
+        <path d="M62 21 Q66 32 63 43 M98 21 Q94 32 97 43" stroke="#fbbf24" stroke-width="1.5" opacity="0.8" fill="none" />
+        <path d="M43 43 Q80 37 117 43 L115 51 Q80 45 45 51 Z" fill="#fbbf24" stroke="#92400e" stroke-width="1.8" />
+        <path d="M48 46 Q80 41.5 112 46" stroke="#fef08a" stroke-width="1.5" fill="none" stroke-dasharray="4,3" />
+        <!-- 頂部金座紅寶頂珠 -->
+        <ellipse cx="80" cy="19" rx="9" ry="3.5" fill="#fbbf24" stroke="#92400e" stroke-width="1.2" />
+        <circle cx="80" cy="15" r="5.5" fill="#ef4444" stroke="#fde047" stroke-width="2" />
+        <circle cx="78.5" cy="13.5" r="1.6" fill="#fecaca" />
+        <!-- 中央金鑲「福」字玉徽 -->
+        <circle cx="80" cy="33" r="9.5" fill="#fef08a" stroke="#b45309" stroke-width="2" />
+        <circle cx="80" cy="33" r="7.5" fill="none" stroke="#f59e0b" stroke-width="1" />
+        <text x="80" y="37" text-anchor="middle" font-size="10.5" font-weight="900" fill="#b91c1c">福</text>
+        <!-- 左右精緻金珠紅流蘇 -->
+        <line x1="46" y1="48" x2="41" y2="63" stroke="#dc2626" stroke-width="2.8" stroke-linecap="round" />
+        <circle cx="44" cy="52" r="2.6" fill="#fbbf24" stroke="#b45309" stroke-width="0.9" />
+        <path d="M38 64 L41 58 L44 64 Z" fill="#ef4444" />
+        <line x1="114" y1="48" x2="119" y2="63" stroke="#dc2626" stroke-width="2.8" stroke-linecap="round" />
+        <circle cx="116" cy="52" r="2.6" fill="#fbbf24" stroke="#b45309" stroke-width="0.9" />
+        <path d="M116 64 L119 58 L122 64 Z" fill="#ef4444" />
       </g>
     `;
   } else if (holidayTheme === 'lantern') {
-    // 🏮 元宵節：溫暖發光紅金小花燈頭飾＋金穗與小湯圓裝飾
+    // 🏮 元宵節：半透明暖燭光繪花燈籠＋金雕燈蓋＋雙色粉白小湯圓＋飄動金穗
     holidayAccessory = `
       <g class="pet-holiday-accessory" data-holiday-accessory="lantern">
-        <path d="M48 45 Q80 36 112 45" fill="none" stroke="#f59e0b" stroke-width="3.5" stroke-linecap="round" />
-        <circle cx="80" cy="27" r="18" fill="#fef08a" opacity="0.32" />
-        <ellipse cx="80" cy="27" rx="14" ry="11.5" fill="#ef4444" stroke="#991b1b" stroke-width="2" />
-        <ellipse cx="80" cy="27" rx="6.5" ry="11.5" fill="none" stroke="#fbbf24" stroke-width="1.5" />
-        <rect x="73" y="13" width="14" height="4.5" rx="2" fill="#f59e0b" stroke="#92400e" stroke-width="1.3" />
-        <rect x="73" y="37" width="14" height="4.5" rx="2" fill="#f59e0b" stroke="#92400e" stroke-width="1.3" />
-        <circle cx="57" cy="40" r="4.5" fill="#ffffff" stroke="#f472b6" stroke-width="1.5" />
-        <circle cx="103" cy="40" r="4.5" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.5" />
+        <defs>
+          <radialGradient id="lanGlow_${gid}" cx="45%" cy="42%" r="55%">
+            <stop offset="0%" stop-color="#fef9c3" />
+            <stop offset="45%" stop-color="#fb923c" />
+            <stop offset="100%" stop-color="#dc2626" />
+          </radialGradient>
+        </defs>
+        <path d="M47 46 Q80 35 113 46" fill="none" stroke="#f59e0b" stroke-width="4" stroke-linecap="round" />
+        <!-- 溫暖外光暈 -->
+        <circle cx="80" cy="26" r="22" fill="#fef08a" opacity="0.28" />
+        <!-- 燈籠主體與竹骨紋 -->
+        <ellipse cx="80" cy="26" rx="16" ry="12.5" fill="url(#lanGlow_${gid})" stroke="#991b1b" stroke-width="2" />
+        <ellipse cx="80" cy="26" rx="9" ry="12.5" fill="none" stroke="#fde047" stroke-width="1.3" opacity="0.85" />
+        <line x1="80" y1="13.5" x2="80" y2="38.5" stroke="#fde047" stroke-width="1.2" opacity="0.7" />
+        <rect x="72" y="11" width="16" height="4.8" rx="2.2" fill="#f59e0b" stroke="#92400e" stroke-width="1.3" />
+        <rect x="72" y="36.5" width="16" height="4.8" rx="2.2" fill="#f59e0b" stroke="#92400e" stroke-width="1.3" />
+        <path d="M77 11 Q80 6 83 11" fill="none" stroke="#fde047" stroke-width="1.8" />
+        <!-- 兩側 Q 彈雙色元宵小湯圓 -->
+        <circle cx="56" cy="40" r="5.2" fill="#ffffff" stroke="#f472b6" stroke-width="1.5" />
+        <circle cx="54.5" cy="38.5" r="1.5" fill="#fbcfe8" />
+        <circle cx="104" cy="40" r="5.2" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.5" />
+        <circle cx="102.5" cy="38.5" r="1.5" fill="#ffffff" />
       </g>
     `;
   } else if (holidayTheme === 'valentine') {
-    // 💝 情人節：甜美粉紅蝴蝶結髮箍＋雙愛心閃亮寶石
+    // 💝 情人節：絲絨立體折痕粉紅雙層蝴蝶結＋水鑽愛心寶石＋珍珠飾邊
     holidayAccessory = `
       <g class="pet-holiday-accessory" data-holiday-accessory="valentine">
-        <path d="M47 46 Q80 33 113 46" fill="none" stroke="#ec4899" stroke-width="4" stroke-linecap="round" />
-        <path d="M80 34 C66 20 50 24 54 37 C58 44 72 41 80 36 Z" fill="#f472b6" stroke="#be185d" stroke-width="2" />
-        <path d="M80 34 C94 20 110 24 106 37 C102 44 88 41 80 36 Z" fill="#f472b6" stroke="#be185d" stroke-width="2" />
-        <path d="M80 28 C80 22 72 20 71 26 C70 31 80 38 80 38 C80 38 90 31 89 26 C88 20 80 22 80 28 Z" fill="#e11d48" stroke="#ffffff" stroke-width="1.6" />
-        <circle cx="63" cy="21" r="2.8" fill="#fbcfe8" />
-        <circle cx="98" cy="21" r="2.8" fill="#fbcfe8" />
+        <defs>
+          <linearGradient id="valBow_${gid}" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#fbcfe8" />
+            <stop offset="50%" stop-color="#f472b6" />
+            <stop offset="100%" stop-color="#db2777" />
+          </linearGradient>
+        </defs>
+        <path d="M46 47 Q80 32 114 47" fill="none" stroke="#ec4899" stroke-width="4.2" stroke-linecap="round" />
+        <!-- 雙層立體蝴蝶結翅膀與折痕 -->
+        <path d="M80 34 C65 16 46 21 51 37 C55 46 71 42 80 36 Z" fill="url(#valBow_${gid})" stroke="#9d174d" stroke-width="2" />
+        <path d="M80 34 C95 16 114 21 109 37 C105 46 89 42 80 36 Z" fill="url(#valBow_${gid})" stroke="#9d174d" stroke-width="2" />
+        <path d="M74 34 Q63 29 58 34 M86 34 Q97 29 102 34" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" opacity="0.7" fill="none" />
+        <!-- 中央寶石大紅愛心 -->
+        <path d="M80 27 C80 20 70 18 69 25 C68 31 80 39 80 39 C80 39 92 31 91 25 C90 18 80 20 80 27 Z" fill="#e11d48" stroke="#ffffff" stroke-width="1.8" />
+        <circle cx="75.5" cy="25" r="2.2" fill="#fda4af" opacity="0.85" />
+        <!-- 兩側小珍珠與迷你愛心光點 -->
+        <circle cx="56" cy="42" r="2.8" fill="#ffffff" stroke="#f472b6" stroke-width="1.1" />
+        <circle cx="104" cy="42" r="2.8" fill="#ffffff" stroke="#f472b6" stroke-width="1.1" />
+        <path d="M62 16 L63.5 19 L66.5 20 L63.5 21 L62 24 L60.5 21 L57.5 20 L60.5 19 Z" fill="#fef08a" />
+        <path d="M98 16 L99.5 19 L102.5 20 L99.5 21 L98 24 L96.5 21 L93.5 20 L96.5 19 Z" fill="#fef08a" />
       </g>
     `;
   } else if (holidayTheme === 'dragonboat') {
-    // 🐉 端午節：超萌翠綠竹葉三角肉粽帽＋紅繩蝴蝶結！
+    // 🐉 端午節：竹葉紋理立體三角肉粽帽＋紅金絲線十字綁帶＋小香包流蘇
     holidayAccessory = `
       <g class="pet-holiday-accessory" data-holiday-accessory="dragonboat">
-        <path d="M48 45 Q80 6 112 45 Q80 51 48 45 Z" fill="#16a34a" stroke="#14532d" stroke-width="2.3" stroke-linejoin="round" />
-        <path d="M62 45 Q80 18 98 45" fill="none" stroke="#4ade80" stroke-width="2" opacity="0.8" />
-        <path d="M58 32 Q80 37 102 32" fill="none" stroke="#dc2626" stroke-width="3.2" stroke-linecap="round" />
-        <circle cx="80" cy="35" r="4" fill="#ef4444" stroke="#991b1b" stroke-width="1.3" />
-        <path d="M77 37 L71 45 M83 37 L89 45" stroke="#dc2626" stroke-width="2.2" stroke-linecap="round" />
-        <ellipse cx="80" cy="14" rx="5" ry="2.5" fill="#86efac" stroke="#166534" stroke-width="1.2" />
+        <defs>
+          <linearGradient id="zongzi_${gid}" x1="20%" y1="0%" x2="80%" y2="100%">
+            <stop offset="0%" stop-color="#4ade80" />
+            <stop offset="55%" stop-color="#16a34a" />
+            <stop offset="100%" stop-color="#14532d" />
+          </linearGradient>
+        </defs>
+        <path d="M46 46 Q80 4 114 46 Q80 53 46 46 Z" fill="url(#zongzi_${gid})" stroke="#14532d" stroke-width="2.3" stroke-linejoin="round" />
+        <!-- 精緻竹葉葉脈紋路與高光 -->
+        <path d="M58 46 Q80 15 102 46" fill="none" stroke="#86efac" stroke-width="2.2" opacity="0.85" />
+        <path d="M69 47 Q80 26 91 47" fill="none" stroke="#bbf7d0" stroke-width="1.5" opacity="0.65" />
+        <!-- 十字紅金棉繩與蝴蝶結 -->
+        <path d="M56 32 Q80 38 104 32" fill="none" stroke="#dc2626" stroke-width="3.6" stroke-linecap="round" />
+        <path d="M57 32 Q80 37.5 103 32" fill="none" stroke="#fde047" stroke-width="1.2" stroke-dasharray="3,3" />
+        <ellipse cx="74" cy="36" rx="5.2" ry="3.2" fill="#ef4444" stroke="#991b1b" stroke-width="1.2" transform="rotate(-18 74 36)" />
+        <ellipse cx="86" cy="36" rx="5.2" ry="3.2" fill="#ef4444" stroke="#991b1b" stroke-width="1.2" transform="rotate(18 86 36)" />
+        <circle cx="80" cy="36" r="3.4" fill="#fbbf24" stroke="#92400e" stroke-width="1.2" />
+        <path d="M77 38 L71 48 M83 38 L89 48" stroke="#dc2626" stroke-width="2.2" stroke-linecap="round" />
+        <!-- 頂部嫩綠竹葉尖 -->
+        <ellipse cx="80" cy="13" rx="6.5" ry="3" fill="#86efac" stroke="#166534" stroke-width="1.2" />
       </g>
     `;
   } else if (holidayTheme === 'midautumn') {
-    // 🌕 中秋節：超可愛翠綠柚子帽＋俏皮葉梗
+    // 🌕 中秋節：立體高光鮮綠柚子帽＋花瓣鋸齒帽緣＋立體翠葉與金黃小彎月
     holidayAccessory = `
       <g class="pet-holiday-accessory" data-holiday-accessory="midautumn">
-        <path d="M47 45 C47 21 113 21 113 45 L108 50 L98 44 L89 50 L80 44 L71 50 L62 44 L52 50 Z" fill="#84cc16" stroke="#3f6212" stroke-width="2.2" stroke-linejoin="round" />
-        <path d="M56 38 Q80 28 104 38" fill="none" stroke="#bef264" stroke-width="3" stroke-linecap="round" opacity="0.8" />
-        <path d="M80 24 L80 14" stroke="#4d7c0f" stroke-width="3" stroke-linecap="round" />
-        <ellipse cx="89" cy="17" rx="8" ry="4" fill="#4ade80" stroke="#166534" stroke-width="1.5" transform="rotate(-18 89 17)" />
+        <defs>
+          <radialGradient id="pomelo_${gid}" cx="35%" cy="28%" r="72%">
+            <stop offset="0%" stop-color="#d9f99d" />
+            <stop offset="55%" stop-color="#84cc16" />
+            <stop offset="100%" stop-color="#3f6212" />
+          </radialGradient>
+        </defs>
+        <path d="M45 45 C45 18 115 18 115 45 L109 51 L99 44 L90 51 L80 44 L70 51 L61 44 L51 51 Z" fill="url(#pomelo_${gid})" stroke="#365314" stroke-width="2.2" stroke-linejoin="round" />
+        <path d="M57 34 Q78 24 100 33" fill="none" stroke="#ecfccb" stroke-width="3.2" stroke-linecap="round" opacity="0.82" />
+        <!-- 柚子蒂頭與雙葉 -->
+        <path d="M80 22 L80 12" stroke="#4d7c0f" stroke-width="3.2" stroke-linecap="round" />
+        <ellipse cx="90" cy="16" rx="9" ry="4.5" fill="#4ade80" stroke="#166534" stroke-width="1.5" transform="rotate(-18 90 16)" />
+        <ellipse cx="71" cy="17" rx="7" ry="3.5" fill="#86efac" stroke="#166534" stroke-width="1.4" transform="rotate(20 71 17)" />
+        <!-- 金色小月亮徽章 -->
+        <path d="M95 30 A5.5 5.5 0 1 0 101 38 A4.2 4.2 0 1 1 95 30 Z" fill="#fef08a" stroke="#ca8a04" stroke-width="0.9" />
       </g>
     `;
   } else if (holidayTheme === 'nationalday') {
-    // 🇹🇼 國慶日：喜慶紅藍白雙十派對尖帽＋金色小星星
+    // 🇹🇼 國慶日：絲綢光澤紅藍白雙十派對尖帽＋立體金邊滾珠＋發光大金星
     holidayAccessory = `
       <g class="pet-holiday-accessory" data-holiday-accessory="nationalday">
-        <polygon points="54,44 80,8 106,44" fill="#dc2626" stroke="#991b1b" stroke-width="2.2" stroke-linejoin="round" />
-        <path d="M62 33 L98 33 L103 40 L57 40 Z" fill="#1d4ed8" />
-        <path d="M67 26 L93 26 L96 31 L64 31 Z" fill="#ffffff" />
-        <rect x="50" y="40" width="60" height="7" rx="3.5" fill="#fbbf24" stroke="#b45309" stroke-width="1.6" />
-        <path d="M80 3 L82.5 8.5 L88 9 L84 12.5 L85.5 18 L80 14.8 L74.5 18 L76 12.5 L72 9 L77.5 8.5 Z" fill="#fde047" stroke="#b45309" stroke-width="1.2" />
+        <defs>
+          <linearGradient id="ndHat_${gid}" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#f87171" />
+            <stop offset="50%" stop-color="#dc2626" />
+            <stop offset="100%" stop-color="#991b1b" />
+          </linearGradient>
+        </defs>
+        <polygon points="52,44 80,6 108,44" fill="url(#ndHat_${gid})" stroke="#7f1d1d" stroke-width="2.2" stroke-linejoin="round" />
+        <path d="M61 32 L99 32 L104 40 L56 40 Z" fill="#1d4ed8" />
+        <path d="M66 25 L94 25 L97 30 L63 30 Z" fill="#ffffff" />
+        <rect x="49" y="39.5" width="62" height="7.5" rx="3.75" fill="#fbbf24" stroke="#92400e" stroke-width="1.6" />
+        <circle cx="56" cy="43.2" r="1.8" fill="#fef08a" />
+        <circle cx="68" cy="43.2" r="1.8" fill="#fef08a" />
+        <circle cx="80" cy="43.2" r="1.8" fill="#fef08a" />
+        <circle cx="92" cy="43.2" r="1.8" fill="#fef08a" />
+        <circle cx="104" cy="43.2" r="1.8" fill="#fef08a" />
+        <!-- 頂端璀璨大金星 -->
+        <circle cx="80" cy="10" r="11" fill="#fef08a" opacity="0.32" />
+        <path d="M80 1 L83 7.5 L89.5 8 L84.5 12.2 L86.2 18.5 L80 14.8 L73.8 18.5 L75.5 12.2 L70.5 8 L77 7.5 Z" fill="#fde047" stroke="#b45309" stroke-width="1.3" />
       </g>
     `;
   }
@@ -6541,7 +6713,7 @@ function renderAnimalSVG(animalKey, stage = 0, options = {}) {
     }
   }
 
-  // 整體體型縮放（幼崽小巧可愛 ➔ 滿級霸氣填滿畫面）
+  // 整體體型縮放（寶寶小巧可愛 ➔ 王者霸氣填滿畫面）
   const headTransform = stageNum === 0
     ? 'transform="translate(12, 16) scale(0.85)"'
     : (stageNum === 1 ? 'transform="translate(5, 6) scale(0.94)"' : '');
@@ -6860,6 +7032,38 @@ class KingdomSound {
       gain.connect(this.ctx.destination);
       osc.start(startTime);
       osc.stop(startTime + duration + 0.05);
+    });
+  }
+
+  // v128：動物升級進化專屬動漫榮耀音效（蓄力上升 ➔ 璀璨黃金和弦大爆發）
+  playEvolutionFanfare() {
+    if (!this.enabled) return;
+    this.init();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const playTone = (freq, offset, dur, wave = 'triangle', vol = 0.22) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = wave;
+      osc.frequency.setValueAtTime(freq, now + offset);
+      gain.gain.setValueAtTime(vol, now + offset);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + offset + dur);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now + offset);
+      osc.stop(now + offset + dur + 0.03);
+    };
+    // 蓄力快速上升光階
+    [392.0, 440.0, 493.88, 523.25, 587.33, 659.25, 783.99, 880.0].forEach((f, idx) => {
+      playTone(f, idx * 0.1, 0.16, 'sine', 0.16 + idx * 0.012);
+    });
+    // 1.05s 耀眼變身大爆發和弦 (C5 + E5 + G5 + C6)
+    [523.25, 659.25, 783.99, 1046.5].forEach(f => {
+      playTone(f, 1.05, 0.95, 'triangle', 0.2);
+    });
+    // 華麗尾音星光琶音
+    [1046.5, 1318.5, 1567.98, 2093.0].forEach((f, idx) => {
+      playTone(f, 1.25 + idx * 0.09, 0.55, 'sine', 0.15);
     });
   }
 

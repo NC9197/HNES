@@ -3957,3 +3957,249 @@ body.is-page-fullscreen .global-big-clock-widget:not(.hidden),
 .alarm-toggle-switch.is-on::after {
   transform: translateX(20px);
 }
+
+/* ============================================================================
+   ★ v128：動畫電影級公園微動態（蝴蝶飛舞／龍舟滑行／太陽射線／煙火綻放／聖誕燈泡閃爍／草樹搖曳）
+   ============================================================================ */
+@keyframes parkSunRaysSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes parkTreeSway {
+  0%, 100% { transform: rotate(-1.6deg); }
+  50% { transform: rotate(1.8deg); }
+}
+
+@keyframes parkButterflyGlide {
+  0%   { transform: translate(0px, 0px) scale(0.95) rotate(-6deg); opacity: 0.9; }
+  25%  { transform: translate(70px, -22px) scale(1.06) rotate(8deg); opacity: 1; }
+  50%  { transform: translate(145px, 10px) scale(0.96) rotate(-5deg); opacity: 0.92; }
+  75%  { transform: translate(75px, 24px) scale(1.04) rotate(6deg); opacity: 1; }
+  100% { transform: translate(0px, 0px) scale(0.95) rotate(-6deg); opacity: 0.9; }
+}
+
+@keyframes parkDragonBoatGlide {
+  0%, 100% { transform: translateX(-28px) translateY(0px); }
+  25%      { transform: translateX(12px) translateY(-3px); }
+  50%      { transform: translateX(48px) translateY(0px); }
+  75%      { transform: translateX(12px) translateY(-2.5px); }
+}
+
+@keyframes parkBulbTwinkle {
+  0%, 100% { opacity: 0.45; transform: scale(0.88); }
+  50%      { opacity: 1; transform: scale(1.25); }
+}
+
+@keyframes parkFireworkBurst {
+  0%   { transform: scale(0.35); opacity: 0; }
+  25%  { transform: scale(1.05); opacity: 1; }
+  70%  { transform: scale(1.22); opacity: 0.82; }
+  100% { transform: scale(1.4); opacity: 0; }
+}
+
+@keyframes parkFireflyFloat {
+  0%, 100% { transform: translate(0px, 0px) scale(0.8); opacity: 0.25; }
+  50%      { transform: translate(14px, -18px) scale(1.3); opacity: 1; }
+}
+
+.park-sun-rays {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: parkSunRaysSpin 34s linear infinite;
+}
+
+.park-tree-sway {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: parkTreeSway 5.5s ease-in-out infinite;
+}
+
+.park-butterfly-fly {
+  position: absolute;
+  user-select: none;
+  pointer-events: none;
+  animation: parkButterflyGlide 11s ease-in-out infinite;
+  filter: drop-shadow(0 3px 5px rgba(15, 23, 42, 0.18));
+}
+
+.park-dragonboat-glide {
+  animation: parkDragonBoatGlide 9s ease-in-out infinite;
+}
+
+.park-twinkle-bulb {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: parkBulbTwinkle 1.6s ease-in-out infinite;
+}
+
+.park-firework-burst {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: parkFireworkBurst 3.6s ease-out infinite;
+}
+
+.park-firefly-dot {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #fef9c3 0%, #facc15 55%, transparent 100%);
+  pointer-events: none;
+  animation: parkFireflyFloat 4.2s ease-in-out infinite;
+}
+
+/* ============================================================================
+   ★ v128：動物升級進化大動畫電影舞台 (#petEvolutionCinemaModal)
+   ============================================================================ */
+#petEvolutionCinemaModal:not(.hidden),
+body.is-page-fullscreen #petEvolutionCinemaModal:not(.hidden),
+:fullscreen #petEvolutionCinemaModal:not(.hidden) {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  z-index: 2147483645 !important;
+  pointer-events: auto !important;
+}
+
+@keyframes evoSunburstSpin {
+  0% { transform: translate(-50%, -50%) rotate(0deg); }
+  100% { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+@keyframes evoChargeShake {
+  0%, 100% { transform: scale(1) rotate(0deg); filter: brightness(1); }
+  20% { transform: scale(1.06) rotate(-4deg); filter: brightness(1.3); }
+  40% { transform: scale(0.95) rotate(4deg); filter: brightness(1.65); }
+  60% { transform: scale(1.12) rotate(-5deg); filter: brightness(2.1); }
+  80% { transform: scale(1.22) rotate(5deg); filter: brightness(2.8); }
+}
+
+@keyframes evoRevealPop {
+  0%   { transform: scale(0.28) translateY(28px); opacity: 0; filter: brightness(3); }
+  55%  { transform: scale(1.16) translateY(-10px); opacity: 1; filter: brightness(1.3); }
+  78%  { transform: scale(0.95) translateY(2px); opacity: 1; filter: brightness(1.05); }
+  100% { transform: scale(1) translateY(0px); opacity: 1; filter: brightness(1); }
+}
+
+@keyframes evoFlashBurst {
+  0%   { opacity: 0; transform: scale(0.35); }
+  35%  { opacity: 0.96; transform: scale(1.35); }
+  100% { opacity: 0; transform: scale(2.2); }
+}
+
+@keyframes evoShockwaveRing {
+  0%   { transform: translate(-50%, -50%) scale(0.25); opacity: 0.95; border-width: 8px; }
+  100% { transform: translate(-50%, -50%) scale(2.4); opacity: 0; border-width: 1px; }
+}
+
+.evo-cinema-card {
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 38%, #312e81 0%, #1e1b4b 50%, #0f172a 100%);
+  border: 4px solid #fbbf24;
+  box-shadow: 0 28px 75px rgba(15, 23, 42, 0.72), 0 0 0 6px rgba(251, 191, 36, 0.3), inset 0 0 55px rgba(253, 224, 71, 0.16);
+}
+
+.evo-sunburst-bg {
+  position: absolute;
+  top: 44%;
+  left: 50%;
+  width: 560px;
+  height: 560px;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(253, 224, 71, 0.24) 0deg 12deg,
+    transparent 12deg 24deg
+  );
+  border-radius: 9999px;
+  pointer-events: none;
+  animation: evoSunburstSpin 14s linear infinite;
+}
+
+.evo-stage-charging .evo-pet-showcase {
+  animation: evoChargeShake 1.15s ease-in-out both;
+}
+
+.evo-stage-revealed .evo-pet-showcase {
+  animation: evoRevealPop 0.78s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.evo-flash-layer {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, #ffffff 0%, #fef08a 42%, transparent 75%);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.evo-flash-layer.is-firing {
+  animation: evoFlashBurst 0.82s ease-out both;
+}
+
+.evo-shockwave-ring {
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  width: 180px;
+  height: 180px;
+  border-radius: 9999px;
+  border: 6px solid #fde047;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.evo-shockwave-ring.is-firing {
+  animation: evoShockwaveRing 0.9s ease-out both;
+}
+
+/* ============================================================================
+   ★ v129：下課紅綠燈 × 萌寵公園整合模式 ＋ 正向管教「🏡 任務加油站 ‧ 專心充電小屋」
+   ============================================================================ */
+.traffic-park-stage {
+  min-height: 410px;
+  height: 48vh;
+  max-height: 540px;
+}
+
+/* 溫馨木屋／暖陽書房風格「任務加油站」背景 */
+.traffic-mission-station {
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 48%, #ffedd5 100%);
+  position: relative;
+}
+
+.traffic-station-card {
+  background: rgba(255, 255, 255, 0.94);
+  border: 2px solid #f59e0b;
+  border-radius: 1.15rem;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.traffic-station-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px -6px rgba(245, 158, 11, 0.35);
+  border-color: #10b981;
+}
+
+.traffic-station-card.is-red {
+  border-color: #fb7185;
+  background: linear-gradient(135deg, #ffffff 0%, #fff1f2 100%);
+}
+
+.traffic-station-card.is-yellow {
+  border-color: #fbbf24;
+  background: linear-gradient(135deg, #ffffff 0%, #fefce8 100%);
+}
+
+@keyframes stationPetStudyBob {
+  0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
+  50% { transform: translateY(-2px) rotate(1.5deg); }
+}
+
+.traffic-station-pet-wrap {
+  animation: stationPetStudyBob 3.6s ease-in-out infinite;
+}

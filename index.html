@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261210_v127">
+  <link rel="stylesheet" href="styles.css?v=20261210_v129">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v125 (更新確認標籤)">v127</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v125 (更新確認標籤)">v129</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -663,8 +663,17 @@
             </button>
           </div>
         </div>
-        <!-- 右側：導師編輯密碼鎖定狀態與展開／收合卡牌管理抽屜 -->
-        <div class="flex items-center space-x-2">
+        <!-- 右側：v129 萌寵公園／座位表一鍵切換、導師編輯密碼鎖定狀態與管理抽屜 -->
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <!-- v129：萌寵公園紅綠燈 ⇄ 傳統座位表切換鈕 -->
+          <div class="flex items-center bg-emerald-100/90 p-0.5 rounded-xl border-2 border-emerald-400 shadow-2xs text-xs">
+            <button type="button" id="btnTrafficModePark" onclick="setTrafficViewMode('park')" class="px-2.5 py-1 rounded-lg font-black transition cursor-pointer bg-emerald-600 text-white shadow-xs" title="綠燈夥伴在藍天綠地草地玩耍，未完成任務夥伴暫於任務加油站充電">
+              🏞️ 萌寵公園
+            </button>
+            <button type="button" id="btnTrafficModeSeating" onclick="setTrafficViewMode('seating')" class="px-2.5 py-1 rounded-lg font-black transition cursor-pointer text-emerald-900 hover:bg-emerald-200/80" title="切換回傳統 5×6 教室座位表紅綠燈">
+              🚦 座位表
+            </button>
+          </div>
           <button type="button" id="btnTrafficAuthLockToggle" onclick="toggleTrafficTeacherAuthLock()" class="px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border-2 border-amber-400 text-xs transition font-black shadow-2xs flex items-center space-x-1 whitespace-nowrap cursor-pointer" title="下課紅綠燈編輯功能已受導師密碼保護，點擊輸入密碼解鎖">
             <span>🔒 編輯需密碼</span>
           </button>
@@ -719,8 +728,75 @@
           </div>
         </div>
       </div>
-      <!-- 27 位小小兵下課通行卡片網格 (大屏模式固定 5 欄排版，縮放絕不折疊變更) -->
-      <div id="trafficCardsGrid" class="traffic-grid-5x5">
+      <!-- =================================================================== -->
+      <!-- ★ v129：下課紅綠燈 × 藍天綠地萌寵公園（正向管教連動模式：預設呈現）★ -->
+      <!-- 上方：🟢 綠燈夥伴「自由放風大草地」 ｜ 下方：🏡 正向管教「任務加油站 ‧ 專心充電小屋」 -->
+      <!-- =================================================================== -->
+      <div id="trafficParkModeWrap" class="space-y-3">
+        <!-- 公園與節日主題快捷控制條 -->
+        <div class="bg-white/90 border-2 border-emerald-300 rounded-2xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-xs">
+          <div class="flex flex-wrap items-center gap-2 text-xs font-black">
+            <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-400 flex items-center space-x-1">
+              <span>🏞️</span>
+              <span>草地自由放風：<strong id="trafficParkGreenCount">0</strong> 位</span>
+            </span>
+            <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-950 border border-amber-400 flex items-center space-x-1">
+              <span>🏡</span>
+              <span>任務加油站：<strong id="trafficParkStationCount">0</strong> 位</span>
+            </span>
+          </div>
+          <!-- 8 大台灣節日主題切換列（與公園同步） -->
+          <div id="trafficParkHolidayBar" class="flex flex-wrap items-center gap-1">
+            <!-- 由 renderZooHolidayThemeButtons() 動態同步填入 -->
+          </div>
+          <div class="flex items-center space-x-1.5 shrink-0">
+            <button type="button" id="btnToggleTrafficParkWalk" onclick="toggleZooParkWalking()" class="px-2.5 py-1 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 border border-sky-300 text-xs font-black transition cursor-pointer" title="暫停或恢復草地上動物自由散步">
+              <span>🐾 散步中</span>
+            </button>
+            <button type="button" onclick="triggerZooCheerParty()" class="px-2.5 py-1 rounded-xl bg-amber-400 hover:bg-amber-500 text-amber-950 text-xs font-black shadow-2xs transition cursor-pointer" title="草地上的動物們一起開心跳躍開趴">
+              <span>🎉 開趴</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 1. 上方主舞台：🏞️ 藍天綠地 ‧ 自由放風大草地（僅綠燈准許下課同學的動物在此開心玩耍！） -->
+        <div id="trafficParkGreenStage" class="zoo-park-stage traffic-park-stage zoo-park-theme-sunny relative w-full rounded-3xl overflow-hidden border-2 border-emerald-400 shadow-md">
+          <!-- 動態由 renderTrafficParkMode() 渲染節日背景與綠燈漫步動物 -->
+        </div>
+
+        <!-- 2. 下方正向管教專區：🏡 任務加油站 ‧ 專心充電小屋（尚未完成作業／訂正／卡牌任務同學的夥伴先在此溫馨陪伴加油） -->
+        <div id="trafficParkStationBox" class="traffic-mission-station rounded-3xl border-2 border-amber-400 p-3.5 sm:p-4 shadow-md space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b-2 border-amber-300/80">
+            <div class="flex items-center space-x-2.5">
+              <span class="text-2xl sm:text-3xl">🏡</span>
+              <div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <h3 class="text-base sm:text-lg font-black text-amber-950 tracking-wide">
+                    任務加油站 ‧ 專心充電小屋
+                  </h3>
+                  <span id="trafficStationPillBadge" class="text-xs font-black px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-950 border border-amber-400">
+                    0 位夥伴充電中
+                  </span>
+                </div>
+                <p class="text-xs font-bold text-amber-900/90 mt-0.5">
+                  ✨ 夥伴先在小屋陪你一起把作業／訂正任務完成，充飽能量就能立刻回到藍天綠地奔跑玩耍囉！（點擊卡片可登記完成）
+                </p>
+              </div>
+            </div>
+            <span class="text-[11px] font-black text-emerald-800 bg-emerald-100/90 px-2.5 py-1 rounded-xl border border-emerald-300 hidden md:inline-flex items-center space-x-1">
+              <span>🌈</span>
+              <span>完成任務 ➔ 夥伴立刻回草地！</span>
+            </span>
+          </div>
+          <!-- 加油站學生與夥伴大字卡片區 -->
+          <div id="trafficParkStationGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5">
+            <!-- 動態由 renderTrafficParkMode() 渲染尚未下課同學之溫馨加油站卡片 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 傳統 5×6 座位表紅綠燈網格（可透過頂部「🚦 座位表」一鍵切換顯示） -->
+      <div id="trafficCardsGrid" class="hidden traffic-grid-5x5">
         <!-- 動態渲染 27 位小小兵卡片 -->
       </div>
       <!-- ★ v100/v109：下課紅綠燈四大分類「上收／下拉抽屜中心」（待訂正、愛班卡、自省卡、提醒單，移至紅綠燈座位表下方，預設全部上收超省版面！） ★ -->
@@ -1644,8 +1720,12 @@
                 <span>🐾 動物漫步中</span>
               </span>
               <!-- 📖 6 階進化外觀圖鑑預覽按鈕 (v120) -->
-              <button type="button" id="btnOpenZooEvolutionDex" onclick="openZooEvolutionDexModal()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-black text-xs shadow-sm flex items-center space-x-1 transform hover:scale-105 active:scale-95 transition" title="查看 9 種守護動物從 0 點破殼幼崽到 1000 點純金六翼神獸的 6 階外觀進化圖鑑">
+              <button type="button" id="btnOpenZooEvolutionDex" onclick="openZooEvolutionDexModal()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-black text-xs shadow-sm flex items-center space-x-1 transform hover:scale-105 active:scale-95 transition" title="查看 9 種守護動物從萌芽寶寶到傳說王者的 6 階外觀進化圖鑑">
                 <span>📖 進化圖鑑</span>
+              </button>
+              <!-- 🎬 預覽進化大動畫示範鈕 (v128) -->
+              <button type="button" id="btnDemoPetEvolutionCinema" onclick="demoPetEvolutionCelebration()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-black text-xs shadow-sm flex items-center space-x-1 transform hover:scale-105 active:scale-95 transition" title="播放一次超帥動物進化大動畫給全班欣賞">
+                <span>✨ 預覽進化動畫</span>
               </button>
               <!-- 🖥️ 大屏公園投影模式按鈕 -->
               <button type="button" onclick="openZooProjectionModal()" class="btn-royal-gold px-3 py-1.5 rounded-xl text-xs font-black shadow-sm flex items-center space-x-1 transform hover:scale-105 active:scale-95 transition" title="開啟藍天綠地萌寵公園大屏全螢幕投影">
@@ -1672,10 +1752,10 @@
             </div>
           </div>
 
-          <!-- 動物園進化階段說明橫幅 (v119：每 200 點進化一階，上限 1000 點滿級可認養下一隻寵物) -->
+          <!-- 動物園進化階段說明橫幅 (v128 台灣道地帥氣進化階級：每 200 點進化，1000 點傳說王者解鎖新夥伴) -->
           <div id="zooEvolutionRulesBanner" class="relative z-10 text-xs text-emerald-950 bg-white/85 px-3 py-2 rounded-xl border border-emerald-300/80 font-bold flex flex-wrap items-center justify-between gap-2 shadow-2xs">
-            <span>✨ <strong>進化階段（每 200 點進化一階・1000 點滿級可認養新寵物）：</strong></span>
-            <span class="text-[11px] text-emerald-900 font-bold">🍼 幼崽 ➔ 🌱 一階 ➔ ⚡ 二階 ➔ 🔥 三階 ➔ 🌟 四階 ➔ 👑 滿級 MAX</span>
+            <span>✨ <strong>進化階級（每 200 點觸發進化動畫・滿 1000 點王者可認養新夥伴）：</strong></span>
+            <span class="text-[11px] text-emerald-900 font-bold">🥚 萌芽寶寶 ➔ 🌱 冒險小將 ➔ ⚡ 疾風騎士 ➔ 🔥 烈焰戰士 ➔ 🌟 閃耀英雄 ➔ 👑 傳說王者</span>
           </div>
 
           <!-- v125：藍天綠地動態漫步萌寵公園大舞台 (動物自由散步、不定時移動、僅顯示座號與進化程度、附節日配件) -->
@@ -6110,9 +6190,65 @@
       </div>
     </div>
   </div>
+  <!-- ====================================================================== -->
+  <!-- v128: 動物升級進化大動畫榮耀舞台 (#petEvolutionCinemaModal) -->
+  <!-- 當學生集點達成 200/400/600/800/1000 進化門檻時自動盛大登場，帶來滿滿成就感！ -->
+  <!-- ====================================================================== -->
+  <div id="petEvolutionCinemaModal" class="hidden fixed inset-0 z-[2147483645] bg-slate-950/82 backdrop-blur-md flex items-center justify-center p-4">
+    <div id="petEvoCinemaCard" class="evo-cinema-card max-w-xl w-full rounded-3xl p-6 sm:p-8 text-center text-white space-y-4">
+      <div class="evo-sunburst-bg"></div>
+      <div id="petEvoShockwave1" class="evo-shockwave-ring"></div>
+      <div id="petEvoShockwave2" class="evo-shockwave-ring" style="animation-delay:0.18s;"></div>
+      <div id="petEvoFlashLayer" class="evo-flash-layer"></div>
+
+      <!-- 頂部榮譽標題列 -->
+      <div class="relative z-10 space-y-1.5">
+        <div class="inline-flex items-center space-x-2 px-3.5 py-1 rounded-full bg-amber-400/20 border border-amber-300/60 text-amber-200 text-xs font-black tracking-wider">
+          <span>✨ 守護夥伴進化時刻</span>
+          <span id="petEvoQueueBadge" class="hidden bg-amber-400 text-amber-950 px-2 py-0.2 rounded-full">1 / 1</span>
+        </div>
+        <h2 id="petEvoBannerTitle" class="text-2xl sm:text-3xl font-black text-amber-300 drop-shadow">
+          ⚡ 進化能量集滿中...
+        </h2>
+        <div id="petEvoStudentSubtitle" class="text-sm sm:text-base font-black text-sky-200">
+          01號 洪永恩 的守護夥伴
+        </div>
+      </div>
+
+      <!-- 中央主角進化展示台 -->
+      <div class="relative z-10 flex flex-col items-center justify-center py-2">
+        <div id="petEvoShowcase" class="evo-pet-showcase w-48 h-48 sm:w-56 sm:h-56 flex items-center justify-center filter drop-shadow-[0_14px_28px_rgba(251,191,36,0.45)]">
+          <!-- 動態由 playPetEvolutionCelebration() 渲染進化前 ➔ 進化後動物 SVG -->
+        </div>
+        <!-- 進化階級蛻變指示條 -->
+        <div class="mt-2 flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm font-black">
+          <span id="petEvoFromBadge" class="px-3 py-1 rounded-full bg-slate-800/90 border border-slate-500 text-slate-200">🥚 蛋殼小獅子</span>
+          <span class="text-amber-300 text-lg">➔</span>
+          <span id="petEvoToBadge" class="px-3.5 py-1 rounded-full bg-gradient-to-r from-amber-400 to-yellow-300 text-amber-950 border-2 border-white shadow-lg">🌱 草原獅小將</span>
+        </div>
+        <p id="petEvoDescText" class="mt-2 text-xs sm:text-sm font-bold text-amber-100/95 max-w-md leading-relaxed">
+          累積努力獲得肯定，守護夥伴華麗進化囉！
+        </p>
+        <!-- 滿 1000 點解鎖認養新夥伴成就提示 -->
+        <div id="petEvoUnlockNewBanner" class="hidden mt-2 px-4 py-2 rounded-2xl bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-300 text-amber-950 border-2 border-white font-black text-xs sm:text-sm shadow-lg animate-bounce">
+          👑 達成 1000 點傳說王者！已解鎖認養下一隻全新守護夥伴！
+        </div>
+      </div>
+
+      <!-- 底部互動按鈕 -->
+      <div class="relative z-10 flex items-center justify-center gap-3 pt-2">
+        <button type="button" id="btnPetEvoNext" onclick="nextPetEvolutionCelebration()" class="hidden px-5 py-2.5 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white font-black text-sm shadow-lg transition transform hover:scale-105 active:scale-95 cursor-pointer">
+          👉 下一位進化同學
+        </button>
+        <button type="button" id="btnPetEvoClose" onclick="closePetEvolutionCelebration()" class="btn-royal-gold px-7 py-2.5 rounded-2xl font-black text-sm sm:text-base shadow-xl transition transform hover:scale-105 active:scale-95 cursor-pointer">
+          🎉 太帥了！收下榮譽
+        </button>
+      </div>
+    </div>
+  </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261210_v127"></script>
-  <script src="ui.js?v=20261210_v127"></script>
+  <script src="app.js?v=20261210_v129"></script>
+  <script src="ui.js?v=20261210_v129"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {
