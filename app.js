@@ -170,6 +170,16 @@ const DEFAULT_ALARM_PRESETS = [
   { id: 'alarm_pre_9', time: '15:55', btnText: '15:55 放學 🎒', label: '放學鐘聲回家', highlight: true }
 ];
 
+// v126：內建 6 種不同風格鬧鐘鈴聲旋律（每個鬧鐘可獨立指定不同音樂，亦可選用本機音檔或 YouTube 歌曲）
+const ALARM_BUILTIN_RINGTONES = [
+  { id: 'westminster', label: '🔔 經典西敏寺鐘聲', desc: '清脆優雅的校園上下課經典鐘聲', loopMs: 3600 },
+  { id: 'musicbox', label: '🎵 夢幻八音盒', desc: '柔和溫馨的高音八音盒叮噹旋律（適合午休醒盹）', loopMs: 3200 },
+  { id: 'cheerful', label: '🎺 活力晨間號角', desc: '元氣滿滿的上行號角（適合早自修與集合提醒）', loopMs: 2800 },
+  { id: 'chime', label: '✨ 空靈水晶風鈴', desc: '輕柔空靈的舒心風鈴和弦（適合靜心閱讀結束）', loopMs: 3400 },
+  { id: 'piano', label: '🎹 歡樂小星星鋼琴', desc: '活潑可愛的雙音小星星鋼琴旋律（適合下課放學）', loopMs: 3400 },
+  { id: 'digital', label: '⏰ 精神電子鬧鈴', desc: '清脆俐落的四連音電子鈴（重要事務絕不漏聽）', loopMs: 2200 }
+];
+
 // 預設課堂活動倒數計時情境快捷庫 (導師可自由新增、修改、刪除、恢復預設)
 const DEFAULT_TIMER_PRESETS = [
   { id: 'tm_1', label: '抄寫家庭聯絡簿', btnText: '📜 寫聯絡簿 (5分)', seconds: 300 },
@@ -238,6 +248,70 @@ const DEFAULT_CONTACT_BOOK_HISTORY = {};
 // ============================================================================
 const PET_EVOLUTION_STEP = 200;
 const PET_MAX_POINTS = 1000;
+
+// v125：班級萌寵公園 6 大節日主題與動物配件定義（可一鍵切換背景與全班動物頭頂配件）
+const ZOO_HOLIDAY_THEMES = {
+  sunny: {
+    id: 'sunny',
+    name: '陽光藍天綠地',
+    shortName: '藍天綠地',
+    icon: '☀️',
+    badgeText: '☀️ 陽光藍天綠地公園',
+    accessoryLabel: '原味自然造型',
+    skyEmoji: '☀️',
+    desc: '晴朗藍天白雲、翠綠草地與溫暖陽光，動物們悠哉漫步！'
+  },
+  christmas: {
+    id: 'christmas',
+    name: '聖誕雪地派對',
+    shortName: '聖誕節',
+    icon: '🎄',
+    badgeText: '🎄 聖誕雪地萌寵公園',
+    accessoryLabel: '紅白聖誕帽 🎅',
+    skyEmoji: '❄️',
+    desc: '浪漫飄雪、聖誕樹與禮物盒，全班動物換上可愛紅白聖誕帽！'
+  },
+  newyear: {
+    id: 'newyear',
+    name: '農曆新年賀歲',
+    shortName: '新年',
+    icon: '🧧',
+    badgeText: '🧧 農曆新年賀歲公園',
+    accessoryLabel: '紅金拜年福帽 🏮',
+    skyEmoji: '🎆',
+    desc: '喜氣紅金燈籠、璀璨煙火與金元寶，動物們戴上喜氣拜年帽！'
+  },
+  spring: {
+    id: 'spring',
+    name: '春日賞櫻野餐',
+    shortName: '春日賞櫻',
+    icon: '🌸',
+    badgeText: '🌸 春日賞櫻野餐公園',
+    accessoryLabel: '粉嫩櫻花髮飾 🌸',
+    skyEmoji: '🌸',
+    desc: '滿天紛飛粉紅櫻花瓣，動物們頭頂別上粉嫩櫻花漫步春風中！'
+  },
+  midautumn: {
+    id: 'midautumn',
+    name: '中秋賞月星夜',
+    shortName: '中秋節',
+    icon: '🌕',
+    badgeText: '🌕 中秋賞月星夜公園',
+    accessoryLabel: '呆萌柚子帽 🍈',
+    skyEmoji: '🌕',
+    desc: '皎潔大滿月與璀璨星空，全班動物戴上超萌翠綠柚子帽賞月！'
+  },
+  halloween: {
+    id: 'halloween',
+    name: '萬聖南瓜派對',
+    shortName: '萬聖節',
+    icon: '🎃',
+    badgeText: '🎃 萬聖南瓜奇幻公園',
+    accessoryLabel: '紫星巫師尖帽 🧙',
+    skyEmoji: '🌙',
+    desc: '奇幻紫橘晚霞與微笑南瓜燈，動物們戴上魔法巫師帽狂歡！'
+  }
+};
 
 const ANIMAL_DEFINITIONS = {
   lion: {
@@ -731,7 +805,7 @@ class KingdomStore {
       'students', 'attendance', 'attendanceDayNotes', 'homework', 'deletedHomeworkIds',
       'contactBook', 'contactBookHistory', 'pointLogs',
       'pointPresets', 'homeworkPresets', 'behaviorReasons',
-      'alarmPresets', 'timerPresets', 'bellSchedule', 'reminderPresets', 'deletedReminderPresetIds', 'leaveReasonPresets', 'attendanceDayNotePresets', 'breakBellConfig', 'checkInGuard', 'fairyWhiteboard', 'liveBroadcast',
+      'alarmPresets', 'classAlarms', 'timerPresets', 'bellSchedule', 'reminderPresets', 'deletedReminderPresetIds', 'leaveReasonPresets', 'attendanceDayNotePresets', 'breakBellConfig', 'checkInGuard', 'fairyWhiteboard', 'liveBroadcast',
       'announcements', 'rewardCards', 'rewardRedemptions',
       'behaviorCards', 'trafficOverrides',
       'seatingChart', 'seatingLayout', 'lateThreshold', 'queenPassword'
@@ -873,7 +947,7 @@ class KingdomStore {
       'students', 'attendance', 'attendanceDayNotes', 'homework', 'deletedHomeworkIds',
       'contactBook', 'contactBookHistory', 'pointLogs',
       'pointPresets', 'homeworkPresets', 'behaviorReasons',
-      'alarmPresets', 'timerPresets', 'bellSchedule', 'reminderPresets', 'deletedReminderPresetIds', 'leaveReasonPresets', 'attendanceDayNotePresets', 'breakBellConfig', 'checkInGuard', 'fairyWhiteboard', 'liveBroadcast',
+      'alarmPresets', 'classAlarms', 'timerPresets', 'bellSchedule', 'reminderPresets', 'deletedReminderPresetIds', 'leaveReasonPresets', 'attendanceDayNotePresets', 'breakBellConfig', 'checkInGuard', 'fairyWhiteboard', 'liveBroadcast',
       'announcements', 'rewardCards', 'rewardRedemptions',
       'behaviorCards', 'trafficOverrides',
       'seatingChart', 'seatingLayout', 'lateThreshold', 'queenPassword'
@@ -1656,6 +1730,9 @@ class KingdomStore {
       breakBellConfig: ((protectLocalUnsynced && localDiff.changedFields.includes('breakBellConfig')) || !remoteFieldWinsByTs('breakBellConfig'))
         ? (local.breakBellConfig || remote.breakBellConfig)
         : (isRemoteNewer ? (remote.breakBellConfig || local.breakBellConfig) : (local.breakBellConfig || remote.breakBellConfig)),
+      classAlarms: ((protectLocalUnsynced && localDiff.changedFields.includes('classAlarms')) || !remoteFieldWinsByTs('classAlarms'))
+        ? (Array.isArray(local.classAlarms) ? local.classAlarms : (Array.isArray(remote.classAlarms) ? remote.classAlarms : []))
+        : (isRemoteNewer ? (Array.isArray(remote.classAlarms) ? remote.classAlarms : (local.classAlarms || [])) : (Array.isArray(local.classAlarms) ? local.classAlarms : (remote.classAlarms || []))),
       checkInGuard: ((protectLocalUnsynced && localDiff.changedFields.includes('checkInGuard')) || !remoteFieldWinsByTs('checkInGuard'))
         ? (local.checkInGuard || remote.checkInGuard)
         : (isRemoteNewer ? (remote.checkInGuard || local.checkInGuard) : (local.checkInGuard || remote.checkInGuard)),
@@ -3623,6 +3700,136 @@ class KingdomStore {
     return true;
   }
 
+  // --- v126：手機風格多組固定鬧鐘（支援各鬧鐘專屬音樂 ＋ 平日／假日／每日／單次／自訂星期重複） ---
+  normalizeClassAlarm(item) {
+    if (!item || typeof item !== 'object') return null;
+    const rawTime = String(item.time || '10:10').trim();
+    const time = /^\d{2}:\d{2}$/.test(rawTime) ? rawTime : '10:10';
+    const validModes = ['once', 'weekdays', 'weekends', 'daily', 'custom'];
+    const repeatMode = validModes.includes(item.repeatMode) ? item.repeatMode : 'once';
+    let repeatDays = Array.isArray(item.repeatDays)
+      ? Array.from(new Set(item.repeatDays.map(d => parseInt(d, 10)).filter(d => !isNaN(d) && d >= 0 && d <= 6))).sort((a, b) => a - b)
+      : [];
+    if (repeatMode === 'weekdays') repeatDays = [1, 2, 3, 4, 5];
+    else if (repeatMode === 'weekends') repeatDays = [0, 6];
+    else if (repeatMode === 'daily') repeatDays = [0, 1, 2, 3, 4, 5, 6];
+    else if (repeatMode === 'once') repeatDays = [];
+
+    const validSoundModes = ['global', 'builtin', 'audio', 'youtube'];
+    const soundMode = validSoundModes.includes(item.soundMode) ? item.soundMode : 'builtin';
+    const soundId = String(item.soundId || (soundMode === 'builtin' ? 'westminster' : 'default'));
+
+    return {
+      id: String(item.id || ('alm_' + Date.now() + '_' + Math.floor(Math.random() * 1000))),
+      time,
+      label: String(item.label || '課堂提醒鬧鐘').trim(),
+      enabled: item.enabled !== false,
+      repeatMode,
+      repeatDays,
+      soundMode,
+      soundId,
+      soundLabel: String(item.soundLabel || '').trim(),
+      lastTriggeredDate: String(item.lastTriggeredDate || ''),
+      lastTriggeredMinute: String(item.lastTriggeredMinute || '')
+    };
+  }
+
+  getClassAlarms() {
+    if (!this.data) return [];
+    if (!Array.isArray(this.data.classAlarms)) {
+      this.data.classAlarms = [];
+    }
+    this.data.classAlarms = this.data.classAlarms
+      .map(a => this.normalizeClassAlarm(a))
+      .filter(Boolean)
+      .sort((a, b) => a.time.localeCompare(b.time));
+    return this.data.classAlarms;
+  }
+
+  addClassAlarm(cfg) {
+    const alarms = this.getClassAlarms();
+    const norm = this.normalizeClassAlarm({
+      ...cfg,
+      id: 'alm_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+      enabled: cfg && cfg.enabled !== undefined ? !!cfg.enabled : true,
+      lastTriggeredDate: '',
+      lastTriggeredMinute: ''
+    });
+    if (!norm) return null;
+    alarms.push(norm);
+    alarms.sort((a, b) => a.time.localeCompare(b.time));
+    this.data.classAlarms = alarms;
+    this.save('新增固定鬧鐘: ' + norm.time + ' ' + norm.label);
+    return norm;
+  }
+
+  updateClassAlarm(id, patch) {
+    const alarms = this.getClassAlarms();
+    const idx = alarms.findIndex(a => String(a.id) === String(id));
+    if (idx === -1) return null;
+    const merged = this.normalizeClassAlarm({
+      ...alarms[idx],
+      ...patch,
+      id: alarms[idx].id
+    });
+    // 若修改了時間或重複模式，清除今日已響鎖以允許新時間響起
+    if (patch && (patch.time !== undefined || patch.repeatMode !== undefined || patch.repeatDays !== undefined || patch.enabled === true)) {
+      merged.lastTriggeredDate = '';
+      merged.lastTriggeredMinute = '';
+    }
+    alarms[idx] = merged;
+    alarms.sort((a, b) => a.time.localeCompare(b.time));
+    this.data.classAlarms = alarms;
+    this.save('更新固定鬧鐘: ' + merged.time);
+    return merged;
+  }
+
+  toggleClassAlarm(id, forceEnabled) {
+    const alarms = this.getClassAlarms();
+    const target = alarms.find(a => String(a.id) === String(id));
+    if (!target) return null;
+    const nextEnabled = (typeof forceEnabled === 'boolean') ? forceEnabled : !target.enabled;
+    return this.updateClassAlarm(id, { enabled: nextEnabled });
+  }
+
+  deleteClassAlarm(id) {
+    const alarms = this.getClassAlarms();
+    const before = alarms.length;
+    this.data.classAlarms = alarms.filter(a => String(a.id) !== String(id));
+    if (this.data.classAlarms.length !== before) {
+      this.save('刪除固定鬧鐘');
+      return true;
+    }
+    return false;
+  }
+
+  markClassAlarmTriggered(id, dateStr, timeHM) {
+    const alarms = this.getClassAlarms();
+    const target = alarms.find(a => String(a.id) === String(id));
+    if (!target) return null;
+    target.lastTriggeredDate = String(dateStr || '');
+    target.lastTriggeredMinute = String(timeHM || '');
+    if (target.repeatMode === 'once') {
+      target.enabled = false;
+    }
+    this.save('紀錄鬧鐘觸發: ' + target.time);
+    return target;
+  }
+
+  shouldClassAlarmFireOnDate(alarm, dateObj) {
+    if (!alarm || !alarm.enabled) return false;
+    const d = dateObj instanceof Date ? dateObj : new Date();
+    const dayOfWeek = d.getDay(); // 0=日, 1=一 ... 6=六
+    const mode = alarm.repeatMode || 'once';
+    if (mode === 'once' || mode === 'daily') return true;
+    if (mode === 'weekdays') return dayOfWeek >= 1 && dayOfWeek <= 5;
+    if (mode === 'weekends') return dayOfWeek === 0 || dayOfWeek === 6;
+    if (mode === 'custom') {
+      return Array.isArray(alarm.repeatDays) && alarm.repeatDays.includes(dayOfWeek);
+    }
+    return true;
+  }
+
   // --- 防家長提前代打卡保護機制 (v69) ---
   getCheckInGuardConfig() {
     if (!this.data.checkInGuard || typeof this.data.checkInGuard !== 'object') {
@@ -4737,7 +4944,7 @@ class KingdomStore {
   }
 
   redeemCard(studentId, cardId) {
-    const student = this.data.students.find(s => s.id === studentId || s.seatNo === studentId);
+    const student = this.data.students.find(s => String(s.id) === String(studentId) || (studentId !== '' && Number(s.seatNo) === Number(studentId)));
     if (!student) return { success: false, message: "查無此小小兵" };
     const card = (this.data.rewardCards || []).find(c => c.id === cardId);
     if (!card) return { success: false, message: "查無此卡牌" };
@@ -4820,7 +5027,7 @@ class KingdomStore {
     if (!this.data.rewardRedemptions) this.data.rewardRedemptions = [];
 
     studentIds.forEach(id => {
-      const student = this.data.students.find(s => s.id === id || s.seatNo === id);
+      const student = this.data.students.find(s => String(s.id) === String(id) || (id !== '' && Number(s.seatNo) === Number(id)));
       if (!student) return;
 
       if ((student.points || 0) < cost) {
@@ -5632,6 +5839,21 @@ class KingdomStore {
       isLate: isLateCheckIn
     };
   }
+
+  // v125：取得與切換班級萌寵公園節日主題（支援雲端與 localStorage 持久化）
+  getZooHolidayTheme() {
+    const saved = this.data && this.data.zooHolidayTheme;
+    if (saved && ZOO_HOLIDAY_THEMES[saved]) return saved;
+    return 'sunny';
+  }
+
+  setZooHolidayTheme(themeKey) {
+    const key = ZOO_HOLIDAY_THEMES[themeKey] ? themeKey : 'sunny';
+    if (!this.data) return ZOO_HOLIDAY_THEMES.sunny;
+    this.data.zooHolidayTheme = key;
+    this.save();
+    return ZOO_HOLIDAY_THEMES[key];
+  }
 }
 
 const store = new KingdomStore();
@@ -5698,16 +5920,22 @@ function getPetStatus(petType, points) {
   return getAnimalStatus(petType, points);
 }
 
-function renderAnimalSVG(animalKey, stage = 0) {
+let _animalSvgGradCounter = 0;
+
+function renderAnimalSVG(animalKey, stage = 0, options = {}) {
   let key = (animalKey || 'lion').toLowerCase();
   if (key === 'dragon') key = 'lion';
   if (key === 'unicorn') key = 'rabbit';
 
   const stageNum = Math.min(5, Math.max(0, parseInt(stage, 10) || 0));
+  const opts = (options && typeof options === 'object') ? options : {};
+  const holidayTheme = (opts.holidayTheme && ZOO_HOLIDAY_THEMES[opts.holidayTheme]) ? opts.holidayTheme : '';
+  const transparentBg = !!opts.transparentBg;
   const isBaby = stageNum === 0;
   const isElite = stageNum === 4;
   const isGolden = stageNum >= 5;
-  const gid = `${key}_s${stageNum}`;
+  _animalSvgGradCounter = (_animalSvgGradCounter + 1) % 1000000;
+  const gid = `${key}_s${stageNum}_${_animalSvgGradCounter}`;
 
   // 基礎毛色表（隨進化階段進階：幼崽偏粉嫩柔和 ➔ 中階鮮明亮麗 ➔ 四階星穹藍紫炫光 ➔ 五階璀璨純金傳說）
   const colorMap = {
@@ -6190,13 +6418,92 @@ function renderAnimalSVG(animalKey, stage = 0) {
     `;
   }
 
+  // ------------------------------------------------------------
+  // 7. v125：節日限定動物配件圖層（隨節日切換戴上聖誕帽／新年拜年帽／櫻花／柚子帽／萬聖巫師帽）
+  // ------------------------------------------------------------
+  let holidayAccessory = '';
+  if (holidayTheme === 'christmas') {
+    // 🎄 聖誕節：經典紅白絨球聖誕帽＋金色小鈴鐺
+    holidayAccessory = `
+      <g class="pet-holiday-accessory" data-holiday-accessory="christmas">
+        <path d="M46 43 Q74 4 114 26 Q98 30 96 42 Z" fill="#dc2626" stroke="#991b1b" stroke-width="2.2" stroke-linejoin="round" />
+        <path d="M52 38 Q75 14 102 25" fill="none" stroke="#ef4444" stroke-width="3" stroke-linecap="round" opacity="0.65" />
+        <rect x="43" y="38" width="60" height="11" rx="5.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.8" />
+        <circle cx="115" cy="27" r="7.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.8" />
+        <circle cx="52" cy="48" r="3.6" fill="#fbbf24" stroke="#b45309" stroke-width="1.2" />
+      </g>
+    `;
+  } else if (holidayTheme === 'newyear') {
+    // 🧧 農曆新年：喜氣紅金瓜皮拜年帽＋金色「福」圓徽＋左右紅流蘇
+    holidayAccessory = `
+      <g class="pet-holiday-accessory" data-holiday-accessory="newyear">
+        <path d="M46 45 C46 18 114 18 114 45 Z" fill="#dc2626" stroke="#991b1b" stroke-width="2.2" />
+        <path d="M44 43 Q80 38 116 43 L114 50 Q80 45 46 50 Z" fill="#fbbf24" stroke="#b45309" stroke-width="1.8" />
+        <circle cx="80" cy="18" r="5.5" fill="#ef4444" stroke="#fbbf24" stroke-width="2" />
+        <circle cx="80" cy="33" r="8.5" fill="#fef08a" stroke="#b45309" stroke-width="1.8" />
+        <text x="80" y="37" text-anchor="middle" font-size="10" font-weight="900" fill="#b91c1c">福</text>
+        <line x1="47" y1="47" x2="43" y2="60" stroke="#ef4444" stroke-width="2.4" stroke-linecap="round" />
+        <circle cx="43" cy="61" r="2.6" fill="#fbbf24" />
+        <line x1="113" y1="47" x2="117" y2="60" stroke="#ef4444" stroke-width="2.4" stroke-linecap="round" />
+        <circle cx="117" cy="61" r="2.6" fill="#fbbf24" />
+      </g>
+    `;
+  } else if (holidayTheme === 'spring') {
+    // 🌸 春日賞櫻：頭頂側邊超萌粉嫩五瓣櫻花髮飾＋嫩綠雙葉
+    holidayAccessory = `
+      <g class="pet-holiday-accessory" data-holiday-accessory="spring" transform="translate(22, -4)">
+        <ellipse cx="70" cy="40" rx="8" ry="4" fill="#4ade80" stroke="#15803d" stroke-width="1.4" transform="rotate(-32 70 40)" />
+        <ellipse cx="89" cy="42" rx="7.5" ry="3.8" fill="#4ade80" stroke="#15803d" stroke-width="1.4" transform="rotate(28 89 42)" />
+        <circle cx="80" cy="26" r="7" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.4" />
+        <circle cx="89" cy="33" r="7" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.4" />
+        <circle cx="85" cy="43" r="7" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.4" />
+        <circle cx="75" cy="43" r="7" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.4" />
+        <circle cx="71" cy="33" r="7" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.4" />
+        <circle cx="80" cy="35" r="4.5" fill="#fde047" stroke="#f59e0b" stroke-width="1.2" />
+      </g>
+    `;
+  } else if (holidayTheme === 'midautumn') {
+    // 🌕 中秋節：超可愛翠綠柚子帽＋俏皮葉梗
+    holidayAccessory = `
+      <g class="pet-holiday-accessory" data-holiday-accessory="midautumn">
+        <path d="M47 45 C47 21 113 21 113 45 L108 50 L98 44 L89 50 L80 44 L71 50 L62 44 L52 50 Z" fill="#84cc16" stroke="#3f6212" stroke-width="2.2" stroke-linejoin="round" />
+        <path d="M56 38 Q80 28 104 38" fill="none" stroke="#bef264" stroke-width="3" stroke-linecap="round" opacity="0.8" />
+        <path d="M80 24 L80 14" stroke="#4d7c0f" stroke-width="3" stroke-linecap="round" />
+        <ellipse cx="89" cy="17" rx="8" ry="4" fill="#4ade80" stroke="#166534" stroke-width="1.5" transform="rotate(-18 89 17)" />
+      </g>
+    `;
+  } else if (holidayTheme === 'halloween') {
+    // 🎃 萬聖節：奇幻紫色巫師尖帽＋橘色金扣帽帶＋小星星
+    holidayAccessory = `
+      <g class="pet-holiday-accessory" data-holiday-accessory="halloween">
+        <ellipse cx="80" cy="44" rx="38" ry="8" fill="#581c87" stroke="#2e1065" stroke-width="2.2" />
+        <path d="M56 42 L74 8 L92 14 L104 42 Z" fill="#7e22ce" stroke="#2e1065" stroke-width="2.2" stroke-linejoin="round" />
+        <path d="M57 38 Q80 43 103 38 L104 44 Q80 49 56 44 Z" fill="#f97316" stroke="#9a3412" stroke-width="1.5" />
+        <rect x="75" y="38" width="10" height="8" rx="1.5" fill="#fde047" stroke="#b45309" stroke-width="1.5" />
+        <path d="M78 21 L80 25 L84 26 L80 27 L78 31 L76 27 L72 26 L76 25 Z" fill="#fef08a" />
+      </g>
+    `;
+  }
+
+  // 公園草地漫步模式：去掉圓形厚重背景，只保留高階星光/金輝氣場，讓動物自然站在綠地上
+  let finalBgLayer = bgLayer;
+  if (transparentBg) {
+    if (stageNum === 4) {
+      finalBgLayer = `<circle cx="80" cy="84" r="62" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="6,6" opacity="0.65" />`;
+    } else if (stageNum >= 5) {
+      finalBgLayer = `<circle cx="80" cy="84" r="66" fill="#fef08a" opacity="0.22" /><circle cx="80" cy="84" r="64" fill="none" stroke="#f59e0b" stroke-width="3" stroke-dasharray="7,5" opacity="0.85" />`;
+    } else {
+      finalBgLayer = '';
+    }
+  }
+
   // 整體體型縮放（幼崽小巧可愛 ➔ 滿級霸氣填滿畫面）
   const headTransform = stageNum === 0
     ? 'transform="translate(12, 16) scale(0.85)"'
     : (stageNum === 1 ? 'transform="translate(5, 6) scale(0.94)"' : '');
 
   return `
-    <svg viewBox="0 0 160 160" data-animal="${key}" data-stage="${stageNum}" class="w-full h-full filter drop-shadow-md">
+    <svg viewBox="0 0 160 160" data-animal="${key}" data-stage="${stageNum}" data-holiday="${holidayTheme || 'sunny'}" class="w-full h-full filter drop-shadow-md">
       <defs>
         <radialGradient id="animGrad_${gid}" cx="35%" cy="30%" r="70%">
           <stop offset="0%" stop-color="${pal.light}" />
@@ -6224,7 +6531,7 @@ function renderAnimalSVG(animalKey, stage = 0) {
           <stop offset="100%" stop-color="#f59e0b" />
         </linearGradient>
       </defs>
-      ${bgLayer}
+      ${finalBgLayer}
       ${backLayer}
       ${speciesEvoBack}
       ${bodyLayer}
@@ -6234,13 +6541,14 @@ function renderAnimalSVG(animalKey, stage = 0) {
         ${faceDetails}
         ${eyesLayer}
         ${headAccessory}
+        ${holidayAccessory}
       </g>
     </svg>
   `;
 }
 
-function renderPetSVG(petType, stageIndex) {
-  return renderAnimalSVG(petType, stageIndex);
+function renderPetSVG(petType, stageIndex, options = {}) {
+  return renderAnimalSVG(petType, stageIndex, options);
 }
 
 // 提取原 sound & cloudSync 區塊
@@ -6378,6 +6686,72 @@ class KingdomSound {
       osc.start(startTime);
       osc.stop(startTime + 0.33);
     });
+  }
+
+  // v126：依指定內建旋律 ID 演奏不同風格的鬧鐘音樂（讓不同鬧鐘擁有專屬鈴聲）
+  playAlarmMelody(melodyId = 'westminster') {
+    if (!this.enabled) return;
+    this.init();
+    if (!this.ctx) return;
+
+    const id = String(melodyId || 'westminster');
+    if (id === 'westminster' || id === 'default') {
+      this.playBreakBell();
+      return;
+    }
+
+    const now = this.ctx.currentTime;
+    const playTone = (freq, startOffset, dur, wave = 'sine', vol = 0.22) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = wave;
+      osc.frequency.setValueAtTime(freq, now + startOffset);
+      gain.gain.setValueAtTime(vol, now + startOffset);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + startOffset + dur);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now + startOffset);
+      osc.stop(now + startOffset + dur + 0.03);
+    };
+
+    if (id === 'musicbox') {
+      // 🎵 夢幻八音盒（清脆高音圓舞曲風）
+      const seq = [
+        [1046.5, 0.0, 0.35], [1318.5, 0.24, 0.35], [1567.98, 0.48, 0.45],
+        [1318.5, 0.82, 0.32], [1760.0, 1.06, 0.48], [1567.98, 1.44, 0.6],
+        [1318.5, 1.92, 0.32], [1174.66, 2.16, 0.32], [1046.5, 2.40, 0.65]
+      ];
+      seq.forEach(([f, t, d]) => playTone(f, t, d, 'sine', 0.2));
+    } else if (id === 'cheerful') {
+      // 🎺 活力晨間號角（元氣大三和弦）
+      const seq = [
+        [523.25, 0.0, 0.18], [659.25, 0.18, 0.18], [783.99, 0.36, 0.24],
+        [1046.5, 0.62, 0.42], [783.99, 1.10, 0.20], [1046.5, 1.32, 0.58]
+      ];
+      seq.forEach(([f, t, d]) => playTone(f, t, d, 'triangle', 0.26));
+    } else if (id === 'chime') {
+      // ✨ 空靈水晶風鈴
+      const seq = [
+        [880.0, 0.0, 0.9], [1108.73, 0.18, 0.9], [1318.51, 0.36, 1.0],
+        [1760.0, 0.58, 1.3], [1318.51, 1.25, 0.9], [1760.0, 1.55, 1.3]
+      ];
+      seq.forEach(([f, t, d]) => playTone(f, t, d, 'sine', 0.19));
+    } else if (id === 'piano') {
+      // 🎹 歡樂小星星鋼琴
+      const seq = [
+        [523.25, 0.0, 0.26], [523.25, 0.30, 0.26], [783.99, 0.60, 0.26], [783.99, 0.90, 0.26],
+        [880.00, 1.20, 0.26], [880.00, 1.50, 0.26], [783.99, 1.80, 0.55],
+        [698.46, 2.38, 0.24], [659.25, 2.65, 0.24], [587.33, 2.92, 0.24], [523.25, 3.18, 0.45]
+      ];
+      seq.forEach(([f, t, d]) => playTone(f, t, d, 'triangle', 0.23));
+    } else if (id === 'digital') {
+      // ⏰ 精神電子四連音
+      [0.0, 0.16, 0.32, 0.48, 0.95, 1.11, 1.27, 1.43].forEach((t, idx) => {
+        playTone(idx % 2 === 0 ? 1174.66 : 1480.0, t, 0.11, 'square', 0.11);
+      });
+    } else {
+      this.playBreakBell();
+    }
   }
 
   // 安靜提醒水晶鈴聲 (柔和清脆空靈)
@@ -8180,14 +8554,16 @@ if (typeof window !== 'undefined') {
     triggerConfetti,
     getTodayDateString,
     ANIMAL_DEFINITIONS,
-  PET_EVOLUTION_STEP,
-  PET_MAX_POINTS,
+    ZOO_HOLIDAY_THEMES,
+    PET_EVOLUTION_STEP,
+    PET_MAX_POINTS,
     PET_DEFINITIONS,
     DEFAULT_STUDENTS_27,
     DEFAULT_CONTACT_BOOK,
     DEFAULT_HOMEWORK_PRESETS,
     DEFAULT_BEHAVIOR_REASONS,
     DEFAULT_ALARM_PRESETS,
+    ALARM_BUILTIN_RINGTONES,
     DEFAULT_REMINDER_PRESETS,
     DEFAULT_LEAVE_REASON_PRESETS,
     DEFAULT_ATTENDANCE_DAY_NOTE_PRESETS,
@@ -8209,8 +8585,9 @@ if (typeof module !== 'undefined' && module.exports) {
     sound,
     cloudSync,
     ANIMAL_DEFINITIONS,
-  PET_EVOLUTION_STEP,
-  PET_MAX_POINTS,
+    ZOO_HOLIDAY_THEMES,
+    PET_EVOLUTION_STEP,
+    PET_MAX_POINTS,
     getAnimalStatus,
     renderAnimalSVG,
     DEFAULT_STUDENTS_27,
@@ -8220,6 +8597,7 @@ if (typeof module !== 'undefined' && module.exports) {
     DEFAULT_HOMEWORK_PRESETS,
     DEFAULT_BEHAVIOR_REASONS,
     DEFAULT_ALARM_PRESETS,
+    ALARM_BUILTIN_RINGTONES,
     DEFAULT_REMINDER_PRESETS
   };
 }

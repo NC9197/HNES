@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261210_v123">
+  <link rel="stylesheet" href="styles.css?v=20261210_v126">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v123 (更新確認標籤)">v123</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v125 (更新確認標籤)">v126</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -102,8 +102,13 @@
             </span>
           </button>
         </div>
-        <!-- 課堂常規與實用神器雙抽屜整合組 (v115：將定時鬧鐘／倒數計時／安靜提醒與白板／廣播改以雙抽屜收納，大幅節省頂部導航空間！) -->
+        <!-- 課堂常規與實用神器雙抽屜整合組 (v115) ＋ v125 全站跨介面大時鐘快捷鈕 -->
         <div class="flex items-center space-x-1.5 shrink-0 whitespace-nowrap">
+          <!-- 🕒 全站跨介面大時鐘開關（即時顯示時間，點擊開啟／隱藏可拖曳大時鐘，全站與大屏皆可見） -->
+          <button type="button" id="btnNavGlobalClock" onclick="toggleGlobalBigClock()" class="px-2.5 py-1.5 rounded-xl bg-amber-950 hover:bg-amber-900 border-2 border-amber-400 text-amber-300 font-black transition shadow-sm flex items-center space-x-1 text-xs whitespace-nowrap shrink-0 active:scale-95" title="開啟／關閉跨介面懸浮大時鐘（無論在哪個頁面或大螢幕投影皆可隨時顯示時間）">
+            <span>🕒</span>
+            <span id="navGlobalClockDigits" class="font-digital tracking-wider text-xs sm:text-sm font-black">--:--</span>
+          </button>
           <!-- 抽屜 1：🧰 課堂工具（整合：定時鬧鐘、倒數計時、安靜提醒） -->
           <button type="button" id="btnNavClassroomToolsDrawer" onclick="toggleNavDrawer('classroomTools', event)" aria-expanded="false" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-100/95 hover:bg-amber-200 border-2 border-amber-500 text-amber-950 font-black transition shadow-sm flex items-center space-x-1.5 text-xs whitespace-nowrap shrink-0 active:scale-95" title="展開課堂工具抽屜（定時鬧鐘、倒數計時、安靜提醒）">
             <span>🧰</span>
@@ -1616,62 +1621,66 @@
         </div>
       </section>
       <!-- ------------------------------------------------------------- -->
-      <!-- TAB 4: 🐾 班級萌寵動物園 (Cute Animal Zoo Sanctuary) -->
+      <!-- TAB 4: 🐾 班級萌寵進化公園 (Cute Animal Living Park - v125 藍天綠地動態漫步 + 節日主題更換) -->
       <!-- ------------------------------------------------------------- -->
-      <section id="teacherTab-pets" class="hidden space-y-6">
-        <div id="petsZooSanctuary" class="bg-gradient-to-b from-sky-100 via-emerald-50 to-emerald-100/90 border-2 border-emerald-400 rounded-3xl p-5 shadow-lg relative overflow-hidden space-y-4">
-          <!-- 自然氛圍背景彩蛋裝飾 -->
-          <div class="absolute -top-6 -right-6 text-7xl opacity-25 select-none pointer-events-none">☀️</div>
-          <div class="absolute top-2 left-10 text-4xl opacity-30 select-none pointer-events-none animate-pulse">☁️</div>
-          <div class="absolute bottom-1 right-10 text-3xl opacity-30 select-none pointer-events-none">🌳</div>
-          <div class="absolute bottom-1 left-6 text-3xl opacity-30 select-none pointer-events-none">🌲</div>
-          <div class="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-3 border-b border-emerald-300/80">
+      <section id="teacherTab-pets" class="hidden space-y-4">
+        <div id="petsZooSanctuary" class="bg-gradient-to-b from-sky-100 via-emerald-50 to-emerald-100/95 border-2 border-emerald-400 rounded-3xl p-4 sm:p-5 shadow-lg relative overflow-hidden space-y-3.5">
+          <div class="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-3 border-b border-emerald-300/80">
             <div>
-              <div class="flex items-center space-x-2">
+              <div class="flex flex-wrap items-center gap-2">
                 <span class="text-xs font-black text-emerald-800 bg-emerald-200/90 px-2.5 py-0.5 rounded-full border border-emerald-300 shadow-xs">
-                  🐾 西寧五年二班 ‧ 萌寵動物園認養舍
+                  🐾 西寧五年二班 ‧ 藍天綠地萌寵公園
                 </span>
-                <span class="text-xs text-emerald-900 font-bold hidden sm:inline">全班 27 隻認養動物都在這裡共同生活！點擊任一動物可快速投餵或更換陪伴萌寵</span>
+                <span class="text-xs text-emerald-900 font-bold hidden sm:inline">全班守護動物在公園草地上自由漫步！加分統一至「🏆 集點榜」，點擊動物可檢視進化或更換寵物</span>
               </div>
               <h3 class="text-xl sm:text-2xl font-black text-emerald-950 flex items-center space-x-2 mt-1">
-                <span>🏞️ 班級萌寵動物園</span>
+                <span>🏞️ 班級萌寵公園</span>
+                <span id="zooCurrentThemeBadge" class="text-xs font-black bg-sky-100 text-sky-900 px-2.5 py-0.5 rounded-full border border-sky-300">☀️ 陽光藍天綠地</span>
               </h3>
             </div>
-            <!-- 動物園統計與互動按鈕 -->
+            <!-- 公園統計與互動按鈕 (v125 移除加分與蘋果數顯示，專注公園漫步、進化與節日主題) -->
             <div class="flex flex-wrap items-center gap-2">
               <span id="petsHabitatStatsPill" class="text-xs font-black bg-white/95 text-emerald-900 px-3 py-1.5 rounded-xl border border-emerald-300 shadow-xs flex items-center space-x-1.5">
-                <span>🐾 27 隻動物棲息中</span>
+                <span>🐾 動物漫步中</span>
               </span>
               <!-- 📖 6 階進化外觀圖鑑預覽按鈕 (v120) -->
               <button type="button" id="btnOpenZooEvolutionDex" onclick="openZooEvolutionDexModal()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-black text-xs shadow-sm flex items-center space-x-1 transform hover:scale-105 active:scale-95 transition" title="查看 9 種守護動物從 0 點破殼幼崽到 1000 點純金六翼神獸的 6 階外觀進化圖鑑">
                 <span>📖 進化圖鑑</span>
               </button>
-              <!-- 🖥️ 大屏模式按鈕 -->
-              <button type="button" onclick="openZooProjectionModal()" class="btn-royal-gold px-3 py-1.5 rounded-xl text-xs font-black shadow-sm flex items-center space-x-1 transform hover:scale-105 active:scale-95 transition" title="開啟班級萌寵動物園大屏全螢幕投影看板（5*5+2 大字網格，生動大圖方便教室後方同學觀看）">
-                <span>🖥️ 大屏模式</span>
+              <!-- 🖥️ 大屏公園投影模式按鈕 -->
+              <button type="button" onclick="openZooProjectionModal()" class="btn-royal-gold px-3 py-1.5 rounded-xl text-xs font-black shadow-sm flex items-center space-x-1 transform hover:scale-105 active:scale-95 transition" title="開啟藍天綠地萌寵公園大屏全螢幕投影">
+                <span>🖥️ 大屏公園</span>
               </button>
-              <button onclick="feedAllZooAnimalsOne()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-black text-xs shadow-sm flex items-center space-x-1 transform active:scale-95 transition" title="一鍵為全園 27 隻動物投餵 1 顆蘋果飼料！">
-                <span>🍎</span>
-                <span>全園大餵食 (+1)</span>
+              <!-- 🐾 暫停／繼續漫步切換 -->
+              <button type="button" id="btnToggleZooParkWalk" onclick="toggleZooParkWalking()" class="px-3 py-1.5 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 border border-sky-300 font-black text-xs shadow-sm flex items-center space-x-1 transform active:scale-95 transition" title="暫停或恢復公園動物自由散步移動">
+                <span>🐾 散步中</span>
               </button>
-              <button onclick="triggerZooCheerParty()" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-black text-xs shadow-sm flex items-center space-x-1 transform active:scale-95 transition" title="全園動物集體歡呼跳舞">
-                <span>🎉</span>
-                <span>動物開趴跳舞</span>
-              </button>
-              <button onclick="confirmResetAllPetsSatiety()" class="px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 font-black text-xs shadow-sm flex items-center space-x-1 transform active:scale-95 transition" title="將全班 27 位小小兵的萌寵飽食度全部歸零重置 (重返幼幼期)">
-                <span>🔄</span>
-                <span>飽食度歸零</span>
+              <button type="button" onclick="triggerZooCheerParty()" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-black text-xs shadow-sm flex items-center space-x-1 transform active:scale-95 transition" title="全園動物集體開心跳躍開趴">
+                <span>🎉 動物開趴</span>
               </button>
             </div>
           </div>
-          <!-- 動物園進化階段說明橫幅 (v119：每 200 點進化一階，上限 1000 點滿級可認養下一隻寵物) -->
-          <div id="zooEvolutionRulesBanner" class="relative z-10 text-xs text-emerald-950 bg-white/90 p-2.5 rounded-xl border border-emerald-300 font-bold flex flex-wrap items-center justify-between gap-2 shadow-2xs">
-            <span>✨ <strong>動物進化規則（每 200 點進化一階・上限 1000 點滿級可認養新寵物）：</strong></span>
-            <span class="text-[11px] text-emerald-900 font-bold">🍼 0~199 幼崽 ➔ 🌱 200 一階進化 ➔ ⚡ 400 二階進化 ➔ 🔥 600 三階進化 ➔ 🌟 800 四階菁英 ➔ 👑 1000 滿級 MAX（解鎖認養下一隻寵物！）</span>
+
+          <!-- v125：節日公園主題＆動物配件切換列 -->
+          <div class="relative z-10 bg-white/90 px-3 py-2.5 rounded-2xl border border-emerald-300/90 flex flex-wrap items-center justify-between gap-2 shadow-2xs">
+            <div class="flex items-center space-x-1.5 text-xs font-black text-emerald-950 shrink-0">
+              <span>🎨</span>
+              <span>節日公園主題＆動物配件：</span>
+            </div>
+            <div id="zooHolidayThemeBar" class="flex flex-wrap items-center gap-1.5">
+              <!-- 由 renderZooHolidayThemeButtons() 動態生成 6 大節日主題切換鈕 -->
+            </div>
           </div>
-          <!-- 動物園草皮圍欄：27 隻動物生動棲息網格 -->
-          <div id="petsOverviewGrid" class="relative z-10 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-9 gap-2.5">
-            <!-- 動態由 renderPetsOverview() 渲染 27 隻生活在一起的萌寵卡 -->
+
+          <!-- 動物園進化階段說明橫幅 (v119：每 200 點進化一階，上限 1000 點滿級可認養下一隻寵物) -->
+          <div id="zooEvolutionRulesBanner" class="relative z-10 text-xs text-emerald-950 bg-white/85 px-3 py-2 rounded-xl border border-emerald-300/80 font-bold flex flex-wrap items-center justify-between gap-2 shadow-2xs">
+            <span>✨ <strong>進化階段（每 200 點進化一階・1000 點滿級可認養新寵物）：</strong></span>
+            <span class="text-[11px] text-emerald-900 font-bold">🍼 幼崽 ➔ 🌱 一階 ➔ ⚡ 二階 ➔ 🔥 三階 ➔ 🌟 四階 ➔ 👑 滿級 MAX</span>
+          </div>
+
+          <!-- v125：藍天綠地動態漫步萌寵公園大舞台 (動物自由散步、不定時移動、僅顯示座號與進化程度、附節日配件) -->
+          <div id="petsOverviewGrid" class="zoo-park-stage zoo-park-theme-sunny relative z-10 w-full rounded-3xl overflow-hidden border-2 border-emerald-400/90 shadow-inner">
+            <!-- 動態由 renderPetsOverview() / renderZooParkStage() 渲染天空、草地、節日裝飾與漫步動物 -->
           </div>
         </div>
       </section>
@@ -3765,80 +3774,55 @@
       </div>
     </div>
   </div>
-  <!-- MODAL: 🐾 班級萌寵動物園 ‧ 大屏全螢幕投影看板 (Zoo Sanctuary Big Screen Projection) -->
-  <!-- 藍天白雲朝氣明亮背景・左右可愛小插圖・5*5+2 認養萌寵生動大舍 -->
-  <div id="zooProjectionModal" class="hidden fixed inset-0 z-[99999] flex flex-col p-3 sm:p-5 text-slate-800 overflow-y-auto" style="position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; z-index: 99999 !important; background: linear-gradient(135deg, #38bdf8 0%, #7dd3fc 20%, #bae6fd 40%, #dcfce7 65%, #86efac 85%, #22c55e 100%) !important;">
-    <!-- 頂部導航列：大標題、動物園統計、全園大餵食、開趴跳舞、全螢幕與關閉鍵 (鮮豔明亮草地風格) -->
-    <div class="flex items-center justify-between pb-3 border-b-2 border-emerald-400/80 flex-shrink-0 w-full max-w-[1720px] mx-auto gap-3 bg-white/85 backdrop-blur-md px-4 py-2.5 rounded-2xl shadow-md">
-      <div class="flex items-center space-x-3 shrink-0">
-        <span class="text-3xl sm:text-4xl animate-bounce">🏞️</span>
+  <!-- MODAL: 🐾 班級萌寵進化公園 ‧ 大屏全螢幕投影看板 (v125 藍天綠地動態漫步公園 + 節日主題切換) -->
+  <div id="zooProjectionModal" class="hidden fixed inset-0 z-[99999] flex flex-col p-2.5 sm:p-4 text-slate-800 overflow-hidden" style="position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; z-index: 99999 !important; background: linear-gradient(180deg, #38bdf8 0%, #7dd3fc 35%, #dcfce7 75%, #4ade80 100%) !important;">
+    <!-- 頂部導航列：大標題、節日主題切換、散步控制、動物開趴、全螢幕與關閉鍵 -->
+    <div class="flex flex-wrap items-center justify-between pb-2 border-b-2 border-emerald-400/80 flex-shrink-0 w-full max-w-[1800px] mx-auto gap-2 bg-white/88 backdrop-blur-md px-3.5 py-2 rounded-2xl shadow-md">
+      <div class="flex items-center space-x-2.5 shrink-0">
+        <span class="text-2xl sm:text-3xl animate-bounce">🏞️</span>
         <div>
           <div class="flex items-center space-x-2">
-            <span class="bg-emerald-400 text-emerald-950 text-xs px-2.5 py-0.5 rounded-full font-black shadow">
-              西寧小小兵王國 ‧ 班級萌寵動物園大屏投影
+            <span class="bg-emerald-400 text-emerald-950 text-[11px] px-2 py-0.5 rounded-full font-black shadow">
+              西寧小小兵王國 ‧ 班級萌寵公園大屏投影
             </span>
-            <span class="text-xs text-emerald-900 font-bold hidden md:inline">27 位小小兵認養萌寵 ‧ 生動生活大屏展示舍</span>
+            <span id="zooProjThemeBadge" class="text-[11px] font-black bg-sky-100 text-sky-900 px-2 py-0.5 rounded-full border border-sky-300">☀️ 陽光藍天綠地</span>
           </div>
-          <h2 class="text-lg sm:text-2xl font-black text-emerald-950 mt-0.5 tracking-wide">
-            五年二班 班級萌寵動物園 ‧ 大屏互動展示 ☀️
+          <h2 class="text-base sm:text-xl font-black text-emerald-950 mt-0.5 tracking-wide">
+            五年二班 班級萌寵公園 ‧ 動物漫步天地 ☀️
           </h2>
         </div>
       </div>
-      <div class="flex items-center space-x-2 sm:space-x-3 shrink-0">
-        <!-- 動物園統計徽章 -->
-        <span id="zooProjStatsPill" class="text-xs font-black bg-emerald-100 text-emerald-950 px-3 py-1.5 rounded-xl border border-emerald-400 shadow-2xs hidden sm:flex items-center space-x-1">
-          <span>🐾 27 隻動物棲息中</span>
+      <!-- 大屏節日主題快速切換列 -->
+      <div id="zooProjHolidayThemeBar" class="flex flex-wrap items-center gap-1">
+        <!-- 由 renderZooHolidayThemeButtons() 動態同步填入 -->
+      </div>
+      <div class="flex items-center space-x-1.5 sm:space-x-2 shrink-0">
+        <!-- 公園統計徽章 -->
+        <span id="zooProjStatsPill" class="text-xs font-black bg-emerald-100 text-emerald-950 px-2.5 py-1.5 rounded-xl border border-emerald-400 shadow-2xs hidden lg:flex items-center space-x-1">
+          <span>🐾 動物漫步中</span>
         </span>
-        <!-- 全園大餵食 -->
-        <button type="button" onclick="feedAllZooAnimalsOne()" class="px-3 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-black text-xs sm:text-sm shadow flex items-center space-x-1" title="一鍵為全園動物投餵 1 顆蘋果飼料！">
-          <span>🍎 全園大餵食 (+1)</span>
+        <!-- 暫停/繼續漫步 -->
+        <button type="button" id="btnToggleZooProjWalk" onclick="toggleZooParkWalking()" class="px-2.5 py-1.5 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 border border-sky-300 font-black text-xs shadow flex items-center space-x-1" title="暫停或恢復公園動物自由散步">
+          <span>🐾 散步中</span>
         </button>
         <!-- 動物開趴跳舞 -->
-        <button type="button" onclick="triggerZooCheerParty()" class="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-black text-xs sm:text-sm shadow flex items-center space-x-1" title="全園動物集體歡呼跳舞">
+        <button type="button" onclick="triggerZooCheerParty()" class="px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-black text-xs shadow flex items-center space-x-1" title="全園動物集體開心跳躍開趴">
           <span>🎉 動物開趴</span>
         </button>
         <!-- 切換全螢幕 -->
-        <button type="button" onclick="toggleZooProjectionFullscreen()" class="px-3.5 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-950 border border-emerald-400 font-black text-xs sm:text-sm shadow flex items-center space-x-1" title="切換大屏投影全螢幕 (F11)">
+        <button type="button" onclick="toggleZooProjectionFullscreen()" class="px-3 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-950 border border-emerald-400 font-black text-xs shadow flex items-center space-x-1" title="切換大屏投影全螢幕 (F11)">
           <span>⛶ 全螢幕</span>
         </button>
         <!-- 關閉投影按鈕 -->
-        <button type="button" onclick="closeZooProjectionModal()" class="w-10 h-10 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black text-lg flex items-center justify-center shadow transition hover:scale-105 active:scale-95 cursor-pointer relative z-30 pointer-events-auto" title="結束投影 (Esc)">
+        <button type="button" onclick="closeZooProjectionModal()" class="w-9 h-9 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black text-base flex items-center justify-center shadow transition hover:scale-105 active:scale-95 cursor-pointer relative z-30 pointer-events-auto" title="結束投影 (Esc)">
           ✕
         </button>
       </div>
     </div>
-    <!-- 動物園成長五大階段橫幅 -->
-    <div class="w-full max-w-[1720px] mx-auto my-2 text-xs bg-white/85 border-2 border-emerald-400 px-4 py-2 rounded-2xl text-emerald-950 font-bold flex flex-wrap items-center justify-between gap-2 shadow-sm">
-      <span>🍎 <strong>大屏投餵成長五大階段：</strong>🍼 0~29點 喝奶小幼崽 ➔ 🌿 30~59點 活潑小萌童 ➔ 🏃 60~99點 健壯少年期 ➔ 🦁 100~149點 威風大成體 ➔ 👑 150點以上 人氣巨星！</span>
-      <span class="text-amber-800 font-black">點擊動物頭像可直接投餵飼料伴萌寵長大</span>
-    </div>
-    <!-- 核心展示區：左右可愛小插圖 + 5*5+2 大屏動物園卡片網格 -->
-    <div class="flex-1 flex items-start justify-center max-w-[1720px] w-full mx-auto my-1 gap-3">
-      <!-- 左翼小插圖欄 (大自然陽光可愛插圖) -->
-      <div class="hidden xl:flex flex-col items-center justify-around w-16 py-4 space-y-6 pointer-events-none select-none flex-shrink-0">
-        <span class="text-4xl animate-sun-spin" title="溫暖太陽">☀️</span>
-        <span class="text-3xl animate-cute-float" title="威嚴小獅">🦁</span>
-        <span class="text-3xl animate-cute-float-slow" title="彩虹">🌈</span>
-        <span class="text-3xl animate-cute-float" title="悠哉白雲">☁️</span>
-        <span class="text-3xl animate-cute-float-slow" title="聰明小狗">🐶</span>
-        <span class="text-3xl animate-cute-float" title="向日葵">🌻</span>
-        <span class="text-3xl animate-cute-float-slow" title="活力小熊貓">🐼</span>
-      </div>
-      <!-- 中央核心 5*5+2 大屏動物園卡片網格 -->
-      <div class="flex-1 flex flex-col items-center justify-start w-full min-w-0">
-        <div id="zooProjectionGrid" class="zoo-proj-grid-5x5 w-full">
-          <!-- 動態由 renderZooProjection() 填入 27 位小小兵萌寵大屏卡片 -->
-        </div>
-      </div>
-      <!-- 右翼小插圖欄 (大自然陽光可愛插圖) -->
-      <div class="hidden xl:flex flex-col items-center justify-around w-16 py-4 space-y-6 pointer-events-none select-none flex-shrink-0">
-        <span class="text-4xl animate-cute-float" title="花間蝴蝶">🦋</span>
-        <span class="text-3xl animate-cute-float-slow" title="可愛白兔">🐰</span>
-        <span class="text-3xl animate-cute-float" title="棉花糖雲">☁️</span>
-        <span class="text-3xl animate-cute-float-slow" title="俏皮小貓">🐱</span>
-        <span class="text-3xl animate-cute-float" title="歡樂小猴">🐵</span>
-        <span class="text-3xl animate-cute-float-slow" title="萌萌企鵝">🐧</span>
-        <span class="text-3xl animate-cute-float" title="粉嫩櫻花">🌸</span>
+    <!-- 核心展示區：全幅藍天綠地動態漫步大屏公園 -->
+    <div class="flex-1 flex flex-col max-w-[1800px] w-full mx-auto mt-2.5 min-h-0">
+      <div id="zooProjectionGrid" class="zoo-park-stage zoo-park-projection-stage zoo-park-theme-sunny flex-1 w-full rounded-3xl overflow-hidden border-2 border-white/80 shadow-2xl">
+        <!-- 動態由 renderZooProjection() / renderZooParkStage() 渲染大屏藍天綠地與自由漫步動物 -->
       </div>
     </div>
   </div>
@@ -4074,10 +4058,10 @@
           <div class="flex items-center space-x-2">
             <div class="flex items-center space-x-1 shrink-0 bg-amber-100 px-2 py-1.5 rounded-xl border border-amber-300 shadow-2xs">
               <span class="text-xs font-black text-amber-950">座號:</span>
-              <input type="number" id="redeemSeatNoInput" min="1" max="27"
-                     placeholder="1~27"
+              <input type="number" id="redeemSeatNoInput" min="1" max="50"
+                     placeholder="座號"
                      oninput="handleRedeemSingleSeatInput(this.value)"
-                     class="w-14 px-2 py-1 rounded-lg border-2 border-amber-400 bg-white font-black text-center text-sm text-amber-950 focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-inner">
+                     class="w-16 px-2 py-1 rounded-lg border-2 border-amber-400 bg-white font-black text-center text-sm text-amber-950 focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-inner">
             </div>
             <select id="redeemStudentSelect" onchange="handleRedeemSingleSelectChange(this.value)" required class="flex-1 px-3 py-2 rounded-xl border-2 border-amber-300 bg-white font-bold text-slate-800 text-sm">
               <!-- 動態填入 27 位小小兵 -->
@@ -4629,64 +4613,156 @@
         </div>
       </div>
       </div> <!-- 結束 panelCountdown -->
-      <!-- 標籤 2: 課堂定時鬧鐘容器 (Alarm Clock) -->
-      <div id="panelAlarm" class="hidden space-y-4">
-        <!-- 當前真實時鐘 -->
-        <div class="bg-gradient-to-r from-amber-950 via-slate-900 to-amber-950 text-center p-4 rounded-2xl border-2 border-amber-400 shadow-md">
-          <span class="text-xs font-bold text-amber-300 block">👑 目前即時時間</span>
-          <span id="alarmModalCurrentClock" class="font-digital text-4xl sm:text-5xl font-black text-amber-300 tracking-wider">
-            08:00:00
-          </span>
-        </div>
-        <!-- 鬧鐘時間設定 -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div class="bg-white p-3 rounded-xl border border-amber-300 space-y-1">
-            <label class="block text-xs font-black text-amber-950">設定定時時間 (時:分)：</label>
-            <input type="time" id="alarmTimeInput" value="10:10" class="w-full text-2xl font-digital font-black px-2.5 py-1 border border-amber-400 rounded-lg text-amber-950 bg-amber-50">
-          </div>
-          <div class="bg-white p-3 rounded-xl border border-amber-300 space-y-1">
-            <label class="block text-xs font-black text-amber-950">鬧鐘提醒備註事由：</label>
-            <input type="text" id="alarmLabelInput" value="第二節大下課活動" placeholder="例如：第二節下課、午餐集合" class="w-full text-xs font-bold px-2.5 py-2 border border-amber-300 rounded-lg bg-amber-50">
-          </div>
-        </div>
-        <!-- 國小常用作息快捷鍵 (支援自由自訂與編輯) -->
-        <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <label class="block text-xs font-bold text-amber-900">常用課堂作息鐘聲快捷：</label>
-            <button type="button" onclick="openManageAlarmPresetsModal()" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-200 hover:bg-amber-300 text-amber-950 border border-amber-400 flex items-center space-x-1 shadow-xs transition cursor-pointer">
-              <span>✏️</span>
-              <span>編輯管理快捷</span>
-            </button>
-          </div>
-          <div id="alarmPresetsGrid" class="grid grid-cols-3 gap-1.5 text-xs font-bold">
-            <!-- 動態渲染鬧鐘作息快捷按鈕 -->
-          </div>
-        </div>
-        <!-- 鬧鐘啟用開關與鐘聲試聽（支援自訂音檔與 YouTube 音樂） -->
-        <div class="bg-amber-50 border border-amber-300 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div class="flex items-center space-x-1.5 font-bold text-amber-950 min-w-0">
-            <span>🎵</span>
-            <span class="shrink-0">目前鐘聲：</span>
-            <span id="alarmCurrentBellLabel" class="font-black text-amber-800 truncate">🔔 預設西敏寺鐘聲</span>
-          </div>
-          <button type="button" onclick="openBreakBellManagerModal()" class="px-2.5 py-1 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 border border-amber-400 font-black text-xs shadow-2xs shrink-0">
-            🎵 自訂音檔 / YouTube
-          </button>
-        </div>
-        <div class="flex items-center justify-between pt-2 border-t border-amber-200">
-          <div class="flex items-center space-x-2">
-            <button type="button" onclick="ringBreakBell()" class="px-3 py-1.5 rounded-xl bg-white border border-amber-300 hover:bg-amber-50 text-amber-950 text-xs font-bold shadow-xs flex items-center space-x-1">
-              <span>🔔</span>
-              <span>試聽下課鐘</span>
-            </button>
-            <span id="alarmStatusBadge" class="text-xs font-black px-2.5 py-1 rounded-full bg-slate-200 text-slate-700">
-              鬧鐘未啟用
+      <!-- 標籤 2: 課堂定時鬧鐘容器 (v126 手機級多組固定鬧鐘：平日/假日/自訂星期重複 + 各鬧鐘獨立音樂 + 鈴聲預設收合) -->
+      <div id="panelAlarm" class="hidden space-y-3.5">
+        <!-- 當前真實時鐘與啟用狀態摘要 -->
+        <div class="bg-gradient-to-r from-amber-950 via-slate-900 to-amber-950 px-4 py-3 rounded-2xl border-2 border-amber-400 shadow-md flex items-center justify-between gap-3">
+          <div class="text-left">
+            <span class="text-[11px] font-bold text-amber-300 block">👑 目前即時時間</span>
+            <span id="alarmModalCurrentClock" class="font-digital text-3xl sm:text-4xl font-black text-amber-300 tracking-wider">
+              08:00:00
             </span>
           </div>
-          <button type="button" id="btnToggleAlarm" onclick="toggleAlarmEnabled()" class="px-6 py-2.5 rounded-xl font-black text-sm shadow-md bg-emerald-600 hover:bg-emerald-500 text-white flex items-center space-x-1.5 transition">
-            <span id="alarmToggleIcon">⏰</span>
-            <span id="alarmToggleText">啟用定時鬧鐘</span>
-          </button>
+          <div class="text-right space-y-1">
+            <span id="alarmStatusBadge" class="inline-block text-xs font-black px-2.5 py-1 rounded-full bg-slate-200 text-slate-700">
+              尚未啟用鬧鐘
+            </span>
+            <div class="text-[10px] font-bold text-amber-200/90">可設定多組平日／假日固定鬧鐘與專屬音樂</div>
+          </div>
+        </div>
+
+        <!-- 1. 手機風格多組固定鬧鐘清單 (支援開關切換、平日/假日/星期標籤、各鬧鐘獨立音樂、試聽、編輯、刪除) -->
+        <div class="bg-white/95 border-2 border-amber-300 rounded-2xl p-3 space-y-2 shadow-xs">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center space-x-1.5 text-xs font-black text-amber-950">
+              <span>📱</span>
+              <span>已設定的鬧鐘清單</span>
+              <span id="classAlarmsCountBadge" class="text-[11px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">0 組</span>
+            </div>
+            <button type="button" onclick="resetAlarmEditorForm()" class="px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-400 text-[11px] font-black transition cursor-pointer">
+              ➕ 新增鬧鐘
+            </button>
+          </div>
+          <div id="classAlarmsList" class="space-y-2 max-h-48 overflow-y-auto pr-1">
+            <!-- 動態由 renderClassAlarmsList() 渲染多組鬧鐘卡片 -->
+          </div>
+        </div>
+
+        <!-- 2. 新增／編輯鬧鐘設定卡片 -->
+        <div id="alarmEditorCard" class="bg-amber-50/90 border-2 border-amber-300 rounded-2xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between gap-2 border-b border-amber-200 pb-2">
+            <span id="alarmEditorHeading" class="text-xs sm:text-sm font-black text-amber-950">⏰ 新增固定／定時鬧鐘</span>
+            <button type="button" id="btnCancelAlarmEdit" onclick="resetAlarmEditorForm()" class="hidden px-2.5 py-0.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-black cursor-pointer">
+              取消編輯
+            </button>
+          </div>
+
+          <!-- 時間與備註 -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="bg-white p-2.5 rounded-xl border border-amber-300 space-y-1">
+              <label for="alarmTimeInput" class="block text-xs font-black text-amber-950">設定時間 (時:分)：</label>
+              <input type="time" id="alarmTimeInput" value="10:10" class="w-full text-2xl font-digital font-black px-2.5 py-1 border border-amber-400 rounded-lg text-amber-950 bg-amber-50">
+            </div>
+            <div class="bg-white p-2.5 rounded-xl border border-amber-300 space-y-1">
+              <label for="alarmLabelInput" class="block text-xs font-black text-amber-950">鬧鐘名稱／提醒事由：</label>
+              <input type="text" id="alarmLabelInput" value="第二節大下課活動" placeholder="例如：早自修收作業、第二節下課、放學整理" class="w-full text-xs font-bold px-2.5 py-2 border border-amber-300 rounded-lg bg-amber-50">
+            </div>
+          </div>
+
+          <!-- 重複週期設定：像手機一樣支援平日(一~五)、假日(六~日)、每天、僅一次、自訂星期 -->
+          <div class="bg-white p-2.5 rounded-xl border border-amber-300 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
+              <span class="text-xs font-black text-amber-950">🔁 重複週期（平日／假日固定鬧鐘）：</span>
+              <span id="alarmRepeatSummaryBadge" class="text-[11px] font-black px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 border border-sky-300">💼 平日 (週一~五)</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5" id="alarmRepeatModeButtons">
+              <button type="button" data-repeat-mode="weekdays" onclick="setAlarmRepeatMode('weekdays')" class="alarm-repeat-mode-btn px-2.5 py-1 rounded-lg text-xs font-black border transition cursor-pointer">💼 平日 (一~五)</button>
+              <button type="button" data-repeat-mode="weekends" onclick="setAlarmRepeatMode('weekends')" class="alarm-repeat-mode-btn px-2.5 py-1 rounded-lg text-xs font-black border transition cursor-pointer">🏖️ 假日 (六~日)</button>
+              <button type="button" data-repeat-mode="daily" onclick="setAlarmRepeatMode('daily')" class="alarm-repeat-mode-btn px-2.5 py-1 rounded-lg text-xs font-black border transition cursor-pointer">🔁 每天</button>
+              <button type="button" data-repeat-mode="once" onclick="setAlarmRepeatMode('once')" class="alarm-repeat-mode-btn px-2.5 py-1 rounded-lg text-xs font-black border transition cursor-pointer">1️⃣ 僅一次</button>
+              <button type="button" data-repeat-mode="custom" onclick="setAlarmRepeatMode('custom')" class="alarm-repeat-mode-btn px-2.5 py-1 rounded-lg text-xs font-black border transition cursor-pointer">🗓️ 自訂星期</button>
+            </div>
+            <!-- 7 天圓形星期按鈕列 -->
+            <div class="flex items-center justify-between gap-1 pt-0.5" id="alarmRepeatDaysRow">
+              <button type="button" data-alarm-day="0" onclick="toggleAlarmRepeatDay(0)" class="alarm-day-pill" title="星期日">日</button>
+              <button type="button" data-alarm-day="1" onclick="toggleAlarmRepeatDay(1)" class="alarm-day-pill" title="星期一">一</button>
+              <button type="button" data-alarm-day="2" onclick="toggleAlarmRepeatDay(2)" class="alarm-day-pill" title="星期二">二</button>
+              <button type="button" data-alarm-day="3" onclick="toggleAlarmRepeatDay(3)" class="alarm-day-pill" title="星期三">三</button>
+              <button type="button" data-alarm-day="4" onclick="toggleAlarmRepeatDay(4)" class="alarm-day-pill" title="星期四">四</button>
+              <button type="button" data-alarm-day="5" onclick="toggleAlarmRepeatDay(5)" class="alarm-day-pill" title="星期五">五</button>
+              <button type="button" data-alarm-day="6" onclick="toggleAlarmRepeatDay(6)" class="alarm-day-pill" title="星期六">六</button>
+            </div>
+          </div>
+
+          <!-- 3. v126：鈴聲與專屬音樂選擇區（預設為收合抽屜！） -->
+          <div id="alarmRingtoneDrawer" class="bg-white border-2 border-amber-300 rounded-xl overflow-hidden">
+            <button type="button" id="btnToggleAlarmRingtoneDrawer" onclick="toggleAlarmRingtoneDrawer()" class="w-full px-3 py-2 bg-amber-100/80 hover:bg-amber-100 flex items-center justify-between gap-2 text-xs font-black text-amber-950 transition cursor-pointer" aria-expanded="false">
+              <div class="flex items-center space-x-1.5 min-w-0">
+                <span>🎵</span>
+                <span class="shrink-0">鈴聲與專屬音樂：</span>
+                <span id="alarmSelectedMusicPreview" class="font-black text-amber-800 truncate">🔔 經典西敏寺鐘聲</span>
+              </div>
+              <span id="alarmRingtoneDrawerChevron" class="text-[11px] font-black text-amber-900 bg-white/80 px-2 py-0.5 rounded-full border border-amber-300 shrink-0">展開設定 ▼</span>
+            </button>
+            <div id="alarmRingtoneDrawerBody" class="hidden p-3 space-y-2.5 border-t border-amber-200 bg-amber-50/40 text-xs">
+              <div class="space-y-1">
+                <label for="alarmMusicSelect" class="block text-xs font-black text-amber-950">為此鬧鐘選擇專屬音樂（不同鬧鐘可配不同音樂）：</label>
+                <div class="flex items-center gap-2">
+                  <select id="alarmMusicSelect" onchange="handleAlarmMusicSelectChange()" class="flex-1 px-2.5 py-2 rounded-xl border-2 border-amber-300 bg-white text-xs font-black text-amber-950 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                    <!-- 由 renderAlarmMusicSelectOptions() 動態填入 6 種內建旋律 + 自訂音檔 + YouTube 歌曲 -->
+                  </select>
+                  <button type="button" onclick="previewSelectedAlarmMusic()" class="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-black text-xs shadow-2xs shrink-0 cursor-pointer" title="試聽目前所選的專屬鬧鐘音樂">
+                    ▶️ 試聽
+                  </button>
+                  <button type="button" onclick="stopBreakBellMusic()" class="px-2.5 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 font-black text-xs shrink-0 cursor-pointer" title="停止試聽">
+                    ⏹️
+                  </button>
+                </div>
+              </div>
+              <!-- 全域下課鐘聲管理捷徑 -->
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-amber-200/80">
+                <div class="flex items-center space-x-1.5 text-[11px] font-bold text-amber-900 min-w-0">
+                  <span>🎼</span>
+                  <span class="shrink-0">系統預設下課鐘：</span>
+                  <span id="alarmCurrentBellLabel" class="font-black text-amber-800 truncate">🔔 預設西敏寺鐘聲</span>
+                </div>
+                <div class="flex items-center space-x-1.5 shrink-0">
+                  <button type="button" onclick="ringBreakBell()" class="px-2.5 py-1 rounded-lg bg-white border border-amber-300 hover:bg-amber-50 text-amber-950 text-[11px] font-bold shadow-2xs cursor-pointer">
+                    🔔 試聽下課鐘
+                  </button>
+                  <button type="button" onclick="openBreakBellManagerModal()" class="px-2.5 py-1 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 border border-amber-400 font-black text-[11px] shadow-2xs cursor-pointer">
+                    🎵 上傳音檔 / 新增 YouTube
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 國小常用作息快捷鍵 (點一下自動帶入上方時間與備註) -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-[11px] font-bold text-amber-900">⚡ 常用課堂作息時間快捷（點擊快速帶入）：</label>
+              <button type="button" onclick="openManageAlarmPresetsModal()" class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-amber-200 hover:bg-amber-300 text-amber-950 border border-amber-400 flex items-center space-x-1 shadow-2xs transition cursor-pointer">
+                <span>✏️</span>
+                <span>管理快捷</span>
+              </button>
+            </div>
+            <div id="alarmPresetsGrid" class="grid grid-cols-3 gap-1.5 text-xs font-bold">
+              <!-- 動態渲染鬧鐘作息快捷按鈕 -->
+            </div>
+          </div>
+
+          <!-- 儲存／加入鬧鐘主動作列 -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-amber-200">
+            <button type="button" id="btnToggleAlarm" onclick="toggleAlarmEnabled()" class="px-3.5 py-2 rounded-xl font-black text-xs shadow-sm bg-white hover:bg-amber-100 text-amber-950 border border-amber-400 flex items-center space-x-1 transition cursor-pointer" title="快速啟用／停止單次臨時鬧鐘">
+              <span id="alarmToggleIcon">⚡</span>
+              <span id="alarmToggleText">快速單次提醒</span>
+            </button>
+            <button type="button" id="btnSaveClassAlarm" onclick="saveClassAlarmFromForm()" class="px-5 py-2.5 rounded-xl font-black text-sm shadow-md bg-emerald-600 hover:bg-emerald-500 text-white flex items-center space-x-1.5 transition cursor-pointer">
+              <span id="btnSaveClassAlarmIcon">➕</span>
+              <span id="btnSaveClassAlarmText">加入固定鬧鐘並啟用</span>
+            </button>
+          </div>
         </div>
       </div> <!-- 結束 panelAlarm -->
     </div>
@@ -5942,6 +6018,10 @@
       <p id="alarmAlertOverlayLabel" class="text-lg font-black text-amber-900 bg-amber-200/80 py-2 px-4 rounded-xl border border-amber-400">
         第二節下課 (大下課)
       </p>
+      <div id="alarmAlertOverlayMeta" class="text-xs font-black text-amber-900/90 flex items-center justify-center flex-wrap gap-2">
+        <span id="alarmAlertOverlayMusic" class="px-2.5 py-0.5 rounded-full bg-white/90 border border-amber-300">🎵 經典西敏寺鐘聲</span>
+        <span id="alarmAlertOverlayRepeat" class="px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-900 border border-sky-300">💼 平日 (一~五)</span>
+      </div>
       <p class="text-xs font-bold text-amber-800">
         🎵 鬧鐘音樂持續循環播放中，按下下方「關閉鬧鐘」才會停止
       </p>
@@ -5952,9 +6032,87 @@
       </div>
     </div>
   </div>
+  <!-- ====================================================================== -->
+  <!-- v125: 全站跨介面懸浮大時鐘 (可自由拖曳、4 段字體縮放、支援全螢幕 Top Layer 穿透顯示) -->
+  <!-- ====================================================================== -->
+  <div id="globalBigClockWidget" class="hidden global-big-clock-widget global-clock-size-md" role="region" aria-label="全站大時鐘" data-clock-size="md">
+    <div id="globalBigClockHeader" class="global-clock-header" title="按住拖曳可移動大時鐘至螢幕任何位置">
+      <div class="flex items-center space-x-1.5 min-w-0">
+        <span class="text-sm sm:text-base">🕒</span>
+        <span id="globalBigClockDate" class="text-[11px] sm:text-xs font-black text-amber-200 truncate tracking-wide">----/--/-- 星期-</span>
+      </div>
+      <div class="flex items-center space-x-1 shrink-0">
+        <button type="button" onclick="cycleGlobalBigClockSize(-1)" class="global-clock-ctrl-btn" title="縮小大時鐘字體">A-</button>
+        <button type="button" onclick="cycleGlobalBigClockSize(1)" class="global-clock-ctrl-btn" title="放大大時鐘字體">A+</button>
+        <button type="button" onclick="resetGlobalBigClockPosition()" class="global-clock-ctrl-btn" title="重設大時鐘回右上預設位置">↺</button>
+        <button type="button" onclick="toggleGlobalBigClock(false)" class="global-clock-ctrl-btn global-clock-close-btn" title="隱藏懸浮大時鐘（可再點頂部時間按鈕開啟）">✕</button>
+      </div>
+    </div>
+    <div id="globalBigClockBody" class="global-clock-body">
+      <div id="globalBigClockDigits" class="global-clock-digits font-digital">--:--:--</div>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- v125: 快捷加扣分「點選＋輸入號碼」批次套用彈窗 (比照作業點交介面) -->
+  <!-- ====================================================================== -->
+  <div id="presetBatchPointsModal" class="hidden fixed inset-0 z-[82] bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="parchment-card max-w-2xl w-full p-5 sm:p-6 space-y-4 shadow-2xl border-2 border-amber-400 my-auto max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-amber-300 pb-3 gap-2">
+        <div class="flex items-center space-x-2.5 min-w-0">
+          <span id="presetBatchIcon" class="text-2xl sm:text-3xl shrink-0">💡</span>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <h3 id="presetBatchTitle" class="text-base sm:text-lg font-black text-amber-950 truncate">快捷加分批次登記</h3>
+              <span id="presetBatchDeltaBadge" class="text-xs font-black px-2.5 py-0.5 rounded-full bg-emerald-600 text-white shadow-xs">+2 🍎</span>
+            </div>
+            <p class="text-[11px] font-bold text-amber-800 mt-0.5">可直接輸入座號（空格／逗號／區間如 1-5），或直接點選下方全班學生座號批次加扣點！</p>
+          </div>
+        </div>
+        <button type="button" onclick="closePresetBatchPointsModal()" class="w-8 h-8 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-black flex items-center justify-center shrink-0 transition cursor-pointer" title="關閉 (Esc)">✕</button>
+      </div>
+
+      <!-- 鍵盤快速輸入座號區 -->
+      <div class="bg-amber-50/95 border-2 border-amber-300 rounded-2xl p-3 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label for="presetBatchSeatInput" class="text-xs font-black text-amber-950 flex items-center space-x-1">
+            <span>⌨️</span>
+            <span>快速輸入座號（支援空格、逗號、連續如 1-5 28）：</span>
+          </label>
+          <span id="presetBatchSelectedCount" class="text-xs font-black bg-amber-900 text-amber-200 px-2.5 py-0.5 rounded-full">已選 0 位</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <input type="text" id="presetBatchSeatInput" oninput="handlePresetBatchSeatInput(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault(); submitPresetBatchPoints();}" placeholder="例：1 3 5-8 28（輸入即時勾選下方名單，按 Enter 直接確認）" class="flex-1 px-3 py-2 rounded-xl border-2 border-amber-400 bg-white text-sm font-black text-amber-950 focus:outline-none focus:ring-2 focus:ring-amber-500">
+          <button type="button" onclick="selectAllPresetBatchStudents(true)" class="px-2.5 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-400 text-xs font-black shrink-0 transition cursor-pointer">全班</button>
+          <button type="button" onclick="invertPresetBatchStudents()" class="px-2.5 py-2 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 border border-sky-400 text-xs font-black shrink-0 transition cursor-pointer">反選</button>
+          <button type="button" onclick="selectAllPresetBatchStudents(false)" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-black shrink-0 transition cursor-pointer">清空</button>
+        </div>
+      </div>
+
+      <!-- 全班點選座號按鈕網格 -->
+      <div class="space-y-1.5">
+        <div class="text-xs font-black text-amber-900 flex items-center justify-between">
+          <span>👆 點選全班小小兵座號（可多選切換）：</span>
+          <span class="text-[11px] font-bold text-amber-700">藍綠高光＝已選取套用</span>
+        </div>
+        <div id="presetBatchStudentsGrid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2 max-h-[38vh] overflow-y-auto p-2 bg-white/80 rounded-2xl border border-amber-300">
+          <!-- 動態由 renderPresetBatchStudentsGrid() 生成全班學生座號姓名按鈕 -->
+        </div>
+      </div>
+
+      <!-- 底部操作列 -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-amber-300">
+        <button type="button" onclick="closePresetBatchPointsModal()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs sm:text-sm font-black transition cursor-pointer">取消</button>
+        <button type="button" id="btnConfirmPresetBatchPoints" onclick="submitPresetBatchPoints()" class="btn-royal-gold px-6 py-2.5 rounded-xl text-xs sm:text-sm font-black shadow-md transform active:scale-95 transition flex items-center space-x-1.5 cursor-pointer">
+          <span>✨</span>
+          <span id="btnConfirmPresetBatchText">確認批次套用 (0 人)</span>
+        </button>
+      </div>
+    </div>
+  </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261210_v123"></script>
-  <script src="ui.js?v=20261210_v123"></script>
+  <script src="app.js?v=20261210_v126"></script>
+  <script src="ui.js?v=20261210_v126"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {

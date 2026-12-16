@@ -3491,3 +3491,446 @@ body.is-page-fullscreen #fairyWhiteboardAutoPopupModal:not(.hidden),
 .nav-drawer-panel {
   animation: navDrawerDropIn 0.16s ease-out both;
 }
+
+/* ============================================================================
+   ★ v125：全站跨介面懸浮大時鐘 (#globalBigClockWidget)
+   ============================================================================ */
+.global-big-clock-widget {
+  position: fixed !important;
+  top: 88px;
+  right: 18px;
+  z-index: 2147483640 !important;
+  background: linear-gradient(145deg, rgba(15, 23, 42, 0.94) 0%, rgba(30, 41, 59, 0.95) 55%, rgba(15, 23, 42, 0.96) 100%);
+  border: 2.5px solid #fbbf24;
+  border-radius: 1.25rem;
+  box-shadow: 0 18px 45px rgba(15, 23, 42, 0.45), 0 0 0 3px rgba(251, 191, 36, 0.22);
+  color: #ffffff;
+  backdrop-filter: blur(10px);
+  user-select: none;
+  touch-action: none;
+  min-width: 190px;
+  transition: box-shadow 0.2s ease;
+}
+
+.global-big-clock-widget:not(.hidden),
+body.is-page-fullscreen .global-big-clock-widget:not(.hidden),
+:fullscreen .global-big-clock-widget:not(.hidden) {
+  position: fixed !important;
+  display: block !important;
+  z-index: 2147483640 !important;
+  pointer-events: auto !important;
+}
+
+.global-big-clock-widget.is-dragging {
+  box-shadow: 0 24px 60px rgba(251, 191, 36, 0.45), 0 0 0 4px rgba(251, 191, 36, 0.55);
+  cursor: grabbing !important;
+}
+
+.global-clock-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.35rem 0.65rem;
+  border-bottom: 1px solid rgba(251, 191, 36, 0.35);
+  background: rgba(251, 191, 36, 0.14);
+  border-top-left-radius: 1.05rem;
+  border-top-right-radius: 1.05rem;
+  cursor: grab;
+}
+
+.global-clock-header:active {
+  cursor: grabbing;
+}
+
+.global-clock-ctrl-btn {
+  padding: 0.12rem 0.42rem;
+  border-radius: 0.45rem;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fef3c7;
+  font-size: 0.7rem;
+  font-weight: 900;
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.global-clock-ctrl-btn:hover {
+  background: rgba(251, 191, 36, 0.32);
+  color: #ffffff;
+}
+
+.global-clock-close-btn:hover {
+  background: rgba(244, 63, 94, 0.85);
+  border-color: #fda4af;
+}
+
+.global-clock-body {
+  padding: 0.45rem 0.95rem 0.6rem;
+  text-align: center;
+}
+
+.global-clock-digits {
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: 0.04em;
+  color: #fef08a;
+  text-shadow: 0 2px 14px rgba(250, 204, 21, 0.45);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.global-clock-size-sm .global-clock-digits { font-size: 2.05rem; }
+.global-clock-size-md .global-clock-digits { font-size: 2.95rem; }
+.global-clock-size-lg .global-clock-digits { font-size: 4.15rem; }
+.global-clock-size-xl .global-clock-digits { font-size: 5.35rem; }
+
+/* ============================================================================
+   ★ v125：藍天綠地動態漫步萌寵公園 & 6 大節日主題場景動畫 (.zoo-park-stage)
+   ============================================================================ */
+.zoo-park-stage {
+  position: relative;
+  width: 100%;
+  min-height: 580px;
+  height: 64vh;
+  max-height: 760px;
+  overflow: hidden;
+  user-select: none;
+  transition: background 0.5s ease;
+}
+
+.zoo-park-projection-stage {
+  min-height: 520px;
+  height: 100%;
+  max-height: none;
+}
+
+/* 6 大節日天空底色 */
+.zoo-park-theme-sunny {
+  background: linear-gradient(180deg, #0ea5e9 0%, #38bdf8 22%, #bae6fd 44%, #86efac 46%, #4ade80 72%, #22c55e 100%);
+}
+
+.zoo-park-theme-christmas {
+  background: linear-gradient(180deg, #0f172a 0%, #1e3a8a 26%, #38bdf8 44%, #e0f2fe 46%, #f8fafc 74%, #cbd5e1 100%);
+}
+
+.zoo-park-theme-newyear {
+  background: linear-gradient(180deg, #7f1d1d 0%, #dc2626 24%, #fb923c 44%, #fde68a 46%, #86efac 54%, #22c55e 100%);
+}
+
+.zoo-park-theme-spring {
+  background: linear-gradient(180deg, #38bdf8 0%, #93c5fd 24%, #fce7f3 44%, #bbf7d0 46%, #4ade80 76%, #16a34a 100%);
+}
+
+.zoo-park-theme-midautumn {
+  background: linear-gradient(180deg, #0f172a 0%, #1e1b4b 28%, #312e81 44%, #14532d 46%, #166534 74%, #15803d 100%);
+}
+
+.zoo-park-theme-halloween {
+  background: linear-gradient(180deg, #2e1065 0%, #6b21a8 26%, #ea580c 44%, #365314 46%, #3f6212 74%, #1a2e05 100%);
+}
+
+/* 公園自然背景 SVG 圖層與動態天氣粒子層 */
+.zoo-park-scenery-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.zoo-park-weather-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  overflow: hidden;
+}
+
+.zoo-park-actors-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+}
+
+/* 公園飄雲與節日飄雪／飄櫻／燈籠搖曳動畫 */
+@keyframes parkCloudDrift {
+  0% { transform: translateX(-8%); }
+  50% { transform: translateX(8%); }
+  100% { transform: translateX(-8%); }
+}
+
+@keyframes parkParticleFall {
+  0% { transform: translateY(-12%) translateX(0px) rotate(0deg); opacity: 0; }
+  12% { opacity: 0.92; }
+  85% { opacity: 0.9; }
+  100% { transform: translateY(115%) translateX(28px) rotate(360deg); opacity: 0; }
+}
+
+@keyframes parkLanternSway {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(6deg); }
+}
+
+@keyframes parkStarTwinkle {
+  0%, 100% { opacity: 0.35; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+
+.park-cloud-drift {
+  animation: parkCloudDrift 16s ease-in-out infinite;
+}
+
+.park-cloud-drift-slow {
+  animation: parkCloudDrift 24s ease-in-out infinite reverse;
+}
+
+.park-falling-particle {
+  position: absolute;
+  top: -10%;
+  user-select: none;
+  pointer-events: none;
+  animation: parkParticleFall linear infinite;
+}
+
+.park-lantern-sway {
+  display: inline-block;
+  transform-origin: top center;
+  animation: parkLanternSway 3.4s ease-in-out infinite;
+}
+
+.park-star-twinkle {
+  animation: parkStarTwinkle 2.5s ease-in-out infinite;
+}
+
+/* 公園自由漫步萌寵個體 */
+.park-pet-actor {
+  position: absolute;
+  transform: translate(-50%, -62%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  transition: left 2.8s cubic-bezier(0.37, 0.01, 0.25, 1), top 2.8s cubic-bezier(0.37, 0.01, 0.25, 1);
+  will-change: left, top;
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+
+.park-pet-actor:hover {
+  z-index: 950 !important;
+}
+
+.park-pet-actor:hover .park-pet-sprite {
+  transform: scale(1.16) translateY(-4px);
+}
+
+.park-pet-sprite {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.25s ease;
+}
+
+.zoo-park-projection-stage .park-pet-sprite {
+  width: 82px;
+  height: 82px;
+}
+
+.park-pet-svg-wrap {
+  width: 100%;
+  height: 100%;
+  transition: transform 0.32s ease;
+}
+
+.park-pet-actor.park-pet-facing-left .park-pet-svg-wrap {
+  transform: scaleX(-1);
+}
+
+.park-pet-shadow {
+  width: 44px;
+  height: 10px;
+  border-radius: 9999px;
+  background: rgba(15, 23, 42, 0.22);
+  margin-top: -7px;
+  filter: blur(1px);
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+
+/* 待機輕柔呼吸搖擺 */
+@keyframes parkPetIdleBob {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-3px) rotate(1.5deg); }
+}
+
+/* 散步走路時一蹦一跳左右微擺 */
+@keyframes parkPetWalkHop {
+  0%   { transform: translateY(0px) rotate(-5deg); }
+  25%  { transform: translateY(-9px) rotate(0deg); }
+  50%  { transform: translateY(0px) rotate(5deg); }
+  75%  { transform: translateY(-8px) rotate(0deg); }
+  100% { transform: translateY(0px) rotate(-5deg); }
+}
+
+@keyframes parkPetCheerJump {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  30% { transform: translateY(-18px) scale(1.12) rotate(-6deg); }
+  65% { transform: translateY(-14px) scale(1.1) rotate(6deg); }
+}
+
+.park-pet-actor.park-pet-idle .park-pet-sprite {
+  animation: parkPetIdleBob 3.2s ease-in-out infinite;
+}
+
+.park-pet-actor.park-pet-walking .park-pet-sprite {
+  animation: parkPetWalkHop 0.56s ease-in-out infinite !important;
+}
+
+.park-pet-actor.park-pet-walking .park-pet-shadow {
+  transform: scaleX(0.82);
+  opacity: 0.16;
+}
+
+.park-pet-actor.park-pet-cheering .park-pet-sprite {
+  animation: parkPetCheerJump 0.52s ease-in-out infinite !important;
+}
+
+/* 僅顯示主人座號與進化程度徽章的純淨銘牌 (不顯示蘋果數) */
+.park-pet-tag {
+  margin-top: 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1.5px solid rgba(16, 185, 129, 0.65);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+  white-space: nowrap;
+  line-height: 1.15;
+}
+
+.park-pet-seat {
+  font-size: 11px;
+  font-weight: 900;
+  color: #0f172a;
+}
+
+.park-pet-stage-pill {
+  font-size: 10px;
+  font-weight: 900;
+  padding: 1px 5px;
+  border-radius: 9999px;
+}
+
+.zoo-park-projection-stage .park-pet-seat {
+  font-size: 13px;
+}
+
+.zoo-park-projection-stage .park-pet-stage-pill {
+  font-size: 11px;
+}
+
+/* 快捷加分批次選人網格按鈕高光 */
+.preset-batch-student-btn {
+  transition: all 0.14s ease;
+}
+
+.preset-batch-student-btn.is-selected {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
+  color: #ffffff !important;
+  border-color: #047857 !important;
+  box-shadow: 0 3px 10px rgba(5, 150, 105, 0.35);
+  transform: translateY(-1px);
+}
+
+.preset-batch-student-btn.is-selected-minus {
+  background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%) !important;
+  color: #ffffff !important;
+  border-color: #be123c !important;
+  box-shadow: 0 3px 10px rgba(225, 29, 72, 0.35);
+  transform: translateY(-1px);
+}
+
+/* ============================================================================
+   ★ v126：手機風格多組固定鬧鐘開關、星期圓鈕與鈴聲收合抽屜樣式
+   ============================================================================ */
+.alarm-day-pill {
+  flex: 1 1 0%;
+  height: 32px;
+  border-radius: 9999px;
+  border: 2px solid #fcd34d;
+  background: #fffbeb;
+  color: #78350f;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.alarm-day-pill:hover {
+  background: #fef3c7;
+}
+
+.alarm-day-pill.is-active {
+  background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+  border-color: #047857;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(5, 150, 105, 0.32);
+}
+
+.alarm-repeat-mode-btn {
+  background: #fffbeb;
+  color: #78350f;
+  border-color: #fcd34d;
+}
+
+.alarm-repeat-mode-btn:hover {
+  background: #fef3c7;
+}
+
+.alarm-repeat-mode-btn.is-active {
+  background: #0284c7;
+  color: #ffffff;
+  border-color: #0369a1;
+  box-shadow: 0 2px 6px rgba(2, 132, 199, 0.28);
+}
+
+/* 手機風格滑動開關 Toggle Switch */
+.alarm-toggle-switch {
+  position: relative;
+  width: 46px;
+  height: 26px;
+  border-radius: 9999px;
+  background: #cbd5e1;
+  border: 2px solid #94a3b8;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+  flex-shrink: 0;
+}
+
+.alarm-toggle-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.28);
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.alarm-toggle-switch.is-on {
+  background: #10b981;
+  border-color: #059669;
+}
+
+.alarm-toggle-switch.is-on::after {
+  transform: translateX(20px);
+}

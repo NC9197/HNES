@@ -468,9 +468,15 @@ document.addEventListener("DOMContentLoaded", () => {
     thresholdInput.value = window.KingdomApp.store.data.lateThreshold || "07:40";
   }
 
-  // 啟動晨間大螢幕即時跳動秒針時鐘
+  // 啟動晨間大螢幕即時跳動秒針時鐘與全站跨介面大時鐘 (v125)
   startMorningClock();
+  if (typeof initGlobalBigClock === 'function') {
+    initGlobalBigClock();
+  }
   renderAlarmPresets();
+  if (typeof updateAlarmUI === 'function') {
+    updateAlarmUI();
+  }
   renderTimerPresets();
 
   // 檢查 URL 參數
@@ -777,7 +783,13 @@ function startMorningClock() {
       updateTrafficCountdownClock();
     }
 
-    // 比對課堂定時鬧鐘
+    // 比對課堂定時鬧鐘 (v126：支援多組平日／假日／自訂星期固定鬧鐘與各鬧鐘獨立音樂，並向下相容臨時單次鬧鐘)
+    const todayDateStr = (window.KingdomApp && typeof window.KingdomApp.getTodayDateString === 'function')
+      ? window.KingdomApp.getTodayDateString()
+      : `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    if (typeof checkScheduledClassAlarms === 'function') {
+      checkScheduledClassAlarms(now, todayDateStr, timeHM);
+    }
     if (typeof isAlarmActive !== 'undefined' && isAlarmActive && alarmTargetTime === timeHM) {
       if (typeof lastAlarmRungMinute !== 'undefined' && lastAlarmRungMinute !== timeHM) {
         lastAlarmRungMinute = timeHM;
@@ -5489,7 +5501,7 @@ function parseSeatInputTokens(text) {
         const min = Math.min(start, end);
         const max = Math.max(start, end);
         for (let s = min; s <= max; s++) {
-          if (s >= 1 && s <= 35) seatNumbers.add(s);
+          if (s >= 1 && s <= 50) seatNumbers.add(s);
         }
       }
       return;
@@ -5497,7 +5509,7 @@ function parseSeatInputTokens(text) {
 
     // 單一整數
     const num = parseInt(token, 10);
-    if (!isNaN(num) && num >= 1 && num <= 35) {
+    if (!isNaN(num) && num >= 1 && num <= 50) {
       seatNumbers.add(num);
     }
   });
@@ -9369,135 +9381,568 @@ function removeStudentReminderSlip(studentId, slipId) {
 }
 
 // ===================================================================
-// 加點區 ‧ 王國全班萌寵大動物園 (Kingdom Class Pet Sanctuary Shared Renderer)
+// v125：藍天綠地動態漫步萌寵公園 & 6 大節日主題場景渲染引擎
+// （移除蘋果數量與加分鈕，加分統一於集點榜；每隻動物僅顯示主人座號＋進化程度，自由散步＋節日配件切換）
 // ===================================================================
-function renderZooHabitatShared(containerId = "pointsZooGrid", statsPillId = "zooHabitatStatsPill") {
+const zooParkActorPositions = new Map();
+let zooParkWanderTimer = null;
+let zooParkWalkingEnabled = true;
+
+function getZooEvolutionShortBadge(stageIndex) {
+  const map = [
+    { label: '🍼幼崽', cls: 'bg-pink-100 text-pink-800 border border-pink-300' },
+    { label: '🌱一階', cls: 'bg-emerald-100 text-emerald-800 border border-emerald-300' },
+    { label: '⚡二階', cls: 'bg-sky-100 text-sky-800 border border-sky-300' },
+    { label: '🔥三階', cls: 'bg-orange-100 text-orange-800 border border-orange-300' },
+    { label: '🌟四階', cls: 'bg-indigo-100 text-indigo-800 border border-indigo-300' },
+    { label: '👑滿級', cls: 'bg-amber-300 text-amber-950 border border-amber-500' }
+  ];
+  return map[Math.min(5, Math.max(0, parseInt(stageIndex, 10) || 0))] || map[0];
+}
+
+function buildZooParkSceneryHtml(themeKey) {
+  const key = themeKey || 'sunny';
+  if (key === 'christmas') {
+    const flakes = Array.from({ length: 18 }, (_, i) => {
+      const left = ((i * 19 + 5) % 94) + 3;
+      const dur = 5.5 + (i % 5) * 1.4;
+      const delay = -(i * 0.65);
+      const size = 12 + (i % 3) * 5;
+      return `<span class="park-falling-particle text-white/90" style="left:${left}%;font-size:${size}px;animation-duration:${dur}s;animation-delay:${delay}s;">❄️</span>`;
+    }).join('');
+    return `
+      <div class="zoo-park-scenery-layer">
+        <svg viewBox="0 0 1200 540" preserveAspectRatio="none" class="w-full h-full">
+          <!-- 冬日星月與白雲 -->
+          <circle cx="1060" cy="76" r="34" fill="#fef9c3" opacity="0.95" />
+          <circle cx="1046" cy="68" r="28" fill="#1e3a8a" opacity="0.9" />
+          <!-- 遠山雪丘 -->
+          <path d="M0 248 Q220 170 460 232 T920 220 T1200 245 L1200 540 L0 540 Z" fill="#dbeafe" />
+          <!-- 起伏雪白公園大草地 -->
+          <path d="M0 268 Q300 218 620 264 T1200 250 L1200 540 L0 540 Z" fill="#f1f5f9" />
+          <path d="M0 320 Q360 284 740 326 T1200 304 L1200 540 L0 540 Z" fill="#e2e8f0" opacity="0.7" />
+          <!-- 公園小徑 -->
+          <path d="M510 540 Q560 410 610 340 Q645 292 675 262" fill="none" stroke="#cbd5e1" stroke-width="46" stroke-linecap="round" opacity="0.65" />
+          <!-- 左側大聖誕樹 -->
+          <g transform="translate(86, 132)">
+            <rect x="34" y="114" width="16" height="24" rx="3" fill="#78350f" />
+            <polygon points="42,10 6,72 78,72" fill="#15803d" />
+            <polygon points="42,40 0,104 84,104" fill="#166534" />
+            <polygon points="42,68 -6,120 90,120" fill="#14532d" />
+            <text x="42" y="16" text-anchor="middle" font-size="22">⭐</text>
+            <circle cx="28" cy="62" r="5" fill="#ef4444" />
+            <circle cx="56" cy="76" r="5" fill="#fbbf24" />
+            <circle cx="32" cy="96" r="5" fill="#38bdf8" />
+            <circle cx="62" cy="108" r="5" fill="#f43f5e" />
+          </g>
+          <!-- 右側聖誕樹與禮物 -->
+          <g transform="translate(1010, 145)">
+            <rect x="32" y="102" width="14" height="22" rx="3" fill="#78350f" />
+            <polygon points="39,12 8,66 70,66" fill="#16a34a" />
+            <polygon points="39,38 2,96 76,96" fill="#15803d" />
+            <polygon points="39,62 -4,110 82,110" fill="#166534" />
+            <text x="39" y="16" text-anchor="middle" font-size="20">⭐</text>
+            <circle cx="26" cy="58" r="4.5" fill="#fbbf24" />
+            <circle cx="52" cy="84" r="4.5" fill="#ef4444" />
+          </g>
+        </svg>
+        <div class="absolute top-3 left-6 text-2xl sm:text-3xl opacity-90">🎄 🎁 ⛄</div>
+        <div class="absolute top-3 right-8 text-2xl sm:text-3xl opacity-90">🎅 ✨ 🦌</div>
+      </div>
+      <div class="zoo-park-weather-layer">${flakes}</div>
+    `;
+  }
+
+  if (key === 'newyear') {
+    const petals = Array.from({ length: 14 }, (_, i) => {
+      const left = ((i * 23 + 7) % 92) + 4;
+      const dur = 6 + (i % 4) * 1.5;
+      const delay = -(i * 0.7);
+      const sym = i % 3 === 0 ? '✨' : (i % 3 === 1 ? '🧧' : '🪙');
+      return `<span class="park-falling-particle" style="left:${left}%;font-size:15px;animation-duration:${dur}s;animation-delay:${delay}s;">${sym}</span>`;
+    }).join('');
+    return `
+      <div class="zoo-park-scenery-layer">
+        <svg viewBox="0 0 1200 540" preserveAspectRatio="none" class="w-full h-full">
+          <!-- 紅金迎春遠山與翠綠公園草地 -->
+          <path d="M0 245 Q240 175 490 232 T960 218 T1200 242 L1200 540 L0 540 Z" fill="#4ade80" opacity="0.88" />
+          <path d="M0 266 Q320 220 650 264 T1200 248 L1200 540 L0 540 Z" fill="#22c55e" />
+          <path d="M0 342 Q400 302 820 346 T1200 326 L1200 540 L0 540 Z" fill="#16a34a" opacity="0.65" />
+          <!-- 紅毯迎春步道 -->
+          <path d="M510 540 Q560 410 610 340 Q645 290 672 256" fill="none" stroke="#fef08a" stroke-width="50" stroke-linecap="round" opacity="0.45" />
+          <!-- 左右桃花迎春樹 -->
+          <g transform="translate(74, 155)">
+            <rect x="28" y="65" width="14" height="52" rx="4" fill="#78350f" />
+            <circle cx="35" cy="52" r="34" fill="#f472b6" />
+            <circle cx="14" cy="64" r="24" fill="#fb7185" />
+            <circle cx="56" cy="64" r="24" fill="#f9a8d4" />
+          </g>
+          <g transform="translate(1035, 160)">
+            <rect x="28" y="62" width="14" height="50" rx="4" fill="#78350f" />
+            <circle cx="35" cy="50" r="32" fill="#fb7185" />
+            <circle cx="16" cy="62" r="22" fill="#f472b6" />
+            <circle cx="54" cy="62" r="22" fill="#fda4af" />
+          </g>
+        </svg>
+        <div class="absolute top-2 left-6 flex items-start space-x-3 text-3xl sm:text-4xl">
+          <span class="park-lantern-sway">🏮</span>
+          <span class="park-lantern-sway" style="animation-delay:0.8s;">🏮</span>
+        </div>
+        <div class="absolute top-3 left-1/2 -translate-x-1/2 text-2xl sm:text-3xl opacity-95">🎆 🧨 🧧 🎆</div>
+        <div class="absolute top-2 right-6 flex items-start space-x-3 text-3xl sm:text-4xl">
+          <span class="park-lantern-sway" style="animation-delay:0.4s;">🏮</span>
+          <span class="park-lantern-sway" style="animation-delay:1.2s;">🏮</span>
+        </div>
+      </div>
+      <div class="zoo-park-weather-layer">${petals}</div>
+    `;
+  }
+
+  if (key === 'spring') {
+    const blossoms = Array.from({ length: 18 }, (_, i) => {
+      const left = ((i * 17 + 6) % 94) + 3;
+      const dur = 5.8 + (i % 5) * 1.3;
+      const delay = -(i * 0.6);
+      return `<span class="park-falling-particle" style="left:${left}%;font-size:15px;animation-duration:${dur}s;animation-delay:${delay}s;">🌸</span>`;
+    }).join('');
+    return `
+      <div class="zoo-park-scenery-layer">
+        <svg viewBox="0 0 1200 540" preserveAspectRatio="none" class="w-full h-full">
+          <circle cx="1050" cy="72" r="38" fill="#fde047" opacity="0.92" />
+          <path d="M0 248 Q240 176 480 232 T960 218 T1200 245 L1200 540 L0 540 Z" fill="#86efac" />
+          <path d="M0 272 Q320 222 660 266 T1200 250 L1200 540 L0 540 Z" fill="#4ade80" />
+          <path d="M0 345 Q420 306 840 348 T1200 326 L1200 540 L0 540 Z" fill="#22c55e" opacity="0.7" />
+          <!-- 粉嫩櫻花大樹 -->
+          <g transform="translate(65, 138)">
+            <rect x="34" y="75" width="16" height="58" rx="4" fill="#78350f" />
+            <circle cx="42" cy="56" r="40" fill="#fbcfe8" />
+            <circle cx="16" cy="70" r="28" fill="#f9a8d4" />
+            <circle cx="68" cy="70" r="28" fill="#fce7f3" />
+          </g>
+          <g transform="translate(1018, 148)">
+            <rect x="32" y="70" width="16" height="54" rx="4" fill="#78350f" />
+            <circle cx="40" cy="52" r="38" fill="#f9a8d4" />
+            <circle cx="16" cy="66" r="26" fill="#fbcfe8" />
+            <circle cx="64" cy="66" r="26" fill="#fce7f3" />
+          </g>
+        </svg>
+        <div class="absolute top-5 left-24 text-4xl opacity-80 park-cloud-drift">☁️</div>
+        <div class="absolute top-8 right-36 text-3xl opacity-75 park-cloud-drift-slow">☁️</div>
+      </div>
+      <div class="zoo-park-weather-layer">${blossoms}</div>
+    `;
+  }
+
+  if (key === 'midautumn') {
+    const stars = Array.from({ length: 16 }, (_, i) => {
+      const left = ((i * 21 + 4) % 92) + 4;
+      const top = 6 + (i % 4) * 8;
+      const delay = (i % 5) * 0.5;
+      return `<span class="park-star-twinkle absolute text-yellow-200" style="left:${left}%;top:${top}%;font-size:12px;animation-delay:${delay}s;">✦</span>`;
+    }).join('');
+    return `
+      <div class="zoo-park-scenery-layer">
+        <svg viewBox="0 0 1200 540" preserveAspectRatio="none" class="w-full h-full">
+          <!-- 皎潔超級大滿月 -->
+          <circle cx="1015" cy="92" r="56" fill="#fef08a" opacity="0.24" />
+          <circle cx="1015" cy="92" r="40" fill="#fef9c3" />
+          <circle cx="1002" cy="84" r="6" fill="#fde047" opacity="0.6" />
+          <circle cx="1028" cy="100" r="8" fill="#fde047" opacity="0.5" />
+          <!-- 夜色起伏草坡 -->
+          <path d="M0 248 Q260 182 520 236 T980 222 T1200 246 L1200 540 L0 540 Z" fill="#166534" />
+          <path d="M0 274 Q320 228 660 270 T1200 254 L1200 540 L0 540 Z" fill="#15803d" />
+          <path d="M0 355 Q420 318 840 358 T1200 338 L1200 540 L0 540 Z" fill="#14532d" opacity="0.7" />
+        </svg>
+        ${stars}
+        <div class="absolute top-3 left-8 text-2xl sm:text-3xl opacity-90">🌕 🐇 🏮</div>
+      </div>
+      <div class="zoo-park-weather-layer"></div>
+    `;
+  }
+
+  if (key === 'halloween') {
+    const sparkles = Array.from({ length: 12 }, (_, i) => {
+      const left = ((i * 25 + 8) % 90) + 5;
+      const dur = 6.5 + (i % 4) * 1.4;
+      const delay = -(i * 0.8);
+      const sym = i % 2 === 0 ? '🦇' : '✨';
+      return `<span class="park-falling-particle" style="left:${left}%;font-size:14px;animation-duration:${dur}s;animation-delay:${delay}s;">${sym}</span>`;
+    }).join('');
+    return `
+      <div class="zoo-park-scenery-layer">
+        <svg viewBox="0 0 1200 540" preserveAspectRatio="none" class="w-full h-full">
+          <circle cx="1040" cy="82" r="38" fill="#fde68a" opacity="0.92" />
+          <path d="M0 250 Q260 184 520 238 T980 224 T1200 248 L1200 540 L0 540 Z" fill="#3f6212" />
+          <path d="M0 276 Q320 230 660 272 T1200 256 L1200 540 L0 540 Z" fill="#365314" />
+          <path d="M0 356 Q420 320 840 360 T1200 340 L1200 540 L0 540 Z" fill="#1a2e05" opacity="0.65" />
+        </svg>
+        <div class="absolute top-3 left-8 text-2xl sm:text-3xl opacity-95">🎃 👻 🕷️</div>
+        <div class="absolute top-4 right-8 text-2xl sm:text-3xl opacity-95">🧙‍♀️ 🎃 🍬</div>
+      </div>
+      <div class="zoo-park-weather-layer">${sparkles}</div>
+    `;
+  }
+
+  // 預設：☀️ 陽光藍天綠地公園（清澈藍天、暖陽、緩飄白雲、遠山綠坡、公園步道、可愛大樹與小花）
+  return `
+    <div class="zoo-park-scenery-layer">
+      <svg viewBox="0 0 1200 540" preserveAspectRatio="none" class="w-full h-full">
+        <!-- 暖洋洋太陽與光芒 -->
+        <circle cx="1075" cy="76" r="56" fill="#fef08a" opacity="0.35" />
+        <circle cx="1075" cy="76" r="36" fill="#fde047" />
+        <!-- 遠處晴朗山丘 -->
+        <path d="M0 246 Q210 172 450 228 T910 212 T1200 242 L1200 540 L0 540 Z" fill="#86efac" />
+        <!-- 中景翠綠公園大草地 -->
+        <path d="M0 268 Q310 216 640 262 T1200 246 L1200 540 L0 540 Z" fill="#4ade80" />
+        <!-- 前景柔和深綠草坡 -->
+        <path d="M0 356 Q390 318 800 360 T1200 338 L1200 540 L0 540 Z" fill="#22c55e" opacity="0.65" />
+        <!-- 蜿蜒公園散步小徑 -->
+        <path d="M490 540 Q555 415 612 342 Q648 294 676 256" fill="none" stroke="#fef3c7" stroke-width="48" stroke-linecap="round" opacity="0.52" />
+        <!-- 可愛木柵欄（背景裝飾） -->
+        <g stroke="#d97706" stroke-width="3" fill="#fde68a" opacity="0.72">
+          <line x1="170" y1="242" x2="430" y2="236" stroke="#b45309" stroke-width="4" />
+          <line x1="170" y1="254" x2="430" y2="248" stroke="#b45309" stroke-width="4" />
+          <rect x="184" y="226" width="10" height="36" rx="2" />
+          <rect x="234" y="224" width="10" height="36" rx="2" />
+          <rect x="284" y="223" width="10" height="36" rx="2" />
+          <rect x="334" y="222" width="10" height="36" rx="2" />
+          <rect x="384" y="221" width="10" height="36" rx="2" />
+        </g>
+        <!-- 左側公園綠樹 -->
+        <g transform="translate(64, 140)">
+          <rect x="34" y="74" width="16" height="58" rx="4" fill="#92400e" />
+          <circle cx="42" cy="54" r="38" fill="#16a34a" />
+          <circle cx="16" cy="68" r="26" fill="#22c55e" />
+          <circle cx="68" cy="68" r="26" fill="#15803d" />
+        </g>
+        <!-- 右側公園綠樹 -->
+        <g transform="translate(1030, 148)">
+          <rect x="30" y="68" width="16" height="52" rx="4" fill="#92400e" />
+          <circle cx="38" cy="48" r="34" fill="#15803d" />
+          <circle cx="14" cy="62" r="24" fill="#22c55e" />
+          <circle cx="62" cy="62" r="24" fill="#16a34a" />
+        </g>
+        <!-- 草地點綴小花 -->
+        <circle cx="190" cy="365" r="4" fill="#fef08a" />
+        <circle cx="204" cy="374" r="3.5" fill="#fbcfe8" />
+        <circle cx="940" cy="340" r="4" fill="#fef08a" />
+        <circle cx="962" cy="352" r="3.5" fill="#ffffff" />
+        <circle cx="340" cy="462" r="4" fill="#ffffff" />
+        <circle cx="855" cy="468" r="4" fill="#fbcfe8" />
+      </svg>
+      <div class="absolute top-4 left-24 text-4xl opacity-85 park-cloud-drift">☁️</div>
+      <div class="absolute top-9 left-1/3 text-3xl opacity-75 park-cloud-drift-slow">☁️</div>
+      <div class="absolute top-5 right-44 text-4xl opacity-80 park-cloud-drift">☁️</div>
+    </div>
+    <div class="zoo-park-weather-layer"></div>
+  `;
+}
+
+function renderZooHolidayThemeButtons() {
+  const themes = (window.KingdomApp && window.KingdomApp.ZOO_HOLIDAY_THEMES) || {};
+  const currentKey = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.getZooHolidayTheme)
+    ? window.KingdomApp.store.getZooHolidayTheme()
+    : 'sunny';
+  const currentTheme = themes[currentKey] || themes.sunny || { badgeText: '☀️ 陽光藍天綠地公園' };
+
+  const badge1 = document.getElementById('zooCurrentThemeBadge');
+  const badge2 = document.getElementById('zooProjThemeBadge');
+  if (badge1) badge1.textContent = currentTheme.badgeText;
+  if (badge2) badge2.textContent = currentTheme.badgeText;
+
+  const html = Object.keys(themes).map(key => {
+    const t = themes[key];
+    const isActive = key === currentKey;
+    return `
+      <button type="button" data-zoo-theme="${key}" onclick="setZooHolidayThemeUI('${key}')" class="px-2.5 py-1 rounded-xl text-xs font-black transition cursor-pointer flex items-center space-x-1 ${isActive ? 'bg-emerald-600 text-white shadow-sm ring-2 ring-emerald-300' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300'}" title="${t.desc || t.name}（配件：${t.accessoryLabel}）">
+        <span>${t.icon}</span>
+        <span>${t.shortName}</span>
+      </button>
+    `;
+  }).join('');
+
+  const bar1 = document.getElementById('zooHolidayThemeBar');
+  const bar2 = document.getElementById('zooProjHolidayThemeBar');
+  if (bar1) bar1.innerHTML = html;
+  if (bar2) bar2.innerHTML = html;
+}
+
+function setZooHolidayThemeUI(themeKey) {
+  if (!window.KingdomApp || !window.KingdomApp.store || !window.KingdomApp.store.setZooHolidayTheme) return;
+  const theme = window.KingdomApp.store.setZooHolidayTheme(themeKey);
+  renderZooHolidayThemeButtons();
+  renderPetsOverview();
+  const projModal = document.getElementById('zooProjectionModal');
+  if (projModal && !projModal.classList.contains('hidden')) {
+    renderZooProjection();
+  }
+  showToast(`🎨 公園已切換為【${theme.icon} ${theme.name}】（全班動物配件：${theme.accessoryLabel}）！`, theme.icon);
+}
+
+function getOrInitParkActorPosition(actorKey, index, totalCount) {
+  if (zooParkActorPositions.has(actorKey)) {
+    return zooParkActorPositions.get(actorKey);
+  }
+  // 初次進入公園：依草地均勻網格帶自然微隨機散開，避免全班 27~30 隻重疊
+  const cols = Math.min(9, Math.max(5, Math.ceil(Math.sqrt(totalCount * 1.9))));
+  const rows = Math.max(1, Math.ceil(totalCount / cols));
+  const row = Math.floor(index / cols);
+  const col = index % cols;
+  const xSpan = 86;
+  const ySpan = 42;
+  const baseX = 7 + (cols > 1 ? (col / (cols - 1)) * xSpan : xSpan / 2);
+  const baseY = 44 + (rows > 1 ? (row / (rows - 1)) * ySpan : ySpan / 2);
+  const jitterX = (((index * 37) % 11) - 5) * 0.55;
+  const jitterY = (((index * 29) % 9) - 4) * 0.65;
+  const pos = {
+    x: Math.max(5, Math.min(94, Number((baseX + jitterX).toFixed(2)))),
+    y: Math.max(41, Math.min(89, Number((baseY + jitterY).toFixed(2)))),
+    facingLeft: (index % 2 === 1)
+  };
+  zooParkActorPositions.set(actorKey, pos);
+  return pos;
+}
+
+function updateZooParkWalkButtonLabels() {
+  const txt = zooParkWalkingEnabled ? '🐾 散步中' : '⏸️ 已暫停散步';
+  ['btnToggleZooParkWalk', 'btnToggleZooProjWalk'].forEach(id => {
+    const btn = document.getElementById(id);
+    if (btn) btn.innerHTML = `<span>${txt}</span>`;
+  });
+}
+
+function toggleZooParkWalking() {
+  zooParkWalkingEnabled = !zooParkWalkingEnabled;
+  updateZooParkWalkButtonLabels();
+  if (zooParkWalkingEnabled) {
+    startZooParkWanderLoop();
+    triggerZooParkWanderStep();
+    showToast('🐾 動物們繼續在公園草地上悠哉散步囉！', '🏞️');
+  } else {
+    document.querySelectorAll('.park-pet-actor.park-pet-walking').forEach(el => {
+      el.classList.remove('park-pet-walking');
+      el.classList.add('park-pet-idle');
+    });
+    showToast('⏸️ 已暫停動物散步，動物們在草地原地休息！', '🐾');
+  }
+}
+
+function triggerZooParkWanderStep() {
+  if (!zooParkWalkingEnabled) return;
+  const activeStages = [];
+  const mainStage = document.getElementById('petsOverviewGrid');
+  const tabPets = document.getElementById('teacherTab-pets');
+  if (mainStage && mainStage.classList.contains('zoo-park-stage') && tabPets && !tabPets.classList.contains('hidden')) {
+    activeStages.push(mainStage);
+  }
+  const projModal = document.getElementById('zooProjectionModal');
+  const projStage = document.getElementById('zooProjectionGrid');
+  if (projStage && projStage.classList.contains('zoo-park-stage') && projModal && !projModal.classList.contains('hidden')) {
+    activeStages.push(projStage);
+  }
+  // 即使頁籤隱藏，若手動呼叫測試且元素存在 park-pet-actor 仍可更新座標
+  if (activeStages.length === 0 && mainStage && mainStage.querySelector('.park-pet-actor')) {
+    activeStages.push(mainStage);
+  }
+  if (activeStages.length === 0) return;
+
+  const keys = Array.from(zooParkActorPositions.keys());
+  if (keys.length === 0) return;
+
+  // 每次不定時隨機挑選 4 ~ 7 隻動物開始散步到草地新位置
+  const pickCount = Math.min(keys.length, 4 + Math.floor(Math.random() * 4));
+  const picked = new Set();
+  while (picked.size < pickCount) {
+    picked.add(keys[Math.floor(Math.random() * keys.length)]);
+  }
+
+  picked.forEach(actorKey => {
+    const pos = zooParkActorPositions.get(actorKey);
+    if (!pos) return;
+    // 在公園草地內挑選自然新座標（並嘗試避開與其他動物過近重疊）
+    let bestX = pos.x;
+    let bestY = pos.y;
+    let bestMinDist = -1;
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const dx = (Math.random() * 24 - 12);
+      const dy = (Math.random() * 14 - 7);
+      const candX = Math.max(5, Math.min(94, Number((pos.x + (Math.abs(dx) < 3 ? (dx >= 0 ? 5 : -5) : dx)).toFixed(2))));
+      const candY = Math.max(43, Math.min(89, Number((pos.y + dy).toFixed(2))));
+      let minDist = 999;
+      zooParkActorPositions.forEach((otherPos, otherKey) => {
+        if (otherKey === actorKey) return;
+        const dist = Math.hypot((candX - otherPos.x) * 0.85, (candY - otherPos.y) * 1.15);
+        if (dist < minDist) minDist = dist;
+      });
+      if (minDist > bestMinDist) {
+        bestMinDist = minDist;
+        bestX = candX;
+        bestY = candY;
+      }
+      if (minDist >= 10) break;
+    }
+    const nextX = bestX;
+    const nextY = bestY;
+    const facingLeft = nextX < pos.x;
+    pos.x = nextX;
+    pos.y = nextY;
+    pos.facingLeft = facingLeft;
+
+    activeStages.forEach(stage => {
+      const el = stage.querySelector(`.park-pet-actor[data-actor-key="${actorKey}"]`);
+      if (!el) return;
+      el.style.left = `${nextX}%`;
+      el.style.top = `${nextY}%`;
+      el.style.zIndex = String(Math.round(nextY * 10));
+      el.classList.toggle('park-pet-facing-left', facingLeft);
+      el.classList.remove('park-pet-idle');
+      el.classList.add('park-pet-walking');
+      if (el._walkStopTimer) clearTimeout(el._walkStopTimer);
+      el._walkStopTimer = setTimeout(() => {
+        el.classList.remove('park-pet-walking');
+        el.classList.add('park-pet-idle');
+      }, 2750);
+    });
+  });
+}
+
+function startZooParkWanderLoop() {
+  if (zooParkWanderTimer) return;
+  zooParkWanderTimer = setInterval(() => {
+    triggerZooParkWanderStep();
+  }, 2400);
+}
+
+function renderZooParkStage(containerId = "petsOverviewGrid", statsPillId = "petsHabitatStatsPill", options = {}) {
   const container = document.getElementById(containerId);
   if (!container) return;
 
+  const isProjection = !!options.isProjection;
   const students = window.KingdomApp.store.data.students || [];
-  let totalFood = 0;
-  let goldenCount = 0;
-  let doublePetCount = 0;
+  const themeKey = (window.KingdomApp.store && window.KingdomApp.store.getZooHolidayTheme)
+    ? window.KingdomApp.store.getZooHolidayTheme()
+    : 'sunny';
+  const themeDef = (window.KingdomApp.ZOO_HOLIDAY_THEMES && window.KingdomApp.ZOO_HOLIDAY_THEMES[themeKey])
+    || { icon: '☀️', name: '陽光藍天綠地', accessoryLabel: '原味自然造型' };
 
-  const cardsHtml = students.map(st => {
-    const seatPad = String(st.seatNo).padStart(2, '0');
-    const aType = (st.animalType || st.petType || 'lion').toLowerCase();
+  // 套用節日主題 CSS class
+  container.classList.remove(
+    'zoo-park-theme-sunny',
+    'zoo-park-theme-christmas',
+    'zoo-park-theme-newyear',
+    'zoo-park-theme-spring',
+    'zoo-park-theme-midautumn',
+    'zoo-park-theme-halloween'
+  );
+  container.classList.add('zoo-park-stage', `zoo-park-theme-${themeKey}`);
+  if (isProjection) {
+    container.classList.add('zoo-park-projection-stage');
+  }
+  container.setAttribute('data-holiday-theme', themeKey);
+
+  // 收集全班所有已認養動物（含 28 號及滿 1000 點後認養的第 2+ 隻寵物）
+  const petCap = (window.KingdomApp && window.KingdomApp.PET_MAX_POINTS) || 1000;
+  const actors = [];
+  let maxStageCount = 0;
+  let multiPetStudents = 0;
+
+  students.forEach(st => {
+    const aType = (st.animalType || st.petType || 'dog').toLowerCase();
     window.KingdomApp.store.syncStudentPets(st);
     let lifetime = parseInt(st.lifetimePoints, 10);
     if (isNaN(lifetime) || lifetime < 0) {
       lifetime = 0;
       st.lifetimePoints = 0;
     }
-    totalFood += lifetime;
-    const pets = st.pets || [{ type: aType }];
-    const petCap = (window.KingdomApp && window.KingdomApp.PET_MAX_POINTS) || 1000;
+    const pets = Array.isArray(st.pets) && st.pets.length > 0 ? st.pets : [{ type: aType }];
+    if (pets.length > 1) multiPetStudents++;
     const maxAllowed = 1 + Math.floor(lifetime / petCap);
-    const primaryExp = Math.min(petCap, lifetime);
-    const petStatus = window.KingdomApp.getAnimalStatus(aType, primaryExp);
-    if (petStatus.isGolden) goldenCount++;
-    const svgCode = window.KingdomApp.renderAnimalSVG(aType, petStatus.stageIndex);
-    if (pets.length > 1) doublePetCount++;
+    const canAdoptMore = pets.length < maxAllowed && lifetime >= pets.length * petCap;
 
-    let multiPetPills = '';
-    if (pets.length > 1) {
-      multiPetPills = pets.slice(1).map((p, idx) => {
-        const slotIdx = idx + 1;
-        const sType = p.type.toLowerCase();
-        const sExp = Math.min(petCap, Math.max(0, lifetime - slotIdx * petCap));
-        const sStatus = window.KingdomApp.getAnimalStatus(sType, sExp);
-        return `
-          <div class="mt-1 flex items-center justify-between w-full bg-purple-50 px-1.5 py-0.5 rounded-lg border border-purple-200" title="第${slotIdx + 1}守護萌寵：${sStatus.animalName} (${sExp}/${petCap}點・${sStatus.stageTitle})">
-            <span class="text-[9px] font-black text-purple-900 truncate">👑 ${sStatus.animalIcon} ${sStatus.animalName} (${sExp}/${petCap})</span>
-            <button type="button" onclick="openChangeAnimalModal(${st.id}, ${slotIdx})" class="text-[8px] text-purple-700 hover:underline font-bold" title="更換第${slotIdx + 1}隻萌寵">[換]</button>
-          </div>
-        `;
-      }).join('');
-    }
-    const nextSlot = pets.length;
-    const reqPtsForNext = nextSlot * petCap;
-    if (pets.length < maxAllowed && lifetime >= reqPtsForNext) {
-      multiPetPills += `
-        <button type="button" onclick="openChangeAnimalModal(${st.id}, ${nextSlot})" class="mt-1 w-full bg-amber-200 hover:bg-amber-300 text-amber-950 border-2 border-amber-500 rounded-lg px-1 py-0.5 text-[9px] font-black shadow-2xs animate-pulse">
-          🐣 滿${reqPtsForNext}點！認養第${nextSlot + 1}隻萌寵
-        </button>
-      `;
-    }
+    pets.forEach((p, slotIdx) => {
+      const pType = (p && p.type ? p.type : aType).toLowerCase();
+      const slotExp = Math.min(petCap, Math.max(0, lifetime - slotIdx * petCap));
+      const pStatus = window.KingdomApp.getAnimalStatus(pType, slotExp);
+      if (pStatus.isMaxed || pStatus.stageIndex >= 5) maxStageCount++;
+      actors.push({
+        actorKey: `s${st.id}_p${slotIdx}`,
+        student: st,
+        slotIdx,
+        pType,
+        pStatus,
+        canAdoptMore: slotIdx === pets.length - 1 && canAdoptMore,
+        nextAdoptSlot: pets.length
+      });
+    });
+  });
 
-    const evoProgressLabel = petStatus.isMaxed
-      ? `👑 滿級 ${petCap}/${petCap}`
-      : `進化 ${primaryExp}/${petCap} (下階差${petStatus.pointsToNext})`;
+  const actorsHtml = actors.map((item, idx) => {
+    const pos = getOrInitParkActorPosition(item.actorKey, idx, actors.length);
+    const seatPad = String(item.student.seatNo).padStart(2, '0');
+    const evoBadge = getZooEvolutionShortBadge(item.pStatus.stageIndex);
+    const svgCode = window.KingdomApp.renderAnimalSVG(item.pType, item.pStatus.stageIndex, {
+      holidayTheme: themeKey,
+      transparentBg: true
+    });
+    const clickTargetSlot = item.canAdoptMore ? item.nextAdoptSlot : item.slotIdx;
+    const clickTitle = item.canAdoptMore
+      ? `${seatPad}號（已達滿級！點擊認養第 ${item.nextAdoptSlot + 1} 隻新寵物）`
+      : `${seatPad}號・${item.pStatus.animalName}（${evoBadge.label}）・點擊檢視或更換動物`;
 
     return `
-      <div id="zooAnimalCard-${containerId}-${st.id}" class="bg-white/90 hover:bg-white rounded-2xl p-2 border ${petStatus.isGolden ? 'border-amber-400 ring-2 ring-amber-300 shadow-md bg-gradient-to-b from-amber-50 to-white' : 'border-emerald-300/80 hover:border-emerald-500'} shadow-xs hover:shadow-lg transition-all duration-200 flex flex-col items-center justify-between text-center relative group transform hover:-translate-y-1">
-        <!-- 學生座號姓名 (保證同一行) -->
-        <span class="text-[11px] font-mono font-black text-emerald-950 bg-emerald-100/90 px-1.5 py-0.5 rounded-full mb-1 truncate max-w-full whitespace-nowrap">
-          ${seatPad} ${st.name} ${pets.length > 1 ? `👑x${pets.length}` : ''}
-        </span>
-
-        <!-- 萌寵 SVG 生動頭像 (點擊可開啟進化培育舍) -->
-        <div onclick="openZooFeedModal(${st.id})" class="w-16 h-16 flex items-center justify-center p-0.5 cursor-pointer transform group-hover:scale-110 transition-transform duration-200" title="點擊為 ${st.name} 的 ${petStatus.animalName} 累積進化點數（每 200 點進化一階，滿 1000 點可認養新寵物）">
-          ${svgCode}
+      <button type="button"
+        id="parkPetActor-${containerId}-${item.actorKey}"
+        data-actor-key="${item.actorKey}"
+        data-student-id="${item.student.id}"
+        data-seat-no="${item.student.seatNo}"
+        data-stage-index="${item.pStatus.stageIndex}"
+        onclick="openChangeAnimalModal(${item.student.id}, ${clickTargetSlot})"
+        class="park-pet-actor park-pet-idle ${pos.facingLeft ? 'park-pet-facing-left' : ''}"
+        style="left:${pos.x}%; top:${pos.y}%; z-index:${Math.round(pos.y * 10)};"
+        title="${clickTitle}">
+        ${item.canAdoptMore ? `<span class="text-[9px] font-black bg-amber-300 text-amber-950 border border-amber-500 px-1.5 py-0.2 rounded-full shadow-xs animate-bounce mb-0.5">🐣可認養新寵</span>` : ''}
+        <div class="park-pet-sprite">
+          <div class="park-pet-svg-wrap">${svgCode}</div>
         </div>
-
-        <!-- 動物名稱與進化階段 (附帶更換動物捷徑) -->
-        <div class="mt-1 w-full">
-          <div class="flex items-center justify-center space-x-1">
-            <span class="text-[10px] font-black text-slate-800 truncate" title="${petStatus.animalName}">
-              ${petStatus.animalIcon} ${petStatus.animalName}
-            </span>
-            <button type="button" onclick="openChangeAnimalModal(${st.id}, 0)" class="text-[9px] text-emerald-800 hover:text-emerald-950 hover:underline font-bold" title="換第1隻動物">[換動物]</button>
-          </div>
-          <div class="text-[9px] font-bold px-1.5 py-0.2 rounded-full mt-0.5 inline-block ${petStatus.isGolden ? 'bg-amber-300 text-amber-950 border border-amber-400 font-black' : 'bg-emerald-100 text-emerald-900'}">
-            ${petStatus.stageTitle}
-          </div>
-          <!-- 進化進度條 (每 200 點進化一階，上限 1000 點) -->
-          <div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden mt-1" title="${evoProgressLabel}">
-            <div class="h-full ${petStatus.isMaxed ? 'bg-gradient-to-r from-amber-400 to-yellow-500' : 'bg-gradient-to-r from-emerald-400 via-teal-400 to-amber-500'} rounded-full transition-all" style="width: ${petStatus.totalProgressPct}%"></div>
-          </div>
-          <div class="text-[8px] font-mono font-bold text-emerald-900 mt-0.5 truncate">${evoProgressLabel}</div>
+        <div class="park-pet-shadow"></div>
+        <div class="park-pet-tag">
+          <span class="park-pet-seat">${seatPad}號</span>
+          <span class="park-pet-stage-pill ${evoBadge.cls}">${evoBadge.label}</span>
         </div>
-
-        <!-- 萌寵狀態標籤 (若有多寵或可認養) -->
-        ${multiPetPills}
-
-        <!-- 可用蘋果與總累積進化點數 -->
-        <div class="mt-1 flex items-center justify-center space-x-1 text-[10px] font-mono font-bold text-slate-700 bg-emerald-50/80 w-full py-0.5 rounded-lg border border-emerald-200">
-          <span class="font-black text-rose-700" title="可用蘋果">🍎${st.points || 0}</span>
-          <span class="text-slate-300">|</span>
-          <span class="text-emerald-800" title="總累積進化點數">✨${lifetime}</span>
-        </div>
-
-        <!-- 快捷互動按鈕：+1 🍎 與 ✨ 進化點數 +1 -->
-        <div class="mt-1.5 flex items-center space-x-1 w-full pt-1 border-t border-emerald-100">
-          <button onclick="awardSingleStudent(${st.id}, 1, '課堂嘉獎獎勵蘋果')" class="flex-1 py-0.5 rounded-md bg-rose-100 hover:bg-rose-200 text-rose-950 font-black text-[10px] transition border border-rose-300 shadow-xs" title="給予 +1 顆紅蘋果並同步累積寵物進化點數">
-            +1🍎
-          </button>
-          <button onclick="quickFeedStudentInZoo(${st.id})" class="flex-1 py-0.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-black text-[10px] transition shadow-xs" title="累積 +1 進化點數伴寵物進化">
-            ✨進化+1
-          </button>
-        </div>
-      </div>
+      </button>
     `;
   }).join('');
 
-  container.innerHTML = cardsHtml;
+  container.innerHTML = `
+    ${buildZooParkSceneryHtml(themeKey)}
+    <div class="zoo-park-actors-layer" id="${containerId}-actors">
+      ${actorsHtml}
+    </div>
+  `;
 
   const statsPill = document.getElementById(statsPillId);
   if (statsPill) {
     statsPill.innerHTML = `
-      <span>🐾 全園 <strong>${students.length + doublePetCount}</strong> 隻動物棲息</span>
-      <span class="text-emerald-300">·</span>
-      <span>🍎 總飽食 <strong>${totalFood}</strong> 點</span>
-      <span class="text-emerald-300">·</span>
-      <span>👑 巨星 <strong>${goldenCount}</strong> 隻</span>
-      ${doublePetCount > 0 ? `<span class="text-emerald-300">·</span><span>✨ 雙寵小小兵 <strong>${doublePetCount}</strong> 位</span>` : ''}
+      <span>🐾 公園共 <strong>${actors.length}</strong> 隻萌寵漫步</span>
+      <span class="text-emerald-400">·</span>
+      <span>👑 滿級神獸 <strong>${maxStageCount}</strong> 隻</span>
+      ${multiPetStudents > 0 ? `<span class="text-emerald-400">·</span><span>✨ 多寵主人 <strong>${multiPetStudents}</strong> 位</span>` : ''}
+      <span class="text-emerald-400 hidden sm:inline">·</span>
+      <span class="hidden sm:inline">${themeDef.icon} ${themeDef.accessoryLabel}</span>
     `;
   }
+
+  renderZooHolidayThemeButtons();
+  updateZooParkWalkButtonLabels();
+  startZooParkWanderLoop();
+}
+
+function renderZooHabitatShared(containerId = "petsOverviewGrid", statsPillId = "petsHabitatStatsPill") {
+  renderZooParkStage(containerId, statsPillId, { isProjection: containerId === "zooProjectionGrid" });
 }
 
 function renderPointsZooHabitat() {
-  renderZooHabitatShared("pointsZooGrid", "zooHabitatStatsPill");
+  renderZooParkStage("pointsZooGrid", "zooHabitatStatsPill", { isProjection: false });
 }
 
 function quickFeedStudentInZoo(studentId) {
@@ -9506,61 +9951,16 @@ function quickFeedStudentInZoo(studentId) {
   if (window.KingdomSound && window.KingdomSound.playFeedMunch) {
     window.KingdomSound.playFeedMunch();
   }
-  showToast(`🍎 嘎嘣脆！已為【${result.student.name}】的【${result.status.animalName}】投餵 1 顆蘋果！`, "🐾");
+  showToast(`🍎 嘎嘣脆！已為【${result.student.name}】的【${result.status.animalName}】增加進化能量！`, "🐾");
   renderPointsView();
   renderRosterView();
 }
 
 function feedAllZooAnimalsOne() {
-  const students = window.KingdomApp.store.data.students || [];
-  const snapshots = students.map(st => ({
-    studentId: st.id,
-    seatNo: st.seatNo,
-    name: st.name,
-    pointsBefore: st.points || 0,
-    lifetimeBefore: st.lifetimePoints !== undefined ? st.lifetimePoints : (st.points || 0),
-    secondPetExpBefore: st.secondPetExp || 0
-  }));
-
-  students.forEach(st => {
-    st.lifetimePoints = (st.lifetimePoints !== undefined ? st.lifetimePoints : (st.points || 0)) + 1;
-    st.petExp = st.lifetimePoints;
-  });
-
-  const actionId = Date.now();
-  const action = {
-    id: actionId,
-    title: '全班 27 隻萌寵全園大餵食 (飽食度各 +1)',
-    reason: '動物園全園大餵食',
-    points: 1,
-    type: 'all',
-    targetDesc: '全班 27 隻萌寵',
-    date: window.KingdomApp.getTodayDateString(),
-    time: new Date().toTimeString().slice(0, 5),
-    snapshots,
-    undone: false
-  };
-
-  window.KingdomApp.store.recordPointAction(action);
-
-  window.KingdomApp.store.data.pointLogs.unshift({
-    id: actionId,
-    actionId: actionId,
-    studentId: 'all',
-    points: 1,
-    reason: '🍎 動物園全園大餵食：全班 27 隻萌寵飽食度各 +1',
-    date: window.KingdomApp.getTodayDateString(),
-    time: new Date().toTimeString().slice(0, 5)
-  });
-
-  window.KingdomApp.store.save();
-  if (window.KingdomSound && window.KingdomSound.playFeedMunch) {
-    window.KingdomSound.playFeedMunch();
+  showToast("🏆 加分統一在「集點榜」進行，點數累積後動物就會自動在公園進化喔！", "✨");
+  if (typeof switchTeacherTab === 'function') {
+    switchTeacherTab('points');
   }
-  showToast("🍎 全園大狂歡！全班 27 隻萌寵動物都吃到了香甜蘋果，飽食度各 +1 點！", "🎉");
-  showUndoNotificationBanner(action);
-  renderPointsView();
-  renderRosterView();
 }
 
 function triggerZooCheerParty() {
@@ -9570,14 +9970,14 @@ function triggerZooCheerParty() {
   if (typeof confetti === 'function') {
     confetti({ particleCount: 90, spread: 80, origin: { y: 0.55 } });
   }
-  const cards = document.querySelectorAll("#pointsZooGrid > div");
-  cards.forEach(card => {
-    card.classList.add("animate-bounce");
+  const actors = document.querySelectorAll(".park-pet-actor");
+  actors.forEach(actor => {
+    actor.classList.add("park-pet-cheering");
     setTimeout(() => {
-      card.classList.remove("animate-bounce");
-    }, 1200);
+      actor.classList.remove("park-pet-cheering");
+    }, 1800);
   });
-  showToast("🎉 哇！全班 27 隻萌寵動物開心地在草原上轉圈跳舞！", "🦁");
+  showToast(`🎉 哇！公園裡的 ${actors.length} 隻萌寵動物開心地在草地上跳躍開趴！`, "🏞️");
 }
 
 // ===================================================================
@@ -10265,8 +10665,13 @@ function openRedeemCardModal(cardId) {
   }
 
   const seatInput = document.getElementById("redeemSeatNoInput");
-  if (seatInput && students[0]) {
-    seatInput.value = students[0].seatNo;
+  if (seatInput) {
+    const maxSeatNo = students.reduce((mx, s) => Math.max(mx, Number(s.seatNo) || 0), students.length || 28);
+    seatInput.max = String(Math.max(50, maxSeatNo));
+    seatInput.placeholder = `1~${maxSeatNo}`;
+    if (students[0]) {
+      seatInput.value = students[0].seatNo;
+    }
   }
 
   updateRedeemPreview();
@@ -10289,7 +10694,7 @@ function handleRedeemSingleSeatInput(val) {
 
 function handleRedeemSingleSelectChange(studentId) {
   const students = window.KingdomApp.store.data.students || [];
-  const st = students.find(s => Number(s.id) === Number(studentId));
+  const st = students.find(s => String(s.id) === String(studentId) || Number(s.seatNo) === Number(studentId));
   const seatInput = document.getElementById("redeemSeatNoInput");
   if (st && seatInput) {
     seatInput.value = st.seatNo;
@@ -10309,7 +10714,7 @@ function changeRedeemCardInModal(newCardId) {
 }
 
 function updateDrawerRedeemButton(studentId, cardId) {
-  const student = (window.KingdomApp.store.data.students || []).find(s => s.id === studentId);
+  const student = (window.KingdomApp.store.data.students || []).find(s => String(s.id) === String(studentId) || Number(s.seatNo) === Number(studentId));
   const card = (window.KingdomApp.store.data.rewardCards || []).find(c => c.id === cardId);
   const btn = document.getElementById(`drawerRedeemBtn-${studentId}`);
   if (!student || !card || !btn) return;
@@ -10379,8 +10784,8 @@ function updateRedeemPreview() {
   const card = (window.KingdomApp.store.data.rewardCards || []).find(c => c.id === cardId);
   const select = document.getElementById("redeemStudentSelect");
   if (!select) return;
-  const studentId = parseInt(select.value, 10);
-  const student = (window.KingdomApp.store.data.students || []).find(s => s.id === studentId);
+  const rawStudentId = select.value;
+  const student = (window.KingdomApp.store.data.students || []).find(s => String(s.id) === String(rawStudentId) || Number(s.seatNo) === Number(rawStudentId));
   const previewBox = document.getElementById("redeemPointsPreviewBox");
   const btn = document.getElementById("btnConfirmRedeem");
 
@@ -10435,16 +10840,22 @@ function submitRedeemCard(e) {
   e.preventDefault();
   const cardId = document.getElementById("redeemCardTargetId").value;
   const select = document.getElementById("redeemStudentSelect");
-  const studentId = parseInt(select.value, 10);
+  const rawVal = select ? select.value : '';
+  const studentObj = (window.KingdomApp.store.data.students || []).find(s => String(s.id) === String(rawVal) || Number(s.seatNo) === Number(rawVal));
+  const targetId = studentObj ? studentObj.id : rawVal;
 
   try {
-    const record = window.KingdomApp.store.redeemCard(studentId, cardId);
+    const record = window.KingdomApp.store.redeemCard(targetId, cardId);
+    if (!record || !record.success) {
+      alert((record && record.message) || "兌換失敗，請確認小小兵座號與可用蘋果數量！");
+      return;
+    }
     window.KingdomApp.sound.playFanfare();
     window.KingdomApp.triggerConfetti();
 
     // 自動展開該小小兵的卡牌抽屜，方便立即查看已兌換卡牌
     if (!window.openCardDrawerStudentIds) window.openCardDrawerStudentIds = new Set();
-    window.openCardDrawerStudentIds.add(studentId);
+    window.openCardDrawerStudentIds.add(targetId);
 
     showToast(`🎉 恭喜【${record.studentName}】成功兌換【${record.cardTitle}】！已存入卡牌抽屜，隨時可取用！`);
     closeRedeemCardModal();
@@ -10839,50 +11250,193 @@ function submitBatchResetPoints(e) {
   renderRosterView();
 }
 
+// ===================================================================
+// v125：快捷加扣分「點選＋輸入號碼」批次套用彈窗 (#presetBatchPointsModal)
+// ===================================================================
+let activePresetBatchId = null;
+let presetBatchSelectedIds = new Set();
+
 function applyPresetToTarget(presetId) {
-  const preset = window.KingdomApp.store.data.pointPresets.find(p => p.id === presetId);
+  openPresetBatchPointsModal(presetId);
+}
+
+function openPresetBatchPointsModal(presetId) {
+  const presets = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.data.pointPresets) || [];
+  const preset = presets.find(p => p.id === presetId);
   if (!preset) return;
 
-  const count = selectedStudentIdsForPoints.size;
-  let promptMsg = `請選擇要套用【${preset.label} (${preset.points > 0 ? `+${preset.points}` : preset.points})】的對象：\n\n`;
-  if (count > 0) {
-    promptMsg += `輸入「m」：為目前已勾選的 ${count} 位小小兵套用 (推薦)\n`;
+  activePresetBatchId = presetId;
+  // 若集點榜已有勾選學生，自動帶入初始選中名單；否則清空待輸入或點選
+  presetBatchSelectedIds = new Set();
+  if (typeof selectedStudentIdsForPoints !== 'undefined' && selectedStudentIdsForPoints.size > 0) {
+    selectedStudentIdsForPoints.forEach(id => presetBatchSelectedIds.add(Number(id)));
   }
-  promptMsg += `輸入「0」：為全班 27 位小小兵套用\n輸入「座號(例如 3)」：為指定座號小小兵套用`;
 
-  const defaultChoice = count > 0 ? "m" : "0";
-  const choice = prompt(promptMsg, defaultChoice);
-  if (choice === null) return;
+  const modal = document.getElementById("presetBatchPointsModal");
+  if (!modal) return;
 
-  if (choice.toLowerCase() === 'm' && count > 0) {
-    const targetIds = Array.from(selectedStudentIdsForPoints);
-    window.KingdomApp.store.batchAwardMultipleStudents(targetIds, preset.points, preset.label);
-    if (preset.points > 0) {
-      window.KingdomApp.sound.playFanfare();
-      window.KingdomApp.triggerConfetti();
-    }
-    showToast(`👑 已為已勾選的 ${targetIds.length} 位小小兵套用【${preset.label}】(${preset.points > 0 ? `+${preset.points}` : preset.points}點)！`);
-  } else if (choice === "0" || choice === "全班") {
-    window.KingdomApp.store.awardAllStudents(preset.points, preset.label);
-    if (preset.points > 0) {
-      window.KingdomApp.sound.playFanfare();
-      window.KingdomApp.triggerConfetti();
-    }
-    showToast(`👑 全班 27 位小小兵套用【${preset.label}】(${preset.points > 0 ? `+${preset.points}` : preset.points}點)！`);
+  const isPlus = Number(preset.points) >= 0;
+  const iconEl = document.getElementById("presetBatchIcon");
+  const titleEl = document.getElementById("presetBatchTitle");
+  const deltaBadge = document.getElementById("presetBatchDeltaBadge");
+  const seatInput = document.getElementById("presetBatchSeatInput");
+
+  if (iconEl) iconEl.textContent = preset.icon || (isPlus ? '🌟' : '⚠️');
+  if (titleEl) titleEl.textContent = `快捷${isPlus ? '加分' : '扣分'}：${preset.label}`;
+  if (deltaBadge) {
+    deltaBadge.textContent = isPlus ? `+${preset.points} 🍎` : `${preset.points} ⚠️`;
+    deltaBadge.className = `text-xs font-black px-2.5 py-0.5 rounded-full text-white shadow-xs ${isPlus ? 'bg-emerald-600' : 'bg-rose-600'}`;
+  }
+
+  renderPresetBatchStudentsGrid();
+  syncPresetBatchSeatInputFromSelection();
+  updatePresetBatchCountUI();
+
+  modal.classList.remove("hidden");
+  if (seatInput) {
+    setTimeout(() => {
+      seatInput.focus();
+      seatInput.select();
+    }, 40);
+  }
+}
+
+function closePresetBatchPointsModal() {
+  const modal = document.getElementById("presetBatchPointsModal");
+  if (modal) modal.classList.add("hidden");
+  activePresetBatchId = null;
+}
+
+function renderPresetBatchStudentsGrid() {
+  const grid = document.getElementById("presetBatchStudentsGrid");
+  if (!grid) return;
+  const students = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.data.students) || [];
+  const presets = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.data.pointPresets) || [];
+  const preset = presets.find(p => p.id === activePresetBatchId);
+  const isPlus = !preset || Number(preset.points) >= 0;
+  const selClass = isPlus ? 'is-selected' : 'is-selected-minus';
+
+  grid.innerHTML = students.map(st => {
+    const sid = Number(st.id);
+    const isSel = presetBatchSelectedIds.has(sid);
+    const seatPad = String(st.seatNo).padStart(2, '0');
+    return `
+      <button type="button" data-preset-student-id="${sid}" data-seat-no="${st.seatNo}" onclick="togglePresetBatchStudent(${sid})" class="preset-batch-student-btn ${isSel ? selClass : 'bg-amber-50 hover:bg-amber-100 text-amber-950 border-amber-300'} border-2 rounded-xl px-2 py-2 text-left flex items-center justify-between gap-1 font-black text-xs cursor-pointer">
+        <span class="truncate"><span class="font-mono opacity-85 mr-1">${seatPad}</span>${st.name}</span>
+        <span class="text-xs shrink-0">${isSel ? '✓' : ''}</span>
+      </button>
+    `;
+  }).join('');
+}
+
+function updatePresetBatchCountUI() {
+  const count = presetBatchSelectedIds.size;
+  const badge = document.getElementById("presetBatchSelectedCount");
+  const btnText = document.getElementById("btnConfirmPresetBatchText");
+  if (badge) badge.textContent = `已選 ${count} 位`;
+  if (btnText) btnText.textContent = `確認批次套用 (${count} 人)`;
+}
+
+function syncPresetBatchSeatInputFromSelection() {
+  const input = document.getElementById("presetBatchSeatInput");
+  if (!input) return;
+  const students = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.data.students) || [];
+  const seats = students
+    .filter(st => presetBatchSelectedIds.has(Number(st.id)))
+    .map(st => Number(st.seatNo))
+    .sort((a, b) => a - b);
+  input.value = seats.join(' ');
+}
+
+function togglePresetBatchStudent(studentId) {
+  const sid = Number(studentId);
+  if (presetBatchSelectedIds.has(sid)) {
+    presetBatchSelectedIds.delete(sid);
   } else {
-    const seatNo = parseInt(choice, 10);
-    const student = window.KingdomApp.store.data.students.find(s => s.seatNo === seatNo);
-    if (!student) {
-      alert("找不到該座號的小小兵！");
-      return;
-    }
-    window.KingdomApp.store.awardSingleStudent(student.id, preset.points, preset.label);
-    window.KingdomApp.sound.playCoin();
-    showToast(`${student.name} 套用【${preset.label}】(${preset.points > 0 ? `+${preset.points}` : preset.points}點)！`);
+    presetBatchSelectedIds.add(sid);
+  }
+  renderPresetBatchStudentsGrid();
+  syncPresetBatchSeatInputFromSelection();
+  updatePresetBatchCountUI();
+}
+
+function handlePresetBatchSeatInput(text) {
+  const seatNumbers = parseSeatInputTokens(text);
+  const students = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.data.students) || [];
+  presetBatchSelectedIds = new Set();
+  seatNumbers.forEach(sNo => {
+    const st = students.find(s => Number(s.seatNo) === Number(sNo));
+    if (st) presetBatchSelectedIds.add(Number(st.id));
+  });
+  renderPresetBatchStudentsGrid();
+  updatePresetBatchCountUI();
+}
+
+function selectAllPresetBatchStudents(selectAll) {
+  const students = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.data.students) || [];
+  presetBatchSelectedIds = new Set();
+  if (selectAll) {
+    students.forEach(st => presetBatchSelectedIds.add(Number(st.id)));
+  }
+  renderPresetBatchStudentsGrid();
+  syncPresetBatchSeatInputFromSelection();
+  updatePresetBatchCountUI();
+}
+
+function invertPresetBatchStudents() {
+  const students = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.data.students) || [];
+  const nextSet = new Set();
+  students.forEach(st => {
+    const sid = Number(st.id);
+    if (!presetBatchSelectedIds.has(sid)) nextSet.add(sid);
+  });
+  presetBatchSelectedIds = nextSet;
+  renderPresetBatchStudentsGrid();
+  syncPresetBatchSeatInputFromSelection();
+  updatePresetBatchCountUI();
+}
+
+function submitPresetBatchPoints() {
+  const presets = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.data.pointPresets) || [];
+  const preset = presets.find(p => p.id === activePresetBatchId);
+  if (!preset) return;
+
+  const targetIds = Array.from(presetBatchSelectedIds);
+  if (targetIds.length === 0) {
+    showToast("請至少點選或輸入 1 位小小兵座號再套用！", "⚠️");
+    const inp = document.getElementById("presetBatchSeatInput");
+    if (inp) inp.focus();
+    return;
   }
 
+  const students = (window.KingdomApp.store.data.students) || [];
+  const pts = Number(preset.points) || 0;
+  const signPts = pts > 0 ? `+${pts}` : `${pts}`;
+
+  if (targetIds.length === students.length && students.length > 0) {
+    window.KingdomApp.store.awardAllStudents(pts, preset.label);
+  } else if (targetIds.length === 1) {
+    window.KingdomApp.store.awardSingleStudent(targetIds[0], pts, preset.label);
+  } else {
+    window.KingdomApp.store.batchAwardMultipleStudents(targetIds, pts, preset.label);
+  }
+
+  if (pts > 0) {
+    if (window.KingdomApp.sound && window.KingdomApp.sound.playFanfare) {
+      window.KingdomApp.sound.playFanfare();
+    }
+    if (targetIds.length >= 3 && window.KingdomApp.triggerConfetti) {
+      window.KingdomApp.triggerConfetti();
+    }
+  } else if (window.KingdomApp.sound && window.KingdomApp.sound.playCoin) {
+    window.KingdomApp.sound.playCoin();
+  }
+
+  showToast(`👑 已為 ${targetIds.length} 位小小兵套用【${preset.label}】(${signPts} 🍎)！`, preset.icon || '✨');
+  closePresetBatchPointsModal();
   showUndoNotificationBanner();
   renderPointsView();
+  if (typeof renderRosterView === 'function') renderRosterView();
 }
 
 function openAddPointPresetModal() {
@@ -12914,104 +13468,7 @@ function feedStudentInZooProjection(studentId) {
 function renderZooProjection() {
   const modal = document.getElementById("zooProjectionModal");
   if (!modal || modal.classList.contains("hidden")) return;
-
-  const students = window.KingdomApp.store.data.students || [];
-  const grid = document.getElementById("zooProjectionGrid");
-  const statsPill = document.getElementById("zooProjStatsPill");
-
-  let totalFood = 0;
-  let goldenCount = 0;
-  let doublePetCount = 0;
-
-  if (grid) {
-    grid.innerHTML = students.map(st => {
-      const seatPad = String(st.seatNo).padStart(2, '0');
-      const aType = (st.animalType || st.petType || 'lion').toLowerCase();
-      window.KingdomApp.store.syncStudentPets(st);
-      let lifetime = parseInt(st.lifetimePoints, 10);
-      if (isNaN(lifetime) || lifetime < 0) {
-        lifetime = 0;
-        st.lifetimePoints = 0;
-      }
-      totalFood += lifetime;
-      const petStatus = window.KingdomApp.getAnimalStatus(aType, lifetime);
-      if (petStatus.isGolden) goldenCount++;
-      const svgCode = window.KingdomApp.renderAnimalSVG(aType, petStatus.stageIndex);
-
-      const pets = st.pets || [{ type: aType }];
-      if (pets.length > 1) doublePetCount++;
-
-      // 一屏全覽：並列渲染該學生認養的所有寵物 (1隻、2隻或3隻)，一眼看清！
-      const petsListHtml = pets.map((p, idx) => {
-        const pType = (p.type || 'dog').toLowerCase();
-        const pExp = idx === 0 ? lifetime : Math.max(0, lifetime - idx * 500);
-        const pStatus = window.KingdomApp.getAnimalStatus(pType, pExp);
-        const pSvg = window.KingdomApp.renderAnimalSVG(pType, pStatus.stageIndex);
-        return `
-          <div onclick="feedStudentInZooProjection(${st.id})" class="flex-1 flex flex-col items-center justify-center p-1 rounded-xl bg-white/80 border border-emerald-300 hover:border-emerald-500 hover:bg-white shadow-2xs transition cursor-pointer transform hover:scale-105 active:scale-95" title="點擊投餵【${pStatus.animalName}】(+1 飽食)">
-            <div class="w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center filter drop-shadow-sm">
-              ${pSvg}
-            </div>
-            <div class="text-[11px] font-black text-emerald-950 mt-0.5 truncate max-w-[85px] leading-tight flex items-center space-x-0.5">
-              <span>${pStatus.animalIcon}</span>
-              <span>${pStatus.animalName}</span>
-            </div>
-            <div class="text-[9px] font-mono text-emerald-800 font-black mt-0.5">
-              ${pExp}點
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      return `
-        <div class="rounded-2xl p-2 sm:p-2.5 border-2 transition-all flex flex-col justify-between shadow-md hover:shadow-xl backdrop-blur-md ${petStatus.isGolden ? 'bg-gradient-to-b from-amber-50/95 to-yellow-100/95 border-amber-400 ring-2 ring-amber-300 shadow-amber-300/40' : 'bg-white/95 border-emerald-400 hover:border-emerald-500 shadow-emerald-200/40'}">
-          <div>
-            <!-- 座號、姓名、認養隻數列 (明亮陽光風格) -->
-            <div class="flex items-center justify-between pb-1 border-b border-emerald-200">
-              <div class="flex items-center space-x-1 min-w-0">
-                <span class="text-xs font-mono font-black text-emerald-950 bg-emerald-200 border border-emerald-300 px-1 py-0.2 rounded shadow-2xs">
-                  ${seatPad}號
-                </span>
-                <span class="text-sm sm:text-base font-cute font-black text-slate-900 truncate tracking-wide">${st.name}</span>
-              </div>
-              <div class="flex items-center space-x-1 shrink-0">
-                <span class="text-[9px] font-black ${pets.length > 1 ? 'bg-purple-100 text-purple-900 border border-purple-300' : 'bg-emerald-100 text-emerald-900 border border-emerald-300'} px-1.5 py-0.2 rounded">
-                  🐾 ${pets.length}隻
-                </span>
-                <span class="text-[11px] font-mono text-rose-600 font-black">🍎${st.points || 0}</span>
-              </div>
-            </div>
-
-            <!-- 核心：所有認養寵物並列展示舍 (一屏全覽無需上下滾動) -->
-            <div class="my-1.5 flex items-stretch justify-center gap-1.5 w-full">
-              ${petsListHtml}
-            </div>
-          </div>
-
-          <!-- 底部快速投餵按鈕 -->
-          <div class="pt-1 border-t border-emerald-200 flex items-center space-x-1">
-            <button type="button" onclick="feedStudentInZooProjection(${st.id})" class="flex-1 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-black text-[11px] shadow-xs transition active:scale-95" title="投餵飼料 1 顆蘋果">
-              🍎 投餵
-            </button>
-            <button type="button" onclick="awardSingleStudentInProjection(${st.id}, 1)" class="w-12 py-0.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-black text-[11px] shadow-xs transition active:scale-95" title="賞賜 +1 顆紅蘋果">
-              +1
-            </button>
-          </div>
-        </div>
-      `;
-    }).join('');
-  }
-
-  if (statsPill) {
-    statsPill.innerHTML = `
-      <span>🐾 全園 <strong>${students.length + doublePetCount}</strong> 隻動物棲息</span>
-      <span class="text-emerald-700">·</span>
-      <span>🍎 總飽食 <strong>${totalFood}</strong> 點</span>
-      <span class="text-emerald-700">·</span>
-      <span>👑 巨星 <strong>${goldenCount}</strong> 隻</span>
-      ${doublePetCount > 0 ? `<span class="text-emerald-700">·</span><span>✨ 雙寵 <strong>${doublePetCount}</strong> 位</span>` : ''}
-    `;
-  }
+  renderZooParkStage("zooProjectionGrid", "zooProjStatsPill", { isProjection: true });
 }
 
 function broadcastInstantAnnouncement(e) {
@@ -14223,8 +14680,9 @@ function handleSeatDirectInput(seatIdx, seatNoVal) {
   }
   
   const seatNo = parseInt(raw, 10);
-  if (isNaN(seatNo) || seatNo < 1 || seatNo > 27) {
-    showToast("⚠️ 座號請輸入 1 至 27！", "⚠️");
+  const maxSeatNo = Math.max(35, students.reduce((mx, s) => Math.max(mx, Number(s.seatNo) || 0), students.length || 28));
+  if (isNaN(seatNo) || seatNo < 1 || seatNo > maxSeatNo) {
+    showToast(`⚠️ 座號請輸入 1 至 ${maxSeatNo}！`, "⚠️");
     renderSeatingChart();
     return;
   }
@@ -16952,6 +17410,9 @@ function switchTimerTab(tab) {
     if (btnAlarm) btnAlarm.className = "flex-1 py-2 text-center text-xs sm:text-sm font-black rounded-lg transition bg-amber-950 text-amber-300 shadow";
     if (panelCountdown) panelCountdown.classList.add("hidden");
     if (panelAlarm) panelAlarm.classList.remove("hidden");
+    if (typeof renderClassAlarmsPanel === 'function') {
+      renderClassAlarmsPanel({ collapseRingtone: true });
+    }
     updateAlarmUI();
     renderAlarmPresets();
   }
@@ -17177,6 +17638,433 @@ function confirmResetAlarmPresetsToDefault() {
   renderAlarmPresets();
 }
 
+// ===================================================================
+// v126：手機風格多組固定鬧鐘控制器（各鬧鐘獨立音樂 ＋ 平日／假日／每天／單次／自訂星期 ＋ 鈴聲預設收合）
+// ===================================================================
+let editingClassAlarmId = null;
+let alarmEditorRepeatMode = 'weekdays';
+let alarmEditorRepeatDays = [1, 2, 3, 4, 5];
+let _currentRingingAlarmObj = null;
+
+function formatAlarmRepeatLabel(repeatMode, repeatDays = []) {
+  const mode = repeatMode || 'once';
+  if (mode === 'weekdays') return '💼 平日 (週一~五)';
+  if (mode === 'weekends') return '🏖️ 假日 (週六~日)';
+  if (mode === 'daily') return '🔁 每天';
+  if (mode === 'once') return '1️⃣ 僅一次';
+  const dayNames = ['日', '一', '二', '三', '四', '五', '六'];
+  const sorted = Array.isArray(repeatDays)
+    ? Array.from(new Set(repeatDays.map(d => parseInt(d, 10)).filter(d => !isNaN(d) && d >= 0 && d <= 6))).sort((a, b) => a - b)
+    : [];
+  if (sorted.length === 0) return '1️⃣ 僅一次';
+  if (sorted.length === 7) return '🔁 每天';
+  if (sorted.join(',') === '1,2,3,4,5') return '💼 平日 (週一~五)';
+  if (sorted.join(',') === '0,6') return '🏖️ 假日 (週六~日)';
+  return `🗓️ 週${sorted.map(d => dayNames[d]).join('、')}`;
+}
+
+function resolveAlarmMusicInfo(soundMode, soundId) {
+  const mode = soundMode || 'builtin';
+  const id = String(soundId || 'westminster');
+  const builtins = (window.KingdomApp && window.KingdomApp.ALARM_BUILTIN_RINGTONES) || [];
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const bellCfg = (store && typeof store.getBreakBellConfig === 'function')
+    ? store.getBreakBellConfig()
+    : { audioTracks: [], youtubeTracks: [] };
+
+  if (mode === 'builtin') {
+    const found = builtins.find(b => b.id === id) || builtins[0];
+    return {
+      mode: 'builtin',
+      id: found ? found.id : 'westminster',
+      label: found ? found.label : '🔔 經典西敏寺鐘聲',
+      track: found || null
+    };
+  }
+  if (mode === 'audio') {
+    const tr = (bellCfg.audioTracks || []).find(t => String(t.id) === id);
+    if (tr) return { mode: 'audio', id: tr.id, label: `📁 音檔：${tr.name}`, track: tr };
+  }
+  if (mode === 'youtube') {
+    const tr = (bellCfg.youtubeTracks || []).find(t => String(t.id) === id);
+    if (tr) return { mode: 'youtube', id: tr.id, label: `🎬 YouTube：${tr.name}`, track: tr };
+  }
+  if (mode === 'global') {
+    const active = typeof getActiveBreakBellSummary === 'function' ? getActiveBreakBellSummary() : { label: '🔔 系統預設鐘聲' };
+    return { mode: 'global', id: 'global', label: `🎼 跟隨系統 (${active.label})`, track: null };
+  }
+  return { mode: 'builtin', id: 'westminster', label: '🔔 經典西敏寺鐘聲', track: builtins[0] || null };
+}
+
+function parseAlarmMusicSelectValue(val) {
+  const raw = String(val || 'builtin:westminster');
+  const sepIdx = raw.indexOf(':');
+  if (sepIdx === -1) return { soundMode: 'builtin', soundId: 'westminster' };
+  return {
+    soundMode: raw.slice(0, sepIdx),
+    soundId: raw.slice(sepIdx + 1)
+  };
+}
+
+function toggleAlarmRingtoneDrawer(forceOpen) {
+  const body = document.getElementById('alarmRingtoneDrawerBody');
+  const btn = document.getElementById('btnToggleAlarmRingtoneDrawer');
+  const chev = document.getElementById('alarmRingtoneDrawerChevron');
+  if (!body) return;
+  const isHidden = body.classList.contains('hidden');
+  const shouldOpen = (typeof forceOpen === 'boolean') ? forceOpen : isHidden;
+  if (shouldOpen) {
+    body.classList.remove('hidden');
+    if (btn) btn.setAttribute('aria-expanded', 'true');
+    if (chev) chev.textContent = '收合鈴聲 ▲';
+  } else {
+    body.classList.add('hidden');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+    if (chev) chev.textContent = '展開設定 ▼';
+  }
+}
+
+function renderAlarmMusicSelectOptions(selectedCompoundValue) {
+  const sel = document.getElementById('alarmMusicSelect');
+  if (!sel) return;
+  const currentVal = selectedCompoundValue || sel.value || 'builtin:westminster';
+  const builtins = (window.KingdomApp && window.KingdomApp.ALARM_BUILTIN_RINGTONES) || [];
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const bellCfg = (store && typeof store.getBreakBellConfig === 'function')
+    ? store.getBreakBellConfig()
+    : { audioTracks: [], youtubeTracks: [] };
+
+  let html = '';
+  html += `<optgroup label="🔔 內建特色鬧鐘鈴聲（免網路即時播放）">`;
+  builtins.forEach(b => {
+    html += `<option value="builtin:${b.id}">${escapeContactHtml(b.label)} — ${escapeContactHtml(b.desc)}</option>`;
+  });
+  html += `</optgroup>`;
+
+  if (Array.isArray(bellCfg.audioTracks) && bellCfg.audioTracks.length > 0) {
+    html += `<optgroup label="📁 已上傳本機音檔">`;
+    bellCfg.audioTracks.forEach(t => {
+      html += `<option value="audio:${escapeContactHtml(t.id)}">📁 音檔：${escapeContactHtml(t.name)}</option>`;
+    });
+    html += `</optgroup>`;
+  }
+
+  if (Array.isArray(bellCfg.youtubeTracks) && bellCfg.youtubeTracks.length > 0) {
+    html += `<optgroup label="🎬 已新增 YouTube 音樂">`;
+    bellCfg.youtubeTracks.forEach(t => {
+      html += `<option value="youtube:${escapeContactHtml(t.id)}">🎬 YouTube：${escapeContactHtml(t.name)}</option>`;
+    });
+    html += `</optgroup>`;
+  }
+
+  html += `<optgroup label="🎼 系統同步">`;
+  html += `<option value="global:global">🎼 跟隨目前系統下課鐘聲</option>`;
+  html += `</optgroup>`;
+
+  sel.innerHTML = html;
+  const hasOption = Array.from(sel.options).some(opt => opt.value === currentVal);
+  sel.value = hasOption ? currentVal : 'builtin:westminster';
+  handleAlarmMusicSelectChange();
+}
+
+function handleAlarmMusicSelectChange() {
+  const sel = document.getElementById('alarmMusicSelect');
+  const previewEl = document.getElementById('alarmSelectedMusicPreview');
+  if (!sel || !previewEl) return;
+  const { soundMode, soundId } = parseAlarmMusicSelectValue(sel.value);
+  const info = resolveAlarmMusicInfo(soundMode, soundId);
+  previewEl.textContent = info.label;
+}
+
+function syncAlarmRepeatUI() {
+  const modeBtns = document.querySelectorAll('#alarmRepeatModeButtons .alarm-repeat-mode-btn');
+  modeBtns.forEach(btn => {
+    const m = btn.getAttribute('data-repeat-mode');
+    btn.classList.toggle('is-active', m === alarmEditorRepeatMode);
+  });
+  const dayBtns = document.querySelectorAll('#alarmRepeatDaysRow .alarm-day-pill');
+  dayBtns.forEach(btn => {
+    const d = parseInt(btn.getAttribute('data-alarm-day'), 10);
+    btn.classList.toggle('is-active', alarmEditorRepeatDays.includes(d));
+  });
+  const summaryEl = document.getElementById('alarmRepeatSummaryBadge');
+  if (summaryEl) {
+    summaryEl.textContent = formatAlarmRepeatLabel(alarmEditorRepeatMode, alarmEditorRepeatDays);
+  }
+}
+
+function setAlarmRepeatMode(mode) {
+  alarmEditorRepeatMode = mode || 'once';
+  if (alarmEditorRepeatMode === 'weekdays') {
+    alarmEditorRepeatDays = [1, 2, 3, 4, 5];
+  } else if (alarmEditorRepeatMode === 'weekends') {
+    alarmEditorRepeatDays = [0, 6];
+  } else if (alarmEditorRepeatMode === 'daily') {
+    alarmEditorRepeatDays = [0, 1, 2, 3, 4, 5, 6];
+  } else if (alarmEditorRepeatMode === 'once') {
+    alarmEditorRepeatDays = [];
+  } else if (alarmEditorRepeatMode === 'custom' && alarmEditorRepeatDays.length === 0) {
+    alarmEditorRepeatDays = [1, 3, 5];
+  }
+  syncAlarmRepeatUI();
+}
+
+function toggleAlarmRepeatDay(dayIdx) {
+  const d = parseInt(dayIdx, 10);
+  if (isNaN(d) || d < 0 || d > 6) return;
+  const set = new Set(alarmEditorRepeatDays);
+  if (set.has(d)) set.delete(d);
+  else set.add(d);
+  alarmEditorRepeatDays = Array.from(set).sort((a, b) => a - b);
+  const joined = alarmEditorRepeatDays.join(',');
+  if (alarmEditorRepeatDays.length === 0) alarmEditorRepeatMode = 'once';
+  else if (joined === '1,2,3,4,5') alarmEditorRepeatMode = 'weekdays';
+  else if (joined === '0,6') alarmEditorRepeatMode = 'weekends';
+  else if (alarmEditorRepeatDays.length === 7) alarmEditorRepeatMode = 'daily';
+  else alarmEditorRepeatMode = 'custom';
+  syncAlarmRepeatUI();
+}
+
+function resetAlarmEditorForm() {
+  editingClassAlarmId = null;
+  const heading = document.getElementById('alarmEditorHeading');
+  const cancelBtn = document.getElementById('btnCancelAlarmEdit');
+  const saveIcon = document.getElementById('btnSaveClassAlarmIcon');
+  const saveText = document.getElementById('btnSaveClassAlarmText');
+  if (heading) heading.textContent = '⏰ 新增固定／定時鬧鐘';
+  if (cancelBtn) cancelBtn.classList.add('hidden');
+  if (saveIcon) saveIcon.textContent = '➕';
+  if (saveText) saveText.textContent = '加入固定鬧鐘並啟用';
+  setAlarmRepeatMode('weekdays');
+  renderAlarmMusicSelectOptions('builtin:westminster');
+}
+
+function renderClassAlarmsList() {
+  const listEl = document.getElementById('classAlarmsList');
+  const countBadge = document.getElementById('classAlarmsCountBadge');
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const alarms = (store && typeof store.getClassAlarms === 'function') ? store.getClassAlarms() : [];
+  const enabledCount = alarms.filter(a => a.enabled).length;
+
+  if (countBadge) {
+    countBadge.textContent = `${enabledCount}/${alarms.length} 組啟用`;
+  }
+  if (!listEl) return;
+
+  if (alarms.length === 0) {
+    listEl.innerHTML = `
+      <div class="text-center py-3 px-2 bg-amber-50/70 rounded-xl border border-dashed border-amber-300 text-xs font-bold text-amber-800/80">
+        尚未建立固定鬧鐘！可在下方選擇時間、平日／假日重複與專屬音樂，按「➕ 加入固定鬧鐘並啟用」建立多組鬧鐘。
+      </div>
+    `;
+    return;
+  }
+
+  listEl.innerHTML = alarms.map(a => {
+    const repeatText = formatAlarmRepeatLabel(a.repeatMode, a.repeatDays);
+    const musicInfo = resolveAlarmMusicInfo(a.soundMode, a.soundId);
+    const isEditing = editingClassAlarmId && String(editingClassAlarmId) === String(a.id);
+    return `
+      <div data-alarm-id="${escapeContactHtml(a.id)}" class="flex items-center justify-between gap-2 p-2.5 rounded-xl border-2 transition ${isEditing ? 'bg-amber-100/90 border-amber-500 ring-2 ring-amber-300' : (a.enabled ? 'bg-emerald-50/75 border-emerald-300' : 'bg-slate-50 border-slate-200 opacity-75')}">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-baseline flex-wrap gap-x-2 gap-y-0.5">
+            <span class="font-digital text-2xl font-black tracking-wide ${a.enabled ? 'text-amber-950' : 'text-slate-500'}">${escapeContactHtml(a.time)}</span>
+            <span class="text-xs font-black truncate ${a.enabled ? 'text-slate-800' : 'text-slate-500'}">${escapeContactHtml(a.label)}</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 mt-1">
+            <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 border border-sky-300">${escapeContactHtml(repeatText)}</span>
+            <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 truncate max-w-[200px]" title="${escapeContactHtml(musicInfo.label)}">${escapeContactHtml(musicInfo.label)}</span>
+          </div>
+        </div>
+        <div class="flex items-center space-x-1.5 shrink-0">
+          <button type="button" onclick="previewClassAlarmItem('${escapeContactHtml(a.id)}')" class="px-2 py-1 rounded-lg bg-white hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-black cursor-pointer" title="試聽此鬧鐘專屬音樂">▶️</button>
+          <button type="button" onclick="editClassAlarmItem('${escapeContactHtml(a.id)}')" class="px-2 py-1 rounded-lg bg-white hover:bg-sky-100 border border-sky-300 text-sky-900 text-xs font-black cursor-pointer" title="編輯此鬧鐘">✏️</button>
+          <button type="button" onclick="deleteClassAlarmItem('${escapeContactHtml(a.id)}')" class="px-2 py-1 rounded-lg bg-white hover:bg-rose-100 border border-rose-300 text-rose-700 text-xs font-black cursor-pointer" title="刪除此鬧鐘">🗑️</button>
+          <button type="button" role="switch" aria-checked="${a.enabled ? 'true' : 'false'}" onclick="toggleClassAlarmItem('${escapeContactHtml(a.id)}')" class="alarm-toggle-switch ${a.enabled ? 'is-on' : ''}" title="${a.enabled ? '點擊關閉此鬧鐘' : '點擊啟用此鬧鐘'}"></button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderClassAlarmsPanel(options = {}) {
+  renderClassAlarmsList();
+  syncAlarmRepeatUI();
+  renderAlarmMusicSelectOptions();
+  updateActiveBellLabelUI();
+  if (options && options.collapseRingtone) {
+    toggleAlarmRingtoneDrawer(false);
+  }
+}
+
+function saveClassAlarmFromForm() {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || typeof store.addClassAlarm !== 'function') return;
+
+  const timeInput = document.getElementById('alarmTimeInput');
+  const labelInput = document.getElementById('alarmLabelInput');
+  const musicSel = document.getElementById('alarmMusicSelect');
+
+  const time = (timeInput && timeInput.value) ? timeInput.value.trim() : '10:10';
+  const label = (labelInput && labelInput.value.trim()) || '課堂定時提醒';
+  const { soundMode, soundId } = parseAlarmMusicSelectValue(musicSel ? musicSel.value : 'builtin:westminster');
+  const musicInfo = resolveAlarmMusicInfo(soundMode, soundId);
+
+  const payload = {
+    time,
+    label,
+    enabled: true,
+    repeatMode: alarmEditorRepeatMode,
+    repeatDays: [...alarmEditorRepeatDays],
+    soundMode: musicInfo.mode,
+    soundId: musicInfo.id,
+    soundLabel: musicInfo.label
+  };
+
+  if (editingClassAlarmId) {
+    store.updateClassAlarm(editingClassAlarmId, payload);
+    showToast(`💾 已更新鬧鐘 ${time}【${label}】(${formatAlarmRepeatLabel(payload.repeatMode, payload.repeatDays)}・${musicInfo.label})`, '⏰');
+  } else {
+    store.addClassAlarm(payload);
+    showToast(`⏰ 已新增固定鬧鐘 ${time}【${label}】(${formatAlarmRepeatLabel(payload.repeatMode, payload.repeatDays)}・${musicInfo.label})`, '🔔');
+  }
+
+  resetAlarmEditorForm();
+  renderClassAlarmsList();
+  updateAlarmUI();
+}
+
+function editClassAlarmItem(id) {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const alarms = (store && typeof store.getClassAlarms === 'function') ? store.getClassAlarms() : [];
+  const target = alarms.find(a => String(a.id) === String(id));
+  if (!target) return;
+
+  editingClassAlarmId = target.id;
+  const timeInput = document.getElementById('alarmTimeInput');
+  const labelInput = document.getElementById('alarmLabelInput');
+  const heading = document.getElementById('alarmEditorHeading');
+  const cancelBtn = document.getElementById('btnCancelAlarmEdit');
+  const saveIcon = document.getElementById('btnSaveClassAlarmIcon');
+  const saveText = document.getElementById('btnSaveClassAlarmText');
+
+  if (timeInput) timeInput.value = target.time;
+  if (labelInput) labelInput.value = target.label;
+  alarmEditorRepeatMode = target.repeatMode || 'once';
+  alarmEditorRepeatDays = Array.isArray(target.repeatDays) ? [...target.repeatDays] : [];
+  syncAlarmRepeatUI();
+  renderAlarmMusicSelectOptions(`${target.soundMode || 'builtin'}:${target.soundId || 'westminster'}`);
+
+  if (heading) heading.textContent = `✏️ 編輯鬧鐘：${target.time} ${target.label}`;
+  if (cancelBtn) cancelBtn.classList.remove('hidden');
+  if (saveIcon) saveIcon.textContent = '💾';
+  if (saveText) saveText.textContent = '儲存鬧鐘修改';
+  renderClassAlarmsList();
+}
+
+function toggleClassAlarmItem(id) {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || typeof store.toggleClassAlarm !== 'function') return;
+  const updated = store.toggleClassAlarm(id);
+  if (updated) {
+    showToast(updated.enabled
+      ? `⏰ 已開啟鬧鐘 ${updated.time}【${updated.label}】(${formatAlarmRepeatLabel(updated.repeatMode, updated.repeatDays)})`
+      : `🔕 已暫停鬧鐘 ${updated.time}【${updated.label}】`, updated.enabled ? '⏰' : 'ℹ️');
+  }
+  renderClassAlarmsList();
+  updateAlarmUI();
+}
+
+function deleteClassAlarmItem(id) {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || typeof store.deleteClassAlarm !== 'function') return;
+  const alarms = store.getClassAlarms();
+  const target = alarms.find(a => String(a.id) === String(id));
+  if (!confirm(`確定要刪除鬧鐘【${target ? `${target.time} ${target.label}` : '此項目'}】嗎？`)) return;
+  if (editingClassAlarmId && String(editingClassAlarmId) === String(id)) {
+    resetAlarmEditorForm();
+  }
+  store.deleteClassAlarm(id);
+  renderClassAlarmsList();
+  updateAlarmUI();
+  showToast('🗑️ 已刪除該鬧鐘', '✨');
+}
+
+function previewSelectedAlarmMusic() {
+  const musicSel = document.getElementById('alarmMusicSelect');
+  const { soundMode, soundId } = parseAlarmMusicSelectValue(musicSel ? musicSel.value : 'builtin:westminster');
+  const info = resolveAlarmMusicInfo(soundMode, soundId);
+  playAlarmSoundBySpec(info.mode, info.id, { loop: false });
+  showToast(`▶️ 正在試聽：${info.label}`, '🎵');
+}
+
+function previewClassAlarmItem(id) {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const alarms = (store && typeof store.getClassAlarms === 'function') ? store.getClassAlarms() : [];
+  const target = alarms.find(a => String(a.id) === String(id));
+  if (!target) return;
+  const info = resolveAlarmMusicInfo(target.soundMode, target.soundId);
+  playAlarmSoundBySpec(info.mode, info.id, { loop: false });
+  showToast(`▶️ 試聽【${target.time} ${target.label}】專屬音樂：${info.label}`, '🎵');
+}
+
+function startBuiltinAlarmMelodyLoop(melodyId = 'westminster', options = {}) {
+  const loop = Boolean(options && options.loop);
+  stopBreakBellMusic();
+  const builtins = (window.KingdomApp && window.KingdomApp.ALARM_BUILTIN_RINGTONES) || [];
+  const def = builtins.find(b => b.id === melodyId) || builtins[0] || { id: 'westminster', loopMs: 3600 };
+  const playOnce = () => {
+    if (window.KingdomApp && window.KingdomApp.sound) {
+      if (typeof window.KingdomApp.sound.playAlarmMelody === 'function') {
+        window.KingdomApp.sound.playAlarmMelody(def.id);
+      } else {
+        window.KingdomApp.sound.playBreakBell();
+      }
+    }
+  };
+  playOnce();
+  if (loop) {
+    _alarmDefaultBellLoopInterval = setInterval(playOnce, def.loopMs || 3600);
+  }
+}
+
+async function playAlarmSoundBySpec(soundMode, soundId, options = {}) {
+  const loop = Boolean(options && options.loop);
+  const info = resolveAlarmMusicInfo(soundMode, soundId);
+  if (info.mode === 'audio' && info.track) {
+    await playBreakBellAudioTrack(info.track, { loop });
+    return info;
+  }
+  if (info.mode === 'youtube' && info.track) {
+    playBreakBellYoutubeTrack(info.track, { loop });
+    return info;
+  }
+  if (info.mode === 'global') {
+    await playActiveBreakBell({ loop });
+    return info;
+  }
+  startBuiltinAlarmMelodyLoop(info.id, { loop });
+  return info;
+}
+
+function checkScheduledClassAlarms(now, dateStr, timeHM) {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || typeof store.getClassAlarms !== 'function') return null;
+  const alarms = store.getClassAlarms();
+  for (let i = 0; i < alarms.length; i++) {
+    const a = alarms[i];
+    if (!a.enabled || a.time !== timeHM) continue;
+    if (a.lastTriggeredDate === dateStr && a.lastTriggeredMinute === timeHM) continue;
+    if (!store.shouldClassAlarmFireOnDate(a, now)) continue;
+    store.markClassAlarmTriggered(a.id, dateStr, timeHM);
+    triggerAlarmRing(a);
+    renderClassAlarmsList();
+    updateAlarmUI();
+    return a;
+  }
+  return null;
+}
+
 function setAlarmPreset(timeStr, label) {
   alarmTargetTime = timeStr;
   alarmActivityLabel = label;
@@ -17184,9 +18072,7 @@ function setAlarmPreset(timeStr, label) {
   const labelInput = document.getElementById("alarmLabelInput");
   if (timeInput) timeInput.value = timeStr;
   if (labelInput) labelInput.value = label;
-  isAlarmActive = true;
-  updateAlarmUI();
-  showToast(`⏰ 已設定課堂定時鬧鐘：${timeStr}【${label}】`, "⏰");
+  showToast(`⚡ 已帶入時間 ${timeStr}【${label}】，可選平日／假日與專屬音樂後按「加入固定鬧鐘」！`, "⏰");
 }
 
 function toggleAlarmEnabled() {
@@ -17199,85 +18085,140 @@ function toggleAlarmEnabled() {
   updateAlarmUI();
   if (isAlarmActive) {
     lastAlarmRungMinute = "";
-    showToast(`⏰ 定時鬧鐘已啟用！將於 ${alarmTargetTime} 持續響鈴至關閉`, "🔔");
+    showToast(`⏰ 臨時單次鬧鐘已啟用！將於 ${alarmTargetTime} 持續響鈴至關閉`, "🔔");
   } else {
     if (typeof stopBreakBellMusic === 'function') stopBreakBellMusic();
     const overlay = document.getElementById("alarmAlertOverlay");
     if (overlay) overlay.classList.add("hidden");
-    showToast("⏰ 定時鬧鐘已關閉並停止音樂", "ℹ️");
+    showToast("⏰ 臨時單次鬧鐘已關閉並停止音樂", "ℹ️");
   }
 }
 
 function updateAlarmUI() {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const alarms = (store && typeof store.getClassAlarms === 'function') ? store.getClassAlarms() : [];
+  const activeAlarms = alarms.filter(a => a.enabled);
+  const totalActiveCount = activeAlarms.length + (isAlarmActive ? 1 : 0);
+
   const badge = document.getElementById("alarmStatusBadge");
   const btn = document.getElementById("btnToggleAlarm");
   const toggleIcon = document.getElementById("alarmToggleIcon");
   const toggleText = document.getElementById("alarmToggleText");
 
   if (badge) {
-    if (isAlarmActive) {
-      badge.textContent = `⏰ 鬧鐘已啟用 (${alarmTargetTime})`;
-      badge.className = "text-xs font-black px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 animate-pulse";
+    if (totalActiveCount > 0) {
+      const nextHint = activeAlarms.length > 0 ? activeAlarms[0].time : alarmTargetTime;
+      badge.textContent = activeAlarms.length > 0
+        ? `⏰ 已啟用 ${totalActiveCount} 組鬧鐘 (${nextHint}${totalActiveCount > 1 ? ' 等' : ''})`
+        : `⏰ 臨時鬧鐘啟用 (${alarmTargetTime})`;
+      badge.className = "inline-block text-xs font-black px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 animate-pulse";
     } else {
-      badge.textContent = "鬧鐘未啟用";
-      badge.className = "text-xs font-black px-2.5 py-1 rounded-full bg-slate-200 text-slate-700";
+      badge.textContent = "尚未啟用鬧鐘";
+      badge.className = "inline-block text-xs font-black px-2.5 py-1 rounded-full bg-slate-200 text-slate-700";
     }
   }
 
   if (btn) {
     if (isAlarmActive) {
-      btn.className = "px-6 py-2.5 rounded-xl font-black text-sm shadow-md bg-rose-600 hover:bg-rose-500 text-white flex items-center space-x-1.5 transition";
+      btn.className = "px-3.5 py-2 rounded-xl font-black text-xs shadow-sm bg-rose-600 hover:bg-rose-500 text-white flex items-center space-x-1 transition cursor-pointer";
       if (toggleIcon) toggleIcon.textContent = "🔕";
-      if (toggleText) toggleText.textContent = "關閉定時鬧鐘";
+      if (toggleText) toggleText.textContent = `停止臨時鬧鐘 (${alarmTargetTime})`;
     } else {
-      btn.className = "px-6 py-2.5 rounded-xl font-black text-sm shadow-md bg-emerald-600 hover:bg-emerald-500 text-white flex items-center space-x-1.5 transition";
-      if (toggleIcon) toggleIcon.textContent = "⏰";
-      if (toggleText) toggleText.textContent = "啟用定時鬧鐘";
+      btn.className = "px-3.5 py-2 rounded-xl font-black text-xs shadow-sm bg-white hover:bg-amber-100 text-amber-950 border border-amber-400 flex items-center space-x-1 transition cursor-pointer";
+      if (toggleIcon) toggleIcon.textContent = "⚡";
+      if (toggleText) toggleText.textContent = "快速單次提醒";
     }
   }
 
   const navBtn = document.getElementById("btnNavAlarm");
   if (navBtn) {
-    if (isAlarmActive) {
+    if (totalActiveCount > 0) {
+      const summary = activeAlarms.length > 1
+        ? `鬧鐘: ${totalActiveCount}組`
+        : `鬧鐘: ${activeAlarms.length === 1 ? activeAlarms[0].time : alarmTargetTime}`;
       navBtn.className = "px-2.5 py-1.5 rounded-xl bg-rose-600 text-white border border-rose-400 font-black hover:bg-rose-500 transition shadow-sm flex items-center space-x-1 text-xs animate-pulse whitespace-nowrap shrink-0";
-      navBtn.innerHTML = `<span>⏰</span><span class="whitespace-nowrap font-bold">鬧鐘: ${alarmTargetTime}</span>`;
+      navBtn.innerHTML = `<span>⏰</span><span class="whitespace-nowrap font-bold">${summary}</span>`;
     } else {
-      navBtn.className = "px-2.5 py-1.5 rounded-xl bg-amber-100/90 border border-amber-500 text-amber-950 font-black hover:bg-amber-200 transition shadow-sm flex items-center space-x-1 text-xs whitespace-nowrap shrink-0";
-      navBtn.innerHTML = `<span>⏰</span><span class="whitespace-nowrap font-bold">定時鬧鐘</span>`;
+      navBtn.className = "w-full text-left px-3 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-950 font-black flex items-center space-x-2.5 transition cursor-pointer";
+      navBtn.innerHTML = `<span class="text-lg">⏰</span><div><div class="text-xs font-black">定時鬧鐘</div><div class="text-[11px] font-bold text-amber-800/80">課堂作息定時鬧鐘與下課鐘聲</div></div>`;
     }
   }
 
   updateFloatingTimerBar();
 }
 
-function triggerAlarmRing() {
+function triggerAlarmRing(alarmObj) {
   _isAlarmRinging = true;
-  if (typeof playActiveBreakBell === 'function') {
-    // v68：鬧鐘響起後音樂持續循環播放，直到導師手動關閉鬧鐘才停止
-    playActiveBreakBell({ loop: true });
+  _currentRingingAlarmObj = alarmObj || null;
+
+  let displayTime = alarmTargetTime;
+  let displayLabel = alarmActivityLabel || "課堂活動時間到！";
+  let displayRepeat = "1️⃣ 單次提醒";
+  let musicLabel = "";
+
+  if (alarmObj && typeof alarmObj === 'object') {
+    displayTime = alarmObj.time || displayTime;
+    displayLabel = alarmObj.label || displayLabel;
+    displayRepeat = formatAlarmRepeatLabel(alarmObj.repeatMode, alarmObj.repeatDays);
+    const info = resolveAlarmMusicInfo(alarmObj.soundMode, alarmObj.soundId);
+    musicLabel = info.label;
+    // v126：播放這顆鬧鐘的專屬音樂，並持續循環到手動關閉
+    playAlarmSoundBySpec(info.mode, info.id, { loop: true });
   } else {
-    window.KingdomApp.sound.playBreakBell();
+    const musicSel = document.getElementById('alarmMusicSelect');
+    if (musicSel && musicSel.value) {
+      const { soundMode, soundId } = parseAlarmMusicSelectValue(musicSel.value);
+      const info = resolveAlarmMusicInfo(soundMode, soundId);
+      musicLabel = info.label;
+      playAlarmSoundBySpec(info.mode, info.id, { loop: true });
+    } else if (typeof playActiveBreakBell === 'function') {
+      const info = getActiveBreakBellSummary();
+      musicLabel = info.label;
+      playActiveBreakBell({ loop: true });
+    } else if (window.KingdomApp && window.KingdomApp.sound) {
+      musicLabel = '🔔 經典西敏寺鐘聲';
+      window.KingdomApp.sound.playBreakBell();
+    }
   }
-  window.KingdomApp.triggerConfetti();
+
+  if (window.KingdomApp && window.KingdomApp.triggerConfetti) {
+    window.KingdomApp.triggerConfetti();
+  }
 
   const overlay = document.getElementById("alarmAlertOverlay");
   const overlayTime = document.getElementById("alarmAlertOverlayTime");
   const overlayLabel = document.getElementById("alarmAlertOverlayLabel");
+  const overlayMusic = document.getElementById("alarmAlertOverlayMusic");
+  const overlayRepeat = document.getElementById("alarmAlertOverlayRepeat");
 
-  if (overlayTime) overlayTime.textContent = alarmTargetTime;
-  if (overlayLabel) overlayLabel.textContent = alarmActivityLabel || "課堂活動時間到！";
-  if (overlay) overlay.classList.remove("hidden");
+  if (overlayTime) overlayTime.textContent = displayTime;
+  if (overlayLabel) overlayLabel.textContent = displayLabel;
+  if (overlayMusic) overlayMusic.textContent = musicLabel || '🔔 經典西敏寺鐘聲';
+  if (overlayRepeat) overlayRepeat.textContent = displayRepeat;
+  if (overlay) {
+    overlay.classList.remove("hidden");
+    if (typeof mountOverlayAboveFullscreen === 'function') {
+      mountOverlayAboveFullscreen(overlay);
+    }
+  }
 }
 
 function dismissAlarmAlert() {
   _isAlarmRinging = false;
+  _currentRingingAlarmObj = null;
   const overlay = document.getElementById("alarmAlertOverlay");
-  if (overlay) overlay.classList.add("hidden");
+  if (overlay) {
+    overlay.classList.add("hidden");
+    if (typeof restoreOverlayToBody === 'function') {
+      restoreOverlayToBody(overlay);
+    }
+  }
   if (typeof stopBreakBellMusic === 'function') stopBreakBellMusic();
   if (typeof isAlarmActive !== 'undefined' && isAlarmActive) {
     isAlarmActive = false;
-    if (typeof updateAlarmUI === 'function') updateAlarmUI();
   }
+  if (typeof renderClassAlarmsList === 'function') renderClassAlarmsList();
+  if (typeof updateAlarmUI === 'function') updateAlarmUI();
 }
 
 // ===================================================================
@@ -17326,6 +18267,8 @@ function closeBreakBellManagerModal() {
   const modal = document.getElementById('breakBellManagerModal');
   if (modal) modal.classList.add('hidden');
   updateActiveBellLabelUI();
+  if (typeof renderAlarmMusicSelectOptions === 'function') renderAlarmMusicSelectOptions();
+  if (typeof renderClassAlarmsList === 'function') renderClassAlarmsList();
 }
 
 function renderBreakBellManagerLists() {
@@ -18724,12 +19667,13 @@ function confirmAssignSeatFromKeyboard() {
     showToast("⚠️ 請先鍵盤輸入欲指派之座號 (1~27)！", "⚠️");
     return;
   }
+  const students = window.KingdomApp.store.data.students || [];
+  const maxSeatNo = Math.max(35, students.reduce((mx, s) => Math.max(mx, Number(s.seatNo) || 0), students.length || 28));
   const seatNo = parseInt(raw, 10);
-  if (isNaN(seatNo) || seatNo < 1 || seatNo > 27) {
-    showToast("⚠️ 座號請輸入 1 至 27！", "⚠️");
+  if (isNaN(seatNo) || seatNo < 1 || seatNo > maxSeatNo) {
+    showToast(`⚠️ 座號請輸入 1 至 ${maxSeatNo}！`, "⚠️");
     return;
   }
-  const students = window.KingdomApp.store.data.students || [];
   const st = students.find(s => Number(s.seatNo) === seatNo || Number(s.id) === seatNo);
   if (!st) {
     showToast(`⚠️ 找不到座號 ${seatNo} 號學生！`, "⚠️");
@@ -20590,7 +21534,7 @@ if (typeof window !== 'undefined') {
   // 即使在大屏聯絡簿投影、大屏座位表、動物園大屏、計時器或任意 Fullscreen API 全螢幕狀態下，
   // 都能 100% 穿透 Top Layer 跳出來覆蓋顯示，且不需退出大螢幕！
   // ===================================================================
-  const TOP_OVERLAY_MODAL_IDS = ['liveBroadcastPopupModal', 'fairyWhiteboardAutoPopupModal'];
+  const TOP_OVERLAY_MODAL_IDS = ['liveBroadcastPopupModal', 'fairyWhiteboardAutoPopupModal', 'globalBigClockWidget', 'alarmAlertOverlay'];
 
   function getActiveFullscreenOverlayHost(modalEl, { forceBody = false } = {}) {
     if (forceBody || !document.body) return document.body;
@@ -20688,9 +21632,244 @@ if (typeof window !== 'undefined') {
     }
   });
 
+  // ===================================================================
+  // ★ v125：全站跨介面懸浮大時鐘控制器 (#globalBigClockWidget)
+  // 無論切換到任何介面、大屏投影或原生全螢幕皆可即時顯示時間，支援 4 段縮放與自由拖曳！
+  // ===================================================================
+  const GLOBAL_CLOCK_SIZES = ['sm', 'md', 'lg', 'xl'];
+  const GLOBAL_CLOCK_LS_VISIBLE = 'xining_global_big_clock_visible';
+  const GLOBAL_CLOCK_LS_SIZE = 'xining_global_big_clock_size';
+  const GLOBAL_CLOCK_LS_POS = 'xining_global_big_clock_pos';
+  let globalBigClockInterval = null;
+  let globalBigClockDragBound = false;
+
+  function updateGlobalBigClock() {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const ss = String(now.getSeconds()).padStart(2, '0');
+    const timeStr = `${hh}:${mm}:${ss}`;
+    const shortTimeStr = `${hh}:${mm}:${ss}`;
+    const weekDays = ['日', '一', '二', '三', '四', '五', '六'];
+    const dateStr = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')} 星期${weekDays[now.getDay()]}`;
+
+    const navDigits = document.getElementById('navGlobalClockDigits');
+    if (navDigits) navDigits.textContent = shortTimeStr;
+
+    const widgetDigits = document.getElementById('globalBigClockDigits');
+    if (widgetDigits) widgetDigits.textContent = timeStr;
+
+    const widgetDate = document.getElementById('globalBigClockDate');
+    if (widgetDate) widgetDate.textContent = dateStr;
+  }
+
+  function applyGlobalBigClockSize(sizeKey) {
+    const widget = document.getElementById('globalBigClockWidget');
+    if (!widget) return;
+    const validKey = GLOBAL_CLOCK_SIZES.includes(sizeKey) ? sizeKey : 'md';
+    GLOBAL_CLOCK_SIZES.forEach(sz => widget.classList.remove(`global-clock-size-${sz}`));
+    widget.classList.add(`global-clock-size-${validKey}`);
+    widget.setAttribute('data-clock-size', validKey);
+    try { localStorage.setItem(GLOBAL_CLOCK_LS_SIZE, validKey); } catch (_) {}
+  }
+
+  function cycleGlobalBigClockSize(delta = 1) {
+    const widget = document.getElementById('globalBigClockWidget');
+    if (!widget) return;
+    const cur = widget.getAttribute('data-clock-size') || 'md';
+    const idx = Math.max(0, GLOBAL_CLOCK_SIZES.indexOf(cur));
+    const nextIdx = Math.min(GLOBAL_CLOCK_SIZES.length - 1, Math.max(0, idx + (delta >= 0 ? 1 : -1)));
+    applyGlobalBigClockSize(GLOBAL_CLOCK_SIZES[nextIdx]);
+  }
+
+  function resetGlobalBigClockPosition() {
+    const widget = document.getElementById('globalBigClockWidget');
+    if (!widget) return;
+    widget.style.left = '';
+    widget.style.top = '88px';
+    widget.style.right = '18px';
+    widget.style.bottom = '';
+    try { localStorage.removeItem(GLOBAL_CLOCK_LS_POS); } catch (_) {}
+  }
+
+  function restoreGlobalBigClockPosition() {
+    const widget = document.getElementById('globalBigClockWidget');
+    if (!widget) return;
+    try {
+      const raw = localStorage.getItem(GLOBAL_CLOCK_LS_POS);
+      if (!raw) return;
+      const pos = JSON.parse(raw);
+      if (pos && typeof pos.left === 'number' && typeof pos.top === 'number') {
+        const maxLeft = Math.max(10, window.innerWidth - 200);
+        const maxTop = Math.max(10, window.innerHeight - 90);
+        widget.style.right = 'auto';
+        widget.style.left = `${Math.max(8, Math.min(maxLeft, pos.left))}px`;
+        widget.style.top = `${Math.max(8, Math.min(maxTop, pos.top))}px`;
+      }
+    } catch (_) {}
+  }
+
+  function bindGlobalBigClockDrag() {
+    if (globalBigClockDragBound) return;
+    const widget = document.getElementById('globalBigClockWidget');
+    const handle = document.getElementById('globalBigClockHeader');
+    if (!widget || !handle) return;
+    globalBigClockDragBound = true;
+
+    let dragging = false;
+    let startX = 0;
+    let startY = 0;
+    let origLeft = 0;
+    let origTop = 0;
+
+    function onStart(clientX, clientY, target) {
+      if (target && target.closest && target.closest('button')) return;
+      dragging = true;
+      const rect = widget.getBoundingClientRect();
+      startX = clientX;
+      startY = clientY;
+      origLeft = rect.left;
+      origTop = rect.top;
+      widget.style.right = 'auto';
+      widget.style.left = `${origLeft}px`;
+      widget.style.top = `${origTop}px`;
+      widget.classList.add('is-dragging');
+    }
+
+    function onMove(clientX, clientY) {
+      if (!dragging) return;
+      const dx = clientX - startX;
+      const dy = clientY - startY;
+      const maxLeft = Math.max(8, window.innerWidth - widget.offsetWidth - 8);
+      const maxTop = Math.max(8, window.innerHeight - widget.offsetHeight - 8);
+      const nextLeft = Math.max(8, Math.min(maxLeft, origLeft + dx));
+      const nextTop = Math.max(8, Math.min(maxTop, origTop + dy));
+      widget.style.left = `${nextLeft}px`;
+      widget.style.top = `${nextTop}px`;
+    }
+
+    function onEnd() {
+      if (!dragging) return;
+      dragging = false;
+      widget.classList.remove('is-dragging');
+      try {
+        localStorage.setItem(GLOBAL_CLOCK_LS_POS, JSON.stringify({
+          left: parseFloat(widget.style.left) || 18,
+          top: parseFloat(widget.style.top) || 74
+        }));
+      } catch (_) {}
+    }
+
+    handle.addEventListener('mousedown', (e) => {
+      onStart(e.clientX, e.clientY, e.target);
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (dragging) onMove(e.clientX, e.clientY);
+    });
+    window.addEventListener('mouseup', onEnd);
+
+    handle.addEventListener('touchstart', (e) => {
+      if (e.touches && e.touches[0]) {
+        onStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
+      }
+    }, { passive: true });
+    window.addEventListener('touchmove', (e) => {
+      if (dragging && e.touches && e.touches[0]) {
+        onMove(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: true });
+    window.addEventListener('touchend', onEnd);
+  }
+
+  function toggleGlobalBigClock(forceState) {
+    const widget = document.getElementById('globalBigClockWidget');
+    const navBtn = document.getElementById('btnNavGlobalClock');
+    if (!widget) return;
+
+    const currentlyVisible = !widget.classList.contains('hidden');
+    const nextVisible = (typeof forceState === 'boolean') ? forceState : !currentlyVisible;
+
+    if (nextVisible) {
+      updateGlobalBigClock();
+      bindGlobalBigClockDrag();
+      widget.classList.remove('hidden');
+      mountOverlayAboveFullscreen(widget);
+      if (navBtn) {
+        navBtn.classList.add('ring-2', 'ring-amber-300', 'bg-amber-400/25');
+      }
+      try { localStorage.setItem(GLOBAL_CLOCK_LS_VISIBLE, '1'); } catch (_) {}
+    } else {
+      widget.classList.add('hidden');
+      restoreOverlayToBody(widget);
+      if (navBtn) {
+        navBtn.classList.remove('ring-2', 'ring-amber-300', 'bg-amber-400/25');
+      }
+      try { localStorage.setItem(GLOBAL_CLOCK_LS_VISIBLE, '0'); } catch (_) {}
+    }
+  }
+
+  function initGlobalBigClock() {
+    updateGlobalBigClock();
+    if (!globalBigClockInterval) {
+      globalBigClockInterval = setInterval(updateGlobalBigClock, 1000);
+    }
+    bindGlobalBigClockDrag();
+    try {
+      const savedSize = localStorage.getItem(GLOBAL_CLOCK_LS_SIZE);
+      if (savedSize) applyGlobalBigClockSize(savedSize);
+      restoreGlobalBigClockPosition();
+      const savedVisible = localStorage.getItem(GLOBAL_CLOCK_LS_VISIBLE);
+      if (savedVisible === '1') {
+        toggleGlobalBigClock(true);
+      }
+    } catch (_) {}
+  }
+
+  // v125 全域函式匯出
+  window.initGlobalBigClock = initGlobalBigClock;
+  window.updateGlobalBigClock = updateGlobalBigClock;
+  window.toggleGlobalBigClock = toggleGlobalBigClock;
+  window.cycleGlobalBigClockSize = cycleGlobalBigClockSize;
+  window.resetGlobalBigClockPosition = resetGlobalBigClockPosition;
+  window.openPresetBatchPointsModal = openPresetBatchPointsModal;
+  window.closePresetBatchPointsModal = closePresetBatchPointsModal;
+  window.togglePresetBatchStudent = togglePresetBatchStudent;
+  window.handlePresetBatchSeatInput = handlePresetBatchSeatInput;
+  window.selectAllPresetBatchStudents = selectAllPresetBatchStudents;
+  window.invertPresetBatchStudents = invertPresetBatchStudents;
+  window.submitPresetBatchPoints = submitPresetBatchPoints;
+  window.renderZooParkStage = renderZooParkStage;
+  window.renderZooHolidayThemeButtons = renderZooHolidayThemeButtons;
+  window.setZooHolidayThemeUI = setZooHolidayThemeUI;
+  window.toggleZooParkWalking = toggleZooParkWalking;
+  window.triggerZooParkWanderStep = triggerZooParkWanderStep;
+  // v126：手機級多組固定鬧鐘與獨立音樂、預設收合鈴聲抽屜全域匯出
+  window.toggleAlarmRingtoneDrawer = toggleAlarmRingtoneDrawer;
+  window.renderAlarmMusicSelectOptions = renderAlarmMusicSelectOptions;
+  window.handleAlarmMusicSelectChange = handleAlarmMusicSelectChange;
+  window.setAlarmRepeatMode = setAlarmRepeatMode;
+  window.toggleAlarmRepeatDay = toggleAlarmRepeatDay;
+  window.resetAlarmEditorForm = resetAlarmEditorForm;
+  window.renderClassAlarmsList = renderClassAlarmsList;
+  window.renderClassAlarmsPanel = renderClassAlarmsPanel;
+  window.saveClassAlarmFromForm = saveClassAlarmFromForm;
+  window.editClassAlarmItem = editClassAlarmItem;
+  window.toggleClassAlarmItem = toggleClassAlarmItem;
+  window.deleteClassAlarmItem = deleteClassAlarmItem;
+  window.previewSelectedAlarmMusic = previewSelectedAlarmMusic;
+  window.previewClassAlarmItem = previewClassAlarmItem;
+  window.playAlarmSoundBySpec = playAlarmSoundBySpec;
+  window.checkScheduledClassAlarms = checkScheduledClassAlarms;
+  window.formatAlarmRepeatLabel = formatAlarmRepeatLabel;
+  window.resolveAlarmMusicInfo = resolveAlarmMusicInfo;
+
   window.addEventListener('keydown', (evt) => {
     if (evt && evt.key === 'Escape') {
       closeAllNavDrawers();
+      const presetModal = document.getElementById('presetBatchPointsModal');
+      if (presetModal && !presetModal.classList.contains('hidden')) {
+        closePresetBatchPointsModal();
+      }
     }
   });
 
