@@ -3605,7 +3605,7 @@ body.is-page-fullscreen .global-big-clock-widget:not(.hidden),
   max-height: none;
 }
 
-/* 6 大節日天空底色 */
+/* 8 大台灣特色節日公園天空底色（無萬聖節） */
 .zoo-park-theme-sunny {
   background: linear-gradient(180deg, #0ea5e9 0%, #38bdf8 22%, #bae6fd 44%, #86efac 46%, #4ade80 72%, #22c55e 100%);
 }
@@ -3618,16 +3618,39 @@ body.is-page-fullscreen .global-big-clock-widget:not(.hidden),
   background: linear-gradient(180deg, #7f1d1d 0%, #dc2626 24%, #fb923c 44%, #fde68a 46%, #86efac 54%, #22c55e 100%);
 }
 
-.zoo-park-theme-spring {
-  background: linear-gradient(180deg, #38bdf8 0%, #93c5fd 24%, #fce7f3 44%, #bbf7d0 46%, #4ade80 76%, #16a34a 100%);
+.zoo-park-theme-lantern {
+  background: linear-gradient(180deg, #1e1b4b 0%, #4c1d95 18%, #b45309 38%, #f59e0b 45%, #15803d 48%, #166534 78%, #14532d 100%);
+}
+
+.zoo-park-theme-valentine {
+  background: linear-gradient(180deg, #ec4899 0%, #f472b6 22%, #fbcfe8 44%, #bbf7d0 46%, #4ade80 76%, #22c55e 100%);
+}
+
+.zoo-park-theme-dragonboat {
+  background: linear-gradient(180deg, #0284c7 0%, #38bdf8 24%, #bae6fd 42%, #0ea5e9 46%, #34d399 58%, #22c55e 82%, #16a34a 100%);
 }
 
 .zoo-park-theme-midautumn {
   background: linear-gradient(180deg, #0f172a 0%, #1e1b4b 28%, #312e81 44%, #14532d 46%, #166534 74%, #15803d 100%);
 }
 
-.zoo-park-theme-halloween {
-  background: linear-gradient(180deg, #2e1065 0%, #6b21a8 26%, #ea580c 44%, #365314 46%, #3f6212 74%, #1a2e05 100%);
+.zoo-park-theme-nationalday {
+  background: linear-gradient(180deg, #1d4ed8 0%, #38bdf8 24%, #fef3c7 44%, #86efac 46%, #4ade80 74%, #22c55e 100%);
+}
+
+@keyframes parkLanternRise {
+  0% { transform: translateY(110%) translateX(0px) scale(0.85); opacity: 0; }
+  12% { opacity: 0.95; }
+  85% { opacity: 0.9; }
+  100% { transform: translateY(-25%) translateX(18px) scale(1.08); opacity: 0; }
+}
+
+.park-rising-lantern {
+  position: absolute;
+  bottom: 38%;
+  user-select: none;
+  pointer-events: none;
+  animation: parkLanternRise linear infinite;
 }
 
 /* 公園自然背景 SVG 圖層與動態天氣粒子層 */

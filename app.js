@@ -249,7 +249,7 @@ const DEFAULT_CONTACT_BOOK_HISTORY = {};
 const PET_EVOLUTION_STEP = 200;
 const PET_MAX_POINTS = 1000;
 
-// v125：班級萌寵公園 6 大節日主題與動物配件定義（可一鍵切換背景與全班動物頭頂配件）
+// v127：班級萌寵公園 8 大台灣特色節日主題與動物配件定義（無萬聖節；支援藍天綠地／聖誕節／新年／元宵節／情人節／端午節／中秋節／國慶日）
 const ZOO_HOLIDAY_THEMES = {
   sunny: {
     id: 'sunny',
@@ -279,17 +279,37 @@ const ZOO_HOLIDAY_THEMES = {
     badgeText: '🧧 農曆新年賀歲公園',
     accessoryLabel: '紅金拜年福帽 🏮',
     skyEmoji: '🎆',
-    desc: '喜氣紅金燈籠、璀璨煙火與金元寶，動物們戴上喜氣拜年帽！'
+    desc: '喜氣紅金燈籠、璀璨煙火與桃花樹，動物們戴上喜氣拜年帽！'
   },
-  spring: {
-    id: 'spring',
-    name: '春日賞櫻野餐',
-    shortName: '春日賞櫻',
-    icon: '🌸',
-    badgeText: '🌸 春日賞櫻野餐公園',
-    accessoryLabel: '粉嫩櫻花髮飾 🌸',
-    skyEmoji: '🌸',
-    desc: '滿天紛飛粉紅櫻花瓣，動物們頭頂別上粉嫩櫻花漫步春風中！'
+  lantern: {
+    id: 'lantern',
+    name: '元宵天燈花燈',
+    shortName: '元宵節',
+    icon: '🏮',
+    badgeText: '🏮 元宵天燈花燈公園',
+    accessoryLabel: '發光小花燈髮飾 🏮',
+    skyEmoji: '🏮',
+    desc: '溫馨星夜裡冉冉升空的祈福天燈與猜燈謎花燈，動物頭頂發光小紅燈籠！'
+  },
+  valentine: {
+    id: 'valentine',
+    name: '浪漫情人節',
+    shortName: '情人節',
+    icon: '💝',
+    badgeText: '💝 浪漫情人節愛心公園',
+    accessoryLabel: '粉紅愛心蝴蝶結 🎀',
+    skyEmoji: '💖',
+    desc: '夢幻粉紫晴空、飄浮愛心與玫瑰花瓣，動物戴上超甜美愛心蝴蝶結！'
+  },
+  dragonboat: {
+    id: 'dragonboat',
+    name: '端午龍舟粽香',
+    shortName: '端午節',
+    icon: '🐉',
+    badgeText: '🐉 端午龍舟粽香公園',
+    accessoryLabel: '超萌三角肉粽帽 🍙',
+    skyEmoji: '🐉',
+    desc: '初夏晴空碧水河畔與彩繪龍舟，全班動物戴上超可愛翠綠三角肉粽帽！'
   },
   midautumn: {
     id: 'midautumn',
@@ -301,15 +321,15 @@ const ZOO_HOLIDAY_THEMES = {
     skyEmoji: '🌕',
     desc: '皎潔大滿月與璀璨星空，全班動物戴上超萌翠綠柚子帽賞月！'
   },
-  halloween: {
-    id: 'halloween',
-    name: '萬聖南瓜派對',
-    shortName: '萬聖節',
-    icon: '🎃',
-    badgeText: '🎃 萬聖南瓜奇幻公園',
-    accessoryLabel: '紫星巫師尖帽 🧙',
-    skyEmoji: '🌙',
-    desc: '奇幻紫橘晚霞與微笑南瓜燈，動物們戴上魔法巫師帽狂歡！'
+  nationalday: {
+    id: 'nationalday',
+    name: '雙十國慶煙火',
+    shortName: '國慶日',
+    icon: '🇹🇼',
+    badgeText: '🇹🇼 雙十國慶煙火公園',
+    accessoryLabel: '雙十彩星小帽 🎉',
+    skyEmoji: '🎆',
+    desc: '晴空彩旗飄揚與璀璨雙十國慶煙火，動物們戴上喜慶彩星派對帽慶生！'
   }
 };
 
@@ -6419,7 +6439,7 @@ function renderAnimalSVG(animalKey, stage = 0, options = {}) {
   }
 
   // ------------------------------------------------------------
-  // 7. v125：節日限定動物配件圖層（隨節日切換戴上聖誕帽／新年拜年帽／櫻花／柚子帽／萬聖巫師帽）
+  // 7. v127：台灣各大節日限定動物配件圖層（聖誕帽／新年福帽／元宵小燈籠／情人節愛心蝴蝶結／端午三角肉粽帽／中秋柚子帽／國慶彩星帽）
   // ------------------------------------------------------------
   let holidayAccessory = '';
   if (holidayTheme === 'christmas') {
@@ -6448,18 +6468,42 @@ function renderAnimalSVG(animalKey, stage = 0, options = {}) {
         <circle cx="117" cy="61" r="2.6" fill="#fbbf24" />
       </g>
     `;
-  } else if (holidayTheme === 'spring') {
-    // 🌸 春日賞櫻：頭頂側邊超萌粉嫩五瓣櫻花髮飾＋嫩綠雙葉
+  } else if (holidayTheme === 'lantern') {
+    // 🏮 元宵節：溫暖發光紅金小花燈頭飾＋金穗與小湯圓裝飾
     holidayAccessory = `
-      <g class="pet-holiday-accessory" data-holiday-accessory="spring" transform="translate(22, -4)">
-        <ellipse cx="70" cy="40" rx="8" ry="4" fill="#4ade80" stroke="#15803d" stroke-width="1.4" transform="rotate(-32 70 40)" />
-        <ellipse cx="89" cy="42" rx="7.5" ry="3.8" fill="#4ade80" stroke="#15803d" stroke-width="1.4" transform="rotate(28 89 42)" />
-        <circle cx="80" cy="26" r="7" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.4" />
-        <circle cx="89" cy="33" r="7" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.4" />
-        <circle cx="85" cy="43" r="7" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.4" />
-        <circle cx="75" cy="43" r="7" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.4" />
-        <circle cx="71" cy="33" r="7" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.4" />
-        <circle cx="80" cy="35" r="4.5" fill="#fde047" stroke="#f59e0b" stroke-width="1.2" />
+      <g class="pet-holiday-accessory" data-holiday-accessory="lantern">
+        <path d="M48 45 Q80 36 112 45" fill="none" stroke="#f59e0b" stroke-width="3.5" stroke-linecap="round" />
+        <circle cx="80" cy="27" r="18" fill="#fef08a" opacity="0.32" />
+        <ellipse cx="80" cy="27" rx="14" ry="11.5" fill="#ef4444" stroke="#991b1b" stroke-width="2" />
+        <ellipse cx="80" cy="27" rx="6.5" ry="11.5" fill="none" stroke="#fbbf24" stroke-width="1.5" />
+        <rect x="73" y="13" width="14" height="4.5" rx="2" fill="#f59e0b" stroke="#92400e" stroke-width="1.3" />
+        <rect x="73" y="37" width="14" height="4.5" rx="2" fill="#f59e0b" stroke="#92400e" stroke-width="1.3" />
+        <circle cx="57" cy="40" r="4.5" fill="#ffffff" stroke="#f472b6" stroke-width="1.5" />
+        <circle cx="103" cy="40" r="4.5" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.5" />
+      </g>
+    `;
+  } else if (holidayTheme === 'valentine') {
+    // 💝 情人節：甜美粉紅蝴蝶結髮箍＋雙愛心閃亮寶石
+    holidayAccessory = `
+      <g class="pet-holiday-accessory" data-holiday-accessory="valentine">
+        <path d="M47 46 Q80 33 113 46" fill="none" stroke="#ec4899" stroke-width="4" stroke-linecap="round" />
+        <path d="M80 34 C66 20 50 24 54 37 C58 44 72 41 80 36 Z" fill="#f472b6" stroke="#be185d" stroke-width="2" />
+        <path d="M80 34 C94 20 110 24 106 37 C102 44 88 41 80 36 Z" fill="#f472b6" stroke="#be185d" stroke-width="2" />
+        <path d="M80 28 C80 22 72 20 71 26 C70 31 80 38 80 38 C80 38 90 31 89 26 C88 20 80 22 80 28 Z" fill="#e11d48" stroke="#ffffff" stroke-width="1.6" />
+        <circle cx="63" cy="21" r="2.8" fill="#fbcfe8" />
+        <circle cx="98" cy="21" r="2.8" fill="#fbcfe8" />
+      </g>
+    `;
+  } else if (holidayTheme === 'dragonboat') {
+    // 🐉 端午節：超萌翠綠竹葉三角肉粽帽＋紅繩蝴蝶結！
+    holidayAccessory = `
+      <g class="pet-holiday-accessory" data-holiday-accessory="dragonboat">
+        <path d="M48 45 Q80 6 112 45 Q80 51 48 45 Z" fill="#16a34a" stroke="#14532d" stroke-width="2.3" stroke-linejoin="round" />
+        <path d="M62 45 Q80 18 98 45" fill="none" stroke="#4ade80" stroke-width="2" opacity="0.8" />
+        <path d="M58 32 Q80 37 102 32" fill="none" stroke="#dc2626" stroke-width="3.2" stroke-linecap="round" />
+        <circle cx="80" cy="35" r="4" fill="#ef4444" stroke="#991b1b" stroke-width="1.3" />
+        <path d="M77 37 L71 45 M83 37 L89 45" stroke="#dc2626" stroke-width="2.2" stroke-linecap="round" />
+        <ellipse cx="80" cy="14" rx="5" ry="2.5" fill="#86efac" stroke="#166534" stroke-width="1.2" />
       </g>
     `;
   } else if (holidayTheme === 'midautumn') {
@@ -6472,15 +6516,15 @@ function renderAnimalSVG(animalKey, stage = 0, options = {}) {
         <ellipse cx="89" cy="17" rx="8" ry="4" fill="#4ade80" stroke="#166534" stroke-width="1.5" transform="rotate(-18 89 17)" />
       </g>
     `;
-  } else if (holidayTheme === 'halloween') {
-    // 🎃 萬聖節：奇幻紫色巫師尖帽＋橘色金扣帽帶＋小星星
+  } else if (holidayTheme === 'nationalday') {
+    // 🇹🇼 國慶日：喜慶紅藍白雙十派對尖帽＋金色小星星
     holidayAccessory = `
-      <g class="pet-holiday-accessory" data-holiday-accessory="halloween">
-        <ellipse cx="80" cy="44" rx="38" ry="8" fill="#581c87" stroke="#2e1065" stroke-width="2.2" />
-        <path d="M56 42 L74 8 L92 14 L104 42 Z" fill="#7e22ce" stroke="#2e1065" stroke-width="2.2" stroke-linejoin="round" />
-        <path d="M57 38 Q80 43 103 38 L104 44 Q80 49 56 44 Z" fill="#f97316" stroke="#9a3412" stroke-width="1.5" />
-        <rect x="75" y="38" width="10" height="8" rx="1.5" fill="#fde047" stroke="#b45309" stroke-width="1.5" />
-        <path d="M78 21 L80 25 L84 26 L80 27 L78 31 L76 27 L72 26 L76 25 Z" fill="#fef08a" />
+      <g class="pet-holiday-accessory" data-holiday-accessory="nationalday">
+        <polygon points="54,44 80,8 106,44" fill="#dc2626" stroke="#991b1b" stroke-width="2.2" stroke-linejoin="round" />
+        <path d="M62 33 L98 33 L103 40 L57 40 Z" fill="#1d4ed8" />
+        <path d="M67 26 L93 26 L96 31 L64 31 Z" fill="#ffffff" />
+        <rect x="50" y="40" width="60" height="7" rx="3.5" fill="#fbbf24" stroke="#b45309" stroke-width="1.6" />
+        <path d="M80 3 L82.5 8.5 L88 9 L84 12.5 L85.5 18 L80 14.8 L74.5 18 L76 12.5 L72 9 L77.5 8.5 Z" fill="#fde047" stroke="#b45309" stroke-width="1.2" />
       </g>
     `;
   }

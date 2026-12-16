@@ -9498,38 +9498,156 @@ function buildZooParkSceneryHtml(themeKey) {
     `;
   }
 
-  if (key === 'spring') {
-    const blossoms = Array.from({ length: 18 }, (_, i) => {
-      const left = ((i * 17 + 6) % 94) + 3;
-      const dur = 5.8 + (i % 5) * 1.3;
-      const delay = -(i * 0.6);
-      return `<span class="park-falling-particle" style="left:${left}%;font-size:15px;animation-duration:${dur}s;animation-delay:${delay}s;">🌸</span>`;
+  if (key === 'lantern') {
+    // 🏮 元宵節：平溪天燈冉冉升空、溫暖星夜滿月、紅金燈籠高掛與夜色草坡
+    const skyLanterns = Array.from({ length: 10 }, (_, i) => {
+      const left = ((i * 19 + 8) % 86) + 6;
+      const dur = 7.5 + (i % 4) * 1.8;
+      const delay = -(i * 0.9);
+      const size = 18 + (i % 3) * 5;
+      return `<span class="park-rising-lantern" style="left:${left}%;font-size:${size}px;animation-duration:${dur}s;animation-delay:${delay}s;">🏮</span>`;
+    }).join('');
+    const stars = Array.from({ length: 12 }, (_, i) => {
+      const left = ((i * 23 + 5) % 90) + 5;
+      const top = 6 + (i % 4) * 7;
+      return `<span class="park-star-twinkle absolute text-amber-200" style="left:${left}%;top:${top}%;font-size:11px;animation-delay:${(i % 4) * 0.6}s;">✦</span>`;
     }).join('');
     return `
       <div class="zoo-park-scenery-layer">
         <svg viewBox="0 0 1200 540" preserveAspectRatio="none" class="w-full h-full">
-          <circle cx="1050" cy="72" r="38" fill="#fde047" opacity="0.92" />
+          <!-- 元宵明月與遠山剪影 -->
+          <circle cx="1025" cy="84" r="52" fill="#fde68a" opacity="0.25" />
+          <circle cx="1025" cy="84" r="35" fill="#fef9c3" />
+          <!-- 緩緩升空的向量祈福天燈 -->
+          <g opacity="0.92">
+            <path d="M220 96 Q240 66 260 96 L254 128 L226 128 Z" fill="#fb923c" stroke="#fef08a" stroke-width="2" />
+            <ellipse cx="240" cy="128" rx="14" ry="4" fill="#fef08a" />
+            <path d="M460 66 Q476 42 492 66 L487 92 L465 92 Z" fill="#f97316" stroke="#fef08a" stroke-width="1.8" />
+            <ellipse cx="476" cy="92" rx="11" ry="3.5" fill="#fef08a" />
+            <path d="M760 88 Q782 56 804 88 L797 122 L767 122 Z" fill="#ef4444" stroke="#fde047" stroke-width="2" />
+            <ellipse cx="782" cy="122" rx="15" ry="4" fill="#fef08a" />
+          </g>
+          <!-- 溫暖燈火草坡 -->
+          <path d="M0 248 Q260 184 520 236 T980 220 T1200 246 L1200 540 L0 540 Z" fill="#166534" />
+          <path d="M0 274 Q320 226 660 268 T1200 252 L1200 540 L0 540 Z" fill="#15803d" />
+          <path d="M0 356 Q420 318 840 360 T1200 338 L1200 540 L0 540 Z" fill="#14532d" opacity="0.72" />
+          <!-- 公園燈籠彩繩 -->
+          <path d="M40 165 Q220 205 400 170" fill="none" stroke="#fbbf24" stroke-width="3" />
+          <circle cx="130" cy="186" r="11" fill="#ef4444" stroke="#fde047" stroke-width="2" />
+          <circle cx="220" cy="196" r="12" fill="#f97316" stroke="#fef08a" stroke-width="2" />
+          <circle cx="310" cy="185" r="11" fill="#ef4444" stroke="#fde047" stroke-width="2" />
+        </svg>
+        ${stars}
+        <div class="absolute top-2 left-6 flex items-start space-x-3 text-3xl sm:text-4xl">
+          <span class="park-lantern-sway">🏮</span>
+          <span class="park-lantern-sway" style="animation-delay:0.7s;">🏮</span>
+        </div>
+        <div class="absolute top-3 right-8 text-2xl sm:text-3xl opacity-95">🏮 🍡 ✨</div>
+      </div>
+      <div class="zoo-park-weather-layer">${skyLanterns}</div>
+    `;
+  }
+
+  if (key === 'valentine') {
+    // 💝 情人節：浪漫粉紫晴空、飄浮愛心與粉紅花瓣、愛心拱門草地公園
+    const hearts = Array.from({ length: 16 }, (_, i) => {
+      const left = ((i * 19 + 5) % 92) + 4;
+      const dur = 5.6 + (i % 5) * 1.2;
+      const delay = -(i * 0.55);
+      const sym = i % 3 === 0 ? '💖' : (i % 3 === 1 ? '🌸' : '💝');
+      return `<span class="park-falling-particle" style="left:${left}%;font-size:15px;animation-duration:${dur}s;animation-delay:${delay}s;">${sym}</span>`;
+    }).join('');
+    return `
+      <div class="zoo-park-scenery-layer">
+        <svg viewBox="0 0 1200 540" preserveAspectRatio="none" class="w-full h-full">
+          <!-- 粉紅愛心裝飾雲朵與花拱 -->
           <path d="M0 248 Q240 176 480 232 T960 218 T1200 245 L1200 540 L0 540 Z" fill="#86efac" />
           <path d="M0 272 Q320 222 660 266 T1200 250 L1200 540 L0 540 Z" fill="#4ade80" />
-          <path d="M0 345 Q420 306 840 348 T1200 326 L1200 540 L0 540 Z" fill="#22c55e" opacity="0.7" />
-          <!-- 粉嫩櫻花大樹 -->
+          <path d="M0 348 Q420 310 840 352 T1200 330 L1200 540 L0 540 Z" fill="#22c55e" opacity="0.68" />
+          <!-- 浪漫粉嫩步道 -->
+          <path d="M500 540 Q560 412 612 340 Q646 294 674 256" fill="none" stroke="#fce7f3" stroke-width="48" stroke-linecap="round" opacity="0.58" />
+          <!-- 左右浪漫粉花樹 -->
           <g transform="translate(65, 138)">
-            <rect x="34" y="75" width="16" height="58" rx="4" fill="#78350f" />
-            <circle cx="42" cy="56" r="40" fill="#fbcfe8" />
-            <circle cx="16" cy="70" r="28" fill="#f9a8d4" />
-            <circle cx="68" cy="70" r="28" fill="#fce7f3" />
+            <rect x="34" y="75" width="16" height="58" rx="4" fill="#92400e" />
+            <circle cx="42" cy="56" r="40" fill="#f9a8d4" />
+            <circle cx="16" cy="70" r="28" fill="#f472b6" />
+            <circle cx="68" cy="70" r="28" fill="#fbcfe8" />
           </g>
           <g transform="translate(1018, 148)">
-            <rect x="32" y="70" width="16" height="54" rx="4" fill="#78350f" />
-            <circle cx="40" cy="52" r="38" fill="#f9a8d4" />
+            <rect x="32" y="70" width="16" height="54" rx="4" fill="#92400e" />
+            <circle cx="40" cy="52" r="38" fill="#f472b6" />
             <circle cx="16" cy="66" r="26" fill="#fbcfe8" />
-            <circle cx="64" cy="66" r="26" fill="#fce7f3" />
+            <circle cx="64" cy="66" r="26" fill="#f9a8d4" />
+          </g>
+          <!-- 草地點綴粉紅愛心小花 -->
+          <circle cx="220" cy="360" r="5" fill="#f472b6" />
+          <circle cx="236" cy="372" r="4" fill="#fbcfe8" />
+          <circle cx="930" cy="348" r="5" fill="#fb7185" />
+          <circle cx="952" cy="362" r="4" fill="#ffffff" />
+        </svg>
+        <div class="absolute top-4 left-24 text-4xl opacity-85 park-cloud-drift">☁️</div>
+        <div class="absolute top-3 left-1/2 -translate-x-1/2 text-2xl sm:text-3xl opacity-95">💖 💌 🌹 💝</div>
+        <div class="absolute top-6 right-32 text-3xl opacity-80 park-cloud-drift-slow">☁️</div>
+      </div>
+      <div class="zoo-park-weather-layer">${hearts}</div>
+    `;
+  }
+
+  if (key === 'dragonboat') {
+    // 🐉 端午節：初夏晴空暖陽、碧藍河畔波光、彩繪龍舟滑行與河岸翠綠大草地！
+    const breeze = Array.from({ length: 10 }, (_, i) => {
+      const left = ((i * 23 + 7) % 90) + 5;
+      const dur = 6.2 + (i % 4) * 1.3;
+      const delay = -(i * 0.7);
+      const sym = i % 2 === 0 ? '🍃' : '✨';
+      return `<span class="park-falling-particle" style="left:${left}%;font-size:15px;animation-duration:${dur}s;animation-delay:${delay}s;">${sym}</span>`;
+    }).join('');
+    return `
+      <div class="zoo-park-scenery-layer">
+        <svg viewBox="0 0 1200 540" preserveAspectRatio="none" class="w-full h-full">
+          <!-- 初夏暖陽 -->
+          <circle cx="1070" cy="72" r="52" fill="#fef08a" opacity="0.34" />
+          <circle cx="1070" cy="72" r="34" fill="#fde047" />
+          <!-- 遠方青翠山巒 -->
+          <path d="M0 218 Q220 150 470 206 T940 192 T1200 216 L1200 280 L0 280 Z" fill="#86efac" />
+          <!-- 碧藍端午龍舟江面 -->
+          <rect x="0" y="212" width="1200" height="72" fill="#38bdf8" opacity="0.92" />
+          <path d="M60 236 Q120 228 180 236 T300 236 T420 236" fill="none" stroke="#e0f2fe" stroke-width="3" opacity="0.7" />
+          <path d="M720 248 Q790 240 860 248 T1000 248 T1140 248" fill="none" stroke="#e0f2fe" stroke-width="3" opacity="0.7" />
+          <!-- 河面上彩繪小龍舟 -->
+          <g transform="translate(465, 206)">
+            <path d="M18 32 Q125 48 232 32 L218 46 Q125 58 32 46 Z" fill="#dc2626" stroke="#fef08a" stroke-width="2.5" />
+            <path d="M40 38 Q125 48 210 38" fill="none" stroke="#fbbf24" stroke-width="4" stroke-dasharray="10,6" />
+            <!-- 龍頭與龍尾 -->
+            <path d="M18 32 Q6 14 26 10 Q38 14 34 28 Z" fill="#16a34a" stroke="#14532d" stroke-width="2" />
+            <circle cx="24" cy="17" r="3" fill="#fef08a" />
+            <path d="M232 32 Q250 18 242 8 Q232 18 224 32 Z" fill="#f59e0b" stroke="#92400e" stroke-width="1.8" />
+            <!-- 彩旗 -->
+            <line x1="125" y1="36" x2="125" y2="10" stroke="#78350f" stroke-width="2.5" />
+            <polygon points="125,10 150,17 125,24" fill="#fde047" stroke="#dc2626" stroke-width="1.5" />
+          </g>
+          <!-- 河畔大片翠綠公園草地 -->
+          <path d="M0 272 Q320 242 640 274 T1200 264 L1200 540 L0 540 Z" fill="#4ade80" />
+          <path d="M0 356 Q400 322 820 360 T1200 340 L1200 540 L0 540 Z" fill="#22c55e" opacity="0.68" />
+          <!-- 左右岸邊綠樹 -->
+          <g transform="translate(64, 150)">
+            <rect x="34" y="72" width="16" height="54" rx="4" fill="#92400e" />
+            <circle cx="42" cy="52" r="36" fill="#15803d" />
+            <circle cx="16" cy="66" r="24" fill="#22c55e" />
+            <circle cx="68" cy="66" r="24" fill="#16a34a" />
+          </g>
+          <g transform="translate(1030, 156)">
+            <rect x="30" y="66" width="16" height="50" rx="4" fill="#92400e" />
+            <circle cx="38" cy="48" r="34" fill="#16a34a" />
+            <circle cx="14" cy="60" r="23" fill="#22c55e" />
+            <circle cx="62" cy="60" r="23" fill="#15803d" />
           </g>
         </svg>
-        <div class="absolute top-5 left-24 text-4xl opacity-80 park-cloud-drift">☁️</div>
-        <div class="absolute top-8 right-36 text-3xl opacity-75 park-cloud-drift-slow">☁️</div>
+        <div class="absolute top-4 left-24 text-4xl opacity-85 park-cloud-drift">☁️</div>
+        <div class="absolute top-3 left-1/2 -translate-x-1/2 text-2xl sm:text-3xl opacity-95">🐉 🛶 🎋</div>
+        <div class="absolute top-6 right-40 text-3xl opacity-80 park-cloud-drift-slow">☁️</div>
       </div>
-      <div class="zoo-park-weather-layer">${blossoms}</div>
+      <div class="zoo-park-weather-layer">${breeze}</div>
     `;
   }
 
@@ -9560,26 +9678,37 @@ function buildZooParkSceneryHtml(themeKey) {
     `;
   }
 
-  if (key === 'halloween') {
-    const sparkles = Array.from({ length: 12 }, (_, i) => {
-      const left = ((i * 25 + 8) % 90) + 5;
-      const dur = 6.5 + (i % 4) * 1.4;
-      const delay = -(i * 0.8);
-      const sym = i % 2 === 0 ? '🦇' : '✨';
-      return `<span class="park-falling-particle" style="left:${left}%;font-size:14px;animation-duration:${dur}s;animation-delay:${delay}s;">${sym}</span>`;
+  if (key === 'nationalday') {
+    // 🇹🇼 雙十國慶：晴朗藍天彩旗飄揚、璀璨國慶煙火與歡慶公園大草地！
+    const confetti = Array.from({ length: 14 }, (_, i) => {
+      const left = ((i * 21 + 6) % 92) + 4;
+      const dur = 5.4 + (i % 4) * 1.3;
+      const delay = -(i * 0.6);
+      const sym = i % 3 === 0 ? '🎆' : (i % 3 === 1 ? '🎉' : '✨');
+      return `<span class="park-falling-particle" style="left:${left}%;font-size:15px;animation-duration:${dur}s;animation-delay:${delay}s;">${sym}</span>`;
     }).join('');
     return `
       <div class="zoo-park-scenery-layer">
         <svg viewBox="0 0 1200 540" preserveAspectRatio="none" class="w-full h-full">
-          <circle cx="1040" cy="82" r="38" fill="#fde68a" opacity="0.92" />
-          <path d="M0 250 Q260 184 520 238 T980 224 T1200 248 L1200 540 L0 540 Z" fill="#3f6212" />
-          <path d="M0 276 Q320 230 660 272 T1200 256 L1200 540 L0 540 Z" fill="#365314" />
-          <path d="M0 356 Q420 320 840 360 T1200 340 L1200 540 L0 540 Z" fill="#1a2e05" opacity="0.65" />
+          <!-- 雙十彩旗拉繩 -->
+          <path d="M0 38 Q300 102 600 46 T1200 38" fill="none" stroke="#fef08a" stroke-width="3" />
+          <polygon points="120,66 150,72 132,98" fill="#dc2626" />
+          <polygon points="210,78 240,80 224,108" fill="#1d4ed8" />
+          <polygon points="300,82 330,80 316,110" fill="#ffffff" />
+          <polygon points="390,76 420,70 408,100" fill="#dc2626" />
+          <polygon points="780,70 810,76 792,102" fill="#1d4ed8" />
+          <polygon points="870,78 900,82 884,110" fill="#ffffff" />
+          <polygon points="960,78 990,74 976,104" fill="#dc2626" />
+          <!-- 遠山與歡慶草地 -->
+          <path d="M0 246 Q240 176 480 232 T960 218 T1200 245 L1200 540 L0 540 Z" fill="#86efac" />
+          <path d="M0 270 Q320 220 660 264 T1200 248 L1200 540 L0 540 Z" fill="#4ade80" />
+          <path d="M0 352 Q420 314 840 356 T1200 334 L1200 540 L0 540 Z" fill="#22c55e" opacity="0.68" />
+          <path d="M495 540 Q558 412 612 340 Q648 294 674 256" fill="none" stroke="#fef3c7" stroke-width="48" stroke-linecap="round" opacity="0.52" />
         </svg>
-        <div class="absolute top-3 left-8 text-2xl sm:text-3xl opacity-95">🎃 👻 🕷️</div>
-        <div class="absolute top-4 right-8 text-2xl sm:text-3xl opacity-95">🧙‍♀️ 🎃 🍬</div>
+        <div class="absolute top-3 left-8 text-2xl sm:text-3xl opacity-95">🇹🇼 🎆 🎉</div>
+        <div class="absolute top-3 right-8 text-2xl sm:text-3xl opacity-95">🎆 🎊 🇹🇼</div>
       </div>
-      <div class="zoo-park-weather-layer">${sparkles}</div>
+      <div class="zoo-park-weather-layer">${confetti}</div>
     `;
   }
 
@@ -9830,9 +9959,11 @@ function renderZooParkStage(containerId = "petsOverviewGrid", statsPillId = "pet
     'zoo-park-theme-sunny',
     'zoo-park-theme-christmas',
     'zoo-park-theme-newyear',
-    'zoo-park-theme-spring',
+    'zoo-park-theme-lantern',
+    'zoo-park-theme-valentine',
+    'zoo-park-theme-dragonboat',
     'zoo-park-theme-midautumn',
-    'zoo-park-theme-halloween'
+    'zoo-park-theme-nationalday'
   );
   container.classList.add('zoo-park-stage', `zoo-park-theme-${themeKey}`);
   if (isProjection) {
