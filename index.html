@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261210_v119">
+  <link rel="stylesheet" href="styles.css?v=20261210_v122">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v119 (更新確認標籤)">v119</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v122 (更新確認標籤)">v122</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -1640,6 +1640,10 @@
               <span id="petsHabitatStatsPill" class="text-xs font-black bg-white/95 text-emerald-900 px-3 py-1.5 rounded-xl border border-emerald-300 shadow-xs flex items-center space-x-1.5">
                 <span>🐾 27 隻動物棲息中</span>
               </span>
+              <!-- 📖 6 階進化外觀圖鑑預覽按鈕 (v120) -->
+              <button type="button" id="btnOpenZooEvolutionDex" onclick="openZooEvolutionDexModal()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-black text-xs shadow-sm flex items-center space-x-1 transform hover:scale-105 active:scale-95 transition" title="查看 9 種守護動物從 0 點破殼幼崽到 1000 點純金六翼神獸的 6 階外觀進化圖鑑">
+                <span>📖 進化圖鑑</span>
+              </button>
               <!-- 🖥️ 大屏模式按鈕 -->
               <button type="button" onclick="openZooProjectionModal()" class="btn-royal-gold px-3 py-1.5 rounded-xl text-xs font-black shadow-sm flex items-center space-x-1 transform hover:scale-105 active:scale-95 transition" title="開啟班級萌寵動物園大屏全螢幕投影看板（5*5+2 大字網格，生動大圖方便教室後方同學觀看）">
                 <span>🖥️ 大屏模式</span>
@@ -2063,9 +2067,15 @@
             <button type="button" onclick="setFairyWhiteboardColor('#065f46')" class="w-5 h-5 rounded-full border-2 border-white shadow ring-1 ring-slate-300 transition hover:scale-110" style="background:#065f46;" title="森林深綠"></button>
           </div>
         </div>
-        <!-- 右側：釘選首頁、純淨投影、清空、關閉 -->
+        <!-- 右側：推送全班大屏跳出 (不限時)、釘選首頁、純淨投影、清空、關閉 -->
         <div class="flex items-center gap-1.5 flex-wrap">
-          <label class="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-xl bg-pink-50 border border-pink-300 text-xs font-black text-pink-900 cursor-pointer hover:bg-pink-100 transition" title="關閉白板後仍於首頁上方顯示臨時宣布橫幅">
+          <button type="button" id="btnPushFairyWhiteboardPopup" onclick="pushFairyWhiteboardPopupToAll()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-rose-500 via-pink-500 to-fuchsia-500 hover:from-rose-600 hover:to-fuchsia-600 text-white font-black text-xs shadow-md transition hover:scale-105 active:scale-95 flex items-center space-x-1" title="像廣播一樣立即推送至其他已開啟裝置自動跳出顯示，且不限時間、不會自動消失！">
+            <span>📡 推送大屏跳出 (不限時)</span>
+          </button>
+          <button type="button" id="btnStopFairyWhiteboardPopup" onclick="stopFairyWhiteboardPopupFromUI()" class="hidden px-2.5 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-amber-100 border border-amber-300 font-black text-xs shadow transition active:scale-95" title="收回其他裝置上的白板自動彈出視窗">
+            🔕 收回大屏彈出
+          </button>
+          <label class="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-xl bg-pink-50 border border-pink-300 text-xs font-black text-pink-900 cursor-pointer hover:bg-pink-100 transition" title="關閉白板後仍於首頁上方顯示宣布事項橫幅">
             <input type="checkbox" id="fairyWhiteboardPinCheckbox" onchange="toggleFairyWhiteboardPin(this.checked)" class="rounded text-pink-600 focus:ring-pink-400">
             <span>📌 釘選首頁</span>
           </label>
@@ -2196,6 +2206,54 @@
         <button type="button" onclick="closeFairyWhiteboardModal()" class="px-4 py-2 rounded-full bg-slate-900/90 hover:bg-slate-900 text-white font-black text-xs sm:text-sm shadow-xl transition hover:scale-105">
           ✕ 離開白板
         </button>
+      </div>
+    </div>
+  </div>
+  <!-- =============================================================== -->
+  <!-- MODAL (v121): 🧚‍♀️ 仙女白板「跨裝置自動彈出顯示」視窗（不受時間限制，直接轉達導師交代事項） -->
+  <!-- =============================================================== -->
+  <div id="fairyWhiteboardAutoPopupModal" class="hidden fixed inset-0 z-[2147483646] bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-6">
+    <div id="fairyWhiteboardAutoPopupFrame" class="fairy-board-frame fairy-theme-pink max-w-5xl w-[95vw] shadow-2xl">
+      <div class="fairy-board-inner p-4 sm:p-7 flex flex-col space-y-4 max-h-[90vh] overflow-y-auto">
+        <!-- 頂部狀態與標題列 -->
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-dashed border-pink-300 pb-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-3xl sm:text-4xl fairy-float">🧚‍♀️</span>
+            <div class="fairy-ribbon-title rounded-full px-4 sm:px-6 py-1 flex items-center space-x-1.5">
+              <span>✨</span>
+              <h2 id="fairyAutoPopupTitle" class="text-xl sm:text-3xl font-black text-pink-950 tracking-wide">宣布事項</h2>
+              <span>✨</span>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full bg-pink-600 text-white text-xs font-black shadow-2xs" title="此白板宣布不受時間限制，不會自動關閉">∞ 不限時間顯示</span>
+            <span id="fairyAutoPopupMeta" class="text-xs font-bold text-pink-800/90"></span>
+          </div>
+          <button type="button" onclick="dismissFairyWhiteboardAutoPopup()" class="w-9 h-9 rounded-full bg-white hover:bg-rose-100 text-pink-900 hover:text-rose-700 border-2 border-pink-300 font-black text-lg flex items-center justify-center shadow-xs transition shrink-0" title="暫時關閉此宣布視窗">
+            ✕
+          </button>
+        </div>
+
+        <!-- 特大字白板交代事項內容 -->
+        <div class="flex-1 px-2 sm:px-6 py-4 flex items-center justify-center min-h-[220px]">
+          <div id="fairyAutoPopupContent" class="w-full font-black leading-relaxed whitespace-pre-wrap break-words text-center" style="font-size: 44px; color: #4a2c2a;"></div>
+        </div>
+
+        <!-- 底部操作列（學生已收到關閉 / 語音朗讀 / 導師編輯 / 收回） -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t-2 border-dashed border-pink-300">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="speakFairyWhiteboardPopup()" class="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 font-black text-xs sm:text-sm shadow-2xs transition">
+              🔊 語音朗讀
+            </button>
+            <button type="button" onclick="editFairyWhiteboardFromPopup()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-pink-50 text-pink-900 border border-pink-300 font-black text-xs sm:text-sm shadow-2xs transition">
+              ✏️ 進入白板編輯
+            </button>
+            <button type="button" onclick="stopFairyWhiteboardPopupFromUI()" class="px-3 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-300 font-black text-xs sm:text-sm shadow-2xs transition" title="導師結束此次白板自動彈出並同步關閉所有裝置">
+              🔕 導師收回彈出
+            </button>
+          </div>
+          <button type="button" onclick="dismissFairyWhiteboardAutoPopup()" class="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-black text-sm sm:text-base shadow-lg transition active:scale-95">
+            ✅ 已收到交代事項！點此關閉
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -2567,8 +2625,8 @@
       </div>
     </div>
   </div>
-  <!-- MODAL (v111): 📢 其他已開啟裝置自動跳出的全屏高可見度廣播視窗 (z-[9999]，蓋過所有頁面與全螢幕) -->
-  <div id="liveBroadcastPopupModal" class="hidden fixed inset-0 z-[9999] bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4 sm:p-6">
+  <!-- MODAL (v111/v122): 📢 其他已開啟裝置自動跳出的全屏高可見度廣播視窗（支援大螢幕與全螢幕 Top Layer 破層跳出） -->
+  <div id="liveBroadcastPopupModal" class="hidden fixed inset-0 z-[2147483647] bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4 sm:p-6">
     <div class="live-broadcast-popup-card relative max-w-4xl w-[95vw] rounded-3xl overflow-hidden shadow-2xl">
       <!-- 頂部醒目廣播橫幅 -->
       <div class="bg-gradient-to-r from-rose-600 via-orange-500 to-amber-500 px-5 sm:px-7 py-4 text-white flex flex-wrap items-center justify-between gap-3">
@@ -5378,8 +5436,32 @@
       <div id="animalChoicesGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <!-- 由 ui.js 動態渲染 9 款動物卡 -->
       </div>
-      <div class="pt-3 border-t border-amber-200 text-center text-xs text-amber-800 font-bold">
-        💡 點選喜歡的動物即可完成認養，累積的飽食成長度與長大體態將完整保留！
+      <div class="pt-3 border-t border-amber-200 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-800 font-bold">
+        <span>💡 點選喜歡的動物即可認養，每累積 200 點外表大幅進化，滿 1000 點可認養新寵物！</span>
+        <button type="button" onclick="openZooEvolutionDexModal()" class="px-3 py-1 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-900 border border-indigo-300 font-black transition cursor-pointer shrink-0">📖 預覽 6 階進化外觀</button>
+      </div>
+    </div>
+  </div>
+  <!-- MODAL (v120): 📖 動物 6 階外觀進化圖鑑預覽 (Zoo Evolution Dex Modal) -->
+  <div id="zooEvolutionDexModal" class="hidden fixed inset-0 z-[80] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="parchment-card max-w-5xl w-full p-4 sm:p-6 space-y-4 shadow-2xl border-2 border-indigo-400 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-2 border-b-2 border-amber-300 pb-3">
+        <div>
+          <span class="text-xs font-black text-indigo-800 bg-indigo-100 px-2.5 py-0.5 rounded-full border border-indigo-300">✨ 每累積 200 點大幅蛻變進化・上限 1000 點滿級解鎖新寵物</span>
+          <h3 class="text-lg sm:text-2xl font-black text-amber-950 mt-1">📖 班級守護動物 ‧ 6 階進化外觀圖鑑</h3>
+        </div>
+        <button type="button" onclick="closeZooEvolutionDexModal()" class="w-8 h-8 rounded-full bg-white hover:bg-rose-100 text-slate-600 hover:text-rose-700 border border-amber-300 flex items-center justify-center font-black transition shrink-0">✕</button>
+      </div>
+      <!-- 9 種動物切換標籤列 -->
+      <div id="zooEvoDexSpeciesTabs" class="flex flex-wrap gap-1.5">
+        <!-- 動態由 renderZooEvolutionDex() 渲染 9 大動物按鈕 -->
+      </div>
+      <!-- 所選動物 6 階進化排排站對比卡片 -->
+      <div id="zooEvoDexStagesGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+        <!-- 動態渲染 Stage 0 ~ Stage 5 六階段外觀與點數說明 -->
+      </div>
+      <div class="text-center text-xs font-bold text-amber-900 bg-amber-50 border border-amber-300 rounded-xl p-2.5">
+        🥚 0點破殼幼崽 ➔ 🌱 200點探險領巾萌芽 ➔ ⚡ 400點疾風披風護目鏡 ➔ 🔥 600點烈焰戰甲雙翼 ➔ 🌟 800點星穹水晶聖靈 ➔ 👑 1000點純金六翼神獸王 (MAX)！
       </div>
     </div>
   </div>
@@ -5869,8 +5951,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261210_v119"></script>
-  <script src="ui.js?v=20261210_v119"></script>
+  <script src="app.js?v=20261210_v122"></script>
+  <script src="ui.js?v=20261210_v122"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {

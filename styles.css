@@ -3435,9 +3435,45 @@ body.is-page-fullscreen #morningBoardView .contact-vdate-weekday {
   letter-spacing: 0.03em;
 }
 
-body.is-page-fullscreen #liveBroadcastPopupModal:not(.hidden) {
+/* ★ v122：最高層級通知彈窗（仙女廣播 ＆ 仙女白板不限時彈出）無條件穿透所有大螢幕投影（z-index: 99999）與原生 :fullscreen 全螢幕 Top Layer！ ★ */
+#liveBroadcastPopupModal:not(.hidden),
+body.is-page-fullscreen #liveBroadcastPopupModal:not(.hidden),
+:fullscreen #liveBroadcastPopupModal:not(.hidden) {
+  position: fixed !important;
+  inset: 0 !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  max-width: 100vw !important;
+  max-height: 100vh !important;
   display: flex !important;
-  z-index: 999999 !important;
+  align-items: center !important;
+  justify-content: center !important;
+  z-index: 2147483647 !important;
+  pointer-events: auto !important;
+}
+
+#fairyWhiteboardAutoPopupModal:not(.hidden),
+body.is-page-fullscreen #fairyWhiteboardAutoPopupModal:not(.hidden),
+:fullscreen #fairyWhiteboardAutoPopupModal:not(.hidden) {
+  position: fixed !important;
+  inset: 0 !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  max-width: 100vw !important;
+  max-height: 100vh !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  z-index: 2147483646 !important;
+  pointer-events: auto !important;
 }
 
 /* ★ v115：頂部導航列雙抽屜浮動選單進場動畫 ★ */

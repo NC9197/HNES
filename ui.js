@@ -9436,7 +9436,7 @@ function renderZooHabitatShared(containerId = "pointsZooGrid", statsPillId = "zo
         </span>
 
         <!-- 萌寵 SVG 生動頭像 (點擊可開啟進化培育舍) -->
-        <div onclick="openZooFeedModal(${st.id})" class="w-14 h-14 flex items-center justify-center p-0.5 cursor-pointer transform group-hover:scale-110 transition-transform duration-200" title="點擊為 ${st.name} 的 ${petStatus.animalName} 累積進化點數（每 200 點進化一階，滿 1000 點可認養新寵物）">
+        <div onclick="openZooFeedModal(${st.id})" class="w-16 h-16 flex items-center justify-center p-0.5 cursor-pointer transform group-hover:scale-110 transition-transform duration-200" title="點擊為 ${st.name} 的 ${petStatus.animalName} 累積進化點數（每 200 點進化一階，滿 1000 點可認養新寵物）">
           ${svgCode}
         </div>
 
@@ -11820,6 +11820,9 @@ function openSeatingProjectionModal() {
 }
 
 function closeSeatingProjectionModal() {
+  if (typeof syncAllActiveOverlaysForFullscreen === 'function') {
+    syncAllActiveOverlaysForFullscreen({ forceBody: true });
+  }
   const modal = document.getElementById("seatingProjectionModal");
   if (modal) {
     modal.classList.add("hidden");
@@ -11955,6 +11958,9 @@ function openContactProjectionModal() {
 }
 
 function closeContactProjectionModal() {
+  if (typeof syncAllActiveOverlaysForFullscreen === 'function') {
+    syncAllActiveOverlaysForFullscreen({ forceBody: true });
+  }
   const modal = document.getElementById("contactProjectionModal");
   if (modal) modal.classList.add("hidden");
   try { document.body.style.overflow = ""; } catch (_) {}
@@ -12852,6 +12858,9 @@ function openZooProjectionModal() {
 }
 
 function closeZooProjectionModal() {
+  if (typeof syncAllActiveOverlaysForFullscreen === 'function') {
+    syncAllActiveOverlaysForFullscreen({ forceBody: true });
+  }
   const modal = document.getElementById("zooProjectionModal");
   if (modal) modal.classList.add("hidden");
   if (document.fullscreenElement) {
@@ -17753,6 +17762,86 @@ function closeChangeAnimalModal() {
 }
 
 // ===================================================================
+// v120：📖 班級守護動物 6 階外觀進化圖鑑預覽 (Zoo Evolution Dex)
+// ===================================================================
+let activeZooEvoDexSpecies = 'lion';
+
+function openZooEvolutionDexModal(animalKey) {
+  if (animalKey && window.KingdomApp && window.KingdomApp.ANIMAL_DEFINITIONS && window.KingdomApp.ANIMAL_DEFINITIONS[animalKey]) {
+    activeZooEvoDexSpecies = animalKey;
+  }
+  renderZooEvolutionDex(activeZooEvoDexSpecies);
+  const modal = document.getElementById("zooEvolutionDexModal");
+  if (modal) modal.classList.remove("hidden");
+}
+
+function closeZooEvolutionDexModal() {
+  const modal = document.getElementById("zooEvolutionDexModal");
+  if (modal) modal.classList.add("hidden");
+}
+
+function renderZooEvolutionDex(animalKey = activeZooEvoDexSpecies) {
+  const defs = (window.KingdomApp && window.KingdomApp.ANIMAL_DEFINITIONS) || {};
+  const speciesList = Object.values(defs);
+  if (speciesList.length === 0) return;
+
+  const selected = defs[animalKey] || speciesList[0];
+  activeZooEvoDexSpecies = selected.id;
+
+  const tabsEl = document.getElementById("zooEvoDexSpeciesTabs");
+  if (tabsEl) {
+    tabsEl.innerHTML = speciesList.map(sp => {
+      const isAct = sp.id === selected.id;
+      return `
+        <button type="button" onclick="renderZooEvolutionDex('${sp.id}')"
+          class="px-2.5 py-1.5 rounded-xl text-xs font-black border-2 transition cursor-pointer flex items-center space-x-1 ${isAct ? 'bg-indigo-600 text-white border-indigo-700 shadow-sm scale-105' : 'bg-white hover:bg-indigo-50 text-amber-950 border-amber-300'}">
+          <span>${sp.icon}</span>
+          <span>${sp.name}</span>
+        </button>
+      `;
+    }).join('');
+  }
+
+  const gridEl = document.getElementById("zooEvoDexStagesGrid");
+  if (gridEl) {
+    const stageBadges = [
+      { pts: '0~199 點', theme: 'border-pink-300 bg-gradient-to-b from-pink-50 to-white', pill: 'bg-pink-100 text-pink-900', tag: '破殼寶寶' },
+      { pts: '200~399 點', theme: 'border-emerald-300 bg-gradient-to-b from-emerald-50 to-white', pill: 'bg-emerald-100 text-emerald-900', tag: '探險萌芽' },
+      { pts: '400~599 點', theme: 'border-sky-300 bg-gradient-to-b from-sky-50 to-white', pill: 'bg-sky-100 text-sky-900', tag: '疾風護目鏡' },
+      { pts: '600~799 點', theme: 'border-orange-400 bg-gradient-to-b from-orange-50 to-white', pill: 'bg-orange-100 text-orange-900', tag: '烈焰雙翼戰甲' },
+      { pts: '800~999 點', theme: 'border-indigo-400 bg-gradient-to-b from-indigo-50 to-white ring-1 ring-sky-300', pill: 'bg-indigo-100 text-indigo-900', tag: '星穹水晶聖翼' },
+      { pts: '1000 點 MAX', theme: 'border-amber-500 bg-gradient-to-b from-amber-100 via-yellow-50 to-white ring-2 ring-amber-400 shadow-md', pill: 'bg-amber-400 text-amber-950', tag: '純金六翼神獸王' }
+    ];
+
+    gridEl.innerHTML = (selected.stages || []).map((st, idx) => {
+      const meta = stageBadges[idx] || stageBadges[0];
+      const svg = window.KingdomApp.renderAnimalSVG(selected.id, idx);
+      return `
+        <div class="rounded-2xl p-2.5 border-2 ${meta.theme} flex flex-col items-center text-center justify-between space-y-1.5 shadow-xs">
+          <div class="w-full flex items-center justify-between text-[10px] font-black">
+            <span class="px-1.5 py-0.5 rounded-md ${meta.pill}">${meta.pts}</span>
+            <span class="text-slate-500">Lv.${idx + 1}</span>
+          </div>
+          <div class="w-24 h-24 sm:w-28 sm:h-28 mx-auto my-0.5">
+            ${svg}
+          </div>
+          <div class="space-y-0.5 w-full">
+            <div class="text-[11px] font-black text-amber-950 leading-tight">${st.title}</div>
+            <div class="text-[10px] font-bold text-indigo-700">${meta.tag}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.openZooEvolutionDexModal = openZooEvolutionDexModal;
+  window.closeZooEvolutionDexModal = closeZooEvolutionDexModal;
+  window.renderZooEvolutionDex = renderZooEvolutionDex;
+}
+
+// ===================================================================
 // 動物園投餵飼料讓動物長大 (Zoo Feeding System)
 // ===================================================================
 let activeFeedStudentId = null;
@@ -19301,17 +19390,27 @@ if (typeof window !== 'undefined') {
 let _fairyWhiteboardSaveTimer = null;
 let _fairyWhiteboardPresentMode = false;
 
+const FAIRY_WB_POPUP_DISMISSED_KEY = 'xining_fairy_wb_popup_dismissed_id';
+const FAIRY_WB_POPUP_SENT_KEY = 'xining_fairy_wb_popup_sent_id';
+let _lastShownFairyWbPopupId = '';
+
 function renderFairyWhiteboardPinnedBanner() {
   const banner = document.getElementById("fairyWhiteboardPinnedBanner");
   if (!banner) return;
   const store = window.KingdomApp && window.KingdomApp.store;
   const wb = (store && typeof store.getFairyWhiteboardConfig === 'function') ? store.getFairyWhiteboardConfig() : null;
   const text = wb && wb.content ? String(wb.content).trim() : '';
-  if (wb && wb.pinToTop && text.length > 0) {
+  const shouldShow = Boolean(wb && (wb.pinToTop || wb.autoPopup) && text.length > 0);
+  if (shouldShow) {
     banner.classList.remove("hidden");
     const titleEl = document.getElementById("fairyPinnedTitle");
     const textEl = document.getElementById("fairyPinnedText");
-    if (titleEl) titleEl.textContent = (wb.title && wb.title !== '🧚‍♀️ 仙女臨時宣布事項') ? wb.title : '✨ 宣布事項';
+    const baseTitle = (wb.title && wb.title !== '🧚‍♀️ 仙女臨時宣布事項') ? wb.title : '✨ 宣布事項';
+    if (titleEl) {
+      titleEl.innerHTML = wb.autoPopup
+        ? `<span>${escapeContactHtml(baseTitle)}</span><span class="ml-1.5 px-2 py-0.2 rounded-full bg-rose-600 text-white text-[10px] font-black">📡 大屏彈出中・∞不限時</span>`
+        : `<span>${escapeContactHtml(baseTitle)}</span>`;
+    }
     if (textEl) textEl.textContent = text.replace(/\s*\n+\s*/g, ' ｜ ');
   } else {
     banner.classList.add("hidden");
@@ -19373,9 +19472,208 @@ function renderFairyWhiteboard() {
   const pinCheckbox = document.getElementById("fairyWhiteboardPinCheckbox");
   if (pinCheckbox) pinCheckbox.checked = Boolean(wb.pinToTop);
 
+  const btnPush = document.getElementById("btnPushFairyWhiteboardPopup");
+  const btnStop = document.getElementById("btnStopFairyWhiteboardPopup");
+  const isPopActive = Boolean(wb.autoPopup && wb.popupPushId && String(wb.content || '').trim());
+  if (btnPush) {
+    btnPush.innerHTML = isPopActive
+      ? '<span>📡 重新推送更新 (不限時)</span>'
+      : '<span>📡 推送大屏跳出 (不限時)</span>';
+  }
+  if (btnStop) {
+    btnStop.classList.toggle("hidden", !isPopActive);
+  }
+
   if (typeof renderFairyWhiteboardPresets === 'function') {
     renderFairyWhiteboardPresets();
   }
+}
+
+// ===================================================================
+// ★ v121：仙女大白板「跨裝置自動彈出顯示（不受時間限制）」控制器 ★
+// ===================================================================
+function pushFairyWhiteboardPopupToAll() {
+  if (typeof checkTeacherAuth === 'function' && !checkTeacherAuth("推送白板宣布事項至各裝置大屏跳出", () => pushFairyWhiteboardPopupToAll())) return;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || typeof store.pushFairyWhiteboardPopup !== 'function') return;
+
+  if (_fairyWhiteboardSaveTimer) {
+    clearTimeout(_fairyWhiteboardSaveTimer);
+    _fairyWhiteboardSaveTimer = null;
+  }
+  const titleInput = document.getElementById("fairyWhiteboardTitleInput");
+  const textarea = document.getElementById("fairyWhiteboardTextarea");
+  const title = titleInput ? titleInput.value.trim() : undefined;
+  const content = textarea ? textarea.value : (store.getFairyWhiteboardConfig().content || '');
+
+  if (!String(content || '').trim()) {
+    showToast("⚠️ 請先在白板輸入要轉達給全班的交代事項再推送！", "⚠️");
+    if (textarea) textarea.focus();
+    return;
+  }
+
+  const wb = store.pushFairyWhiteboardPopup({ title, content });
+  if (!wb) return;
+
+  // 標記本裝置剛送出的 popupPushId，避免蓋住導師自己正在編輯的畫面
+  try {
+    sessionStorage.setItem(FAIRY_WB_POPUP_SENT_KEY, wb.popupPushId);
+    localStorage.setItem(FAIRY_WB_POPUP_SENT_KEY, wb.popupPushId);
+  } catch (e) {}
+
+  if (window.KingdomApp && window.KingdomApp.sound && typeof window.KingdomApp.sound.playBroadcastChime === 'function') {
+    window.KingdomApp.sound.playBroadcastChime();
+  }
+
+  renderFairyWhiteboard();
+  checkAndDisplayFairyWhiteboardPopup({ fromSync: false });
+  showToast("📡 已推送白板宣布事項！其他已開啟裝置將自動跳出顯示（∞ 不限時間，直到關閉或收回）", "🧚‍♀️");
+}
+
+function stopFairyWhiteboardPopupFromUI() {
+  if (typeof checkTeacherAuth === 'function' && !checkTeacherAuth("收回全班白板自動彈出視窗", () => stopFairyWhiteboardPopupFromUI())) return;
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || typeof store.stopFairyWhiteboardPopup !== 'function') return;
+  store.stopFairyWhiteboardPopup();
+  const modal = document.getElementById("fairyWhiteboardAutoPopupModal");
+  if (modal) modal.classList.add("hidden");
+  _lastShownFairyWbPopupId = '';
+  renderFairyWhiteboard();
+  showToast("🔕 已收回白板大屏自動彈出，各裝置視窗將同步關閉。", "🧚‍♀️");
+}
+
+function showFairyWhiteboardAutoPopup({ forceShow = false, playAudio = false } = {}) {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || typeof store.getFairyWhiteboardConfig !== 'function') return false;
+  const wb = store.getFairyWhiteboardConfig();
+  const contentText = String(wb.content || '').trim();
+  if (!contentText) return false;
+
+  const modal = document.getElementById("fairyWhiteboardAutoPopupModal");
+  const frame = document.getElementById("fairyWhiteboardAutoPopupFrame");
+  const titleEl = document.getElementById("fairyAutoPopupTitle");
+  const metaEl = document.getElementById("fairyAutoPopupMeta");
+  const contentEl = document.getElementById("fairyAutoPopupContent");
+  if (!modal) return false;
+
+  if (frame) {
+    frame.classList.remove("fairy-theme-pink", "fairy-theme-lavender", "fairy-theme-mint", "fairy-theme-sunny");
+    const themeKey = ['pink', 'lavender', 'mint', 'sunny'].includes(wb.theme) ? wb.theme : 'pink';
+    frame.classList.add(`fairy-theme-${themeKey}`);
+  }
+  if (titleEl) {
+    titleEl.textContent = (wb.title && wb.title !== '🧚‍♀️ 仙女臨時宣布事項') ? wb.title : '宣布事項';
+  }
+  if (metaEl) {
+    const tStr = (typeof formatBroadcastClockTime === 'function')
+      ? formatBroadcastClockTime(wb.popupPushedAt || wb.updatedAt)
+      : '';
+    metaEl.textContent = tStr ? `🧚‍♀️ 導師交代 • ${tStr}` : '🧚‍♀️ 導師交代';
+  }
+  if (contentEl) {
+    contentEl.textContent = wb.content || '';
+    contentEl.style.fontSize = `${Math.max(28, Math.min(84, wb.fontSize || 44))}px`;
+    contentEl.style.textAlign = wb.textAlign === 'left' ? 'left' : 'center';
+    contentEl.style.color = wb.textColor || '#4a2c2a';
+  }
+
+  const isNewPop = wb.popupPushId && wb.popupPushId !== _lastShownFairyWbPopupId;
+  if (typeof mountOverlayAboveFullscreen === 'function') {
+    mountOverlayAboveFullscreen(modal);
+  }
+  modal.classList.remove("hidden");
+  if (wb.popupPushId) _lastShownFairyWbPopupId = wb.popupPushId;
+
+  if (playAudio && (isNewPop || forceShow) && window.KingdomApp && window.KingdomApp.sound && typeof window.KingdomApp.sound.playBroadcastChime === 'function') {
+    window.KingdomApp.sound.playBroadcastChime();
+  }
+  return true;
+}
+
+function dismissFairyWhiteboardAutoPopup() {
+  const modal = document.getElementById("fairyWhiteboardAutoPopupModal");
+  if (modal) {
+    modal.classList.add("hidden");
+    if (typeof restoreOverlayToBody === 'function') restoreOverlayToBody(modal);
+  }
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const wb = (store && typeof store.getFairyWhiteboardConfig === 'function') ? store.getFairyWhiteboardConfig() : null;
+  if (wb && wb.popupPushId) {
+    try {
+      localStorage.setItem(FAIRY_WB_POPUP_DISMISSED_KEY, wb.popupPushId);
+    } catch (e) {}
+  }
+}
+
+function speakFairyWhiteboardPopup() {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const wb = (store && typeof store.getFairyWhiteboardConfig === 'function') ? store.getFairyWhiteboardConfig() : null;
+  const text = wb && wb.content ? String(wb.content).trim() : '';
+  if (!text) return;
+  try {
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(`${wb.title || '宣布事項'}。${text}`);
+      utter.lang = 'zh-TW';
+      utter.rate = 0.95;
+      window.speechSynthesis.speak(utter);
+    }
+  } catch (e) {}
+}
+
+function editFairyWhiteboardFromPopup() {
+  const modal = document.getElementById("fairyWhiteboardAutoPopupModal");
+  if (modal) modal.classList.add("hidden");
+  openFairyWhiteboardModal();
+}
+
+function checkAndDisplayFairyWhiteboardPopup({ fromSync = false } = {}) {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || typeof store.getFairyWhiteboardConfig !== 'function') return { active: false, shown: false };
+  const wb = store.getFairyWhiteboardConfig();
+  const modal = document.getElementById("fairyWhiteboardAutoPopupModal");
+  const isActive = Boolean(wb && wb.autoPopup && wb.popupPushId && String(wb.content || '').trim());
+
+  renderFairyWhiteboardPinnedBanner();
+
+  // 更新導航列「白板廣播」紅點（白板彈出中或廣播進行中皆提示）
+  const navGroupDot = document.getElementById("navBoardBroadcastLiveDot");
+  if (navGroupDot && isActive) {
+    navGroupDot.classList.remove("hidden");
+  }
+
+  if (!isActive) {
+    if (modal && !modal.classList.contains("hidden")) {
+      modal.classList.add("hidden");
+    }
+    _lastShownFairyWbPopupId = '';
+    return { active: false, shown: false };
+  }
+
+  let dismissedId = '';
+  let sentId = '';
+  try {
+    dismissedId = localStorage.getItem(FAIRY_WB_POPUP_DISMISSED_KEY) || '';
+    sentId = sessionStorage.getItem(FAIRY_WB_POPUP_SENT_KEY) || localStorage.getItem(FAIRY_WB_POPUP_SENT_KEY) || '';
+  } catch (e) {}
+
+  // ★ 核心：不受任何時間限制！只要導師推送且此裝置非發送端也尚未手動關閉，即永遠自動跳出持續顯示 ★
+  if (wb.popupPushId !== dismissedId && wb.popupPushId !== sentId) {
+    const shown = showFairyWhiteboardAutoPopup({ forceShow: false, playAudio: true });
+    return { active: true, shown };
+  }
+
+  return { active: true, shown: false };
+}
+
+if (typeof window !== 'undefined') {
+  window.pushFairyWhiteboardPopupToAll = pushFairyWhiteboardPopupToAll;
+  window.stopFairyWhiteboardPopupFromUI = stopFairyWhiteboardPopupFromUI;
+  window.showFairyWhiteboardAutoPopup = showFairyWhiteboardAutoPopup;
+  window.dismissFairyWhiteboardAutoPopup = dismissFairyWhiteboardAutoPopup;
+  window.speakFairyWhiteboardPopup = speakFairyWhiteboardPopup;
+  window.editFairyWhiteboardFromPopup = editFairyWhiteboardFromPopup;
+  window.checkAndDisplayFairyWhiteboardPopup = checkAndDisplayFairyWhiteboardPopup;
 }
 
 // --- v119：仙女白板「宣布事項」快捷（完整支援新增、編輯 ✏️、刪除 🗑️ 與恢復預設） ---
@@ -20032,6 +20330,9 @@ function showLiveBroadcastPopup({ forceShow = false, playAudio = true } = {}) {
 
   const wasHidden = modal.classList.contains("hidden");
   const isNewBroadcast = lastPopupShownBroadcastId !== bc.id;
+  if (typeof mountOverlayAboveFullscreen === 'function') {
+    mountOverlayAboveFullscreen(modal);
+  }
   modal.classList.remove("hidden");
   lastPopupShownBroadcastId = bc.id;
 
@@ -20053,7 +20354,10 @@ function previewLiveBroadcastPopup() {
 function dismissLiveBroadcastPopup() {
   clearLiveBroadcastCountdown();
   const modal = document.getElementById("liveBroadcastPopupModal");
-  if (modal) modal.classList.add("hidden");
+  if (modal) {
+    modal.classList.add("hidden");
+    if (typeof restoreOverlayToBody === 'function') restoreOverlayToBody(modal);
+  }
   if (typeof window !== 'undefined' && window.speechSynthesis) {
     try { window.speechSynthesis.cancel(); } catch (e) {}
   }
@@ -20159,14 +20463,17 @@ if (typeof window !== 'undefined') {
   window.speakLiveBroadcastMessage = speakLiveBroadcastMessage;
   window.checkAndDisplayLiveBroadcast = checkAndDisplayLiveBroadcast;
 
-  // 頁面啟動自動檢查是否有進行中的導師廣播
+  // 頁面啟動自動檢查是否有進行中的導師廣播與白板不限時自動彈出
   window.addEventListener('load', () => {
     setTimeout(() => {
       checkAndDisplayLiveBroadcast({ fromSync: false });
+      if (typeof checkAndDisplayFairyWhiteboardPopup === 'function') {
+        checkAndDisplayFairyWhiteboardPopup({ fromSync: false });
+      }
     }, 450);
   });
 
-  // 同電腦多分頁即時連動（localStorage 變更立刻彈出廣播）
+  // 同電腦多分頁即時連動（localStorage 變更立刻彈出廣播或白板宣布）
   window.addEventListener('storage', (evt) => {
     if (evt && evt.key && evt.key.indexOf('xining_kingdom') >= 0) {
       try {
@@ -20175,6 +20482,13 @@ if (typeof window !== 'undefined') {
           if (fresh && fresh.liveBroadcast) {
             window.KingdomApp.store.data.liveBroadcast = fresh.liveBroadcast;
             checkAndDisplayLiveBroadcast({ fromSync: true });
+          }
+          if (fresh && fresh.fairyWhiteboard) {
+            window.KingdomApp.store.data.fairyWhiteboard = fresh.fairyWhiteboard;
+            if (typeof renderFairyWhiteboard === 'function') renderFairyWhiteboard();
+            if (typeof checkAndDisplayFairyWhiteboardPopup === 'function') {
+              checkAndDisplayFairyWhiteboardPopup({ fromSync: true });
+            }
           }
         }
       } catch (e) {}
@@ -20252,6 +20566,69 @@ function toggleNavDrawer(key, evt) {
 if (typeof window !== 'undefined') {
   window.toggleNavDrawer = toggleNavDrawer;
   window.closeAllNavDrawers = closeAllNavDrawers;
+
+  // ===================================================================
+  // ★ v122：全螢幕 Top Layer 動態破層掛載引擎 ★
+  // 確保仙女廣播（#liveBroadcastPopupModal）與仙女白板不限時彈窗（#fairyWhiteboardAutoPopupModal）
+  // 即使在大屏聯絡簿投影、大屏座位表、動物園大屏、計時器或任意 Fullscreen API 全螢幕狀態下，
+  // 都能 100% 穿透 Top Layer 跳出來覆蓋顯示，且不需退出大螢幕！
+  // ===================================================================
+  const TOP_OVERLAY_MODAL_IDS = ['liveBroadcastPopupModal', 'fairyWhiteboardAutoPopupModal'];
+
+  function getActiveFullscreenOverlayHost(modalEl, { forceBody = false } = {}) {
+    if (forceBody || !document.body) return document.body;
+    const fsEl = document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.mozFullScreenElement ||
+      document.msFullscreenElement ||
+      null;
+    if (fsEl && fsEl !== document.documentElement && fsEl !== document.body && fsEl !== modalEl) {
+      return fsEl;
+    }
+    return document.body;
+  }
+
+  function mountOverlayAboveFullscreen(modalEl) {
+    if (!modalEl || !document.body) return null;
+    const host = getActiveFullscreenOverlayHost(modalEl);
+    if (host && modalEl.parentElement !== host) {
+      host.appendChild(modalEl);
+    }
+    return host;
+  }
+
+  function restoreOverlayToBody(modalEl) {
+    if (!modalEl || !document.body) return;
+    if (modalEl.parentElement !== document.body) {
+      document.body.appendChild(modalEl);
+    }
+  }
+
+  function syncAllActiveOverlaysForFullscreen({ forceBody = false } = {}) {
+    TOP_OVERLAY_MODAL_IDS.forEach(id => {
+      const modal = document.getElementById(id);
+      if (!modal) return;
+      if (forceBody || modal.classList.contains('hidden')) {
+        restoreOverlayToBody(modal);
+      } else {
+        const host = getActiveFullscreenOverlayHost(modal, { forceBody: false });
+        if (host && modal.parentElement !== host) {
+          host.appendChild(modal);
+        }
+      }
+    });
+  }
+
+  window.getActiveFullscreenOverlayHost = getActiveFullscreenOverlayHost;
+  window.mountOverlayAboveFullscreen = mountOverlayAboveFullscreen;
+  window.restoreOverlayToBody = restoreOverlayToBody;
+  window.syncAllActiveOverlaysForFullscreen = syncAllActiveOverlaysForFullscreen;
+
+  ['fullscreenchange', 'webkitfullscreenchange', 'msfullscreenchange'].forEach(evName => {
+    document.addEventListener(evName, () => {
+      syncAllActiveOverlaysForFullscreen({ forceBody: false });
+    });
+  });
   // v119 全站快捷新增／編輯／刪除全域匯出
   window.renderFairyWhiteboardPresets = renderFairyWhiteboardPresets;
   window.applyWhiteboardPreset = applyWhiteboardPreset;

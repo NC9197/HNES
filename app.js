@@ -3646,7 +3646,7 @@ class KingdomStore {
     return g;
   }
 
-  // --- 仙女大白板（臨時宣布事項大螢幕，支援雲端即時同步）(v78) ---
+  // --- 仙女大白板（宣布事項大螢幕，支援雲端即時同步＋v121 跨裝置自動彈出顯示不限時間） ---
   getFairyWhiteboardConfig() {
     if (!this.data.fairyWhiteboard || typeof this.data.fairyWhiteboard !== 'object') {
       this.data.fairyWhiteboard = {
@@ -3657,6 +3657,9 @@ class KingdomStore {
         textAlign: 'center',
         textColor: '#4a2c2a',
         pinToTop: false,
+        autoPopup: false,
+        popupPushId: '',
+        popupPushedAt: 0,
         updatedAt: 0
       };
     }
@@ -3668,6 +3671,9 @@ class KingdomStore {
     if (!wb.textAlign) wb.textAlign = 'center';
     if (!wb.textColor) wb.textColor = '#4a2c2a';
     if (wb.pinToTop === undefined) wb.pinToTop = false;
+    if (wb.autoPopup === undefined) wb.autoPopup = false;
+    if (wb.popupPushId === undefined || wb.popupPushId === null) wb.popupPushId = '';
+    if (wb.popupPushedAt === undefined || wb.popupPushedAt === null) wb.popupPushedAt = 0;
     return wb;
   }
 
@@ -3680,8 +3686,50 @@ class KingdomStore {
     if (patch.textAlign !== undefined) wb.textAlign = (patch.textAlign === 'left' ? 'left' : 'center');
     if (patch.textColor !== undefined) wb.textColor = String(patch.textColor || '#4a2c2a');
     if (patch.pinToTop !== undefined) wb.pinToTop = Boolean(patch.pinToTop);
+    if (patch.autoPopup !== undefined) wb.autoPopup = Boolean(patch.autoPopup);
+    if (patch.popupPushId !== undefined) wb.popupPushId = String(patch.popupPushId || '');
+    if (patch.popupPushedAt !== undefined) wb.popupPushedAt = Number(patch.popupPushedAt) || 0;
     wb.updatedAt = (typeof this.getSyncedNow === 'function') ? this.getSyncedNow() : Date.now();
     this.save(saveReason);
+    return wb;
+  }
+
+  // ★ v121：白板跨裝置即時自動彈出推送（不限時間、無倒數上限，直接轉達導師交代事項） ★
+  pushFairyWhiteboardPopup({ title, content } = {}) {
+    const wb = this.getFairyWhiteboardConfig();
+    if (title !== undefined) wb.title = String(title).trim() || '宣布事項';
+    if (content !== undefined) wb.content = String(content);
+    const cleanContent = String(wb.content || '').trim();
+    if (!cleanContent) return null;
+    const nowTs = (typeof this.getSyncedNow === 'function') ? this.getSyncedNow() : Date.now();
+    wb.autoPopup = true;
+    wb.popupPushId = 'wbpop_' + nowTs + '_' + Math.random().toString(36).slice(2, 6);
+    wb.popupPushedAt = nowTs;
+    wb.updatedAt = nowTs;
+    this.save('推送仙女白板宣布事項至各裝置自動彈出（不限時間）');
+    if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync) {
+      if (typeof window.KingdomApp.cloudSync.push === 'function') {
+        window.KingdomApp.cloudSync.push({ silent: true, force: true });
+      } else if (typeof window.KingdomApp.cloudSync.schedulePush === 'function') {
+        window.KingdomApp.cloudSync.schedulePush({ force: true });
+      }
+    }
+    return wb;
+  }
+
+  stopFairyWhiteboardPopup() {
+    const wb = this.getFairyWhiteboardConfig();
+    wb.autoPopup = false;
+    wb.popupPushId = '';
+    wb.updatedAt = (typeof this.getSyncedNow === 'function') ? this.getSyncedNow() : Date.now();
+    this.save('收回仙女白板大屏自動彈出');
+    if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync) {
+      if (typeof window.KingdomApp.cloudSync.push === 'function') {
+        window.KingdomApp.cloudSync.push({ silent: true, force: true });
+      } else if (typeof window.KingdomApp.cloudSync.schedulePush === 'function') {
+        window.KingdomApp.cloudSync.schedulePush({ force: true });
+      }
+    }
     return wb;
   }
 
@@ -5656,238 +5704,537 @@ function renderAnimalSVG(animalKey, stage = 0) {
   if (key === 'unicorn') key = 'rabbit';
 
   const stageNum = Math.min(5, Math.max(0, parseInt(stage, 10) || 0));
+  const isBaby = stageNum === 0;
+  const isElite = stageNum === 4;
   const isGolden = stageNum >= 5;
+  const gid = `${key}_s${stageNum}`;
 
+  // 基礎毛色表（隨進化階段進階：幼崽偏粉嫩柔和 ➔ 中階鮮明亮麗 ➔ 四階星穹藍紫炫光 ➔ 五階璀璨純金傳說）
   const colorMap = {
-    lion: { base: '#f59e0b', dark: '#b45309', light: '#fde68a', accent: '#ef4444' },
-    dog: { base: '#f97316', dark: '#c2410c', light: '#ffedd5', accent: '#dc2626' },
-    cat: { base: '#a855f7', dark: '#7e22ce', light: '#f3e8ff', accent: '#ec4899' },
-    rabbit: { base: '#ec4899', dark: '#be185d', light: '#fce7f3', accent: '#3b82f6' },
-    bear: { base: '#92400e', dark: '#713f12', light: '#fef3c7', accent: '#059669' },
-    penguin: { base: '#0284c7', dark: '#0369a1', light: '#e0f2fe', accent: '#f59e0b' },
-    owl: { base: '#0d9488', dark: '#0f766e', light: '#ccfbf1', accent: '#eab308' },
-    fox: { base: '#ea580c', dark: '#9a3412', light: '#ffedd5', accent: '#6366f1' },
-    hamster: { base: '#eab308', dark: '#ca8a04', light: '#fef9c3', accent: '#f43f5e' }
+    lion:    { base: '#f59e0b', dark: '#92400e', light: '#fef3c7', baby: '#fcd34d', accent: '#ef4444', mane: '#b45309' },
+    dog:     { base: '#f97316', dark: '#9a3412', light: '#ffedd5', baby: '#fdba74', accent: '#dc2626', mane: '#ea580c' },
+    cat:     { base: '#a855f7', dark: '#6b21a8', light: '#f3e8ff', baby: '#d8b4fe', accent: '#ec4899', mane: '#7e22ce' },
+    rabbit:  { base: '#ec4899', dark: '#9d174d', light: '#fce7f3', baby: '#f9a8d4', accent: '#3b82f6', mane: '#db2777' },
+    bear:    { base: '#a16207', dark: '#5c3409', light: '#fef3c7', baby: '#d97706', accent: '#059669', mane: '#78350f' },
+    penguin: { base: '#0284c7', dark: '#075985', light: '#e0f2fe', baby: '#7dd3fc', accent: '#f59e0b', mane: '#0369a1' },
+    owl:     { base: '#0d9488', dark: '#115e59', light: '#ccfbf1', baby: '#5eead4', accent: '#eab308', mane: '#0f766e' },
+    fox:     { base: '#ea580c', dark: '#9a3412', light: '#ffedd5', baby: '#fb923c', accent: '#6366f1', mane: '#c2410c' },
+    hamster: { base: '#eab308', dark: '#a16207', light: '#fef9c3', baby: '#fde047', accent: '#f43f5e', mane: '#ca8a04' }
   };
 
-  const pal = isGolden ? {
-    base: '#f59e0b',
-    dark: '#92400e',
-    light: '#fef08a',
-    accent: '#fbbf24',
-    goldGlow: true
-  } : (colorMap[key] || colorMap.lion);
-
-
-  let ears = '';
-  let faceDetails = '';
-  let accessory = '';
-
-  switch (key) {
-    case 'lion':
-      ears = `
-        <circle cx="80" cy="80" r="54" fill="${isGolden ? '#f59e0b' : '#b45309'}" stroke="${pal.dark}" stroke-width="3" />
-        <circle cx="48" cy="48" r="14" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2" />
-        <circle cx="112" cy="48" r="14" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2" />
-      `;
-      faceDetails = `
-        <ellipse cx="80" cy="94" rx="18" ry="12" fill="${pal.light}" />
-        <polygon points="76,88 84,88 80,94" fill="${pal.dark}" />
-        <path d="M76 94 Q80 99 84 94" stroke="${pal.dark}" stroke-width="2" fill="none" />
-      `;
-      break;
-    case 'dog':
-      ears = `
-        <polygon points="40,65 52,26 72,52" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2.5" />
-        <polygon points="46,58 54,34 66,50" fill="${pal.light}" />
-        <polygon points="120,65 108,26 88,52" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2.5" />
-        <polygon points="114,58 106,34 94,50" fill="${pal.light}" />
-      `;
-      faceDetails = `
-        <ellipse cx="62" cy="62" rx="4" ry="3" fill="${pal.light}" />
-        <ellipse cx="98" cy="62" rx="4" ry="3" fill="${pal.light}" />
-        <ellipse cx="80" cy="94" rx="20" ry="14" fill="${pal.light}" />
-        <ellipse cx="80" cy="88" rx="6" ry="4" fill="${pal.dark}" />
-        <path d="M75 92 Q80 97 85 92" stroke="${pal.dark}" stroke-width="2" fill="none" />
-      `;
-      break;
-    case 'cat':
-      ears = `
-        <polygon points="42,65 50,28 72,54" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2.5" />
-        <polygon points="48,58 52,36 66,50" fill="#f472b6" />
-        <polygon points="118,65 110,28 88,54" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2.5" />
-        <polygon points="112,58 108,36 94,50" fill="#f472b6" />
-      `;
-      faceDetails = `
-        <ellipse cx="80" cy="92" rx="14" ry="10" fill="${pal.light}" />
-        <polygon points="76,87 84,87 80,92" fill="#ec4899" />
-        <line x1="42" y1="88" x2="62" y2="90" stroke="${pal.dark}" stroke-width="2" stroke-linecap="round"/>
-        <line x1="42" y1="96" x2="62" y2="94" stroke="${pal.dark}" stroke-width="2" stroke-linecap="round"/>
-        <line x1="118" y1="88" x2="98" y2="90" stroke="${pal.dark}" stroke-width="2" stroke-linecap="round"/>
-        <line x1="118" y1="96" x2="98" y2="94" stroke="${pal.dark}" stroke-width="2" stroke-linecap="round"/>
-      `;
-      break;
-    case 'rabbit':
-      ears = `
-        <ellipse cx="58" cy="38" rx="12" ry="32" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2.5" transform="rotate(-10 58 38)" />
-        <ellipse cx="58" cy="38" rx="6" ry="24" fill="#f472b6" transform="rotate(-10 58 38)" />
-        <ellipse cx="102" cy="38" rx="12" ry="32" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2.5" transform="rotate(10 102 38)" />
-        <ellipse cx="102" cy="38" rx="6" ry="24" fill="#f472b6" transform="rotate(10 102 38)" />
-      `;
-      faceDetails = `
-        <ellipse cx="80" cy="94" rx="16" ry="12" fill="${pal.light}" />
-        <polygon points="77,88 83,88 80,93" fill="#f43f5e" />
-        <path d="M76 93 Q80 97 84 93" stroke="${pal.dark}" stroke-width="2" fill="none" />
-      `;
-      break;
-    case 'bear':
-      ears = `
-        <circle cx="50" cy="46" r="16" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2.5" />
-        <circle cx="50" cy="46" r="8" fill="${pal.light}" />
-        <circle cx="110" cy="46" r="16" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2.5" />
-        <circle cx="110" cy="46" r="8" fill="${pal.light}" />
-      `;
-      faceDetails = `
-        <ellipse cx="80" cy="95" rx="22" ry="16" fill="${pal.light}" />
-        <ellipse cx="80" cy="88" rx="7" ry="5" fill="${pal.dark}" />
-        <path d="M76 93 Q80 97 84 93" stroke="${pal.dark}" stroke-width="2" fill="none" />
-      `;
-      break;
-    case 'penguin':
-      ears = `
-        <ellipse cx="44" cy="95" rx="10" ry="25" fill="${pal.dark}" transform="rotate(20 44 95)" />
-        <ellipse cx="116" cy="95" rx="10" ry="25" fill="${pal.dark}" transform="rotate(-20 116 95)" />
-      `;
-      faceDetails = `
-        <ellipse cx="80" cy="85" rx="28" ry="32" fill="#ffffff" />
-        <polygon points="74,86 86,86 80,98" fill="#f59e0b" stroke="#d97706" stroke-width="1.5" />
-        <circle cx="56" cy="78" r="6" fill="#fde047" opacity="0.6" />
-        <circle cx="104" cy="78" r="6" fill="#fde047" opacity="0.6" />
-      `;
-      break;
-    case 'owl':
-      ears = `
-        <polygon points="46,55 54,30 70,48" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2" />
-        <polygon points="114,55 106,30 90,48" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2" />
-      `;
-      faceDetails = `
-        <circle cx="64" cy="76" r="16" fill="#ffffff" stroke="${pal.dark}" stroke-width="2" />
-        <circle cx="96" cy="76" r="16" fill="#ffffff" stroke="${pal.dark}" stroke-width="2" />
-        <polygon points="77,84 83,84 80,94" fill="#f59e0b" stroke="#d97706" stroke-width="1.5" />
-      `;
-      break;
-    case 'fox':
-      ears = `
-        <polygon points="38,62 48,22 72,50" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2.5" />
-        <polygon points="44,54 50,30 66,46" fill="#ffffff" />
-        <polygon points="122,62 112,22 88,50" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2.5" />
-        <polygon points="116,54 110,30 94,46" fill="#ffffff" />
-      `;
-      faceDetails = `
-        <polygon points="52,85 80,105 80,85" fill="#ffffff" />
-        <polygon points="108,85 80,105 80,85" fill="#ffffff" />
-        <ellipse cx="80" cy="88" rx="6" ry="4" fill="${pal.dark}" />
-        <path d="M76 93 Q80 97 84 93" stroke="${pal.dark}" stroke-width="2" fill="none" />
-      `;
-      break;
-    case 'hamster':
-      ears = `
-        <circle cx="50" cy="46" r="13" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2" />
-        <circle cx="50" cy="46" r="6" fill="#f472b6" />
-        <circle cx="110" cy="46" r="13" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2" />
-        <circle cx="110" cy="46" r="6" fill="#f472b6" />
-      `;
-      faceDetails = `
-        <ellipse cx="56" cy="90" rx="14" ry="12" fill="${pal.light}" />
-        <ellipse cx="104" cy="90" rx="14" ry="12" fill="${pal.light}" />
-        <ellipse cx="80" cy="86" rx="5" ry="3.5" fill="#f43f5e" />
-        <path d="M77 91 Q80 95 83 91" stroke="${pal.dark}" stroke-width="2" fill="none" />
-        <ellipse cx="80" cy="100" rx="4" ry="7" fill="#fef08a" stroke="#ca8a04" stroke-width="1.5" transform="rotate(20 80 100)" />
-      `;
-      break;
+  const basePal = colorMap[key] || colorMap.lion;
+  let pal;
+  if (isGolden) {
+    pal = { base: '#f59e0b', dark: '#78350f', light: '#fef9c3', accent: '#dc2626', mane: '#d97706', glow: '#fde047' };
+  } else if (isElite) {
+    pal = { base: '#6366f1', dark: '#312e81', light: '#e0e7ff', accent: '#38bdf8', mane: '#4338ca', glow: '#7dd3fc' };
+  } else if (isBaby) {
+    pal = { base: basePal.baby, dark: basePal.dark, light: '#fffdf7', accent: '#f472b6', mane: basePal.base, glow: '#fce7f3' };
+  } else {
+    pal = { ...basePal, glow: basePal.light };
   }
 
-  // 動物園長大體型與飾品配件 (Zoo Growth Scale & Accessories)
-  let scaleTransform = '';
+  // ------------------------------------------------------------
+  // 1. 階段專屬「背景氣場與光環」(Stage 0~5 一眼分明)
+  // ------------------------------------------------------------
+  let bgLayer = '';
   if (stageNum === 0) {
-    scaleTransform = 'transform="translate(14, 14) scale(0.82)"';
-    accessory = `
-      <text x="110" y="130" font-size="24">🍼</text>
-      <path d="M68 114 Q80 120 92 114" stroke="#f472b6" stroke-width="4" stroke-linecap="round" fill="none" />
-      <circle cx="80" cy="118" r="6" fill="#fbcfe8" stroke="#f472b6" stroke-width="1.5" />
+    // 階段 0：粉嫩寶寶暖窩背景
+    bgLayer = `
+      <circle cx="80" cy="84" r="64" fill="#fff1f2" stroke="#fbcfe8" stroke-width="2.5" stroke-dasharray="4,4" />
+      <circle cx="34" cy="40" r="4" fill="#f9a8d4" opacity="0.7" />
+      <circle cx="128" cy="44" r="3.5" fill="#fde047" opacity="0.8" />
     `;
   } else if (stageNum === 1) {
-    scaleTransform = 'transform="translate(6, 6) scale(0.92)"';
-    accessory = `
-      <text x="110" y="130" font-size="24">🍎</text>
-      <path d="M68 114 Q80 122 92 114" stroke="#10b981" stroke-width="5" stroke-linecap="round" fill="none" />
-      <circle cx="80" cy="119" r="6" fill="#a7f3d0" stroke="#10b981" stroke-width="1.5" />
+    // 階段 1：清新草地探險光暈
+    bgLayer = `
+      <circle cx="80" cy="80" r="66" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="2.5" />
+      <ellipse cx="80" cy="138" rx="46" ry="10" fill="#a7f3d0" opacity="0.85" />
+      <path d="M26 128 Q32 114 38 128" stroke="#10b981" stroke-width="3" fill="none" stroke-linecap="round" />
+      <path d="M122 128 Q128 114 134 128" stroke="#10b981" stroke-width="3" fill="none" stroke-linecap="round" />
     `;
   } else if (stageNum === 2) {
-    scaleTransform = '';
-    accessory = `
-      <text x="110" y="130" font-size="22">✨</text>
-      <path d="M60 112 Q80 124 100 112" stroke="${pal.accent}" stroke-width="8" stroke-linecap="round" fill="none" />
-      <circle cx="80" cy="120" r="7" fill="#fbbf24" stroke="#d97706" stroke-width="1.5" />
+    // 階段 2：疾風天藍氣流背景
+    bgLayer = `
+      <circle cx="80" cy="80" r="68" fill="#eff6ff" stroke="#60a5fa" stroke-width="3" />
+      <path d="M16 62 Q42 52 54 60" stroke="#38bdf8" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.75" />
+      <path d="M106 60 Q124 52 144 62" stroke="#38bdf8" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.75" />
+      <path d="M22 112 Q44 106 58 114" stroke="#60a5fa" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.65" />
+      <path d="M102 114 Q120 106 138 112" stroke="#60a5fa" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.65" />
     `;
   } else if (stageNum === 3) {
-    scaleTransform = 'transform="translate(-6, -6) scale(1.08)"';
-    accessory = `
-      <polygon points="62,34 70,44 80,30 90,44 98,34 94,52 66,52" fill="#fbbf24" stroke="#d97706" stroke-width="2" />
-      <circle cx="80" cy="33" r="3.5" fill="#ef4444" />
-      <path d="M52 110 Q80 130 108 110" stroke="#dc2626" stroke-width="10" stroke-linecap="round" fill="none" />
-      <circle cx="80" cy="122" r="8" fill="#fbbf24" stroke="#d97706" stroke-width="2" />
+    // 階段 3：烈焰戰士燃燒光環＋火焰齒輪陣
+    bgLayer = `
+      <circle cx="80" cy="80" r="72" fill="#fff7ed" stroke="#f97316" stroke-width="3.5" />
+      <circle cx="80" cy="80" r="64" fill="none" stroke="#ef4444" stroke-width="2" stroke-dasharray="8,5" opacity="0.75" />
+      <path d="M22 96 Q14 74 30 62 Q24 80 34 88 Z" fill="#fb923c" opacity="0.85" />
+      <path d="M138 96 Q146 74 130 62 Q136 80 126 88 Z" fill="#fb923c" opacity="0.85" />
+      <path d="M36 44 L40 32 L45 42 Z" fill="#ef4444" opacity="0.85" />
+      <path d="M124 44 L120 32 L115 42 Z" fill="#ef4444" opacity="0.85" />
     `;
   } else if (stageNum === 4) {
-    scaleTransform = 'transform="translate(-9, -9) scale(1.11)"';
-    accessory = `
-      <circle cx="80" cy="80" r="74" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="5,5" opacity="0.8" />
-      <polygon points="60,29 69,42 80,25 91,42 100,29 96,50 64,50" fill="#bae6fd" stroke="#0284c7" stroke-width="2" />
-      <circle cx="80" cy="27" r="4" fill="#fbbf24" stroke="#ffffff" stroke-width="1" />
-      <text x="24" y="42" font-size="16">🌟</text>
-      <text x="122" y="42" font-size="16">🌟</text>
-      <path d="M50 109 Q80 132 110 109" stroke="#6366f1" stroke-width="11" stroke-linecap="round" fill="none" />
-      <circle cx="80" cy="123" r="8.5" fill="#e0f2fe" stroke="#0284c7" stroke-width="2" />
+    // 階段 4：星穹藍紫聖靈光輪＋星辰軌道
+    bgLayer = `
+      <circle cx="80" cy="80" r="74" fill="url(#starBg_${gid})" stroke="#38bdf8" stroke-width="3" />
+      <ellipse cx="80" cy="84" rx="70" ry="26" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-dasharray="5,4" transform="rotate(-18 80 84)" opacity="0.85" />
+      <ellipse cx="80" cy="84" rx="70" ry="26" fill="none" stroke="#c084fc" stroke-width="1.8" stroke-dasharray="4,5" transform="rotate(18 80 84)" opacity="0.75" />
+      <path d="M24 34 L27 40 L33 43 L27 46 L24 52 L21 46 L15 43 L21 40 Z" fill="#fef08a" />
+      <path d="M136 34 L139 40 L145 43 L139 46 L136 52 L133 46 L127 43 L133 40 Z" fill="#7dd3fc" />
     `;
-  } else if (stageNum >= 5) {
-    scaleTransform = 'transform="translate(-12, -12) scale(1.15)"';
-    accessory = `
-      <circle cx="80" cy="80" r="76" fill="none" stroke="#fbbf24" stroke-width="3" stroke-dasharray="6,4" opacity="0.85" />
-      <circle cx="80" cy="80" r="72" fill="none" stroke="#f59e0b" stroke-width="2" opacity="0.65" />
-      <polygon points="58,26 68,40 80,22 92,40 102,26 98,48 62,48" fill="#fef08a" stroke="#b45309" stroke-width="2" />
-      <circle cx="80" cy="24" r="4.5" fill="#ef4444" stroke="#ffffff" stroke-width="1" />
-      <circle cx="62" cy="28" r="3" fill="#3b82f6" />
-      <circle cx="98" cy="28" r="3" fill="#10b981" />
-      <text x="25" y="40" font-size="16">✨</text>
-      <text x="125" y="40" font-size="16">✨</text>
-      <text x="80" y="145" font-size="14">👑</text>
-      <path d="M48 108 Q80 134 112 108" stroke="#f59e0b" stroke-width="12" stroke-linecap="round" fill="none" />
-      <circle cx="80" cy="124" r="9" fill="#fef08a" stroke="#b45309" stroke-width="2.5" />
+  } else {
+    // 階段 5 (MAX)：太陽輻射聖光＋雙重純金神聖魔法陣
+    bgLayer = `
+      <circle cx="80" cy="80" r="76" fill="url(#goldBg_${gid})" stroke="#f59e0b" stroke-width="3.5" />
+      <g stroke="#fbbf24" stroke-width="2.5" opacity="0.7">
+        <line x1="80" y1="4" x2="80" y2="18" /><line x1="80" y1="142" x2="80" y2="156" />
+        <line x1="4" y1="80" x2="18" y2="80" /><line x1="142" y1="80" x2="156" y2="80" />
+        <line x1="26" y1="26" x2="36" y2="36" /><line x1="124" y1="124" x2="134" y2="134" />
+        <line x1="134" y1="26" x2="124" y2="36" /><line x1="36" y1="124" x2="26" y2="134" />
+      </g>
+      <circle cx="80" cy="80" r="70" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-dasharray="6,3" />
+      <circle cx="80" cy="80" r="63" fill="none" stroke="#fde047" stroke-width="1.8" />
     `;
   }
 
+  // ------------------------------------------------------------
+  // 2. 階段專屬「背部羽翼／披風／進化尾焰」(Stage 2 開始顯著長出！)
+  // ------------------------------------------------------------
+  let backLayer = '';
+  if (stageNum === 2) {
+    // 二階：飄逸英雄披風＋動物尾巴開始變大
+    backLayer = `
+      <path d="M48 96 L24 134 Q54 128 80 132 Q106 128 136 134 L112 96 Z" fill="${pal.accent}" stroke="${pal.dark}" stroke-width="2.2" opacity="0.9" />
+    `;
+  } else if (stageNum === 3) {
+    // 三階：雙翼光能烈焰翅＋王者紅披風
+    backLayer = `
+      <path d="M46 92 L16 138 Q50 132 80 136 Q110 132 144 138 L114 92 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="2.2" />
+      <path d="M46 84 C16 66 8 44 26 38 C32 54 44 58 54 68 Z" fill="#fb923c" stroke="#c2410c" stroke-width="2" />
+      <path d="M114 84 C144 66 152 44 134 38 C128 54 116 58 106 68 Z" fill="#fb923c" stroke="#c2410c" stroke-width="2" />
+      <path d="M44 92 C20 84 14 70 28 66 C34 74 44 76 52 82 Z" fill="#fde047" stroke="#d97706" stroke-width="1.5" />
+      <path d="M116 92 C140 84 146 70 132 66 C126 74 116 76 108 82 Z" fill="#fde047" stroke="#d97706" stroke-width="1.5" />
+    `;
+  } else if (stageNum === 4) {
+    // 四階：大型星穹水晶羽翼＋星雲藍紫披風
+    backLayer = `
+      <path d="M44 92 L18 142 Q52 134 80 140 Q108 134 142 142 L116 92 Z" fill="#4f46e5" stroke="#312e81" stroke-width="2.2" />
+      <path d="M48 82 C10 56 4 28 24 24 C34 42 46 50 58 64 Z" fill="url(#wingBlue_${gid})" stroke="#0284c7" stroke-width="2.2" />
+      <path d="M112 82 C150 56 156 28 136 24 C126 42 114 50 102 64 Z" fill="url(#wingBlue_${gid})" stroke="#0284c7" stroke-width="2.2" />
+      <path d="M46 92 C14 82 6 62 24 58 C34 68 44 72 54 80 Z" fill="#bae6fd" stroke="#0284c7" stroke-width="1.8" />
+      <path d="M114 92 C146 82 154 62 136 58 C126 68 116 72 106 80 Z" fill="#bae6fd" stroke="#0284c7" stroke-width="1.8" />
+    `;
+  } else if (stageNum >= 5) {
+    // 五階 (MAX)：超華麗純金六翼神聖鳳凰翅＋帝王金紅披風
+    backLayer = `
+      <path d="M42 90 L14 146 Q50 136 80 144 Q110 136 146 146 L118 90 Z" fill="#b91c1c" stroke="#f59e0b" stroke-width="2.8" />
+      <path d="M48 76 C8 46 2 18 22 14 C34 34 48 44 60 60 Z" fill="url(#wingGold_${gid})" stroke="#b45309" stroke-width="2.2" />
+      <path d="M112 76 C152 46 158 18 138 14 C126 34 112 44 100 60 Z" fill="url(#wingGold_${gid})" stroke="#b45309" stroke-width="2.2" />
+      <path d="M46 88 C10 74 4 50 24 46 C34 58 46 66 56 76 Z" fill="#fef08a" stroke="#d97706" stroke-width="2" />
+      <path d="M114 88 C150 74 156 50 136 46 C126 58 114 66 104 76 Z" fill="#fef08a" stroke="#d97706" stroke-width="2" />
+      <path d="M48 100 C18 98 12 80 28 76 C38 84 46 88 54 94 Z" fill="#fde047" stroke="#b45309" stroke-width="1.8" />
+      <path d="M112 100 C142 98 148 80 132 76 C122 84 114 88 106 94 Z" fill="#fde047" stroke="#b45309" stroke-width="1.8" />
+    `;
+  }
+
+  // 動物專屬「進化尾巴／鬃毛／特徵加強」
+  let speciesEvoBack = '';
+  if (key === 'fox' && stageNum >= 2) {
+    // 靈狐尾巴逐階增殖：2階雙尾 ➔ 3階三尾 ➔ 4階五尾 ➔ 5階黃金九尾感！
+    const tailColor = isGolden ? '#fbbf24' : (isElite ? '#818cf8' : '#ea580c');
+    speciesEvoBack += `<path d="M108 112 Q144 96 138 72 Q122 84 108 100 Z" fill="${tailColor}" stroke="${pal.dark}" stroke-width="2" /><circle cx="136" cy="76" r="6" fill="#ffffff" />`;
+    if (stageNum >= 3) {
+      speciesEvoBack += `<path d="M52 112 Q16 96 22 72 Q38 84 52 100 Z" fill="${tailColor}" stroke="${pal.dark}" stroke-width="2" /><circle cx="24" cy="76" r="6" fill="#ffffff" />`;
+    }
+    if (stageNum >= 4) {
+      speciesEvoBack += `<path d="M112 120 Q150 116 146 92 Q128 102 110 112 Z" fill="${pal.light}" stroke="${pal.dark}" stroke-width="1.8" />`;
+      speciesEvoBack += `<path d="M48 120 Q10 116 14 92 Q32 102 50 112 Z" fill="${pal.light}" stroke="${pal.dark}" stroke-width="1.8" />`;
+    }
+  }
+
+  // ------------------------------------------------------------
+  // 3. 動物身體結構（Stage 0 破殼蛋寶寶 vs Stage 1~5 成長體魄＋戰甲）
+  // ------------------------------------------------------------
+  let bodyLayer = '';
+  if (stageNum === 0) {
+    // Stage 0：坐在裂紋白蛋殼裡，露出兩隻可愛小手手！
+    bodyLayer = `
+      <ellipse cx="80" cy="116" rx="34" ry="26" fill="#ffffff" stroke="#cbd5e1" stroke-width="2.5" />
+      <path d="M46 112 L56 102 L66 114 L80 100 L94 114 L104 102 L114 112 L112 124 Q80 144 48 124 Z" fill="#fffbeb" stroke="#d97706" stroke-width="2.2" />
+      <circle cx="58" cy="106" r="7" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2" />
+      <circle cx="102" cy="106" r="7" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2" />
+    `;
+  } else {
+    // Stage 1~5：站立成長小身體＋隨階段升級的服飾／戰甲
+    const bodyRx = stageNum === 1 ? 24 : (stageNum === 2 ? 27 : (stageNum === 3 ? 30 : 32));
+    const bodyRy = stageNum === 1 ? 22 : (stageNum === 2 ? 25 : 27);
+    const bodyCy = 122;
+    let outfit = '';
+    if (stageNum === 1) {
+      // 1 階：翠綠探險家領巾＋小葉子徽章
+      outfit = `
+        <path d="M58 106 Q80 120 102 106 L94 122 Q80 128 66 122 Z" fill="#10b981" stroke="#047857" stroke-width="2" />
+        <circle cx="80" cy="118" r="5.5" fill="#fef08a" stroke="#d97706" stroke-width="1.5" />
+      `;
+    } else if (stageNum === 2) {
+      // 2 階：疾風英雄紅領帶＋閃電胸徽
+      outfit = `
+        <path d="M54 104 Q80 118 106 104 L98 118 Q80 126 62 118 Z" fill="${pal.accent}" stroke="${pal.dark}" stroke-width="2" />
+        <polygon points="81,111 75,121 80,121 78,129 86,118 81,118" fill="#fef08a" stroke="#b45309" stroke-width="1" />
+      `;
+    } else if (stageNum === 3) {
+      // 3 階：烈焰銀紅戰士胸甲與肩甲
+      outfit = `
+        <path d="M50 104 Q80 116 110 104 L106 132 Q80 140 54 132 Z" fill="#e2e8f0" stroke="#475569" stroke-width="2.2" />
+        <path d="M56 108 L104 108 L98 128 L80 134 L62 128 Z" fill="#ef4444" stroke="#991b1b" stroke-width="1.8" />
+        <circle cx="50" cy="108" r="8" fill="#cbd5e1" stroke="#475569" stroke-width="2" />
+        <circle cx="110" cy="108" r="8" fill="#cbd5e1" stroke="#475569" stroke-width="2" />
+        <polygon points="80,112 86,120 80,128 74,120" fill="#fde047" stroke="#b45309" stroke-width="1.5" />
+      `;
+    } else if (stageNum === 4) {
+      // 4 階：星穹水晶聖甲＋星鑽胸章
+      outfit = `
+        <path d="M48 102 Q80 116 112 102 L108 134 Q80 142 52 134 Z" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.2" />
+        <path d="M56 108 L104 108 L98 130 L80 136 L62 130 Z" fill="#4f46e5" stroke="#312e81" stroke-width="1.8" />
+        <circle cx="49" cy="107" r="9" fill="#bae6fd" stroke="#0284c7" stroke-width="2" />
+        <circle cx="111" cy="107" r="9" fill="#bae6fd" stroke="#0284c7" stroke-width="2" />
+        <path d="M80 112 L83 118 L89 120 L83 122 L80 128 L77 122 L71 120 L77 118 Z" fill="#fef08a" />
+      `;
+    } else {
+      // 5 階 (MAX)：純金王者神聖鎧甲＋紅寶石星輝徽章
+      outfit = `
+        <path d="M46 100 Q80 116 114 100 L110 136 Q80 145 50 136 Z" fill="#fef08a" stroke="#b45309" stroke-width="2.5" />
+        <path d="M55 107 L105 107 L99 131 L80 138 L61 131 Z" fill="#f59e0b" stroke="#92400e" stroke-width="2" />
+        <circle cx="48" cy="106" r="10" fill="#fde047" stroke="#b45309" stroke-width="2.2" />
+        <circle cx="112" cy="106" r="10" fill="#fde047" stroke="#b45309" stroke-width="2.2" />
+        <polygon points="80,111 88,121 80,131 72,121" fill="#ef4444" stroke="#ffffff" stroke-width="1.5" />
+      `;
+    }
+    bodyLayer = `
+      <ellipse cx="80" cy="${bodyCy}" rx="${bodyRx}" ry="${bodyRy}" fill="url(#animGrad_${gid})" stroke="${pal.dark}" stroke-width="2.8" />
+      <ellipse cx="80" cy="${bodyCy + 2}" rx="${Math.round(bodyRx * 0.6)}" ry="${Math.round(bodyRy * 0.65)}" fill="${pal.light}" opacity="0.85" />
+      ${outfit}
+      <ellipse cx="62" cy="142" rx="10" ry="6" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2.2" />
+      <ellipse cx="98" cy="142" rx="10" ry="6" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2.2" />
+    `;
+  }
+
+  // ------------------------------------------------------------
+  // 4. 動物專屬耳朵／鬃毛／臉部（隨階段明顯長大與威風化！）
+  // ------------------------------------------------------------
+  let ears = '';
+  let faceDetails = '';
+
+  switch (key) {
+    case 'lion': {
+      // 獅子鬃毛隨進化明顯變濃密霸氣！Stage 0 無鬃毛小幼獅 ➔ Stage 1 萌芽小鬃毛 ➔ Stage 2~5 鋸齒烈焰大鬃毛！
+      let maneSvg = '';
+      if (stageNum === 1) {
+        maneSvg = `<circle cx="80" cy="74" r="41" fill="${pal.mane}" stroke="${pal.dark}" stroke-width="2.2" stroke-dasharray="10,4" />`;
+      } else if (stageNum >= 2) {
+        const maneR = stageNum === 2 ? 46 : (stageNum === 3 ? 50 : 54);
+        const spikes = stageNum >= 4 ? 16 : 12;
+        let pts = [];
+        for (let i = 0; i < spikes * 2; i++) {
+          const ang = (i * Math.PI) / spikes;
+          const r = i % 2 === 0 ? maneR : maneR - (stageNum >= 3 ? 9 : 6);
+          pts.push(`${(80 + Math.cos(ang) * r).toFixed(1)},${(74 + Math.sin(ang) * r).toFixed(1)}`);
+        }
+        maneSvg = `<polygon points="${pts.join(' ')}" fill="${pal.mane}" stroke="${pal.dark}" stroke-width="2.5" stroke-linejoin="round" />`;
+      }
+      ears = `
+        ${maneSvg}
+        <circle cx="52" cy="46" r="12" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2.2" />
+        <circle cx="52" cy="46" r="6" fill="${pal.light}" />
+        <circle cx="108" cy="46" r="12" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2.2" />
+        <circle cx="108" cy="46" r="6" fill="${pal.light}" />
+      `;
+      faceDetails = `
+        <ellipse cx="80" cy="86" rx="16" ry="11" fill="${pal.light}" />
+        <polygon points="75,80 85,80 80,86" fill="${pal.dark}" />
+        <path d="M75 87 Q80 92 85 87" stroke="${pal.dark}" stroke-width="2" fill="none" stroke-linecap="round" />
+      `;
+      break;
+    }
+    case 'dog': {
+      // 柴犬耳朵：Stage 0 軟垂萌耳 ➔ Stage 1+ 挺立帥耳
+      ears = stageNum === 0 ? `
+        <ellipse cx="46" cy="64" rx="11" ry="16" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2.2" transform="rotate(24 46 64)" />
+        <ellipse cx="114" cy="64" rx="11" ry="16" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2.2" transform="rotate(-24 114 64)" />
+      ` : `
+        <polygon points="44,62 52,24 72,48" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2.5" />
+        <polygon points="50,56 55,33 66,47" fill="${pal.light}" />
+        <polygon points="116,62 108,24 88,48" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2.5" />
+        <polygon points="110,56 105,33 94,47" fill="${pal.light}" />
+      `;
+      faceDetails = `
+        <ellipse cx="64" cy="58" rx="4.5" ry="3" fill="${pal.light}" />
+        <ellipse cx="96" cy="58" rx="4.5" ry="3" fill="${pal.light}" />
+        <ellipse cx="80" cy="86" rx="19" ry="13" fill="${pal.light}" />
+        <ellipse cx="80" cy="81" rx="6" ry="4" fill="${pal.dark}" />
+        <path d="M74 86 Q80 91 86 86" stroke="${pal.dark}" stroke-width="2" fill="none" stroke-linecap="round" />
+      `;
+      break;
+    }
+    case 'cat': {
+      ears = `
+        <polygon points="45,62 52,25 72,50" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2.5" />
+        <polygon points="50,56 54,34 66,47" fill="#f472b6" />
+        <polygon points="115,62 108,25 88,50" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2.5" />
+        <polygon points="110,56 106,34 94,47" fill="#f472b6" />
+      `;
+      faceDetails = `
+        <ellipse cx="80" cy="85" rx="14" ry="9" fill="${pal.light}" />
+        <polygon points="76,80 84,80 80,85" fill="#ec4899" />
+        <path d="M75 86 Q80 90 85 86" stroke="${pal.dark}" stroke-width="1.8" fill="none" />
+        <line x1="42" y1="81" x2="60" y2="83" stroke="${pal.dark}" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="42" y1="88" x2="60" y2="87" stroke="${pal.dark}" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="118" y1="81" x2="100" y2="83" stroke="${pal.dark}" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="118" y1="88" x2="100" y2="87" stroke="${pal.dark}" stroke-width="1.8" stroke-linecap="round"/>
+      `;
+      break;
+    }
+    case 'rabbit': {
+      // 兔子耳朵：Stage 0 軟垂萌垂耳 ➔ Stage 1+ 長耳高高豎起！
+      ears = stageNum === 0 ? `
+        <ellipse cx="44" cy="68" rx="10" ry="22" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2.2" transform="rotate(28 44 68)" />
+        <ellipse cx="116" cy="68" rx="10" ry="22" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2.2" transform="rotate(-28 116 68)" />
+      ` : `
+        <ellipse cx="60" cy="34" rx="10" ry="${stageNum >= 3 ? 30 : 25}" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2.5" transform="rotate(-12 60 34)" />
+        <ellipse cx="60" cy="34" rx="5" ry="${stageNum >= 3 ? 22 : 18}" fill="#f472b6" transform="rotate(-12 60 34)" />
+        <ellipse cx="100" cy="34" rx="10" ry="${stageNum >= 3 ? 30 : 25}" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2.5" transform="rotate(12 100 34)" />
+        <ellipse cx="100" cy="34" rx="5" ry="${stageNum >= 3 ? 22 : 18}" fill="#f472b6" transform="rotate(12 100 34)" />
+      `;
+      faceDetails = `
+        <ellipse cx="80" cy="86" rx="15" ry="11" fill="${pal.light}" />
+        <polygon points="77,80 83,80 80,85" fill="#f43f5e" />
+        <path d="M75 86 Q80 90 85 86" stroke="${pal.dark}" stroke-width="2" fill="none" />
+      `;
+      break;
+    }
+    case 'bear': {
+      ears = `
+        <circle cx="52" cy="46" r="14" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2.5" />
+        <circle cx="52" cy="46" r="7" fill="${pal.light}" />
+        <circle cx="108" cy="46" r="14" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2.5" />
+        <circle cx="108" cy="46" r="7" fill="${pal.light}" />
+      `;
+      faceDetails = `
+        <ellipse cx="80" cy="87" rx="20" ry="14" fill="${pal.light}" />
+        <ellipse cx="80" cy="81" rx="7" ry="4.5" fill="${pal.dark}" />
+        <path d="M75 86 Q80 91 85 86" stroke="${pal.dark}" stroke-width="2" fill="none" />
+      `;
+      break;
+    }
+    case 'penguin': {
+      ears = `
+        <ellipse cx="42" cy="88" rx="9" ry="22" fill="${pal.dark}" transform="rotate(24 42 88)" />
+        <ellipse cx="118" cy="88" rx="9" ry="22" fill="${pal.dark}" transform="rotate(-24 118 88)" />
+      `;
+      faceDetails = `
+        <ellipse cx="80" cy="79" rx="26" ry="26" fill="#ffffff" />
+        <polygon points="74,80 86,80 80,91" fill="#f59e0b" stroke="#d97706" stroke-width="1.5" />
+      `;
+      break;
+    }
+    case 'owl': {
+      const earH = stageNum >= 3 ? 20 : 28;
+      ears = `
+        <polygon points="48,54 54,${earH} 70,48" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2.2" />
+        <polygon points="112,54 106,${earH} 90,48" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2.2" />
+      `;
+      faceDetails = `
+        <circle cx="65" cy="70" r="14" fill="#ffffff" stroke="${pal.dark}" stroke-width="2" />
+        <circle cx="95" cy="70" r="14" fill="#ffffff" stroke="${pal.dark}" stroke-width="2" />
+        <polygon points="77,78 83,78 80,88" fill="#f59e0b" stroke="#d97706" stroke-width="1.5" />
+      `;
+      break;
+    }
+    case 'fox': {
+      ears = `
+        <polygon points="42,60 49,20 72,48" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2.5" />
+        <polygon points="48,52 52,29 66,45" fill="#ffffff" />
+        <polygon points="118,60 111,20 88,48" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2.5" />
+        <polygon points="112,52 108,29 94,45" fill="#ffffff" />
+      `;
+      faceDetails = `
+        <polygon points="52,78 80,96 80,78" fill="#ffffff" />
+        <polygon points="108,78 80,96 80,78" fill="#ffffff" />
+        <ellipse cx="80" cy="81" rx="6" ry="4" fill="${pal.dark}" />
+        <path d="M75 86 Q80 90 85 86" stroke="${pal.dark}" stroke-width="2" fill="none" />
+      `;
+      break;
+    }
+    case 'hamster': {
+      ears = `
+        <circle cx="52" cy="46" r="12" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2.2" />
+        <circle cx="52" cy="46" r="5.5" fill="#f472b6" />
+        <circle cx="108" cy="46" r="12" fill="${pal.base}" stroke="${pal.dark}" stroke-width="2.2" />
+        <circle cx="108" cy="46" r="5.5" fill="#f472b6" />
+      `;
+      faceDetails = `
+        <ellipse cx="58" cy="83" rx="13" ry="11" fill="${pal.light}" />
+        <ellipse cx="102" cy="83" rx="13" ry="11" fill="${pal.light}" />
+        <ellipse cx="80" cy="80" rx="5" ry="3.5" fill="#f43f5e" />
+        <path d="M76 85 Q80 89 84 85" stroke="${pal.dark}" stroke-width="2" fill="none" />
+      `;
+      break;
+    }
+  }
+
+  // ------------------------------------------------------------
+  // 5. 眼神與眉宇隨進化蛻變（幼崽水汪大眼 ➔ 戰士英氣眉 ➔ 聖靈星眸）
+  // ------------------------------------------------------------
+  let eyesLayer = '';
+  if (stageNum === 0) {
+    // 0 階：超大水汪汪雙高光寶寶眼＋奶嘴紅暈
+    eyesLayer = `
+      <circle cx="67" cy="70" r="5.8" fill="#1e293b" />
+      <circle cx="69" cy="68" r="2.1" fill="#ffffff" />
+      <circle cx="65.5" cy="72" r="1.1" fill="#ffffff" />
+      <circle cx="93" cy="70" r="5.8" fill="#1e293b" />
+      <circle cx="95" cy="68" r="2.1" fill="#ffffff" />
+      <circle cx="91.5" cy="72" r="1.1" fill="#ffffff" />
+      <circle cx="58" cy="79" r="5.5" fill="#fb7185" opacity="0.45" />
+      <circle cx="102" cy="79" r="5.5" fill="#fb7185" opacity="0.45" />
+    `;
+  } else if (stageNum <= 2) {
+    // 1~2 階：元氣明亮大眼
+    eyesLayer = `
+      <circle cx="67" cy="70" r="4.8" fill="#1e293b" />
+      <circle cx="68.8" cy="68.2" r="1.8" fill="#ffffff" />
+      <circle cx="93" cy="70" r="4.8" fill="#1e293b" />
+      <circle cx="94.8" cy="68.2" r="1.8" fill="#ffffff" />
+      <circle cx="58" cy="79" r="4.8" fill="#f43f5e" opacity="0.35" />
+      <circle cx="102" cy="79" r="4.8" fill="#f43f5e" opacity="0.35" />
+    `;
+  } else if (stageNum === 3) {
+    // 3 階：帥氣戰士英氣眉眼
+    eyesLayer = `
+      <line x1="60" y1="62" x2="73" y2="65" stroke="${pal.dark}" stroke-width="2.6" stroke-linecap="round" />
+      <line x1="100" y1="62" x2="87" y2="65" stroke="${pal.dark}" stroke-width="2.6" stroke-linecap="round" />
+      <circle cx="67" cy="70" r="4.8" fill="#1e293b" />
+      <circle cx="68.8" cy="68.4" r="1.8" fill="#fef08a" />
+      <circle cx="93" cy="70" r="4.8" fill="#1e293b" />
+      <circle cx="94.8" cy="68.4" r="1.8" fill="#fef08a" />
+    `;
+  } else {
+    // 4~5 階：星辰發光神聖星眸！
+    const pupilColor = isGolden ? '#78350f' : '#1e1b4b';
+    const starColor = isGolden ? '#fef08a' : '#7dd3fc';
+    eyesLayer = `
+      <line x1="59" y1="61" x2="73" y2="64" stroke="${pal.dark}" stroke-width="2.5" stroke-linecap="round" />
+      <line x1="101" y1="61" x2="87" y2="64" stroke="${pal.dark}" stroke-width="2.5" stroke-linecap="round" />
+      <circle cx="67" cy="70" r="5.2" fill="${pupilColor}" />
+      <path d="M67 66 L68.3 68.7 L71 70 L68.3 71.3 L67 74 L65.7 71.3 L63 70 L65.7 68.7 Z" fill="${starColor}" />
+      <circle cx="93" cy="70" r="5.2" fill="${pupilColor}" />
+      <path d="M93 66 L94.3 68.7 L97 70 L94.3 71.3 L93 74 L91.7 71.3 L89 70 L91.7 68.7 Z" fill="${starColor}" />
+    `;
+  }
+
+  // ------------------------------------------------------------
+  // 6. 頭頂專屬進化配件（Stage 0 呆毛 ➔ Stage 1 嫩芽 ➔ Stage 2 護目鏡 ➔ Stage 3 銀白戰冠 ➔ Stage 4 星鑽聖冠 ➔ Stage 5 純金帝王冠＋星輝）
+  // ------------------------------------------------------------
+  let headAccessory = '';
+  if (stageNum === 0) {
+    // 0 階：可愛卷卷小呆毛＋右下角小奶瓶標記
+    headAccessory = `
+      <path d="M80 39 Q74 26 84 26 Q88 26 84 35" stroke="${pal.dark}" stroke-width="2.5" fill="none" stroke-linecap="round" />
+      <circle cx="80" cy="96" r="5" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.8" />
+      <circle cx="80" cy="96" r="2" fill="#f472b6" />
+    `;
+  } else if (stageNum === 1) {
+    // 1 階：頭頂活力發芽雙葉苗
+    headAccessory = `
+      <path d="M80 38 L80 24" stroke="#059669" stroke-width="2.5" stroke-linecap="round" />
+      <ellipse cx="73" cy="24" rx="7" ry="4" fill="#34d399" stroke="#047857" stroke-width="1.5" transform="rotate(-25 73 24)" />
+      <ellipse cx="87" cy="24" rx="7" ry="4" fill="#34d399" stroke="#047857" stroke-width="1.5" transform="rotate(25 87 24)" />
+    `;
+  } else if (stageNum === 2) {
+    // 2 階：帥氣疾風冒險護目鏡戴在額頭！
+    headAccessory = `
+      <path d="M46 54 Q80 46 114 54" stroke="#1e3a8a" stroke-width="4.5" fill="none" stroke-linecap="round" />
+      <rect x="55" y="42" width="21" height="14" rx="5" fill="#38bdf8" stroke="#1e3a8a" stroke-width="2.2" />
+      <rect x="84" y="42" width="21" height="14" rx="5" fill="#38bdf8" stroke="#1e3a8a" stroke-width="2.2" />
+      <line x1="76" y1="49" x2="84" y2="49" stroke="#1e3a8a" stroke-width="2.5" />
+      <line x1="59" y1="46" x2="66" y2="52" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.8" />
+      <line x1="88" y1="46" x2="95" y2="52" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.8" />
+    `;
+  } else if (stageNum === 3) {
+    // 3 階：烈焰紅寶石銀白戰冠
+    headAccessory = `
+      <polygon points="58,42 64,22 74,34 80,16 86,34 96,22 102,42" fill="#f1f5f9" stroke="#475569" stroke-width="2.2" stroke-linejoin="round" />
+      <polygon points="80,22 84,30 80,36 76,30" fill="#ef4444" stroke="#991b1b" stroke-width="1.2" />
+      <circle cx="64" cy="24" r="2.5" fill="#fbbf24" />
+      <circle cx="96" cy="24" r="2.5" fill="#fbbf24" />
+    `;
+  } else if (stageNum === 4) {
+    // 4 階：星穹藍鑽光環聖冠
+    headAccessory = `
+      <ellipse cx="80" cy="14" rx="22" ry="5" fill="none" stroke="#7dd3fc" stroke-width="2.8" />
+      <polygon points="56,42 62,20 73,33 80,14 87,33 98,20 104,42" fill="#bae6fd" stroke="#0284c7" stroke-width="2.2" stroke-linejoin="round" />
+      <polygon points="80,19 85,29 80,37 75,29" fill="#3b82f6" stroke="#ffffff" stroke-width="1.3" />
+      <circle cx="62" cy="21" r="3" fill="#fef08a" />
+      <circle cx="98" cy="21" r="3" fill="#fef08a" />
+    `;
+  } else {
+    // 5 階 (MAX)：三尖鑲鑽黃金大帝王冠＋神聖天使光環＋閃耀星芒
+    headAccessory = `
+      <ellipse cx="80" cy="11" rx="28" ry="6" fill="none" stroke="#fef08a" stroke-width="3.2" />
+      <polygon points="52,42 58,17 70,32 80,11 90,32 102,17 108,42" fill="#fde047" stroke="#92400e" stroke-width="2.4" stroke-linejoin="round" />
+      <rect x="52" y="37" width="56" height="6" rx="2" fill="#f59e0b" stroke="#92400e" stroke-width="1.8" />
+      <polygon points="80,17 86,27 80,35 74,27" fill="#ef4444" stroke="#ffffff" stroke-width="1.4" />
+      <circle cx="58" cy="17" r="3.5" fill="#38bdf8" stroke="#ffffff" stroke-width="1" />
+      <circle cx="102" cy="17" r="3.5" fill="#10b981" stroke="#ffffff" stroke-width="1" />
+      <path d="M22 30 L25 36 L31 39 L25 42 L22 48 L19 42 L13 39 L19 36 Z" fill="#fef08a" stroke="#d97706" stroke-width="0.8" />
+      <path d="M138 30 L141 36 L147 39 L141 42 L138 48 L135 42 L129 39 L135 36 Z" fill="#fef08a" stroke="#d97706" stroke-width="0.8" />
+    `;
+  }
+
+  // 整體體型縮放（幼崽小巧可愛 ➔ 滿級霸氣填滿畫面）
+  const headTransform = stageNum === 0
+    ? 'transform="translate(12, 16) scale(0.85)"'
+    : (stageNum === 1 ? 'transform="translate(5, 6) scale(0.94)"' : '');
+
   return `
-    <svg viewBox="0 0 160 160" class="w-full h-full filter drop-shadow-md">
+    <svg viewBox="0 0 160 160" data-animal="${key}" data-stage="${stageNum}" class="w-full h-full filter drop-shadow-md">
       <defs>
-        <radialGradient id="animGrad_${key}_${stageNum}" cx="35%" cy="30%" r="70%">
+        <radialGradient id="animGrad_${gid}" cx="35%" cy="30%" r="70%">
           <stop offset="0%" stop-color="${pal.light}" />
           <stop offset="65%" stop-color="${pal.base}" />
           <stop offset="100%" stop-color="${pal.dark}" />
         </radialGradient>
+        <radialGradient id="starBg_${gid}" cx="50%" cy="45%" r="65%">
+          <stop offset="0%" stop-color="#e0f2fe" />
+          <stop offset="60%" stop-color="#c7d2fe" />
+          <stop offset="100%" stop-color="#a5b4fc" />
+        </radialGradient>
+        <radialGradient id="goldBg_${gid}" cx="50%" cy="45%" r="65%">
+          <stop offset="0%" stop-color="#fffbeb" />
+          <stop offset="55%" stop-color="#fef08a" />
+          <stop offset="100%" stop-color="#fcd34d" />
+        </radialGradient>
+        <linearGradient id="wingBlue_${gid}" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#e0f2fe" />
+          <stop offset="55%" stop-color="#38bdf8" />
+          <stop offset="100%" stop-color="#6366f1" />
+        </linearGradient>
+        <linearGradient id="wingGold_${gid}" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#fffbeb" />
+          <stop offset="50%" stop-color="#fde047" />
+          <stop offset="100%" stop-color="#f59e0b" />
+        </linearGradient>
       </defs>
-      <circle cx="80" cy="80" r="68" fill="${isGolden ? '#fef9c3' : '#fef3c7'}" opacity="${isGolden ? 0.9 : 0.5}" />
-      <g ${scaleTransform}>
+      ${bgLayer}
+      ${backLayer}
+      ${speciesEvoBack}
+      ${bodyLayer}
+      <g ${headTransform}>
         ${ears}
-        <circle cx="80" cy="82" r="42" fill="url(#animGrad_${key}_${stageNum})" stroke="${pal.dark}" stroke-width="3" />
+        <circle cx="80" cy="74" r="36" fill="url(#animGrad_${gid})" stroke="${pal.dark}" stroke-width="2.8" />
         ${faceDetails}
-        <circle cx="68" cy="74" r="4.5" fill="#1e293b" />
-        <circle cx="69.5" cy="72.5" r="1.5" fill="#ffffff" />
-        <circle cx="92" cy="74" r="4.5" fill="#1e293b" />
-        <circle cx="93.5" cy="72.5" r="1.5" fill="#ffffff" />
-        <circle cx="60" cy="83" r="5" fill="#f43f5e" opacity="0.35" />
-        <circle cx="100" cy="83" r="5" fill="#f43f5e" opacity="0.35" />
+        ${eyesLayer}
+        ${headAccessory}
       </g>
-      ${accessory}
     </svg>
   `;
 }
@@ -7266,6 +7613,7 @@ class KingdomCloudSync {
             if (isElVisible('contactProjectionModal') && typeof renderContactProjectionView === 'function') renderContactProjectionView();
             if (isElVisible('pointsProjectionModal') && typeof renderPointsProjection === 'function') renderPointsProjection();
             if (typeof renderFairyWhiteboard === 'function') renderFairyWhiteboard();
+            if (typeof checkAndDisplayFairyWhiteboardPopup === 'function') checkAndDisplayFairyWhiteboardPopup({ fromSync: true });
             if (typeof checkAndDisplayLiveBroadcast === 'function') checkAndDisplayLiveBroadcast({ fromSync: true });
             if ((isElVisible('parentView') || isElVisible('parentDashboard')) && typeof renderParentPortal === 'function') renderParentPortal();
           }
