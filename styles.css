@@ -4203,3 +4203,98 @@ body.is-page-fullscreen #petEvolutionCinemaModal:not(.hidden),
 .traffic-station-pet-wrap {
   animation: stationPetStudyBob 3.6s ease-in-out infinite;
 }
+
+/* ============================================================================
+   ★ v130：公園內專屬動畫版「🏡 任務加油站 ‧ 專心充電小屋」＆忙碌寫任務動物特效 ★
+   ============================================================================ */
+/* 公園與任務加油站合為一幅完整動畫舞台：上方藍天綠地草皮 ➔ 下方溫馨木屋任務加油站 */
+.traffic-park-world {
+  position: relative;
+  border-radius: 1.75rem;
+  overflow: hidden;
+  border: 3px solid #34d399;
+  box-shadow: 0 14px 36px -10px rgba(15, 23, 42, 0.22);
+}
+
+.traffic-station-animated-zone {
+  position: relative;
+  background: linear-gradient(180deg, #fef3c7 0%, #fde68a 20%, #fffbeb 62%, #ffedd5 100%);
+  border-top: 4px dashed #d97706;
+  overflow: hidden;
+}
+
+.traffic-station-wood-roof {
+  background: repeating-linear-gradient(
+    -45deg,
+    #d97706 0px,
+    #d97706 14px,
+    #b45309 14px,
+    #b45309 28px
+  );
+  height: 12px;
+  width: 100%;
+  box-shadow: 0 2px 6px rgba(146, 64, 14, 0.28);
+}
+
+/* 忙碌努力寫任務的動物動態（快速專心點頭晃動） */
+@keyframes stationBusyWrite {
+  0%, 100% { transform: translateY(0px) rotate(-4deg) scale(1); }
+  25%      { transform: translateY(-3px) rotate(3deg) scale(1.03); }
+  50%      { transform: translateY(1px) rotate(-3deg) scale(0.99); }
+  75%      { transform: translateY(-2.5px) rotate(4deg) scale(1.02); }
+}
+
+/* 振筆疾書鉛筆動畫 */
+@keyframes stationPencilScribble {
+  0%, 100% { transform: translate(0px, 0px) rotate(-18deg); }
+  25%      { transform: translate(6px, -3px) rotate(-4deg); }
+  50%      { transform: translate(-2px, 2px) rotate(-22deg); }
+  75%      { transform: translate(5px, -1px) rotate(-8deg); }
+}
+
+/* 努力小汗滴 / 靈感火花往上飄 */
+@keyframes stationEffortSpark {
+  0%   { transform: translateY(4px) scale(0.6); opacity: 0; }
+  35%  { transform: translateY(-6px) scale(1.12); opacity: 1; }
+  85%  { transform: translateY(-14px) scale(0.95); opacity: 0.75; }
+  100% { transform: translateY(-20px) scale(0.7); opacity: 0; }
+}
+
+/* 木屋小煙囪冒出努力泡泡 */
+@keyframes stationChimneyPuff {
+  0%   { transform: translateY(0px) scale(0.6); opacity: 0; }
+  30%  { transform: translateY(-10px) scale(1); opacity: 0.9; }
+  100% { transform: translateY(-28px) translateX(8px) scale(1.35); opacity: 0; }
+}
+
+.station-pet-busy {
+  animation: stationBusyWrite 0.95s ease-in-out infinite !important;
+}
+
+.station-busy-pencil {
+  display: inline-block;
+  animation: stationPencilScribble 0.55s ease-in-out infinite;
+  transform-origin: bottom left;
+}
+
+.station-effort-spark {
+  position: absolute;
+  pointer-events: none;
+  animation: stationEffortSpark 1.6s ease-out infinite;
+}
+
+.station-chimney-puff {
+  display: inline-block;
+  animation: stationChimneyPuff 2.6s ease-out infinite;
+}
+
+.station-mini-desk {
+  width: 68px;
+  height: 11px;
+  margin-top: -5px;
+  border-radius: 6px 6px 3px 3px;
+  background: linear-gradient(180deg, #d97706 0%, #92400e 100%);
+  border: 1.5px solid #78350f;
+  box-shadow: 0 3px 6px rgba(120, 53, 15, 0.28);
+  position: relative;
+}

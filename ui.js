@@ -4563,7 +4563,9 @@ function toggleTrafficDetailHwRevised(hwId, studentId, isRevised, checkboxEl = n
 }
 
 function quickCompleteTrafficHwFromDetailModal(hwId, studentId, targetStatus) {
-  const actionTitle = targetStatus === 'submitted' ? "登記作業訂正完畢" : "標記作業補交";
+  const actionTitle = targetStatus === 'submitted'
+    ? "登記作業訂正完畢"
+    : (targetStatus === 'pending' ? "撤回為未繳交" : "移除已補交作業");
   if (!checkTeacherAuth(actionTitle, () => quickCompleteTrafficHwFromDetailModal(hwId, studentId, targetStatus))) return;
   applyStudentHomeworkStatusCommitted(hwId, studentId, targetStatus || 'late');
   if (window.KingdomApp && window.KingdomApp.cloudSync && typeof window.KingdomApp.cloudSync.push === 'function') {
@@ -4573,10 +4575,47 @@ function quickCompleteTrafficHwFromDetailModal(hwId, studentId, targetStatus) {
   if (modal && !modal.classList.contains("hidden")) {
     openTrafficDetailModal(studentId);
   }
-  showToast(targetStatus === 'submitted' ? '✅ 已登記訂正完畢！' : '⏰ 已標記作業補交（既有自省卡不自動移除）');
+  if (targetStatus === 'submitted') {
+    showToast('✅ 已登記訂正完畢！');
+  } else if (targetStatus === 'pending') {
+    showToast('↩️ 已撤回為未繳交狀態');
+  } else {
+    showToast('✅ 已移除該項未交作業（登記為已補交，既有自省卡不自動移除）！', '🎉');
+  }
+}
+
+// v131：於下課紅綠燈點選個人動物頭像後，單筆移除已補交作業（從未交名單消燈移除）
+function removeMakeupHomeworkFromTraffic(hwId, studentId) {
+  quickCompleteTrafficHwFromDetailModal(hwId, studentId, 'late');
+}
+
+// v131：於下課紅綠燈點選個人動物頭像後，一鍵移除該學生所有已補交的未交作業
+function removeAllMakeupHomeworkFromTraffic(studentId) {
+  if (!checkTeacherAuth("一鍵移除全部已補交作業", () => removeAllMakeupHomeworkFromTraffic(studentId))) return;
+  const status = window.KingdomApp.store.evaluateTrafficStatus(studentId);
+  if (!status || !Array.isArray(status.missingList) || status.missingList.length === 0) {
+    showToast('目前沒有待移除的未交作業！', '✨');
+    return;
+  }
+  const missingIds = status.missingList.map(h => h.id);
+  missingIds.forEach(hwId => {
+    applyStudentHomeworkStatusCommitted(hwId, studentId, 'late');
+  });
+  if (window.KingdomApp && window.KingdomApp.cloudSync && typeof window.KingdomApp.cloudSync.push === 'function') {
+    window.KingdomApp.cloudSync.push({ silent: true, force: true });
+  }
+  const modal = document.getElementById("trafficDetailModal");
+  if (modal && !modal.classList.contains("hidden")) {
+    openTrafficDetailModal(studentId);
+  }
+  showToast(`🎉 已一次移除 ${missingIds.length} 項已補交作業（既有自省卡不自動移除）！`, '✅');
 }
 
 if (typeof window !== 'undefined') {
+  window.toggleTrafficDetailHwRevised = toggleTrafficDetailHwRevised;
+  window.quickCompleteTrafficHwFromDetailModal = quickCompleteTrafficHwFromDetailModal;
+  window.removeMakeupHomeworkFromTraffic = removeMakeupHomeworkFromTraffic;
+  window.removeAllMakeupHomeworkFromTraffic = removeAllMakeupHomeworkFromTraffic;
   window.toggleHwStudentActionDrawer = toggleHwStudentActionDrawer;
   window.openHwReflectionConfirmModal = openHwReflectionConfirmModal;
   window.toggleHwReflectionConfirmStudent = toggleHwReflectionConfirmStudent;
@@ -8016,31 +8055,37 @@ function renderTrafficParkMode(evaluatedList) {
       }
 
       const toneClass = item.light === 'red' ? 'is-red' : 'is-yellow';
-      const cheerText = item.light === 'red' ? '📖 專心完成任務中' : '✏️ 訂正完馬上回草地';
+      const cheerText = item.light === 'red' ? '💦 忙碌寫任務中...' : '✏️ 努力訂正衝刺中...';
 
       return `
         <button type="button"
           data-station-student-id="${st.id}"
           data-seat-no="${st.seatNo}"
           onclick="openTrafficDetailModal(${st.id})"
-          class="traffic-station-card ${toneClass} p-2.5 text-left flex items-center gap-2.5 cursor-pointer w-full shadow-xs"
-          title="點擊開啟 ${seatPad}號 ${st.name} 下課通行詳情（完成任務後夥伴立即回到草地）">
-          <!-- 左側：乖巧陪伴充電的守護動物（戴節日配件） -->
+          class="traffic-station-card ${toneClass} p-2.5 text-left flex items-center gap-3 cursor-pointer w-full shadow-xs"
+          title="點擊開啟 ${seatPad}號 ${st.name} 下課通行詳情（完成任務後夥伴立刻放下鉛筆回到草地！）">
+          <!-- 左側：忙碌完成任務的守護動物動畫書桌工位（動物專心晃動＋動態寫字鉛筆＋努力汗滴/靈感燈泡＋迷你書桌） -->
           <div class="flex flex-col items-center shrink-0">
-            <div class="traffic-station-pet-wrap w-14 h-14 flex items-center justify-center relative">
-              ${svgCode}
-              <span class="absolute -bottom-0.5 -right-0.5 text-sm bg-white rounded-full px-0.5 shadow-2xs" title="加油充電中">📖</span>
-            </div>
-            <span class="mt-0.5 text-[10px] font-black px-1.5 py-0.2 rounded-full ${evoBadge.cls}">${evoBadge.label}</span>
-          </div>
-          <!-- 右側：大字座號姓名＋正向任務清單 -->
-          <div class="min-w-0 flex-1 space-y-1">
-            <div class="flex items-center justify-between gap-1">
-              <div class="flex items-center space-x-1.5 min-w-0">
-                <span class="font-mono font-black text-xs px-1.5 py-0.5 rounded-lg ${item.light === 'red' ? 'bg-rose-600 text-white' : 'bg-amber-400 text-amber-950'} shrink-0">${seatPad}號</span>
-                <span class="text-base font-black text-slate-900 truncate">${escapeAttHtml(st.name)}</span>
+            <div class="relative w-16 h-16 flex items-center justify-center">
+              <span class="station-effort-spark -top-1 -left-1 text-xs" title="努力專心中">💦</span>
+              <span class="station-effort-spark -top-1.5 -right-0.5 text-xs" style="animation-delay:0.8s;" title="思考解題中">💡</span>
+              <div class="station-pet-busy w-14 h-14 flex items-center justify-center">
+                ${svgCode}
               </div>
-              <span class="text-[10px] font-black text-amber-800 shrink-0 hidden sm:inline">${cheerText}</span>
+              <span class="station-busy-pencil absolute bottom-0 -right-1 text-base drop-shadow" title="振筆疾書中">✏️</span>
+              <span class="absolute bottom-0 -left-1 text-sm drop-shadow" title="專心看課本">📖</span>
+            </div>
+            <div class="station-mini-desk"></div>
+            <span class="mt-1 text-[10px] font-black px-1.5 py-0.2 rounded-full ${evoBadge.cls}">${evoBadge.label}</span>
+          </div>
+          <!-- 右側：大字座號全名＋忙碌努力標示＋正向任務清單（姓名獨享一行絕不截斷） -->
+          <div class="min-w-0 flex-1 space-y-1">
+            <div class="flex items-center space-x-1.5">
+              <span class="font-mono font-black text-xs px-1.5 py-0.5 rounded-lg ${item.light === 'red' ? 'bg-rose-600 text-white' : 'bg-amber-400 text-amber-950'} shrink-0">${seatPad}號</span>
+              <span class="text-base font-black text-slate-900 whitespace-nowrap">${escapeAttHtml(st.name)}</span>
+            </div>
+            <div>
+              <span class="inline-block text-[10px] font-black text-amber-800 bg-amber-100/90 px-2 py-0.5 rounded-full border border-amber-300">${cheerText}</span>
             </div>
             <div class="flex flex-wrap gap-1">
               ${taskTags.join('')}
@@ -9360,17 +9405,18 @@ function openTrafficDetailModal(studentId) {
   const remCount = status.reminderCount || 0;
   const bCard = (window.KingdomApp.store.data.behaviorCards && (window.KingdomApp.store.data.behaviorCards[st.id] || window.KingdomApp.store.data.behaviorCards[st.seatNo])) || {};
 
-  // 作業列表與狀態摘要 (v104 排除未來作業；v117：缺交與需訂正置頂，需訂正提供「☑️ 勾選訂正完畢」，未繳交提供「⏰ 補交」與「🪑 發自省卡」)
+  // 作業列表與狀態摘要 (v104 排除未來作業；v117/v131：缺交與需訂正置頂，支援「✅ 已補交（移除未交）」單筆與全部移除、「☑️ 訂正完畢」與「🪑 發自省卡」)
   const modalTodayStr = (window.KingdomApp && window.KingdomApp.getTodayDateString) ? window.KingdomApp.getTodayDateString() : new Date().toISOString().slice(0, 10);
   let hasPendingOrRevisionHw = false;
   let pendingOrRevCount = 0;
+  let missingOnlyCount = 0;
   const visibleHws = (window.KingdomApp.store.data.homework || []).filter(hw => {
     if (!hw) return false;
     const isFutureHw = (hw.dueDate && hw.dueDate > modalTodayStr) || (!hw.dueDate && hw.date && hw.date > modalTodayStr);
     return !isFutureHw;
   }).map(hw => {
     const rec = (hw.records && (hw.records[st.id] !== undefined ? hw.records[st.id] : hw.records[st.seatNo])) || 'submitted';
-    const priority = (rec === 'revision') ? 0 : ((rec === 'pending' || rec === 'missing') ? 1 : 2);
+    const priority = (rec === 'pending' || rec === 'missing') ? 0 : ((rec === 'revision') ? 1 : 2);
     return { hw, rec, priority };
   }).sort((a, b) => a.priority - b.priority);
 
@@ -9381,7 +9427,12 @@ function openTrafficDetailModal(studentId) {
     if (rec === 'submitted' || rec === 'excellent') {
       actionHtml = `<span class="text-emerald-800 bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded-lg font-black text-xs">✅ 準時已交</span>`;
     } else if (rec === 'late') {
-      actionHtml = `<span class="text-amber-900 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-lg font-black text-xs">⏰ 遲交已補</span>`;
+      actionHtml = `
+        <div class="flex items-center space-x-1.5 shrink-0">
+          <span class="text-emerald-900 bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded-lg font-black text-xs">✅ 已補交移除</span>
+          <button type="button" onclick="quickCompleteTrafficHwFromDetailModal('${hwIdEsc}', ${st.id}, 'pending')" class="px-1.5 py-0.5 rounded-lg bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-700 border border-slate-300 font-bold text-[10px] transition cursor-pointer" title="若誤點可撤回為未繳交">↩️ 撤回</button>
+        </div>
+      `;
     } else if (rec === 'revision') {
       hasPendingOrRevisionHw = true;
       pendingOrRevCount++;
@@ -9397,12 +9448,13 @@ function openTrafficDetailModal(studentId) {
     } else {
       hasPendingOrRevisionHw = true;
       pendingOrRevCount++;
+      missingOnlyCount++;
       const alreadyHasCard = (typeof hasExistingReflectionForHw === 'function') ? hasExistingReflectionForHw(st.id, hw.id) : false;
       actionHtml = `
         <div class="flex flex-wrap items-center gap-1.5 shrink-0">
           <span class="text-rose-900 bg-rose-100 border border-rose-300 px-2 py-0.5 rounded-lg font-black text-xs">❌ 未繳交</span>
-          <button type="button" onclick="quickCompleteTrafficHwFromDetailModal('${hwIdEsc}', ${st.id}, 'late')" class="px-2 py-0.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-amber-950 font-black text-xs shadow-2xs transition active:scale-95" title="標記此作業已補交（既有自省卡不會自動移除）">⏰ 補交</button>
-          <button type="button" onclick="issueHomeworkReflectionCardDirect('${hwIdEsc}', ${st.id})" class="px-2 py-0.5 rounded-lg ${alreadyHasCard ? 'bg-rose-100 text-rose-800 border border-rose-300' : 'bg-rose-600 hover:bg-rose-700 text-white shadow-2xs'} font-black text-xs transition active:scale-95" title="因未交此作業發派 1 張座位自省卡">🪑 ${alreadyHasCard ? '已發卡(+1)' : '發自省卡'}</button>
+          <button type="button" data-remove-makeup-hw="${hwIdEsc}" onclick="removeMakeupHomeworkFromTraffic('${hwIdEsc}', ${st.id})" class="px-2.5 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow-xs transition active:scale-95 cursor-pointer flex items-center space-x-1" title="學生已補交此作業：點擊立即從未交清單移除（既有自省卡不會自動刪除）"><span>✅</span><span>已補交移除</span></button>
+          <button type="button" onclick="issueHomeworkReflectionCardDirect('${hwIdEsc}', ${st.id})" class="px-2 py-1 rounded-xl ${alreadyHasCard ? 'bg-rose-100 text-rose-800 border border-rose-300' : 'bg-rose-600 hover:bg-rose-700 text-white shadow-2xs'} font-black text-xs transition active:scale-95 cursor-pointer" title="因未交此作業發派 1 張座位自省卡">🪑 ${alreadyHasCard ? '已發卡(+1)' : '發自省卡'}</button>
         </div>
       `;
     }
@@ -9417,13 +9469,43 @@ function openTrafficDetailModal(studentId) {
     `;
   }).join('');
 
+  // v131：取得個人守護動物頭像與目前園區位置（草地玩耍 vs 任務加油站），點選頭像進來一眼呼應！
+  const detailThemeKey = (window.KingdomApp.store && window.KingdomApp.store.getZooHolidayTheme)
+    ? window.KingdomApp.store.getZooHolidayTheme()
+    : 'sunny';
+  const detailAnimalType = (st.animalType || st.petType || 'dog').toLowerCase();
+  const detailPetCap = (window.KingdomApp && window.KingdomApp.PET_MAX_POINTS) || 1000;
+  const detailExp = Math.min(detailPetCap, Math.max(0, parseInt(st.lifetimePoints, 10) || 0));
+  const detailPetStatus = window.KingdomApp.getAnimalStatus(detailAnimalType, detailExp);
+  const detailEvoBadge = (typeof getZooEvolutionShortBadge === 'function')
+    ? getZooEvolutionShortBadge(detailPetStatus.stageIndex)
+    : { label: '🍼嬰兒', cls: 'bg-pink-100 text-pink-800 border border-pink-300' };
+  const detailAnimalSvg = window.KingdomApp.renderAnimalSVG(detailAnimalType, detailPetStatus.stageIndex, {
+    holidayTheme: detailThemeKey,
+    transparentBg: true
+  });
+  const parkLocBadgeHtml = status.light === 'green'
+    ? `<span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-400">🏞️ 草地自由放風中</span>`
+    : (status.light === 'leave'
+        ? `<span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 border border-slate-300">🏖️ 今日請假</span>`
+        : `<span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-950 border border-amber-400">🏡 任務加油站努力中</span>`);
+
   content.innerHTML = `
-    <!-- 頂部當前判定結果 (精簡醒目橫幅) -->
-    <div class="p-3 rounded-2xl border-2 ${status.cardClass || ''} flex flex-wrap items-center justify-between gap-2 shadow-xs">
-      <div class="flex flex-wrap items-center gap-2 min-w-0">
-        <span class="text-base sm:text-lg font-black shrink-0">${status.label}</span>
-        ${status.isOverridden ? '<span class="text-[11px] bg-amber-400 text-amber-950 font-black px-2 py-0.5 rounded-md">導師覆寫</span>' : ''}
-        <span class="text-xs font-bold text-slate-700 truncate">${status.desc}</span>
+    <!-- 頂部當前判定結果＋個人守護動物頭像 (v131 與萌寵公園頭像點擊無縫呼應) -->
+    <div class="p-3 rounded-2xl border-2 ${status.cardClass || ''} flex flex-wrap items-center justify-between gap-2.5 shadow-xs">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-12 h-12 rounded-2xl bg-white/90 border-2 border-emerald-300 flex items-center justify-center shrink-0 shadow-2xs p-0.5" title="${detailPetStatus.animalName}・${detailEvoBadge.label}">
+          ${detailAnimalSvg}
+        </div>
+        <div class="min-w-0 space-y-0.5">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-base sm:text-lg font-black shrink-0">${status.label}</span>
+            ${parkLocBadgeHtml}
+            <span class="text-[10px] font-black px-2 py-0.5 rounded-full ${detailEvoBadge.cls}">${detailEvoBadge.label}</span>
+            ${status.isOverridden ? '<span class="text-[11px] bg-amber-400 text-amber-950 font-black px-2 py-0.5 rounded-md">導師覆寫</span>' : ''}
+          </div>
+          <span class="text-xs font-bold text-slate-700 block truncate">${status.desc}</span>
+        </div>
       </div>
       <div class="flex items-center flex-wrap gap-1.5 flex-shrink-0">
         <span class="text-xs font-black px-2.5 py-1 rounded-xl ${refCount > 0 ? 'bg-rose-100 text-rose-900 border border-rose-300' : 'bg-slate-100 text-slate-600'}">🪑 自省 ${refCount}</span>
@@ -9432,16 +9514,19 @@ function openTrafficDetailModal(studentId) {
       </div>
     </div>
 
-    <!-- ★ v117：作業繳交與「☑️ 勾選訂正完畢」專區（缺交／需訂正自動排最上方，可直接勾選訂正完畢或發自省卡！） ★ -->
+    <!-- ★ v117/v131：作業繳交「✅ 已補交移除」與「☑️ 勾選訂正完畢」專區（點選動物頭像即可快速移除已補交作業，立即放回草地！） ★ -->
     <details id="trafficDetailHomeworkSection" class="bg-white rounded-2xl border-2 ${hasPendingOrRevisionHw ? 'border-amber-400' : 'border-amber-200'} p-3 shadow-xs" ${hasPendingOrRevisionHw ? 'open' : ''}>
-      <summary class="flex items-center justify-between cursor-pointer font-black text-amber-950 text-xs sm:text-sm select-none">
-        <div class="flex items-center space-x-2">
-          <span>📝 作業繳交＆勾選訂正完畢</span>
+      <summary class="flex flex-wrap items-center justify-between gap-2 cursor-pointer font-black text-amber-950 text-xs sm:text-sm select-none">
+        <div class="flex flex-wrap items-center gap-2">
+          <span>📝 已補交作業移除＆訂正完畢</span>
           ${hasPendingOrRevisionHw ? `<span class="text-[11px] bg-rose-100 text-rose-800 font-black px-2 py-0.5 rounded-full border border-rose-300">${pendingOrRevCount} 項待處理</span>` : `<span class="text-[11px] bg-emerald-100 text-emerald-800 font-black px-2 py-0.5 rounded-full border border-emerald-300">全部齊全 ✅</span>`}
         </div>
-        <span class="text-[11px] text-amber-800 font-bold">點擊展開／收合 ▾</span>
+        <div class="flex items-center space-x-2">
+          ${missingOnlyCount >= 2 ? `<button type="button" id="btnRemoveAllMakeupHw" onclick="event.preventDefault(); event.stopPropagation(); removeAllMakeupHomeworkFromTraffic(${st.id})" class="px-2.5 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-black shadow-2xs transition cursor-pointer">✨ 全部已補交移除 (${missingOnlyCount}項)</button>` : ''}
+          <span class="text-[11px] text-amber-800 font-bold">展開／收合 ▾</span>
+        </div>
       </summary>
-      <div class="mt-2 space-y-1.5 pt-2 border-t border-amber-200 max-h-44 overflow-y-auto pr-1">
+      <div class="mt-2 space-y-1.5 pt-2 border-t border-amber-200 max-h-48 overflow-y-auto pr-1">
         ${hwList || '<div class="text-center text-xs text-slate-400 py-2">目前無作業紀錄</div>'}
       </div>
     </details>
@@ -9675,12 +9760,12 @@ let zooParkWalkingEnabled = true;
 
 function getZooEvolutionShortBadge(stageIndex) {
   const map = [
-    { label: '🥚寶寶', cls: 'bg-pink-100 text-pink-800 border border-pink-300' },
-    { label: '🌱小將', cls: 'bg-emerald-100 text-emerald-800 border border-emerald-300' },
-    { label: '⚡騎士', cls: 'bg-sky-100 text-sky-800 border border-sky-300' },
-    { label: '🔥戰士', cls: 'bg-orange-100 text-orange-800 border border-orange-300' },
-    { label: '🌟英雄', cls: 'bg-indigo-100 text-indigo-800 border border-indigo-300' },
-    { label: '👑王者', cls: 'bg-amber-300 text-amber-950 border border-amber-500' }
+    { label: '🍼嬰兒', cls: 'bg-pink-100 text-pink-800 border border-pink-300' },
+    { label: '🐥幼兒', cls: 'bg-emerald-100 text-emerald-800 border border-emerald-300' },
+    { label: '🎒兒童', cls: 'bg-sky-100 text-sky-800 border border-sky-300' },
+    { label: '🔥少年', cls: 'bg-orange-100 text-orange-800 border border-orange-300' },
+    { label: '🌟青年', cls: 'bg-indigo-100 text-indigo-800 border border-indigo-300' },
+    { label: '👑大人物', cls: 'bg-amber-300 text-amber-950 border border-amber-500' }
   ];
   return map[Math.min(5, Math.max(0, parseInt(stageIndex, 10) || 0))] || map[0];
 }
@@ -10409,7 +10494,7 @@ function renderZooParkStage(containerId = "petsOverviewGrid", statsPillId = "pet
     statsPill.innerHTML = `
       <span>🐾 公園共 <strong>${actors.length}</strong> 隻萌寵漫步</span>
       <span class="text-emerald-400">·</span>
-      <span>👑 傳說王者 <strong>${maxStageCount}</strong> 隻</span>
+      <span>👑 傳說大人物 <strong>${maxStageCount}</strong> 隻</span>
       ${multiPetStudents > 0 ? `<span class="text-emerald-400">·</span><span>✨ 多寵主人 <strong>${multiPetStudents}</strong> 位</span>` : ''}
       <span class="text-emerald-400 hidden sm:inline">·</span>
       <span class="hidden sm:inline">${themeDef.icon} ${themeDef.accessoryLabel}</span>
@@ -22446,7 +22531,7 @@ if (typeof window !== 'undefined') {
         transparentBg: true
       });
       if (bannerTitle) {
-        bannerTitle.textContent = ev.toStage >= 5 ? '👑 傳說王者・華麗進化成功！' : '🎉 華麗進化成功！';
+        bannerTitle.textContent = ev.toStage >= 5 ? '👑 傳說大人物・榮耀畢業進化！' : '🎉 長大進化成功！';
       }
       if (studentSub) studentSub.textContent = `恭喜 ${seatPad}號 ${ev.studentName} 的【${ev.animalName || '守護夥伴'}】成功進化！`;
       if (toBadge) toBadge.textContent = cleanTo || '新階級';
