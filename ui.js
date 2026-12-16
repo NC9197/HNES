@@ -10044,55 +10044,72 @@ function submitCustomMultiPoints(e) {
   renderPointsView();
 }
 
-// --- 皇家藏寶閣 (獎勵卡牌商城) 控制器 ---
+// --- 皇家藏寶閣 (獎勵卡牌商城) 控制器 (v123 極致省版面：預設收合抽屜＋每行6張超緊湊卡片) ---
+let isRewardCardsDrawerOpen = false;
+
+function toggleRewardCardsDrawer(forceOpen) {
+  isRewardCardsDrawerOpen = (typeof forceOpen === 'boolean') ? forceOpen : !isRewardCardsDrawerOpen;
+  const body = document.getElementById("rewardCardsDrawerBody");
+  const btn = document.getElementById("btnToggleRewardCardsDrawer");
+  if (body) body.classList.toggle("hidden", !isRewardCardsDrawerOpen);
+  if (btn) {
+    btn.textContent = isRewardCardsDrawerOpen ? "收合卡牌 ▴" : "展開卡牌 ▾";
+    btn.className = isRewardCardsDrawerOpen
+      ? "px-2.5 py-1 rounded-lg text-xs font-black bg-amber-500 hover:bg-amber-600 text-amber-950 border border-amber-600 shadow-2xs transition cursor-pointer"
+      : "px-2.5 py-1 rounded-lg text-xs font-black bg-amber-200 hover:bg-amber-300 text-amber-950 border border-amber-400 shadow-2xs transition cursor-pointer";
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.toggleRewardCardsDrawer = toggleRewardCardsDrawer;
+}
+
 function renderRewardCards() {
   const grid = document.getElementById("rewardCardsGrid");
   if (!grid) return;
   const cards = window.KingdomApp.store.data.rewardCards || [];
 
+  const countBadge = document.getElementById("rewardCardsCountBadge");
+  if (countBadge) countBadge.textContent = `${cards.length} 種`;
+
   if (cards.length === 0) {
-    grid.innerHTML = `<div class="col-span-full p-6 text-center text-slate-400 font-bold bg-white/60 rounded-xl border border-amber-300">尚未建立任何獎勵卡牌，請點擊上方按鈕新增！</div>`;
+    grid.innerHTML = `<div class="col-span-full p-3 text-center text-xs text-slate-400 font-bold bg-white/60 rounded-xl border border-amber-300">尚未建立任何獎勵卡牌，請點擊上方「➕ 新增卡牌」建立！</div>`;
     return;
   }
 
-  grid.innerHTML = cards.map(c => `
-    <div class="reward-card p-3 sm:p-3.5 flex flex-col justify-between rounded-2xl shadow-sm transition-all hover:shadow-md">
-      <div>
-        <div class="flex items-center justify-between pb-1.5 border-b border-amber-200">
-          <span class="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-950 border border-amber-300">
-            ${c.category || '班級特權'}
-          </span>
-          <span class="font-mono font-black text-rose-700 bg-rose-100 border border-rose-300 px-1.5 py-0.2 rounded text-[11px] shadow-2xs">
-            🍎 ${c.cost} 顆
-          </span>
-        </div>
-
-        <div class="mt-2 flex items-center space-x-2">
-          <span class="text-2xl flex-shrink-0">${c.icon || '🎁'}</span>
-          <div class="min-w-0">
-            <h4 class="text-sm font-black text-slate-900 truncate leading-snug">${c.title}</h4>
+  grid.innerHTML = cards.map(c => {
+    const safeDesc = String(c.desc || '').replace(/"/g, '&quot;');
+    const safeTitle = String(c.title || '').replace(/"/g, '&quot;');
+    return `
+    <div class="reward-card p-2 flex flex-col justify-between rounded-xl shadow-2xs transition-all hover:shadow-sm gap-1.5" title="${safeTitle}${safeDesc ? '：' + safeDesc : ''}">
+      <div class="space-y-1">
+        <div class="flex items-center justify-between gap-1">
+          <div class="flex items-center space-x-1 min-w-0">
+            <span class="text-base shrink-0 leading-none">${c.icon || '🎁'}</span>
+            <h4 class="text-xs font-black text-slate-900 truncate leading-tight">${c.title}</h4>
           </div>
+          <span class="font-mono font-black text-rose-700 bg-rose-100 border border-rose-300 px-1.5 py-0.2 rounded-md text-[11px] shrink-0 leading-tight">
+            🍎${c.cost}
+          </span>
         </div>
-
-        <p class="mt-1.5 text-[11px] text-amber-950 font-medium leading-snug bg-white/70 p-2 rounded-xl border border-amber-200/80 min-h-[42px] line-clamp-2" title="${c.desc || ''}">
-          ${c.desc || '無特殊說明'}
-        </p>
+        ${c.desc ? `<p class="text-[10px] text-amber-900/90 font-medium truncate leading-tight px-0.5">${c.desc}</p>` : ''}
       </div>
 
-      <div class="mt-2.5 pt-1.5 border-t border-amber-200 flex items-center space-x-1 text-xs font-bold">
-        <button onclick="openRedeemCardModal('${c.id}')" class="flex-1 py-1 rounded-xl btn-royal-gold font-black shadow-2xs flex items-center justify-center space-x-1 text-[11px]">
+      <div class="pt-1 border-t border-amber-200/80 flex items-center space-x-1 text-[11px] font-bold">
+        <button type="button" onclick="openRedeemCardModal('${c.id}')" class="flex-1 py-0.5 px-1.5 rounded-lg btn-royal-gold font-black shadow-2xs flex items-center justify-center space-x-0.5 text-[11px] cursor-pointer">
           <span>🤝</span>
           <span>兌換</span>
         </button>
-        <button onclick="openRewardCardModal('${c.id}')" class="px-2 py-1 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-[11px]">
-          編輯
+        <button type="button" onclick="openRewardCardModal('${c.id}')" class="px-1.5 py-0.5 rounded-lg bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 text-[10px] cursor-pointer" title="編輯此獎勵卡">
+          ✏️
         </button>
-        <button onclick="deleteRewardCard('${c.id}')" class="px-1.5 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px]" title="刪除卡牌">
+        <button type="button" onclick="deleteRewardCard('${c.id}')" class="px-1.5 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-500 hover:text-white text-rose-700 border border-rose-200 text-[10px] cursor-pointer transition" title="刪除此獎勵卡">
           ✕
         </button>
       </div>
     </div>
-  `).join('');
+  `;
+  }).join('');
 
   renderRewardRedemptions();
   initLucideIcons();

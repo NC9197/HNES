@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261210_v122">
+  <link rel="stylesheet" href="styles.css?v=20261210_v123">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v122 (更新確認標籤)">v122</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v123 (更新確認標籤)">v123</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -1496,50 +1496,52 @@
           </div>
         </div>
         <!-- 多選小小兵快速加扣點工具列 (方便同時選擇多位小小兵加扣點) -->
-        <!-- 🎁 皇家藏寶閣 ‧ 獎勵卡牌兌換所 (點數換獎勵) -->
-        <div class="parchment-card p-5 sm:p-6 space-y-4">
-          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-amber-300">
-            <div>
-              <div class="flex items-center space-x-2">
-                <span class="text-xs font-bold text-amber-800 bg-amber-200 px-2 py-0.5 rounded-full">
-                  🎁 榮譽特權商店
-                </span>
-                <span class="text-xs text-amber-900 font-bold hidden sm:inline">以榮譽紅蘋果向導師兌換特權卡牌與投餵認養萌寵</span>
-              </div>
-              <h3 class="text-xl sm:text-2xl font-black text-amber-950 flex items-center space-x-2 mt-1">
-                <span>皇家藏寶閣 ‧ 集點獎勵卡牌兌換所</span>
+        <!-- 🎁 皇家藏寶閣 ‧ 獎勵卡牌兌換所 (v123 極致省版面版：單行標題橫條＋預設收合抽屜＋6欄超緊湊卡牌) -->
+        <div id="rewardCardsSection" class="parchment-card px-3.5 py-2.5 sm:px-4 sm:py-3 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <button type="button" onclick="toggleRewardCardsDrawer()" class="flex items-center space-x-2 text-left group cursor-pointer min-w-0" title="點擊展開或收合全部獎勵卡牌">
+              <span class="text-base sm:text-lg shrink-0">🎁</span>
+              <h3 class="text-sm sm:text-base font-black text-amber-950 group-hover:text-amber-700 transition truncate">
+                獎勵卡牌兌換所
               </h3>
-            </div>
-            <div class="flex items-center space-x-2 flex-wrap gap-y-1">
-              <button onclick="openBatchRedeemCardsModal()" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-black bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white shadow flex items-center space-x-1.5 transition" title="多位小小兵同時兌換同一種皇家特權卡牌">
+              <span id="rewardCardsCountBadge" class="text-[11px] font-black text-amber-900 bg-amber-200 border border-amber-300 px-2 py-0.5 rounded-full shrink-0">6 種</span>
+              <span id="rewardCardsDrawerHint" class="text-[11px] text-amber-700 font-bold hidden md:inline">點擊展開卡牌兌換・預設收合省版面</span>
+            </button>
+            <div class="flex items-center space-x-1.5 flex-wrap gap-y-1">
+              <button type="button" onclick="openBatchRedeemCardsModal()" class="px-2.5 py-1 rounded-lg text-xs font-black bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white shadow-2xs flex items-center space-x-1 transition" title="多位小小兵同時兌換同一種皇家特權卡牌">
                 <span>🎁</span>
-                <span>小小兵批次換卡</span>
+                <span>批次換卡</span>
               </button>
-              <button onclick="openRewardCardModal()" class="btn-royal-gold px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-black flex items-center space-x-1.5 shadow">
-                <i data-lucide="plus-circle" class="w-4 h-4"></i>
-                <span>新增獎勵卡牌</span>
+              <button type="button" onclick="openRewardCardModal()" class="btn-royal-gold px-2.5 py-1 rounded-lg text-xs font-black flex items-center space-x-1 shadow-2xs" title="新增獎勵卡牌">
+                <span>➕</span>
+                <span>新增卡牌</span>
               </button>
-              <button onclick="toggleRedemptionHistory()" id="btnToggleRedeemHistory" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-white hover:bg-amber-100 text-amber-950 border border-amber-400 shadow-sm flex items-center space-x-1.5">
-                <i data-lucide="history" class="w-4 h-4 text-amber-700"></i>
-                <span>兌換歷史紀錄</span>
+              <button type="button" onclick="toggleRedemptionHistory()" id="btnToggleRedeemHistory" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white hover:bg-amber-100 text-amber-950 border border-amber-400 shadow-2xs flex items-center space-x-1">
+                <span>📜</span>
+                <span>兌換紀錄</span>
+              </button>
+              <button type="button" onclick="toggleRewardCardsDrawer()" id="btnToggleRewardCardsDrawer" class="px-2.5 py-1 rounded-lg text-xs font-black bg-amber-200 hover:bg-amber-300 text-amber-950 border border-amber-400 shadow-2xs transition cursor-pointer">
+                展開卡牌 ▾
               </button>
             </div>
           </div>
           <!-- 兌換歷史名冊 (可折疊收合) -->
-          <div id="rewardRedemptionHistoryBox" class="hidden p-4 rounded-xl bg-amber-50 border-2 border-amber-300 space-y-3">
+          <div id="rewardRedemptionHistoryBox" class="hidden p-3 rounded-xl bg-amber-50 border-2 border-amber-300 space-y-2">
             <div class="flex items-center justify-between">
-              <h4 class="font-black text-sm text-amber-950 flex items-center space-x-2">
+              <h4 class="font-black text-xs sm:text-sm text-amber-950 flex items-center space-x-1.5">
                 <span>📜 歷任小小兵獎勵卡兌換簿</span>
               </h4>
-              <span class="text-xs text-amber-800 font-bold">點擊卡片可標記「已使用 / 未使用」</span>
+              <span class="text-[11px] text-amber-800 font-bold">點擊按鈕可標記核銷或撤銷退點</span>
             </div>
-            <div id="rewardRedemptionsList" class="space-y-2 max-h-56 overflow-y-auto pr-1 text-xs">
+            <div id="rewardRedemptionsList" class="space-y-1.5 max-h-48 overflow-y-auto pr-1 text-xs">
               <!-- 動態渲染兌換清單 -->
             </div>
           </div>
-          <!-- 獎勵卡牌網格 (每行五張緊湊排版) -->
-          <div id="rewardCardsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 sm:gap-3">
-            <!-- 動態渲染獎勵卡牌 -->
+          <!-- 獎勵卡牌抽屜主體（v123 預設收合 hidden，展開後每行 6 張超緊湊排版省空間） -->
+          <div id="rewardCardsDrawerBody" class="hidden pt-2 border-t border-amber-300/80">
+            <div id="rewardCardsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
+              <!-- 動態渲染超緊湊獎勵卡牌 -->
+            </div>
           </div>
         </div>
         <!-- 27 位小小兵個人集點榜專區 (簡單清楚明瞭) -->
@@ -5951,8 +5953,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261210_v122"></script>
-  <script src="ui.js?v=20261210_v122"></script>
+  <script src="app.js?v=20261210_v123"></script>
+  <script src="ui.js?v=20261210_v123"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {
