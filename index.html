@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261210_v139">
+  <link rel="stylesheet" href="styles.css?v=20261210_v140">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v139 (全站主題與功能統一抽屜收納・極簡乾淨版面)">v139</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v140 (作業點交所有抽屜預設一律上收・結算表與歷日存檔抽屜收納)">v140</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -1378,23 +1378,17 @@
       <!-- ------------------------------------------------------------- -->
       <!-- TAB 2: 皇室奏章堂 (作業繳交情形統整看板 Summary Board) -->
       <!-- ------------------------------------------------------------- -->
-      <section id="teacherTab-homework" class="hidden space-y-6">
-        <!-- ★★★ 當天各項作業繳交情形【統整大看板】 ★★★ -->
-        <div class="parchment-card p-5 sm:p-6 space-y-4">
-          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-3 border-b-2 border-amber-400">
-            <div>
-              <div class="flex items-center space-x-2">
-                <span class="text-amber-800 text-xs font-bold">📊 作業繳交與訂正管理</span>
-                <span id="hwCurrentDateBadge" class="text-xs font-black bg-amber-200 text-amber-950 px-2 py-0.5 rounded-md border border-amber-400 shadow-2xs">
-                  📅 今日
-                </span>
-              </div>
-              <h2 class="text-xl sm:text-2xl font-black text-amber-950 flex items-center space-x-2">
+      <section id="teacherTab-homework" class="hidden space-y-5">
+        <!-- ★★★ 當天各項作業繳交情形【統整大看板】(v140：全部抽屜預設一律上收) ★★★ -->
+        <div class="parchment-card p-4 sm:p-5 space-y-4">
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 pb-3 border-b-2 border-amber-400">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-lg sm:text-xl font-black text-amber-950 flex items-center space-x-2">
                 <span>單日各項作業未交 ‧ 訂正情形統整看板</span>
               </h2>
-              <p class="text-xs text-amber-800 font-medium mt-0.5">
-                僅顯示指定單日作業量（版面緊湊免長下拉）。可由上方切換日期或作業進行快速編輯！
-              </p>
+              <span id="hwCurrentDateBadge" class="text-xs font-black bg-amber-200 text-amber-950 px-2 py-0.5 rounded-md border border-amber-400 shadow-2xs">
+                📅 今日
+              </span>
             </div>
             <!-- 日期導航切換與作業操作快捷工具列 -->
             <div class="flex flex-wrap items-center gap-2">
@@ -1405,47 +1399,46 @@
                 <button type="button" onclick="adjustHomeworkFilterDate(1)" class="w-7 h-7 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 font-black flex items-center justify-center transition active:scale-95" title="切換至後一天作業">▶</button>
                 <button type="button" onclick="goToTodayHomework()" class="px-2 py-1 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 text-xs font-black transition active:scale-95">今日</button>
               </div>
-              <button onclick="openEditContactModal()" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 font-black text-xs shadow-sm flex items-center space-x-1" title="編輯今日大螢幕聯絡簿">
-                <i data-lucide="edit-3" class="w-3.5 h-3.5 text-amber-700"></i>
-                <span>✏️ 聯絡簿</span>
-              </button>
-              <button type="button" onclick="autoSyncHomeworkFromPreviousContactBook()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-300 hover:to-yellow-300 text-amber-950 border border-amber-500 font-black text-xs shadow-sm flex items-center space-x-1.5 transition active:scale-95" title="依前一上課日（週一依週五、遇國定假日依放假前最近一日）聯絡簿作業發布今日作業奏章">
-                <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-amber-900"></i>
-                <span>🔄 依前日聯絡簿自動點收</span>
-              </button>
-              <button onclick="openNewHomeworkModal()" class="btn-royal-gold px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-black flex items-center space-x-1.5 shadow">
+              <button onclick="openNewHomeworkModal()" class="btn-royal-gold px-3 py-1.5 rounded-xl text-xs sm:text-sm font-black flex items-center space-x-1.5 shadow">
                 <i data-lucide="plus-circle" class="w-4 h-4"></i>
                 <span>➕ 頒發新作業</span>
               </button>
-              <button type="button" onclick="triggerManualCloudSync()" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 font-black text-xs shadow-2xs flex items-center space-x-1 transition active:scale-95" title="立即強制同步雲端最新作業奏章">
-                <span>☁️ 即時同步</span>
-              </button>
+              <button type="button" id="btnToggleHwToolsDrawer" data-clean-drawer-btn="hwToolsDrawer" onclick="toggleCleanDrawer('hwToolsDrawer', 'hwTop')" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-amber-100 text-amber-950 border-2 border-amber-300 font-black text-xs shadow-2xs transition cursor-pointer">⚙️ 作業工具 ▾</button>
             </div>
           </div>
-          <!-- 各項作業繳交統整看板容器 (卡片式四欄展示：已交 / 遲交 / 需訂正 / 未交，支援單日作業切換頁籤) -->
+          <!-- 預設收合抽屜：作業常用次要工具（聯絡簿／依前日聯絡簿自動點收／即時同步） -->
+          <div id="hwToolsDrawer" data-clean-drawer-group="hwTop" class="hidden bg-amber-50/95 border border-amber-300 rounded-xl p-2.5 flex flex-wrap items-center gap-2 shadow-2xs">
+            <button onclick="openEditContactModal()" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 font-black text-xs shadow-sm flex items-center space-x-1" title="編輯今日大螢幕聯絡簿">
+              <i data-lucide="edit-3" class="w-3.5 h-3.5 text-amber-700"></i>
+              <span>✏️ 聯絡簿</span>
+            </button>
+            <button type="button" onclick="autoSyncHomeworkFromPreviousContactBook()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-300 hover:to-yellow-300 text-amber-950 border border-amber-500 font-black text-xs shadow-sm flex items-center space-x-1.5 transition active:scale-95" title="依前一上課日（週一依週五、遇國定假日依放假前最近一日）聯絡簿作業發布今日作業奏章">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-amber-900"></i>
+              <span>🔄 依前日聯絡簿自動點收</span>
+            </button>
+            <button type="button" onclick="triggerManualCloudSync()" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 font-black text-xs shadow-2xs flex items-center space-x-1 transition active:scale-95" title="立即強制同步雲端最新作業奏章">
+              <span>☁️ 即時同步</span>
+            </button>
+          </div>
+          <!-- 各項作業繳交統整看板容器 (卡片式四欄展示：已交 / 遲交 / 需訂正 / 未交，預設抽屜皆為上收) -->
           <div id="homeworkSummaryBoardContainer" class="space-y-4">
             <!-- 動態注入指定單日的 已交 / 遲交 / 需訂正 / 未交 名冊 -->
           </div>
-          <!-- ★★★ 學期作業繳交總結算表 (期末平時成績結算專用) ★★★ -->
-          <div id="homeworkSettlementSection" class="mt-8 pt-6 border-t-2 border-amber-400 space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <div>
-                <span class="text-amber-800 text-xs font-bold">📈 學期成果統計</span>
-                <h3 class="text-xl font-black text-amber-950 flex items-center space-x-2">
-                  <span>📊 27位小小兵作業繳交與平時成績總結算表</span>
-                </h3>
-                <p class="text-xs text-amber-900 mt-0.5">
-                  自動統整本學期各小小兵「準時已交」、「遲交」、「需訂正」及「缺交」次數，計算平時作業達成率與評定等第。
-                </p>
-              </div>
+          <!-- ★★★ 學期作業繳交總結算表 (v140：預設上收抽屜) ★★★ -->
+          <div id="homeworkSettlementSection" class="mt-4 pt-4 border-t-2 border-amber-300/80 space-y-3">
+            <div onclick="toggleCleanDrawer('hwSettlementDrawer', 'hwExtra')" class="flex flex-wrap items-center justify-between gap-2 cursor-pointer select-none rounded-xl px-1 py-1 hover:bg-amber-100/50 transition">
+              <h3 class="text-base sm:text-lg font-black text-amber-950 flex items-center space-x-2">
+                <span>📊 27位小小兵作業繳交與平時成績總結算表</span>
+              </h3>
               <div class="flex items-center space-x-2">
-                <button onclick="printHomeworkSettlement()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-amber-100 text-amber-950 border border-amber-400 text-xs font-bold flex items-center space-x-1.5 shadow-sm">
-                  <i data-lucide="printer" class="w-4 h-4 text-amber-800"></i>
-                  <span>列印本期結算表</span>
+                <button type="button" onclick="event.stopPropagation(); printHomeworkSettlement()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-amber-100 text-amber-950 border border-amber-400 text-xs font-bold flex items-center space-x-1.5 shadow-2xs">
+                  <i data-lucide="printer" class="w-3.5 h-3.5 text-amber-800"></i>
+                  <span>列印結算表</span>
                 </button>
+                <button type="button" id="btnToggleHwSettlementDrawer" data-clean-drawer-btn="hwSettlementDrawer" onclick="event.stopPropagation(); toggleCleanDrawer('hwSettlementDrawer', 'hwExtra')" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 text-xs font-black shadow-2xs transition cursor-pointer">📊 展開結算表 ▾</button>
               </div>
             </div>
-            <div class="overflow-x-auto rounded-xl border border-amber-300 bg-white shadow-xs">
+            <div id="hwSettlementDrawer" data-clean-drawer-group="hwExtra" class="hidden overflow-x-auto rounded-xl border border-amber-300 bg-white shadow-xs">
               <table class="w-full text-xs text-left">
                 <thead class="bg-amber-100/90 text-amber-950 font-black border-b border-amber-300">
                   <tr>
@@ -1466,22 +1459,19 @@
             </div>
           </div>
         </div>
-        <!-- ★★★ 歷日聯絡簿存檔總覽庫 (各日回家奏章檔案庫) ★★★ -->
-        <div class="parchment-card p-5 sm:p-6 space-y-4">
-          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b-2 border-amber-400">
-            <div>
-              <span class="text-amber-800 text-xs font-bold">📜 每日聯絡簿存檔總覽庫</span>
-              <h3 class="text-xl sm:text-2xl font-black text-amber-950 flex items-center space-x-2">
-                <span>歷日聯絡簿存檔紀錄庫 (各日回家作業與重要提醒)</span>
-              </h3>
-              <p class="text-xs text-amber-800 font-medium mt-0.5">
-                導師每天發布的回家作業、重要提醒與小小兵每週佳句皆會自動按日永久存檔，點選「📺 展示」可載入大螢幕，或點「✏️ 編輯」直接修改！
-              </p>
-            </div>
+        <!-- ★★★ 歷日聯絡簿存檔總覽庫 (v140：預設上收抽屜) ★★★ -->
+        <div class="parchment-card p-4 sm:p-5 space-y-3">
+          <div onclick="toggleCleanDrawer('hwContactHistoryDrawer', 'hwExtra')" class="flex flex-wrap items-center justify-between gap-2 cursor-pointer select-none rounded-xl px-1 py-1 hover:bg-amber-100/50 transition">
+            <h3 class="text-base sm:text-lg font-black text-amber-950 flex items-center space-x-2">
+              <span>📜 歷日聯絡簿存檔紀錄庫</span>
+            </h3>
+            <button type="button" id="btnToggleHwContactHistoryDrawer" data-clean-drawer-btn="hwContactHistoryDrawer" onclick="event.stopPropagation(); toggleCleanDrawer('hwContactHistoryDrawer', 'hwExtra')" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 text-xs font-black shadow-2xs transition cursor-pointer">📜 展開存檔庫 ▾</button>
           </div>
-          <!-- 聯絡簿歷史卡片清單網格 -->
-          <div id="teacherContactHistoryList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-            <!-- 動態渲染聯絡簿歷史卡片 -->
+          <!-- 聯絡簿歷史卡片清單網格（預設上收抽屜） -->
+          <div id="hwContactHistoryDrawer" data-clean-drawer-group="hwExtra" class="hidden pt-2 border-t border-amber-300/70">
+            <div id="teacherContactHistoryList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              <!-- 動態渲染聯絡簿歷史卡片 -->
+            </div>
           </div>
         </div>
       </section>
@@ -6223,8 +6213,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261210_v139"></script>
-  <script src="ui.js?v=20261210_v139"></script>
+  <script src="app.js?v=20261210_v140"></script>
+  <script src="ui.js?v=20261210_v140"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {
@@ -7490,7 +7480,8 @@
         var allHwList = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.data && window.KingdomApp.store.data.homework) || [];
         var fDate = (typeof currentHwFilterDate !== 'undefined') ? currentHwFilterDate : (window.KingdomApp && window.KingdomApp.getTodayDateString ? window.KingdomApp.getTodayDateString() : new Date().toISOString().slice(0, 10));
         var dayHomeworkList = allHwList.filter(function(h) { return h.date === fDate || h.dueDate === fDate; });
-        if (window.openHomeworkDrawerIds.size > 0) {
+        var hasAnyDayOpen = dayHomeworkList.some(function(h) { return window.openHomeworkDrawerIds.has(String(h.id)); });
+        if (hasAnyDayOpen) {
           window.openHomeworkDrawerIds.clear();
         } else {
           dayHomeworkList.forEach(function(h) { window.openHomeworkDrawerIds.add(String(h.id)); });
@@ -7598,25 +7589,22 @@
           revisionButtonsHtml = '<span class="px-3 py-1 rounded-xl text-xs font-black bg-emerald-100 text-emerald-900 border border-emerald-300 flex items-center space-x-1 shadow-2xs"><span>✅</span><span>全班目前無尚未訂正完成的作業，訂正全數過關！</span></span>';
         }
 
-        // 抽屜展開/上收狀態管理：切換日期時做一次預設初始化
+        // ★ v140：作業點交抽屜一律預設為上收（初始載入與切換日期皆不自動展開第一項，由導師手動點選展開）
         if (!window.openHomeworkDrawerIds) {
           window.openHomeworkDrawerIds = new Set();
-          if (dayHomeworkList.length > 0) {
-            window.openHomeworkDrawerIds.add(String(dayHomeworkList[0].id));
-          }
         }
         if (window._lastHwFilterDateTracked !== filterDate) {
           window._lastHwFilterDateTracked = filterDate;
-          var hasAnyValidDayHwOpen = dayHomeworkList.some(function(h) { return window.openHomeworkDrawerIds.has(String(h.id)); });
-          if (!hasAnyValidDayHwOpen) {
-            window.openHomeworkDrawerIds.clear();
-            if (dayHomeworkList.length > 0) {
-              window.openHomeworkDrawerIds.add(String(dayHomeworkList[0].id));
+          var dayIdMap = {};
+          dayHomeworkList.forEach(function(h) { dayIdMap[String(h.id)] = true; });
+          Array.from(window.openHomeworkDrawerIds).forEach(function(id) {
+            if (!dayIdMap[String(id)]) {
+              window.openHomeworkDrawerIds.delete(id);
             }
-          }
+          });
         }
 
-        var isAnyDrawerOpen = window.openHomeworkDrawerIds && window.openHomeworkDrawerIds.size > 0;
+        var isAnyDrawerOpen = dayHomeworkList.some(function(h) { return window.openHomeworkDrawerIds && window.openHomeworkDrawerIds.has(String(h.id)); });
 
         var optionsHtml = dayHomeworkList.map(function(h) {
           var pendingCount = 0;

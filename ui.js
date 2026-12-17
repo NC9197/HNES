@@ -4863,25 +4863,21 @@ function renderHomeworkSummaryBoard() {
     `;
   }
 
-  // 抽屜展開/上收狀態管理：切換日期時做一次預設初始化
+  // ★ v140：作業點交抽屜一律預設為上收（初始載入與切換日期皆不自動展開第一項，由導師手動點選展開）
   if (!window.openHomeworkDrawerIds) {
     window.openHomeworkDrawerIds = new Set();
-    if (dayHomeworkList.length > 0) {
-      window.openHomeworkDrawerIds.add(String(dayHomeworkList[0].id));
-    }
   }
   if (window._lastHwFilterDateTracked !== currentHwFilterDate) {
     window._lastHwFilterDateTracked = currentHwFilterDate;
-    const hasAnyValidDayHwOpen = dayHomeworkList.some(h => window.openHomeworkDrawerIds.has(String(h.id)));
-    if (!hasAnyValidDayHwOpen) {
-      window.openHomeworkDrawerIds.clear();
-      if (dayHomeworkList.length > 0) {
-        window.openHomeworkDrawerIds.add(String(dayHomeworkList[0].id));
+    const dayIdSet = new Set(dayHomeworkList.map(h => String(h.id)));
+    Array.from(window.openHomeworkDrawerIds).forEach(id => {
+      if (!dayIdSet.has(String(id))) {
+        window.openHomeworkDrawerIds.delete(id);
       }
-    }
+    });
   }
 
-  const isAnyDrawerOpen = window.openHomeworkDrawerIds && window.openHomeworkDrawerIds.size > 0;
+  const isAnyDrawerOpen = dayHomeworkList.some(h => window.openHomeworkDrawerIds && window.openHomeworkDrawerIds.has(String(h.id)));
   if (!window.hwTopStatsDrawerState) {
     window.hwTopStatsDrawerState = { pending: false, revision: false };
   }
@@ -15767,6 +15763,9 @@ function printSeatingChart() {
 }
 
 function printHomeworkSettlement() {
+  if (typeof toggleCleanDrawer === 'function') {
+    toggleCleanDrawer('hwSettlementDrawer', null, true);
+  }
   document.body.classList.add("print-mode-homework");
   window.print();
   setTimeout(() => {
@@ -20742,8 +20741,9 @@ function toggleAllHomeworkDrawers() {
   if (!window.openHomeworkDrawerIds) window.openHomeworkDrawerIds = new Set();
   const allHwList = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.data && window.KingdomApp.store.data.homework) || [];
   const dayHomeworkList = allHwList.filter(h => h.date === currentHwFilterDate || h.dueDate === currentHwFilterDate);
-  // 若目前已有任何看板展開，一律全部上收；若全已上收，則全部下拉展開
-  if (window.openHomeworkDrawerIds.size > 0) {
+  // 若目前當日已有任何看板展開，一律全部上收；若全已上收，則全部下拉展開
+  const hasAnyDayOpen = dayHomeworkList.some(h => window.openHomeworkDrawerIds.has(String(h.id)));
+  if (hasAnyDayOpen) {
     window.openHomeworkDrawerIds.clear();
   } else {
     dayHomeworkList.forEach(h => window.openHomeworkDrawerIds.add(String(h.id)));
