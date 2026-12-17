@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261210_v133">
+  <link rel="stylesheet" href="styles.css?v=20261210_v135">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v133 (全幅主題背景融合四角落大富翁萌寵樂園)">v133</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v135 (全面流暢效能加速優化)">v135</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -779,29 +779,6 @@
             <div id="trafficParkGreenStage" class="zoo-park-stage traffic-park-stage monopoly-green-stage monopoly-fused-bg-stage zoo-park-theme-sunny w-full h-full overflow-hidden">
               <!-- 動態由 renderTrafficParkMode() 渲染全幅節日場景與中央草地綠燈漫步寵物 -->
             </div>
-
-            <!-- 園區融合大富翁順時針步道虛線與方向標示（直接繪於主題草地上，純視覺不擋點擊） -->
-            <svg class="monopoly-scenic-path-svg hidden lg:block" viewBox="0 0 1200 760" preserveAspectRatio="none" aria-hidden="true">
-              <defs>
-                <marker id="monopolyPathArrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                  <path d="M 0 1 L 10 5 L 0 9 z" fill="rgba(255,255,255,0.88)"></path>
-                </marker>
-              </defs>
-              <!-- ① 左上 ➔ ② 右上 -->
-              <path d="M 380 95 Q 600 62 820 95" fill="none" stroke="rgba(255,255,255,0.68)" stroke-width="5" stroke-dasharray="12 10" stroke-linecap="round" marker-end="url(#monopolyPathArrow)"></path>
-              <!-- ② 右上 ➔ ③ 右下 -->
-              <path d="M 1118 285 Q 1142 380 1118 475" fill="none" stroke="rgba(255,255,255,0.68)" stroke-width="5" stroke-dasharray="12 10" stroke-linecap="round" marker-end="url(#monopolyPathArrow)"></path>
-              <!-- ③ 右下 ➔ ④ 左下 -->
-              <path d="M 820 672 Q 600 704 380 672" fill="none" stroke="rgba(255,255,255,0.68)" stroke-width="5" stroke-dasharray="12 10" stroke-linecap="round" marker-end="url(#monopolyPathArrow)"></path>
-              <!-- ④ 左下 ➔ 中央草地放風 -->
-              <path d="M 82 475 Q 58 380 82 285" fill="none" stroke="rgba(167,243,208,0.82)" stroke-width="5" stroke-dasharray="12 10" stroke-linecap="round" marker-end="url(#monopolyPathArrow)"></path>
-            </svg>
-
-            <!-- 四方向大富翁順時針小路標（輕透懸浮於場景中） -->
-            <div class="monopoly-map-sign monopoly-sign-top hidden lg:flex" aria-hidden="true">① ➔ ②</div>
-            <div class="monopoly-map-sign monopoly-sign-right hidden lg:flex" aria-hidden="true">② ▼ ③</div>
-            <div class="monopoly-map-sign monopoly-sign-bottom hidden lg:flex" aria-hidden="true">④ ⬅ ③</div>
-            <div class="monopoly-map-sign monopoly-sign-left hidden lg:flex" aria-hidden="true">🏞️ ▲ ④</div>
 
             <!-- 四角落融入背景專區層（桌面版直接嵌入主題場景四個角落；區域中僅顯示學生寵物，點擊寵物檢視／移除未完成事項） -->
             <div class="monopoly-fused-corners-layer">
@@ -4346,7 +4323,7 @@
   </div>
   <!-- MODAL: 派發座位自省卡／愛班服務卡 (字體適中・高度最適化) -->
   <div id="behaviorCardModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-    <div class="parchment-card max-w-lg w-full max-h-[90vh] flex flex-col rounded-2xl shadow-2xl border-2 border-amber-400 overflow-hidden">
+    <div class="parchment-card max-w-2xl w-full max-h-[90vh] flex flex-col rounded-2xl shadow-2xl border-2 border-amber-400 overflow-hidden">
       <div class="flex items-center justify-between border-b-2 border-amber-300 p-4 bg-gradient-to-r from-amber-200 via-yellow-200 to-amber-300 flex-shrink-0">
         <h3 id="behaviorModalMainTitle" class="text-base sm:text-lg font-black text-amber-950 flex items-center space-x-2">
           <span>🪑 派發常規紀律卡牌 (座位自省卡 / 愛班服務卡 / 常規提醒單)</span>
@@ -4403,8 +4380,8 @@
               <button type="button" onclick="toggleAllBehaviorStudents(false)" class="text-slate-600 hover:underline font-bold">全不選</button>
             </div>
           </div>
-          <div id="behaviorStudentSelectorGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-1.5 max-h-44 overflow-y-auto p-2.5 bg-white rounded-xl border-2 border-amber-300">
-            <!-- 動態填入 27 位學生 checkbox -->
+          <div id="behaviorStudentSelectorGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1.5 max-h-48 overflow-y-auto p-2.5 bg-white rounded-xl border-2 border-amber-300">
+            <!-- 動態填入 27+ 位學生 checkbox（單行不換行） -->
           </div>
         </div>
         <div>
@@ -6354,8 +6331,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261210_v133"></script>
-  <script src="ui.js?v=20261210_v133"></script>
+  <script src="app.js?v=20261210_v135"></script>
+  <script src="ui.js?v=20261210_v135"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {

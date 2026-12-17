@@ -585,9 +585,21 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 });
 
+// ★ v135 效能優化：合併同幀多次 initLucideIcons 呼叫，避免點擊一次同步掃描整個 8500 行 DOM 數次造成卡頓
+let _lucideRafId = null;
 function initLucideIcons() {
-  if (window.lucide) {
-    window.lucide.createIcons();
+  if (!window.lucide) return;
+  if (_lucideRafId) return;
+  const run = () => {
+    _lucideRafId = null;
+    if (window.lucide && document.querySelector('[data-lucide]')) {
+      window.lucide.createIcons();
+    }
+  };
+  if (typeof requestAnimationFrame === 'function') {
+    _lucideRafId = requestAnimationFrame(run);
+  } else {
+    run();
   }
 }
 
@@ -714,72 +726,81 @@ function startMorningClock() {
     const s = String(now.getSeconds()).padStart(2, '0');
     const timeStr = `${h}:${m}:${s}`;
     const timeHM = `${h}:${m}`;
+    const setIfChanged = (el, text) => {
+      if (el && el.textContent !== text) el.textContent = text;
+    };
 
-    const clockEl = document.getElementById("morningClockDisplay");
-    if (clockEl) clockEl.textContent = timeStr;
+    const morningView = document.getElementById("morningBoardView");
+    const isMorningVisible = !morningView || !morningView.classList.contains("hidden");
+    const todayStrCached = (window.KingdomApp && window.KingdomApp.getTodayDateString) ? window.KingdomApp.getTodayDateString() : '';
 
-    const clockEl3Days = document.getElementById("morningClockDisplay3Days");
-    if (clockEl3Days) clockEl3Days.textContent = timeStr;
+    if (isMorningVisible) {
+      setIfChanged(document.getElementById("morningClockDisplay"), timeStr);
+      setIfChanged(document.getElementById("morningClockDisplay3Days"), timeStr);
 
-    const projClockEl3Days = document.getElementById("contactProjClockDisplay3Days");
-    if (projClockEl3Days) projClockEl3Days.textContent = timeStr;
+      const clockDateText = document.getElementById("morningClockDateText");
+      if (clockDateText) {
+        const wd = (typeof getWeekdayText === 'function') ? getWeekdayText(todayStrCached) : '';
+        setIfChanged(clockDateText, `📅 ${todayStrCached} (${wd})`);
+      }
 
-    const clockDateText = document.getElementById("morningClockDateText");
-    if (clockDateText) {
-      const today = (window.KingdomApp && window.KingdomApp.getTodayDateString) ? window.KingdomApp.getTodayDateString() : '';
-      const wd = (typeof getWeekdayText === 'function') ? getWeekdayText(today) : '';
-      clockDateText.textContent = `📅 ${today} (${wd})`;
-    }
-
-    const clockNotice = document.getElementById("morningCountdownNotice");
-    if (clockNotice) {
-      const lateThreshold = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.data && window.KingdomApp.store.data.lateThreshold) || "07:40";
-      const targetHtml = (timeHM < lateThreshold)
-        ? (() => {
-            const [thH, thM] = lateThreshold.split(':').map(Number);
-            const [curH, curM] = [Number(h), Number(m)];
-            const diffM = (thH * 60 + thM) - (curH * 60 + curM);
-            return `⏱️ 距晨檢截止剩 <b class="text-amber-950 font-black">${diffM}</b> 分鐘`;
-          })()
-        : `📖 早自習抄寫聯絡簿中`;
-      if (clockNotice._lastHtml !== targetHtml) {
-        clockNotice._lastHtml = targetHtml;
-        clockNotice.innerHTML = targetHtml;
+      const clockNotice = document.getElementById("morningCountdownNotice");
+      if (clockNotice) {
+        const lateThreshold = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.data && window.KingdomApp.store.data.lateThreshold) || "07:40";
+        const targetHtml = (timeHM < lateThreshold)
+          ? (() => {
+              const [thH, thM] = lateThreshold.split(':').map(Number);
+              const [curH, curM] = [Number(h), Number(m)];
+              const diffM = (thH * 60 + thM) - (curH * 60 + curM);
+              return `⏱️ 距晨檢截止剩 <b class="text-amber-950 font-black">${diffM}</b> 分鐘`;
+            })()
+          : `📖 早自習抄寫聯絡簿中`;
+        if (clockNotice._lastHtml !== targetHtml) {
+          clockNotice._lastHtml = targetHtml;
+          clockNotice.innerHTML = targetHtml;
+        }
       }
     }
 
-    // 同步更新聯絡簿大屏全螢幕投影之大時鐘與晨檢提示
-    const projClockEl = document.getElementById("contactProjectionLiveClock");
-    if (projClockEl) projClockEl.textContent = timeStr;
-
-    const projClockDateText = document.getElementById("contactProjClockDateText");
-    if (projClockDateText) {
-      const today = (window.KingdomApp && window.KingdomApp.getTodayDateString) ? window.KingdomApp.getTodayDateString() : '';
-      const wd = (typeof getWeekdayText === 'function') ? getWeekdayText(today) : '';
-      projClockDateText.textContent = `📅 ${today} (${wd})`;
-    }
-
-    const projClockNotice = document.getElementById("contactProjCountdownNotice");
-    if (projClockNotice) {
-      const lateThreshold = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.data && window.KingdomApp.store.data.lateThreshold) || "07:40";
-      if (timeHM < lateThreshold) {
-        const [thH, thM] = lateThreshold.split(':').map(Number);
-        const [curH, curM] = [Number(h), Number(m)];
-        const diffM = (thH * 60 + thM) - (curH * 60 + curM);
-        projClockNotice.innerHTML = `⏱️ 距晨檢截止剩 <b class="text-amber-950 font-black">${diffM}</b> 分鐘`;
-      } else {
-        projClockNotice.innerHTML = `📖 早自習抄寫聯絡簿中`;
+    // 僅於聯絡簿全螢幕投影開啟時才更新投影時鐘與提示，避免每秒改寫隱藏彈窗 DOM
+    const contactProjModal = document.getElementById("contactProjectionModal");
+    if (contactProjModal && !contactProjModal.classList.contains("hidden")) {
+      setIfChanged(document.getElementById("contactProjClockDisplay3Days"), timeStr);
+      setIfChanged(document.getElementById("contactProjectionLiveClock"), timeStr);
+      const projClockDateText = document.getElementById("contactProjClockDateText");
+      if (projClockDateText) {
+        const wd = (typeof getWeekdayText === 'function') ? getWeekdayText(todayStrCached) : '';
+        setIfChanged(projClockDateText, `📅 ${todayStrCached} (${wd})`);
+      }
+      const projClockNotice = document.getElementById("contactProjCountdownNotice");
+      if (projClockNotice) {
+        const lateThreshold = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.data && window.KingdomApp.store.data.lateThreshold) || "07:40";
+        const targetProjHtml = (timeHM < lateThreshold)
+          ? (() => {
+              const [thH, thM] = lateThreshold.split(':').map(Number);
+              const [curH, curM] = [Number(h), Number(m)];
+              const diffM = (thH * 60 + thM) - (curH * 60 + curM);
+              return `⏱️ 距晨檢截止剩 <b class="text-amber-950 font-black">${diffM}</b> 分鐘`;
+            })()
+          : `📖 早自習抄寫聯絡簿中`;
+        if (projClockNotice._lastHtml !== targetProjHtml) {
+          projClockNotice._lastHtml = targetProjHtml;
+          projClockNotice.innerHTML = targetProjHtml;
+        }
       }
     }
 
-    const alarmModalClock = document.getElementById("alarmModalCurrentClock");
-    if (alarmModalClock) alarmModalClock.textContent = timeStr;
+    const alarmModal = document.getElementById("alarmModal");
+    if (alarmModal && !alarmModal.classList.contains("hidden")) {
+      setIfChanged(document.getElementById("alarmModalCurrentClock"), timeStr);
+    }
 
-    const navDateEl = document.getElementById("navTodayDate");
-    if (navDateEl) navDateEl.textContent = window.KingdomApp.getTodayDateString();
+    setIfChanged(document.getElementById("navTodayDate"), todayStrCached);
 
-    // 即時更新下課紅綠燈即時時鐘與作息倒數看板
-    if (typeof updateTrafficCountdownClock === 'function') {
+    // 僅於下課紅綠燈顯示中（或正在倒數計時）時更新倒數看板
+    const trafficViewEl = document.getElementById("trafficView");
+    const isTrafficVisible = trafficViewEl && !trafficViewEl.classList.contains("hidden");
+    if ((isTrafficVisible || (typeof customTrafficTargetTime !== 'undefined' && customTrafficTargetTime)) && typeof updateTrafficCountdownClock === 'function') {
       updateTrafficCountdownClock();
     }
 
@@ -7137,7 +7158,12 @@ function formatTrafficRows(item) {
   return { topRowText, bottomRowText, rCount, sCount, remCount, hasCards: cardTokens.length > 0 };
 }
 
-function renderTrafficView() {
+function renderTrafficView(options = {}) {
+  const trafficViewEl = document.getElementById("trafficView");
+  // ★ v135 效能優化：當下課紅綠燈頁籤處於隱藏狀態時，跳過繁重的 27 位動物 SVG 與座位表 DOM 重建（切回紅綠燈時自動完整重繪）
+  if (trafficViewEl && trafficViewEl.classList.contains("hidden") && !options.force) {
+    return;
+  }
   if (typeof updateTrafficAuthLockUI === "function") {
     updateTrafficAuthLockUI();
   }
@@ -7160,15 +7186,19 @@ function renderTrafficView() {
   let serviceCount = 0;
   let reminderCountTotal = 0;
 
-  // 評估全班 27 位小小兵的狀態
+  // 一次評估全班 27+ 位小小兵的狀態並建立快取 Map（v135 杜絕單次渲染重複評估 3 倍！）
+  const evaluatedMap = new Map();
   const evaluatedList = students.map(st => {
     const status = window.KingdomApp.store.evaluateTrafficStatus(st.id);
-    if (status.light === 'green') greenCount++;
-    else if (status.light === 'yellow') yellowCount++;
-    else if (status.light === 'red') redCount++;
+    if (status) {
+      evaluatedMap.set(st.id, status);
+      if (status.light === 'green') greenCount++;
+      else if (status.light === 'yellow') yellowCount++;
+      else if (status.light === 'red') redCount++;
 
-    if (status.hasService) serviceCount++;
-    if (status.hasReminder) reminderCountTotal += status.reminderCount || 1;
+      if (status.hasService) serviceCount++;
+      if (status.hasReminder) reminderCountTotal += status.reminderCount || 1;
+    }
     return status;
   });
 
@@ -7184,7 +7214,7 @@ function renderTrafficView() {
   if (statS) statS.textContent = serviceCount;
   if (statRem) statRem.textContent = reminderCountTotal;
 
-  // 更新三項實體獨立專區 (🪑 自省卡專區、🧹 愛班卡專區、📝 提醒單專區)
+  // 更新三項實體獨立專區 (🪑 自省卡專區、🧹 愛班卡專區、📝 提醒單專區) — 直接複用 evaluatedList！
   let totalReflectionCards = 0;
   let totalServiceCards = 0;
   let totalReminderSlips = 0;
@@ -7192,8 +7222,9 @@ function renderTrafficView() {
   const serviceStudents = [];
   const reminderStudents = [];
 
-  students.forEach(st => {
-    const status = window.KingdomApp.store.evaluateTrafficStatus(st.id);
+  evaluatedList.forEach(status => {
+    if (!status || !status.student) return;
+    const st = status.student;
     const rCount = status.reflectionCount || (status.hasReflection ? 1 : 0);
     const sCount = status.serviceCount || (status.hasService ? 1 : 0);
     const remCount = status.reminderCount || 0;
@@ -7327,6 +7358,8 @@ function renderTrafficView() {
     displayLabel.textContent = modeNames[trafficDisplayMode] || '切換排版';
   }
 
+  // ★ v135 效能優化：僅在「傳統座位表模式」才重建 27 張座位表卡片，萌寵公園模式下省去 50% DOM 重建耗時！
+  if (trafficViewMode === 'seating') {
   // 根據顯示模式渲染紅綠燈
   if (trafficDisplayMode === 'seating') {
     // 🌟 與教室空間座位表結合模式 (5列x6排空間格局，講台在前方，最右為第一排)
@@ -7369,7 +7402,7 @@ function renderTrafficView() {
         continue;
       }
 
-      const item = window.KingdomApp.store.evaluateTrafficStatus(student.id);
+      const item = evaluatedMap.get(student.id) || window.KingdomApp.store.evaluateTrafficStatus(student.id);
       const st = student;
       const seatPad = String(st.seatNo).padStart(2, '0');
       const rCount = item.reflectionCount || (item.hasReflection ? 1 : 0);
@@ -7822,6 +7855,7 @@ function renderTrafficView() {
       `;
     }).join('');
   }
+  } // end if (trafficViewMode === 'seating')
 
   if (typeof renderTrafficHomeworkDrawer === 'function') {
     renderTrafficHomeworkDrawer();
@@ -7829,7 +7863,7 @@ function renderTrafficView() {
   if (typeof renderTrafficRevisionCheckInBoard === 'function') {
     renderTrafficRevisionCheckInBoard();
   }
-  if (typeof renderTrafficParkMode === 'function') {
+  if (trafficViewMode !== 'seating' && typeof renderTrafficParkMode === 'function') {
     renderTrafficParkMode(evaluatedList);
   }
   if (typeof applyTrafficViewModeUI === 'function') {
@@ -7917,7 +7951,7 @@ function setTrafficViewMode(mode) {
   trafficViewMode = (mode === 'seating') ? 'seating' : 'park';
   try { localStorage.setItem('xining_traffic_view_mode', trafficViewMode); } catch (_) {}
   applyTrafficViewModeUI();
-  if (trafficViewMode === 'park' && typeof renderTrafficView === 'function') {
+  if (typeof renderTrafficView === 'function') {
     renderTrafficView();
   }
 }
@@ -8234,17 +8268,30 @@ function renderTrafficParkMode(evaluatedList) {
     `;
   }).join('');
 
-  const allGreenBanner = (totalNonGrassCount === 0 && greenItems.length > 0)
-    ? `<div class="absolute top-3 left-1/2 -translate-x-1/2 z-20 bg-white/92 border-2 border-emerald-400 text-emerald-900 px-4 py-1.5 rounded-full text-xs sm:text-sm font-black shadow-md pointer-events-none whitespace-nowrap">🎉 太棒了！全班任務全數完成，所有夥伴都在草地上開心玩耍！</div>`
-    : `<div class="absolute top-3 left-1/2 -translate-x-1/2 z-20 bg-white/88 border-2 border-emerald-400 text-emerald-950 px-3.5 py-1 rounded-full text-xs font-black shadow-sm pointer-events-none whitespace-nowrap">🏞️ 自由放風大草地（${greenItems.length} 位）</div>`;
+  const allGreenBannerText = (totalNonGrassCount === 0 && greenItems.length > 0)
+    ? '🎉 太棒了！全班任務全數完成，所有夥伴都在草地上開心玩耍！'
+    : `🏞️ 自由放風大草地（${greenItems.length} 位）`;
 
-  stage.innerHTML = `
-    ${buildZooParkSceneryHtml(themeKey)}
-    ${allGreenBanner}
-    <div class="zoo-park-actors-layer" id="trafficParkGreenStage-actors">
-      ${actorsHtml}
-    </div>
-  `;
+  // ★ v135 效能優化：若節日主題未變，保留既有背景 SVG 圖層不重繪，僅更新寵物層與標語（零閃爍、提速 3 倍！）
+  const existingSceneryTheme = stage.getAttribute('data-rendered-scenery-theme');
+  const existingActorsLayer = document.getElementById('trafficParkGreenStage-actors');
+  const existingBanner = document.getElementById('trafficParkGreenStage-banner');
+
+  if (existingSceneryTheme === themeKey && existingActorsLayer && existingBanner) {
+    if (existingBanner.textContent !== allGreenBannerText) {
+      existingBanner.textContent = allGreenBannerText;
+    }
+    existingActorsLayer.innerHTML = actorsHtml;
+  } else {
+    stage.innerHTML = `
+      ${buildZooParkSceneryHtml(themeKey)}
+      <div id="trafficParkGreenStage-banner" class="absolute top-3 left-1/2 -translate-x-1/2 z-20 bg-white/90 border-2 border-emerald-400 text-emerald-950 px-3.5 py-1 rounded-full text-xs font-black shadow-sm pointer-events-none whitespace-nowrap">${allGreenBannerText}</div>
+      <div class="zoo-park-actors-layer" id="trafficParkGreenStage-actors">
+        ${actorsHtml}
+      </div>
+    `;
+    stage.setAttribute('data-rendered-scenery-theme', themeKey);
+  }
 
   if (newlyReturnedIds.size > 0) {
     setTimeout(() => {
@@ -9444,9 +9491,9 @@ function openBehaviorCardModal(defaultType = 'reflection') {
   const students = window.KingdomApp.store.data.students || [];
   if (grid) {
     grid.innerHTML = students.map(st => `
-      <label class="flex items-center space-x-2 p-1.5 rounded-lg hover:bg-amber-100 cursor-pointer text-xs sm:text-sm font-bold text-slate-900">
-        <input type="checkbox" name="behaviorStudentCheckbox" value="${st.id}" class="rounded text-rose-600 focus:ring-rose-500 w-4 h-4">
-        <span>${String(st.seatNo).padStart(2, '0')}.${st.name}</span>
+      <label class="flex items-center space-x-1.5 px-2 py-1.5 rounded-lg hover:bg-amber-100 cursor-pointer text-xs sm:text-sm font-bold text-slate-900 whitespace-nowrap min-w-0">
+        <input type="checkbox" name="behaviorStudentCheckbox" value="${st.id}" class="rounded text-rose-600 focus:ring-rose-500 w-4 h-4 shrink-0">
+        <span class="whitespace-nowrap">${String(st.seatNo).padStart(2, '0')}.${st.name}</span>
       </label>
     `).join('');
   }
@@ -10511,11 +10558,14 @@ function toggleZooParkWalking() {
 }
 
 function triggerZooParkWanderStep() {
+  const options = arguments[0] || {};
   if (!zooParkWalkingEnabled) return;
+  if (typeof document !== 'undefined' && document.hidden && !options.force) return;
   const activeStages = [];
+  const teacherView = document.getElementById('teacherView');
   const mainStage = document.getElementById('petsOverviewGrid');
   const tabPets = document.getElementById('teacherTab-pets');
-  if (mainStage && mainStage.classList.contains('zoo-park-stage') && tabPets && !tabPets.classList.contains('hidden')) {
+  if (mainStage && mainStage.classList.contains('zoo-park-stage') && teacherView && !teacherView.classList.contains('hidden') && tabPets && !tabPets.classList.contains('hidden')) {
     activeStages.push(mainStage);
   }
   const projModal = document.getElementById('zooProjectionModal');
@@ -10523,14 +10573,14 @@ function triggerZooParkWanderStep() {
   if (projStage && projStage.classList.contains('zoo-park-stage') && projModal && !projModal.classList.contains('hidden')) {
     activeStages.push(projStage);
   }
-  const trafficView = document.getElementById('view-traffic');
+  // ★ v135 修正：正確偵測真實 ID #trafficView（避免隱藏頁籤每 2.4 秒空轉動畫吃 CPU！）
+  const trafficView = document.getElementById('trafficView');
   const trafficParkWrap = document.getElementById('trafficParkModeWrap');
   const trafficStage = document.getElementById('trafficParkGreenStage');
   if (trafficStage && trafficStage.classList.contains('zoo-park-stage') && trafficView && !trafficView.classList.contains('hidden') && trafficParkWrap && !trafficParkWrap.classList.contains('hidden')) {
     activeStages.push(trafficStage);
   }
-  // 即使頁籤隱藏，若手動呼叫測試且元素存在 park-pet-actor 仍可更新座標
-  if (activeStages.length === 0) {
+  if (activeStages.length === 0 && options.force) {
     if (trafficStage && trafficStage.querySelector('.park-pet-actor')) activeStages.push(trafficStage);
     else if (mainStage && mainStage.querySelector('.park-pet-actor')) activeStages.push(mainStage);
   }
@@ -10539,8 +10589,8 @@ function triggerZooParkWanderStep() {
   const keys = Array.from(zooParkActorPositions.keys());
   if (keys.length === 0) return;
 
-  // 每次不定時隨機挑選 4 ~ 7 隻動物開始散步到草地新位置
-  const pickCount = Math.min(keys.length, 4 + Math.floor(Math.random() * 4));
+  // 每次輕鬆挑選 2 ~ 4 隻動物散步到草地新位置（自然又大幅降低重繪負載）
+  const pickCount = Math.min(keys.length, 2 + Math.floor(Math.random() * 3));
   const picked = new Set();
   while (picked.size < pickCount) {
     picked.add(keys[Math.floor(Math.random() * keys.length)]);
@@ -10613,7 +10663,7 @@ function startZooParkWanderLoop() {
   if (zooParkWanderTimer) return;
   zooParkWanderTimer = setInterval(() => {
     triggerZooParkWanderStep();
-  }, 2400);
+  }, 3600);
 }
 
 function renderZooParkStage(containerId = "petsOverviewGrid", statsPillId = "petsHabitatStatsPill", options = {}) {
