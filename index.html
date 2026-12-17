@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261210_v137">
+  <link rel="stylesheet" href="styles.css?v=20261210_v139">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v137 (大白板獨立儲存上傳鈕・打字零卡頓)">v137</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v139 (全站主題與功能統一抽屜收納・極簡乾淨版面)">v139</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -292,105 +292,69 @@
         <span class="px-2.5 py-1 rounded-xl bg-pink-500 text-white text-xs font-black shadow-2xs">📺 展開大白板</span>
       </div>
     </div>
-    <!-- VIEW 0: 晨間朝會大螢幕模式 (打卡 30% : 聯絡簿 70%) -->
-    <!-- 專門供到校學生快速點擊座號打卡，並讓後排學生清晰抄寫聯絡簿 -->
-    <div id="morningBoardView" class="space-y-4">
-      <!-- 頂部即時朝會資訊條 -->
-      <div class="morning-top-banner flex flex-row items-center justify-between gap-3 bg-amber-200/90 border-2 border-amber-400 p-3 sm:px-5 rounded-2xl shadow-sm overflow-x-auto whitespace-nowrap">
-        <div class="flex items-center space-x-3 shrink-0">
-          <span class="text-2xl sm:text-3xl shrink-0">🌅</span>
-          <div>
-            <h2 class="text-lg sm:text-xl font-black text-amber-950 flex items-center space-x-2">
-              <span>晨間朝會大螢幕 ‧ 小小兵打卡與聯絡簿</span>
-            </h2>
-            <p class="text-xs text-amber-800 font-bold hidden sm:block">
-              到校小小兵請至大螢幕前點擊您的座號打卡；已打卡小小兵請抬頭對照右側聯絡簿認真抄寫！
-            </p>
-          </div>
-        </div>
-        <div class="flex items-center space-x-2 sm:space-x-2.5 shrink-0 flex-wrap gap-y-1.5">
-          <!-- 大屏聯絡簿投影切換按鈕 (含到校打卡功能；下載備份已統一置於頂部導航列，座位投影統一置於教室座位表頁) -->
-          <button onclick="openContactProjectionModal()" class="btn-royal-gold px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black flex items-center space-x-1.5 shadow-md transform hover:scale-105 active:scale-95 transition shrink-0" title="開啟聯絡簿超大字大屏投影（含座號晨檢打卡功能）">
-            <span>🖥️ 大屏聯絡簿投影</span>
-          </button>
-        </div>
-      </div>
-      <!-- 📜 聯絡簿看板控制橫幅 (分兩行清晰排列：第一行「單日/雙日/三日模式」，第二行「橫式/直式排版」) -->
-      <div class="morning-control-banner bg-gradient-to-r from-amber-100 via-amber-200 to-yellow-100 border-2 border-amber-400 p-2.5 sm:p-3 sm:px-4 rounded-2xl shadow-sm flex flex-col gap-2 w-full">
-        <!-- 第一行：單日模式、雙日模式、三日模式 ＋ 顯示日期 ＋ 右側編輯按鈕 -->
-        <div id="morningContactDaysRow" class="flex flex-wrap items-center justify-between gap-2 w-full">
+    <!-- VIEW 0: 晨間朝會大螢幕模式 (v139 極簡清爽版：版面設定與格式收納於預設收合抽屜，移除多餘說明文字) -->
+    <div id="morningBoardView" class="space-y-2.5">
+      <!-- 頂部精簡單行控制列：日期 ＋ 版面設定抽屜 ＋ 編輯作業 ＋ 大屏投影 -->
+      <div class="morning-top-banner morning-control-banner bg-gradient-to-r from-amber-100 via-amber-200 to-yellow-100 border-2 border-amber-400 px-3.5 py-2 rounded-2xl shadow-sm space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-2">
-            <span class="bg-amber-950 text-amber-200 text-xs px-2.5 py-1 rounded-full font-black tracking-wider flex items-center space-x-1 shrink-0">
-              <span>📜</span>
-              <span>聯絡簿模式</span>
-            </span>
-            <!-- 單日模式 / 雙日模式 / 三日模式 (獨立一行，由小至大清晰排列) -->
-            <div class="flex items-center space-x-1 bg-amber-300/80 p-0.5 sm:p-1 rounded-xl border border-amber-400 shadow-2xs">
-              <button type="button" id="btnMorningMode1Day" onclick="setMorningContactDaysMode('1day')" class="bg-white/80 hover:bg-white text-amber-950 px-3 py-1 rounded-lg text-xs font-bold transition" title="單日作業六行">
-                📄 單日模式
-              </button>
-              <button type="button" id="btnMorningMode2Days" onclick="setMorningContactDaysMode('2days')" class="btn-royal-gold px-3 py-1 rounded-lg text-xs font-black shadow-2xs transition" title="一次顯示兩日（各完整六行對照）">
-                📅 雙日模式
-              </button>
-              <button type="button" id="btnMorningMode3Days" onclick="setMorningContactDaysMode('3days')" class="bg-white/80 hover:bg-white text-amber-950 px-3 py-1 rounded-lg text-xs font-bold transition" title="三日並排模式（上欄三日作業全寬，下欄打卡時鐘與提醒，一眼全覽免滾輪）">
-                📅 三日模式
-              </button>
-            </div>
-            <!-- 單日模式專用日期選擇器 -->
-            <div id="morningSingleDatePickerGroup" class="hidden flex items-center space-x-1 bg-white/90 p-0.5 rounded-xl border border-amber-300 shadow-sm text-xs font-bold">
-              <button type="button" onclick="changeContactDateDelta(-1)" class="px-2 py-1 hover:bg-amber-100 rounded-lg text-amber-900 transition" title="前一天">⬅ 前一天</button>
-              <input type="date" id="contactBookDatePicker" onchange="handleContactDatePickerChange(this.value)" class="px-2 py-0.5 text-xs bg-amber-50 border border-amber-200 rounded-lg text-amber-900 font-bold cursor-pointer">
-              <button type="button" onclick="changeContactDateToToday()" class="px-2 py-1 hover:bg-amber-100 rounded-lg text-amber-900 transition" title="回到今日">今日</button>
-              <button type="button" onclick="changeContactDateDelta(1)" class="px-2 py-1 hover:bg-amber-100 rounded-lg text-amber-900 transition" title="後一天">後一天 ➡</button>
-            </div>
-            <!-- 📅 顯示日期標籤 (字體放大加粗) -->
-            <span class="text-sm sm:text-base font-black bg-amber-200 text-amber-950 px-3 py-1 rounded-xl border border-amber-300 shadow-xs flex items-center space-x-1.5 shrink-0">
-              <span>📅 顯示日期：</span>
+            <h2 class="text-base sm:text-lg font-black text-amber-950 flex items-center space-x-1.5 shrink-0">
+              <span>🌅</span>
+              <span>晨間朝會</span>
+            </h2>
+            <span class="text-sm sm:text-base font-black bg-amber-200 text-amber-950 px-2.5 py-1 rounded-xl border border-amber-300 shadow-2xs flex items-center space-x-1 shrink-0">
+              <span>📅</span>
               <span id="contactBookDateDisplay" class="font-mono tracking-wide"></span>
             </span>
+            <button type="button" id="btnToggleMorningSettingsDrawer" data-clean-drawer-btn="morningContactSettingsDrawer" onclick="toggleCleanDrawer('morningContactSettingsDrawer', 'morning')" class="px-2.5 py-1 rounded-xl bg-white/90 hover:bg-amber-100 text-amber-950 border border-amber-400 text-xs font-black shadow-2xs transition cursor-pointer flex items-center space-x-1" title="展開或收合聯絡簿單日／雙日／三日與直式／橫式排版設定">
+              <span>⚙️ 版面設定 ▾</span>
+            </button>
           </div>
-          <!-- 右側操作按鈕：編輯聯絡簿作業（編輯早自修與提醒保留於下方重要提醒卡片標題列旁，避免重複） -->
-          <div class="flex items-center space-x-2 shrink-0 flex-wrap gap-y-1">
-            <button type="button" onclick="openEditContactModal()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-amber-100 text-amber-950 border-2 border-amber-400 font-black text-xs sm:text-sm shadow-sm flex items-center space-x-1.5 transition">
-              <i data-lucide="edit-3" class="w-4 h-4 text-amber-700"></i>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="openEditContactModal()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-amber-100 text-amber-950 border-2 border-amber-400 font-black text-xs shadow-2xs flex items-center space-x-1 transition cursor-pointer">
+              <i data-lucide="edit-3" class="w-3.5 h-3.5 text-amber-700"></i>
               <span>✏️ 編輯作業</span>
+            </button>
+            <button onclick="openContactProjectionModal()" class="btn-royal-gold px-3 py-1.5 rounded-xl text-xs font-black flex items-center space-x-1 shadow-sm transition cursor-pointer" title="開啟聯絡簿超大字大屏投影">
+              <span>🖥️ 大屏投影</span>
             </button>
           </div>
         </div>
-        <!-- 第二行：橫式、直式聯絡簿排版獨立一行 -->
-        <div id="morningContactFormatRow" class="flex flex-wrap items-center gap-2 pt-1.5 border-t border-amber-400/50 w-full">
-          <span class="bg-amber-900/90 text-amber-100 text-xs px-2.5 py-1 rounded-full font-black tracking-wider flex items-center space-x-1 shrink-0">
-            <span>📐</span>
-            <span>排版格式</span>
-          </span>
-          <div class="flex items-center space-x-1 bg-amber-300/80 p-0.5 sm:p-1 rounded-xl border border-amber-400 shadow-2xs">
-            <button type="button" id="btnContactFormatHorizontal" onclick="setMorningContactFormat('horizontal')" class="bg-white/80 hover:bg-white text-amber-950 px-3 py-1 rounded-lg text-xs font-bold transition" title="橫向長條卡片模式">
-              📄 橫式卡片
-            </button>
-            <button type="button" id="btnContactFormatVerticalRtl" onclick="setMorningContactFormat('vertical-rtl')" class="btn-royal-gold px-3 py-1 rounded-lg text-xs font-black shadow-2xs transition" title="配合學生真實聯絡簿格式（由右至左 1~6 直行，完全對照學生手邊聯絡簿）">
-              📜 直式 (右至左)
-            </button>
-            <button type="button" id="btnContactFormatVerticalLtr" onclick="setMorningContactFormat('vertical-ltr')" class="bg-white/80 hover:bg-white text-amber-950 px-3 py-1 rounded-lg text-xs font-bold transition" title="直式聯絡簿格式（由左至右 1~6 直行）">
-              📜 直式 (左至右)
-            </button>
+        <!-- 預設收合抽屜：聯絡簿單日／雙日／三日模式 ＋ 橫式／直式排版格式 -->
+        <div id="morningContactSettingsDrawer" data-clean-drawer-group="morning" class="hidden pt-2 border-t border-amber-400/50 space-y-2">
+          <div id="morningContactDaysRow" class="flex flex-wrap items-center gap-2 w-full">
+            <span class="bg-amber-950 text-amber-200 text-xs px-2 py-0.5 rounded-full font-black shrink-0">📜 模式</span>
+            <div class="flex items-center space-x-1 bg-amber-300/80 p-0.5 rounded-xl border border-amber-400 shadow-2xs">
+              <button type="button" id="btnMorningMode1Day" onclick="setMorningContactDaysMode('1day')" class="bg-white/80 hover:bg-white text-amber-950 px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer" title="單日作業六行">📄 單日模式</button>
+              <button type="button" id="btnMorningMode2Days" onclick="setMorningContactDaysMode('2days')" class="btn-royal-gold px-2.5 py-1 rounded-lg text-xs font-black shadow-2xs transition cursor-pointer" title="雙日作業對照">📅 雙日模式</button>
+              <button type="button" id="btnMorningMode3Days" onclick="setMorningContactDaysMode('3days')" class="bg-white/80 hover:bg-white text-amber-950 px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer" title="三日並排模式">📅 三日模式</button>
+            </div>
+            <div id="morningSingleDatePickerGroup" class="hidden flex items-center space-x-1 bg-white/90 p-0.5 rounded-xl border border-amber-300 shadow-sm text-xs font-bold">
+              <button type="button" onclick="changeContactDateDelta(-1)" class="px-2 py-1 hover:bg-amber-100 rounded-lg text-amber-900 transition">⬅</button>
+              <input type="date" id="contactBookDatePicker" onchange="handleContactDatePickerChange(this.value)" class="px-2 py-0.5 text-xs bg-amber-50 border border-amber-200 rounded-lg text-amber-900 font-bold cursor-pointer">
+              <button type="button" onclick="changeContactDateToToday()" class="px-2 py-1 hover:bg-amber-100 rounded-lg text-amber-900 transition">今日</button>
+              <button type="button" onclick="changeContactDateDelta(1)" class="px-2 py-1 hover:bg-amber-100 rounded-lg text-amber-900 transition">➡</button>
+            </div>
           </div>
-          <span class="text-[11px] font-bold text-amber-900/80 hidden sm:inline">💡 雙日／三日模式可直接點擊各欄標題之日期選擇器自由調整日期</span>
+          <div id="morningContactFormatRow" class="flex flex-wrap items-center gap-2 w-full">
+            <span class="bg-amber-900/90 text-amber-100 text-xs px-2 py-0.5 rounded-full font-black shrink-0">📐 格式</span>
+            <div class="flex items-center space-x-1 bg-amber-300/80 p-0.5 rounded-xl border border-amber-400 shadow-2xs">
+              <button type="button" id="btnContactFormatHorizontal" onclick="setMorningContactFormat('horizontal')" class="bg-white/80 hover:bg-white text-amber-950 px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer">📄 橫式卡片</button>
+              <button type="button" id="btnContactFormatVerticalRtl" onclick="setMorningContactFormat('vertical-rtl')" class="btn-royal-gold px-2.5 py-1 rounded-lg text-xs font-black shadow-2xs transition cursor-pointer">📜 直式 (右至左)</button>
+              <button type="button" id="btnContactFormatVerticalLtr" onclick="setMorningContactFormat('vertical-ltr')" class="bg-white/80 hover:bg-white text-amber-950 px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer">📜 直式 (左至右)</button>
+            </div>
+          </div>
         </div>
       </div>
       <!-- ★ 核心版面容器 (支援雙天/單天模式與三天並排上下兩欄全覽模式) ★ -->
       <div id="morningBoardMainGrid">
-        <!-- ★ v80 全寬上下兩欄緊湊版面 (雙日與單日模式)：上欄 100% 全寬特大字聯絡簿（縮小底部留白），下欄緊貼 3×9 打卡 ＋ 早自修和重要提醒 ★ -->
         <div id="morningBoard2DaysContainer" class="flex flex-col space-y-2.5 w-full">
-          <!-- 【上欄 100% 全寬】：聯絡簿作業抄寫大看板 (滿版寬度＋後排超大字體＋緊湊底部留白) -->
+          <!-- 【上欄 100% 全寬】：聯絡簿作業抄寫大看板 -->
           <div id="contactBoardContainer" class="w-full contact-book-board p-2.5 sm:p-3 space-y-1.5 shadow-xl flex flex-col morning-contact-top-panel">
             <div class="morning-contact-inner space-y-1.5">
               <div class="morning-contact-titlebar flex items-center justify-between pb-1 border-b border-amber-300/80">
                 <span class="text-sm sm:text-base font-black text-amber-900 flex items-center space-x-1.5">
-                  <span>✍️ 聯絡簿作業抄寫項目</span>
-                  <span class="text-[11px] text-amber-800 font-bold bg-amber-200/80 px-2 py-0.5 rounded-md">全寬特大字・後排清晰</span>
-                </span>
-                <span class="text-xs font-bold text-amber-800 hidden sm:inline">
-                  📜 照實體聯絡簿直行由右至左認真抄寫
+                  <span>✍️ 聯絡簿</span>
                 </span>
               </div>
               <!-- 作業抄寫網格 (由 JavaScript 動態渲染，100% 全寬特大字) -->
@@ -623,151 +587,115 @@
       <!-- 關閉 morningBoardMainGrid -->
       </div>
     </div>
-    <!-- VIEW 4: 下課紅綠燈通行儀表板 (Traffic Light Break Board) -->
-    <!-- 同一頁面清楚顯示每位學生是否能下課 (綠燈/黃燈/紅燈/座位自省/愛班服務) -->
-    <div id="trafficView" class="hidden space-y-3">
-      <!-- 🌟 第一排 (v93 極簡精煉版)：僅保留「分派卡牌」、「免去卡牌」與「收合抽屜」三大核心功能 🌟 -->
-      <div id="trafficTopControlBar" class="parchment-card px-3.5 py-2 flex flex-wrap items-center justify-between gap-2.5 text-xs shadow-xs">
-        <!-- 左側：分派卡牌（三大常規：自省卡、愛班卡、提醒單） -->
-        <div class="flex flex-wrap items-center gap-2 font-bold">
-          <span class="text-xs font-black text-amber-950 hidden sm:inline">分派卡牌：</span>
-          <div class="flex items-center space-x-1.5 bg-amber-100/90 p-1 rounded-xl border border-amber-300 shadow-2xs">
-            <button type="button" onclick="openBehaviorCardModal('reflection')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-950 border border-rose-400 text-xs font-black shadow-2xs flex items-center space-x-1 transition" title="為小小兵派發座位自省卡（🟡 黃燈・無法下課，可一次派多張）">
-              <span>🪑 派自省</span>
+    <!-- VIEW 4: 下課紅綠燈通行儀表板 (v139 極簡乾淨版：派卡／免卡／作息設定／節日主題全部收合為抽屜，預設收合) -->
+    <div id="trafficView" class="hidden space-y-2.5">
+      <!-- 🌟 第一排：極簡單行工具列（派發卡牌、免去卡牌、公園/座位表切換、密碼鎖、管理抽屜） -->
+      <div id="trafficTopControlBar" class="parchment-card px-3 py-2 text-xs shadow-xs space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <!-- 左側：收合抽屜式「🃏 派發卡牌 ▾」與「🕊️ 免去卡牌 ▾」 -->
+          <div class="flex flex-wrap items-center gap-1.5 font-bold">
+            <button type="button" id="btnToggleTrafficIssueDrawer" data-clean-drawer-btn="trafficIssueCardDrawer" onclick="toggleCleanDrawer('trafficIssueCardDrawer', 'trafficTop')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-950 border-2 border-rose-300 text-xs font-black shadow-2xs transition cursor-pointer">
+              <span>🃏 派發卡牌 ▾</span>
             </button>
-            <button type="button" onclick="openBehaviorCardModal('service')" class="px-2.5 py-1.5 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-950 border border-orange-400 text-xs font-black shadow-2xs flex items-center space-x-1 transition" title="為小小兵派發愛班服務卡（🟡 黃燈・無法下課，遲到會自動派發，可一次派多張）">
-              <span>🧹 派愛班</span>
-            </button>
-            <button type="button" onclick="openBehaviorCardModal('reminder')" class="px-2.5 py-1.5 rounded-lg bg-yellow-50 hover:bg-yellow-100 text-amber-950 border border-yellow-400 text-xs font-black shadow-2xs flex items-center space-x-1 transition" title="為小小兵派發常規提醒單（🟡 黃燈・無法下課，可一次派多張）">
-              <span>📝 派提醒</span>
+            <button type="button" id="btnToggleTrafficPardonDrawer" data-clean-drawer-btn="trafficPardonCardDrawer" onclick="toggleCleanDrawer('trafficPardonCardDrawer', 'trafficTop')" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-950 border-2 border-emerald-300 text-xs font-black shadow-2xs transition cursor-pointer">
+              <span>🕊️ 免去卡牌 ▾</span>
             </button>
           </div>
-          <!-- 免去卡牌（自省免、愛班免、提醒免、全免） -->
-          <span class="text-xs font-black text-amber-950 hidden sm:inline ml-1">免去卡牌：</span>
-          <div class="flex items-center space-x-1.5 bg-amber-100/90 p-1 rounded-xl border border-amber-300 shadow-2xs text-xs">
-            <button type="button" onclick="confirmPardonAll('reflection')" class="px-2 py-1 rounded-lg bg-white hover:bg-rose-50 text-rose-800 border border-rose-300 shadow-2xs flex items-center space-x-1 font-bold transition" title="全班自省卡全部歸零清除">
-              <span>🕊️</span>
-              <span>自省免</span>
+          <!-- 右側：萌寵公園／座位表一鍵切換、密碼鎖與管理抽屜 -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <div class="flex items-center bg-emerald-100/90 p-0.5 rounded-xl border-2 border-emerald-400 shadow-2xs text-xs">
+              <button type="button" id="btnTrafficModePark" onclick="setTrafficViewMode('park')" class="px-2.5 py-1 rounded-lg font-black transition cursor-pointer bg-emerald-600 text-white shadow-xs">🏞️ 公園</button>
+              <button type="button" id="btnTrafficModeSeating" onclick="setTrafficViewMode('seating')" class="px-2.5 py-1 rounded-lg font-black transition cursor-pointer text-emerald-900 hover:bg-emerald-200/80">🚦 座位表</button>
+            </div>
+            <button type="button" id="btnTrafficAuthLockToggle" onclick="toggleTrafficTeacherAuthLock()" class="px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border-2 border-amber-400 text-xs transition font-black shadow-2xs whitespace-nowrap cursor-pointer">
+              <span>🔒 編輯需密碼</span>
             </button>
-            <button type="button" onclick="confirmPardonAll('service')" class="px-2 py-1 rounded-lg bg-white hover:bg-orange-50 text-orange-800 border border-orange-300 shadow-2xs flex items-center space-x-1 font-bold transition" title="全班愛班服務卡全部歸零清除">
-              <span>🧹</span>
-              <span>愛班免</span>
-            </button>
-            <button type="button" onclick="confirmPardonAll('reminder')" class="px-2 py-1 rounded-lg bg-white hover:bg-yellow-50 text-yellow-800 border border-yellow-300 shadow-2xs flex items-center space-x-1 font-bold transition" title="全班常規提醒單全部特赦結清">
-              <span>📝</span>
-              <span>提醒免</span>
-            </button>
-            <button type="button" onclick="confirmPardonAll('all')" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white shadow-2xs flex items-center space-x-1 font-black transition" title="完全特赦全部卡牌歸零">
-              <span>✨</span>
-              <span>全免</span>
+            <button type="button" onclick="toggleTrafficDrawer()" id="btnTrafficDrawerToggle" class="px-2.5 py-1.5 rounded-xl bg-amber-200 hover:bg-amber-300 text-amber-950 border-2 border-amber-400 text-xs transition font-black shadow-2xs cursor-pointer">
+              <span>📜 管理抽屜 ▾</span>
             </button>
           </div>
         </div>
-        <!-- 右側：v129 萌寵公園／座位表一鍵切換、導師編輯密碼鎖定狀態與管理抽屜 -->
-        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-          <!-- v129：萌寵公園紅綠燈 ⇄ 傳統座位表切換鈕 -->
-          <div class="flex items-center bg-emerald-100/90 p-0.5 rounded-xl border-2 border-emerald-400 shadow-2xs text-xs">
-            <button type="button" id="btnTrafficModePark" onclick="setTrafficViewMode('park')" class="px-2.5 py-1 rounded-lg font-black transition cursor-pointer bg-emerald-600 text-white shadow-xs" title="綠燈夥伴在藍天綠地草地玩耍，未完成任務夥伴暫於任務加油站充電">
-              🏞️ 萌寵公園
-            </button>
-            <button type="button" id="btnTrafficModeSeating" onclick="setTrafficViewMode('seating')" class="px-2.5 py-1 rounded-lg font-black transition cursor-pointer text-emerald-900 hover:bg-emerald-200/80" title="切換回傳統 5×6 教室座位表紅綠燈">
-              🚦 座位表
-            </button>
-          </div>
-          <button type="button" id="btnTrafficAuthLockToggle" onclick="toggleTrafficTeacherAuthLock()" class="px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border-2 border-amber-400 text-xs transition font-black shadow-2xs flex items-center space-x-1 whitespace-nowrap cursor-pointer" title="下課紅綠燈編輯功能已受導師密碼保護，點擊輸入密碼解鎖">
-            <span>🔒 編輯需密碼</span>
-          </button>
-          <button type="button" onclick="toggleTrafficDrawer()" id="btnTrafficDrawerToggle" class="px-3 py-1.5 rounded-xl bg-amber-200 hover:bg-amber-300 text-amber-950 border-2 border-amber-400 text-xs transition font-black shadow-2xs" title="展開或收合自省卡、愛班卡與提醒單管理專區">
-            <span>📜 管理抽屜 ▾</span>
-          </button>
+        <!-- 預設收合抽屜：派發卡牌（自省卡、愛班卡、提醒單） -->
+        <div id="trafficIssueCardDrawer" data-clean-drawer-group="trafficTop" class="hidden pt-2 border-t border-amber-300/70 flex flex-wrap items-center gap-2">
+          <button type="button" onclick="openBehaviorCardModal('reflection')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-950 border border-rose-400 text-xs font-black shadow-2xs transition cursor-pointer" title="派發座位自省卡（🟡 黃燈・無法下課，可一次派多張）">🪑 派自省</button>
+          <button type="button" onclick="openBehaviorCardModal('service')" class="px-3 py-1.5 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-950 border border-orange-400 text-xs font-black shadow-2xs transition cursor-pointer" title="派發愛班服務卡（🟡 黃燈・無法下課，可一次派多張）">🧹 派愛班</button>
+          <button type="button" onclick="openBehaviorCardModal('reminder')" class="px-3 py-1.5 rounded-xl bg-yellow-50 hover:bg-yellow-100 text-amber-950 border border-yellow-400 text-xs font-black shadow-2xs transition cursor-pointer" title="派發常規提醒單（🟡 黃燈・無法下課，可一次派多張）">📝 派提醒</button>
+        </div>
+        <!-- 預設收合抽屜：免去卡牌（自省免、愛班免、提醒免、全免） -->
+        <div id="trafficPardonCardDrawer" data-clean-drawer-group="trafficTop" class="hidden pt-2 border-t border-amber-300/70 flex flex-wrap items-center gap-2">
+          <button type="button" onclick="confirmPardonAll('reflection')" class="px-2.5 py-1 rounded-xl bg-white hover:bg-rose-50 text-rose-800 border border-rose-300 font-bold transition cursor-pointer">🕊️ 自省免</button>
+          <button type="button" onclick="confirmPardonAll('service')" class="px-2.5 py-1 rounded-xl bg-white hover:bg-orange-50 text-orange-800 border border-orange-300 font-bold transition cursor-pointer">🧹 愛班免</button>
+          <button type="button" onclick="confirmPardonAll('reminder')" class="px-2.5 py-1 rounded-xl bg-white hover:bg-yellow-50 text-yellow-800 border border-yellow-300 font-bold transition cursor-pointer">📝 提醒免</button>
+          <button type="button" onclick="confirmPardonAll('all')" class="px-3 py-1 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-black transition cursor-pointer">✨ 全免</button>
         </div>
       </div>
-      <!-- ⏰ 第二排 (v93 重排)：左側【倒數時間】｜正中央【現在時間】｜右側【倒數計時與作息工具】(快捷已併入倒數計時) -->
-      <div id="trafficClockBanner" class="traffic-clock-card rounded-2xl p-3 sm:p-3.5 text-amber-100 shadow-md border-2 border-amber-500">
-        <div class="grid grid-cols-1 lg:grid-cols-3 items-center gap-3">
-          <!-- 左欄：倒數時間看板 (左移置左) -->
+      <!-- ⏰ 第二排：左側【倒數時間】｜正中央【現在時間】｜右側【倒數、鐘聲與收合式作息設定】 -->
+      <div id="trafficClockBanner" class="traffic-clock-card rounded-2xl p-2.5 sm:p-3 text-amber-100 shadow-md border-2 border-amber-500 space-y-2">
+        <div class="grid grid-cols-1 lg:grid-cols-3 items-center gap-2.5">
+          <!-- 左欄：倒數時間看板 -->
           <div id="trafficCountdownPanel" class="flex flex-wrap items-center justify-center lg:justify-start gap-2 min-w-0">
-            <div class="flex items-center space-x-2 px-3 sm:px-3.5 py-1.5 rounded-xl bg-amber-950/90 border-2 border-amber-500/70 shadow-inner">
-              <span id="trafficStatusIcon" class="text-base sm:text-lg shrink-0">🏃</span>
-              <span id="trafficPeriodBadge" class="px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-400 text-emerald-950 shadow-xs whitespace-nowrap shrink-0">下課休息時間</span>
-              <span id="trafficScheduleTarget" class="text-xs text-amber-300/80 font-bold hidden xl:inline truncate max-w-[150px]">目標：第三節上課 (10:30)</span>
+            <div class="flex items-center space-x-2 px-3 py-1 rounded-xl bg-amber-950/90 border-2 border-amber-500/70 shadow-inner">
+              <span id="trafficStatusIcon" class="text-base shrink-0">🏃</span>
+              <span id="trafficPeriodBadge" class="px-2 py-0.5 rounded-full text-xs font-black bg-emerald-400 text-emerald-950 whitespace-nowrap shrink-0">下課休息時間</span>
+              <span id="trafficScheduleTarget" class="text-xs text-amber-300/80 font-bold hidden xl:inline truncate max-w-[140px]">目標：第三節上課 (10:30)</span>
               <span id="trafficCountdownTitle" class="text-xs text-amber-200 font-black whitespace-nowrap shrink-0">倒數:</span>
-              <span id="trafficCountdownDigits" class="font-digital text-2xl sm:text-3xl font-black text-amber-300 tracking-wider shrink-0 drop-shadow-[0_0_10px_rgba(252,211,77,0.4)]">--:--</span>
+              <span id="trafficCountdownDigits" class="font-digital text-2xl sm:text-3xl font-black text-amber-300 tracking-wider shrink-0">--:--</span>
               <span id="trafficCountdownSub" class="hidden">倒數計時</span>
             </div>
-            <button type="button" id="btnTrafficResetSchedule" onclick="resetTrafficToSchedule()" class="px-2.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-black transition hidden whitespace-nowrap active:scale-95 shadow" title="恢復學校課表自動作息">
-              🔄 恢復作息
-            </button>
+            <button type="button" id="btnTrafficResetSchedule" onclick="resetTrafficToSchedule()" class="px-2.5 py-1 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-black transition hidden whitespace-nowrap cursor-pointer">🔄 恢復作息</button>
           </div>
-          <!-- 正中央：現在時間與日期 (大字置中焦點) -->
+          <!-- 正中央：現在時間與日期 -->
           <div id="trafficCenterClockPanel" class="flex flex-col items-center justify-center text-center">
-            <div class="flex items-center space-x-2.5 px-5 py-1.5 rounded-2xl bg-black/80 border-2 border-amber-400/80 shadow-inner">
-              <span class="text-lg sm:text-xl">⏰</span>
-              <span class="text-xs sm:text-sm text-amber-300/90 font-black">現在時間</span>
-              <span id="trafficCurrentClock" class="font-digital text-2xl sm:text-3xl lg:text-4xl font-black text-amber-300 tracking-wider drop-shadow-[0_0_12px_rgba(252,211,77,0.45)]">--:--:--</span>
+            <div class="flex items-center space-x-2 px-4 py-1 rounded-2xl bg-black/80 border-2 border-amber-400/80 shadow-inner">
+              <span class="text-base sm:text-lg">⏰</span>
+              <span id="trafficCurrentClock" class="font-digital text-2xl sm:text-3xl lg:text-4xl font-black text-amber-300 tracking-wider">--:--:--</span>
             </div>
-            <div class="flex items-center space-x-1.5 mt-1 text-amber-200/90 font-mono text-xs font-bold">
-              <span>📅</span>
+            <div class="flex items-center space-x-1 mt-0.5 text-amber-200/90 font-mono text-xs font-bold">
               <span id="trafficClockDate" class="tracking-wide"></span>
             </div>
           </div>
-          <!-- 右欄：倒數計時 (含合併快捷)、編輯作息、下課鐘聲、自訂音樂、全螢幕 -->
+          <!-- 右欄：倒數計時、下課鐘聲 ＋ 收合式「⚙️ 作息設定 ▾」抽屜 -->
           <div id="trafficRightToolsPanel" class="flex flex-wrap items-center justify-center lg:justify-end gap-1.5 shrink-0">
-            <button type="button" onclick="openTimerModal()" class="px-3 py-1.5 rounded-xl bg-amber-500/25 hover:bg-amber-500/40 text-amber-100 border border-amber-400/70 text-xs font-black shadow flex items-center space-x-1 whitespace-nowrap active:scale-95" title="開啟倒數計時器（內含 5分／10分／20分 下課快捷倒數）">
-              <span>⏱️ 倒數計時</span>
-            </button>
-            <button type="button" onclick="openManageBellScheduleModal()" class="px-2.5 py-1.5 rounded-xl bg-amber-400/20 hover:bg-amber-400/40 text-amber-200 border border-amber-400/50 text-xs font-black transition flex items-center space-x-1 whitespace-nowrap active:scale-95 shadow-2xs" title="自訂調整各節課堂與下課作息時間">
-              <span>⚙️ 編輯作息</span>
-            </button>
-            <button type="button" onclick="ringBreakBell()" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-black shadow flex items-center space-x-1 whitespace-nowrap active:scale-95" title="播放目前設定的下課鐘聲（支援自訂音檔或 YouTube 音樂）">
-              <span>🔔 下課鐘聲</span>
-            </button>
-            <button type="button" onclick="openBreakBellManagerModal()" class="px-2.5 py-1.5 rounded-xl bg-amber-100/95 hover:bg-white text-amber-950 border border-amber-400 text-xs font-black shadow flex items-center space-x-1 whitespace-nowrap active:scale-95" title="自行新增音檔或 YouTube 連結作為下課鐘聲音樂">
-              <span>🎵 自訂音樂</span>
-            </button>
+            <button type="button" onclick="openTimerModal()" class="px-3 py-1.5 rounded-xl bg-amber-500/25 hover:bg-amber-500/40 text-amber-100 border border-amber-400/70 text-xs font-black shadow whitespace-nowrap active:scale-95 cursor-pointer">⏱️ 倒數計時</button>
+            <button type="button" onclick="ringBreakBell()" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-black shadow whitespace-nowrap active:scale-95 cursor-pointer">🔔 下課鐘聲</button>
+            <button type="button" id="btnToggleTrafficBellDrawer" data-clean-drawer-btn="trafficBellSettingsDrawer" onclick="toggleCleanDrawer('trafficBellSettingsDrawer', 'trafficBell')" class="px-2.5 py-1.5 rounded-xl bg-amber-100/20 hover:bg-amber-100/35 text-amber-200 border border-amber-400/60 text-xs font-black whitespace-nowrap cursor-pointer">⚙️ 設定 ▾</button>
           </div>
         </div>
+        <!-- 預設收合抽屜：編輯作息 ＋ 自訂鐘聲音樂 -->
+        <div id="trafficBellSettingsDrawer" data-clean-drawer-group="trafficBell" class="hidden pt-2 border-t border-amber-500/40 flex flex-wrap items-center justify-end gap-2">
+          <button type="button" onclick="openManageBellScheduleModal()" class="px-3 py-1 rounded-xl bg-amber-400/25 hover:bg-amber-400/40 text-amber-100 border border-amber-400/60 text-xs font-black transition cursor-pointer">⚙️ 編輯作息</button>
+          <button type="button" onclick="openBreakBellManagerModal()" class="px-3 py-1 rounded-xl bg-amber-100/95 hover:bg-white text-amber-950 border border-amber-400 text-xs font-black transition cursor-pointer">🎵 自訂音樂</button>
+        </div>
       </div>
-      <!-- =================================================================== -->
-      <!-- ★ v132：下課紅綠燈 × 大富翁四角落萌寵樂園（順時針闖關移動路線）★ -->
-      <!-- 四角落：① 左上 任務加油站 ➔ ② 右上 提醒小棧 ➔ ③ 右下 愛班服務站 ➔ ④ 左下 靜心自省屋 ➔ 正中央 🏞️ 藍天綠地大草地 -->
-      <!-- =================================================================== -->
-      <div id="trafficParkModeWrap" class="space-y-2.5">
-        <!-- 公園與節日主題快捷控制條 + 五區人數即時統計 -->
-        <div class="bg-white/95 border-2 border-emerald-300 rounded-2xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-xs">
-          <div class="flex flex-wrap items-center gap-1.5 text-xs font-black">
-            <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-400 flex items-center space-x-1">
-              <span>🏞️</span>
-              <span>草地放風：<strong id="trafficParkGreenCount">0</strong></span>
-            </span>
-            <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-950 border border-amber-400 flex items-center space-x-1">
-              <span>①🏡</span>
-              <span>加油站：<strong id="trafficParkStationCount">0</strong></span>
-            </span>
-            <span class="px-2.5 py-1 rounded-full bg-yellow-100 text-yellow-950 border border-yellow-400 flex items-center space-x-1">
-              <span>②📝</span>
-              <span>提醒單：<strong id="trafficParkReminderCount">0</strong></span>
-            </span>
-            <span class="px-2.5 py-1 rounded-full bg-orange-100 text-orange-950 border border-orange-400 flex items-center space-x-1">
-              <span>③🧹</span>
-              <span>愛班服務：<strong id="trafficParkServiceCount">0</strong></span>
-            </span>
-            <span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-950 border border-rose-400 flex items-center space-x-1">
-              <span>④🪑</span>
-              <span>自省屋：<strong id="trafficParkReflectionCount">0</strong></span>
-            </span>
+      <!-- ★ v133/v139：下課紅綠燈 × 全幅主題融合萌寵樂園（節日主題收納為預設收合抽屜）★ -->
+      <div id="trafficParkModeWrap" class="space-y-2">
+        <!-- 精簡統計列 ＋「🎨 節日主題 ▾」收合抽屜鈕 ＋ 散步/開趴 -->
+        <div class="bg-white/95 border-2 border-emerald-300 rounded-2xl px-3 py-1.5 shadow-xs space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5 text-xs font-black">
+              <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-400">🏞️ <strong id="trafficParkGreenCount">0</strong></span>
+              <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-950 border border-amber-400">①🏡 <strong id="trafficParkStationCount">0</strong></span>
+              <span class="px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-950 border border-yellow-400">②📝 <strong id="trafficParkReminderCount">0</strong></span>
+              <span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-950 border border-orange-400">③🧹 <strong id="trafficParkServiceCount">0</strong></span>
+              <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-950 border border-rose-400">④🪑 <strong id="trafficParkReflectionCount">0</strong></span>
+            </div>
+            <div class="flex items-center space-x-1.5 shrink-0">
+              <button type="button" id="btnToggleTrafficHolidayDrawer" data-clean-drawer-btn="trafficHolidayDrawer" onclick="toggleCleanDrawer('trafficHolidayDrawer', 'trafficPark')" class="px-2.5 py-1 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-950 border border-emerald-400 text-xs font-black transition cursor-pointer" title="展開或收合 8 大台灣節日主題與動物配件">
+                <span>🎨 主題 ▾</span>
+              </button>
+              <button type="button" id="btnToggleTrafficParkWalk" onclick="toggleZooParkWalking()" class="px-2.5 py-1 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 border border-sky-300 text-xs font-black transition cursor-pointer">
+                <span>🐾 散步中</span>
+              </button>
+              <button type="button" onclick="triggerZooCheerParty()" class="px-2.5 py-1 rounded-xl bg-amber-400 hover:bg-amber-500 text-amber-950 text-xs font-black shadow-2xs transition cursor-pointer">
+                <span>🎉 開趴</span>
+              </button>
+            </div>
           </div>
-          <!-- 8 大台灣節日主題切換列（與公園同步） -->
-          <div id="trafficParkHolidayBar" class="flex flex-wrap items-center gap-1">
-            <!-- 由 renderZooHolidayThemeButtons() 動態同步填入 -->
-          </div>
-          <div class="flex items-center space-x-1.5 shrink-0">
-            <button type="button" id="btnToggleTrafficParkWalk" onclick="toggleZooParkWalking()" class="px-2.5 py-1 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 border border-sky-300 text-xs font-black transition cursor-pointer" title="暫停或恢復草地上動物自由散步">
-              <span>🐾 散步中</span>
-            </button>
-            <button type="button" onclick="triggerZooCheerParty()" class="px-2.5 py-1 rounded-xl bg-amber-400 hover:bg-amber-500 text-amber-950 text-xs font-black shadow-2xs transition cursor-pointer" title="草地上的動物們一起開心跳躍開趴">
-              <span>🎉 開趴</span>
-            </button>
+          <!-- 預設收合抽屜：8 大台灣節日主題切換列 -->
+          <div id="trafficHolidayDrawer" data-clean-drawer-group="trafficPark" class="hidden pt-2 border-t border-emerald-200">
+            <div id="trafficParkHolidayBar" class="flex flex-wrap items-center gap-1.5">
+              <!-- 由 renderZooHolidayThemeButtons() 動態同步填入 -->
+            </div>
           </div>
         </div>
 
@@ -1152,62 +1080,37 @@
     </div>
     <!-- VIEW 5: 教室座位表 (Seating Chart 5x6) ＆ 幸運抽籤點名 -->
     <div id="seatingView" class="hidden space-y-4">
-      <!-- 座位表頂部控制列 -->
-      <div class="bg-gradient-to-r from-amber-200 via-yellow-200 to-amber-300 border-2 border-amber-400 p-4 rounded-2xl shadow-md flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-        <div class="flex items-center space-x-3">
-          <div class="w-12 h-12 rounded-2xl bg-amber-950 text-amber-300 flex items-center justify-center text-3xl shadow-sm border border-amber-400">
-            💺
+      <!-- 座位表頂部極簡控制列（v139：格局、隨機排位、還原、雲端與列印統一收納於預設收合抽屜） -->
+      <div class="bg-gradient-to-r from-amber-200 via-yellow-200 to-amber-300 border-2 border-amber-400 px-4 py-2.5 rounded-2xl shadow-md space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center space-x-2.5">
+            <span class="text-2xl">💺</span>
+            <h2 class="text-lg sm:text-xl font-black text-amber-950">教室座位表</h2>
+            <span id="seatingLayoutStatusLabel" class="text-xs text-amber-900 font-bold bg-white/75 px-2 py-0.5 rounded-full border border-amber-300">5排 x 6列</span>
           </div>
-          <div>
-            <div class="flex items-center space-x-2">
-              <span class="bg-amber-950 text-amber-200 text-xs px-2.5 py-0.5 rounded-full font-bold shadow-sm">
-                內閣座席格局
-              </span>
-              <span id="seatingLayoutStatusLabel" class="text-xs text-amber-900 font-bold hidden sm:inline">目前格局：5排 x 6列</span>
-            </div>
-            <h2 class="text-xl sm:text-2xl font-black text-amber-950 flex items-center space-x-2 mt-0.5">
-              <span>教室座位表與抽籤點名</span>
-            </h2>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" id="btnOpenSeatingProjView" onclick="openSeatingProjectionModal()" class="btn-royal-gold px-3 py-1.5 rounded-xl text-xs font-black shadow-sm transition cursor-pointer">🖥️ 大屏投影</button>
+            <button onclick="startLuckyDraw()" id="btnStartLuckyDraw" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-black text-xs shadow-sm transition cursor-pointer">🎲 幸運抽籤</button>
+            <button type="button" id="btnToggleSeatingToolsDrawer" data-clean-drawer-btn="seatingToolsDrawer" onclick="toggleCleanDrawer('seatingToolsDrawer', 'seating')" class="px-3 py-1.5 rounded-xl bg-white/95 hover:bg-amber-100 text-amber-950 border-2 border-amber-400 font-black text-xs shadow-2xs transition cursor-pointer">⚙️ 排位與工具 ▾</button>
           </div>
         </div>
-        <!-- 操作按鈕群 -->
-        <div class="flex flex-wrap items-center gap-2">
-          <!-- 🖥️ 全螢幕大屏座位投影按鈕 (僅顯示中央座位表與講台) -->
-          <button type="button" id="btnOpenSeatingProjView" onclick="openSeatingProjectionModal()" class="btn-royal-gold px-3.5 py-2 rounded-xl text-xs sm:text-sm font-black flex items-center space-x-1.5 shadow-md transform hover:scale-105 active:scale-95 transition" title="將座位表以超大字體全螢幕投影給全班查看（僅顯示中央座位表與講台）">
-            <span>🖥️ 大屏座位投影</span>
-          </button>
-          <!-- 格局微調選單 -->
-          <div class="flex items-center space-x-1 bg-white/90 px-2 py-1 rounded-xl border border-amber-300 shadow-sm text-xs font-bold">
+        <!-- 預設收合抽屜：格局微調、隨機排位、還原歷史、載入雲端、列印 A4 -->
+        <div id="seatingToolsDrawer" data-clean-drawer-group="seating" class="hidden pt-2 border-t border-amber-400/60 flex flex-wrap items-center gap-2">
+          <div class="flex items-center space-x-1 bg-white/90 px-2 py-1 rounded-xl border border-amber-300 shadow-2xs text-xs font-bold">
             <span class="text-amber-900">格局：</span>
-            <button onclick="setPredefinedSeatingLayout(5, 6)" class="px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-950">5x6</button>
-            <button onclick="setPredefinedSeatingLayout(6, 5)" class="px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-950">6x5</button>
-            <button onclick="setPredefinedSeatingLayout(4, 7)" class="px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-950">4x7</button>
+            <button onclick="setPredefinedSeatingLayout(5, 6)" class="px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-950 cursor-pointer">5x6</button>
+            <button onclick="setPredefinedSeatingLayout(6, 5)" class="px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-950 cursor-pointer">6x5</button>
+            <button onclick="setPredefinedSeatingLayout(4, 7)" class="px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-950 cursor-pointer">4x7</button>
             <span class="text-slate-300">|</span>
             <input type="number" id="seatingRowsInput" value="5" min="2" max="10" class="w-10 px-1 py-0.5 text-center border border-amber-300 rounded font-bold" title="排數 (行)">
             <span>x</span>
             <input type="number" id="seatingColsInput" value="6" min="2" max="10" class="w-10 px-1 py-0.5 text-center border border-amber-300 rounded font-bold" title="列數 (欄)">
-            <button onclick="applyCustomSeatingLayout()" class="px-2 py-0.5 rounded bg-amber-500 hover:bg-amber-600 text-amber-950 font-black">套用</button>
+            <button onclick="applyCustomSeatingLayout()" class="px-2 py-0.5 rounded bg-amber-500 hover:bg-amber-600 text-amber-950 font-black cursor-pointer">套用</button>
           </div>
-          <button onclick="startLuckyDraw()" id="btnStartLuckyDraw" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-black text-xs sm:text-sm shadow-md flex items-center space-x-1.5 transform hover:scale-105 active:scale-95 transition">
-            <span>🎲</span>
-            <span>幸運小小兵抽籤點名</span>
-          </button>
-          <button onclick="randomizeSeatsPrompt()" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-amber-950 font-black text-xs sm:text-sm shadow transition flex items-center space-x-1">
-            <span>🔀</span>
-            <span>隨機重新排位</span>
-          </button>
-          <button onclick="restorePreviousSeatingChart()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm shadow-sm transition flex items-center space-x-1" title="從本機歷史備份與快照尋找並一鍵還原上一次老師手動排好的座位表">
-            <span>🕰️</span>
-            <span>還原歷史座位</span>
-          </button>
-          <button onclick="manualSyncSeatingFromCloud()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs sm:text-sm shadow-sm transition flex items-center space-x-1" title="座位表已鎖定為手動更動為主；僅當您需要主動從雲端載入另一台裝置的座位表時才點擊此按鈕">
-            <span>☁️</span>
-            <span>手動載入雲端座位</span>
-          </button>
-          <button onclick="printSeatingChart()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs sm:text-sm shadow-sm transition flex items-center space-x-1">
-            <span>🖨️</span>
-            <span>列印 A4 座位表</span>
-          </button>
+          <button onclick="randomizeSeatsPrompt()" class="px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-amber-950 font-black text-xs shadow-2xs transition cursor-pointer">🔀 隨機排位</button>
+          <button onclick="restorePreviousSeatingChart()" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-2xs transition cursor-pointer">🕰️ 還原歷史</button>
+          <button onclick="manualSyncSeatingFromCloud()" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs shadow-2xs transition cursor-pointer">☁️ 載入雲端</button>
+          <button onclick="printSeatingChart()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs shadow-2xs transition cursor-pointer">🖨️ 列印 A4</button>
         </div>
       </div>
       <!-- 幸運小小兵抽籤即時揭曉展示框 -->
@@ -1362,37 +1265,36 @@
       <section id="teacherTab-attendance" class="space-y-2.5">
         <!-- 朝會出席儀表板 (精簡緊湊版，釋放縱向空間讓 9×3 全班名冊免滾輪一目瞭然) -->
         <div class="parchment-card p-3 sm:p-3.5 space-y-2.5">
-          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 pb-2 border-b border-amber-300">
-            <div class="flex items-center flex-wrap gap-2">
-              <h2 class="text-lg sm:text-xl font-black text-amber-950 flex items-center space-x-1.5">
-                <span>📋 皇室點名簿</span>
-              </h2>
-              <span class="bg-amber-200 text-amber-900 text-[11px] font-bold px-2 py-0.5 rounded-full border border-amber-400">
-                ⏰ 門禁：07:40
-              </span>
-              <button onclick="switchMainView('traffic')" class="px-2.5 py-1 rounded-xl bg-amber-950 hover:bg-amber-900 text-amber-300 text-[11px] font-black shadow-2xs flex items-center space-x-1 transition" title="派發自省卡、愛班卡、提醒單與全班特赦已整合至下課紅綠燈專區">
-                <span>🚦 前往下課紅綠燈管理</span>
-              </button>
-            </div>
-            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-              <div class="flex items-center space-x-1 bg-white px-2 py-0.5 rounded-xl border-2 border-amber-300 shadow-sm text-xs font-bold text-amber-950">
-                <button type="button" onclick="adjustAttendanceDate(-1)" class="w-6 h-6 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 font-black flex items-center justify-center transition active:scale-95" title="切換至前一上課日（自動跳過週末與國定假日）">◀</button>
-                <input type="date" id="attendanceDatePicker" onchange="onAttendanceDatePickerChange(this.value)" class="bg-transparent text-amber-950 font-bold text-xs px-1 py-0.5 focus:outline-none cursor-pointer" title="選擇特定點名日期（自動跳過週末假日）">
-                <button type="button" onclick="adjustAttendanceDate(1)" class="w-6 h-6 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 font-black flex items-center justify-center transition active:scale-95" title="切換至下一上課日（自動跳過週末與國定假日）">▶</button>
-                <button type="button" onclick="switchAttendanceDateToToday()" class="px-2 py-0.5 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 text-xs font-black transition active:scale-95" title="回到今日或放假前一上課日">今日</button>
+          <div class="pb-2 border-b border-amber-300 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center flex-wrap gap-2">
+                <h2 class="text-lg sm:text-xl font-black text-amber-950">📋 點名簿</h2>
+                <div class="flex items-center space-x-1 bg-white px-2 py-0.5 rounded-xl border-2 border-amber-300 shadow-2xs text-xs font-bold text-amber-950">
+                  <button type="button" onclick="adjustAttendanceDate(-1)" class="w-6 h-6 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 font-black flex items-center justify-center cursor-pointer" title="前一上課日">◀</button>
+                  <input type="date" id="attendanceDatePicker" onchange="onAttendanceDatePickerChange(this.value)" class="bg-transparent text-amber-950 font-bold text-xs px-1 py-0.5 focus:outline-none cursor-pointer">
+                  <button type="button" onclick="adjustAttendanceDate(1)" class="w-6 h-6 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 font-black flex items-center justify-center cursor-pointer" title="下一上課日">▶</button>
+                  <button type="button" onclick="switchAttendanceDateToToday()" class="px-2 py-0.5 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 text-xs font-black cursor-pointer">今日</button>
+                </div>
               </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" id="btnToggleAttendanceSettingsDrawer" data-clean-drawer-btn="attendanceSettingsDrawer" onclick="toggleCleanDrawer('attendanceSettingsDrawer', 'attendance')" class="px-2.5 py-1 rounded-xl bg-white hover:bg-amber-100 text-amber-950 border-2 border-amber-300 text-xs font-black transition cursor-pointer">⚙️ 點名設定 ▾</button>
+                <button onclick="markAllPresent()" class="btn-royal-gold px-3 py-1 rounded-xl text-xs font-black flex items-center space-x-1 cursor-pointer">
+                  <i data-lucide="check-check" class="w-3.5 h-3.5"></i>
+                  <span>一鍵全員到齊</span>
+                </button>
+              </div>
+            </div>
+            <!-- 預設收合抽屜：遲到門禁時間、全班未打卡原因、前往紅綠燈 -->
+            <div id="attendanceSettingsDrawer" data-clean-drawer-group="attendance" class="hidden pt-2 border-t border-amber-200 flex flex-wrap items-center gap-2">
               <div class="flex items-center space-x-1 bg-amber-100/90 px-2.5 py-1 rounded-xl border border-amber-300 text-xs font-bold text-amber-950">
-                <span>遲到：</span>
+                <span>⏰ 遲到門禁：</span>
                 <input type="time" id="lateThresholdInput" value="07:40" onchange="updateLateThreshold(this.value)" class="bg-white px-1 py-0.5 rounded border border-amber-400 text-xs font-mono font-bold focus:outline-none">
               </div>
-              <button type="button" id="btnAttendanceDayNote" onclick="openAttendanceDayNoteModal()" class="px-3 py-1 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-950 border-2 border-indigo-400 text-xs font-black shadow-2xs flex items-center space-x-1 transition active:scale-95" title="註記當日全班未打卡原因（如國定假日、校慶補假、颱風假、校外教學等）">
+              <button type="button" id="btnAttendanceDayNote" onclick="openAttendanceDayNoteModal()" class="px-3 py-1 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-950 border border-indigo-400 text-xs font-black transition cursor-pointer">
                 <span>🏷️</span>
                 <span id="btnAttendanceDayNoteLabel">註記全班未打卡原因</span>
               </button>
-              <button onclick="markAllPresent()" class="btn-royal-gold px-3 py-1 rounded-xl text-xs font-black flex items-center space-x-1">
-                <i data-lucide="check-check" class="w-3.5 h-3.5"></i>
-                <span>一鍵全員到齊</span>
-              </button>
+              <button onclick="switchMainView('traffic')" class="px-2.5 py-1 rounded-xl bg-amber-950 hover:bg-amber-900 text-amber-300 text-xs font-black transition cursor-pointer">🚦 前往下課紅綠燈管理</button>
             </div>
           </div>
           <!-- 統計數字卡片 (精簡單行高可視設計) -->
@@ -1762,68 +1664,53 @@
       <!-- ------------------------------------------------------------- -->
       <!-- TAB 4: 🐾 班級萌寵進化公園 (Cute Animal Living Park - v125 藍天綠地動態漫步 + 節日主題更換) -->
       <!-- ------------------------------------------------------------- -->
-      <section id="teacherTab-pets" class="hidden space-y-4">
-        <div id="petsZooSanctuary" class="bg-gradient-to-b from-sky-100 via-emerald-50 to-emerald-100/95 border-2 border-emerald-400 rounded-3xl p-4 sm:p-5 shadow-lg relative overflow-hidden space-y-3.5">
-          <div class="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-3 border-b border-emerald-300/80">
-            <div>
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="text-xs font-black text-emerald-800 bg-emerald-200/90 px-2.5 py-0.5 rounded-full border border-emerald-300 shadow-xs">
-                  🐾 西寧五年二班 ‧ 藍天綠地萌寵公園
-                </span>
-                <span class="text-xs text-emerald-900 font-bold hidden sm:inline">全班守護動物在公園草地上自由漫步！加分統一至「🏆 集點榜」，點擊動物可檢視進化或更換寵物</span>
-              </div>
-              <h3 class="text-xl sm:text-2xl font-black text-emerald-950 flex items-center space-x-2 mt-1">
-                <span>🏞️ 班級萌寵公園</span>
-                <span id="zooCurrentThemeBadge" class="text-xs font-black bg-sky-100 text-sky-900 px-2.5 py-0.5 rounded-full border border-sky-300">☀️ 陽光藍天綠地</span>
-              </h3>
-            </div>
-            <!-- 公園統計與互動按鈕 (v125 移除加分與蘋果數顯示，專注公園漫步、進化與節日主題) -->
+      <section id="teacherTab-pets" class="hidden space-y-3">
+        <div id="petsZooSanctuary" class="bg-gradient-to-b from-sky-100 via-emerald-50 to-emerald-100/95 border-2 border-emerald-400 rounded-3xl p-3.5 sm:p-4 shadow-lg relative overflow-hidden space-y-2.5">
+          <!-- 精簡公園主列：標題＋主題徽章＋「🎨 節日主題 ▾」抽屜＋「⚙️ 公園工具 ▾」抽屜＋「🖥️ 大屏公園」 -->
+          <div class="relative z-10 flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-emerald-300/80">
             <div class="flex flex-wrap items-center gap-2">
-              <span id="petsHabitatStatsPill" class="text-xs font-black bg-white/95 text-emerald-900 px-3 py-1.5 rounded-xl border border-emerald-300 shadow-xs flex items-center space-x-1.5">
-                <span>🐾 動物漫步中</span>
-              </span>
-              <!-- 📖 6 階進化外觀圖鑑預覽按鈕 (v120) -->
-              <button type="button" id="btnOpenZooEvolutionDex" onclick="openZooEvolutionDexModal()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-black text-xs shadow-sm flex items-center space-x-1 transform hover:scale-105 active:scale-95 transition" title="查看 9 種守護動物從萌芽寶寶到傳說王者的 6 階外觀進化圖鑑">
-                <span>📖 進化圖鑑</span>
+              <h3 class="text-lg sm:text-xl font-black text-emerald-950 flex items-center space-x-1.5">
+                <span>🏞️ 班級萌寵公園</span>
+              </h3>
+              <span id="zooCurrentThemeBadge" class="text-xs font-black bg-sky-100 text-sky-900 px-2.5 py-0.5 rounded-full border border-sky-300">☀️ 陽光藍天綠地</span>
+              <span id="petsHabitatStatsPill" class="text-xs font-black bg-white/90 text-emerald-900 px-2.5 py-0.5 rounded-full border border-emerald-300 hidden sm:inline-flex items-center space-x-1">🐾 動物漫步中</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" id="btnToggleZooHolidayDrawer" data-clean-drawer-btn="zooHolidayDrawer" onclick="toggleCleanDrawer('zooHolidayDrawer', 'zooPark')" class="px-2.5 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-950 border border-emerald-400 font-black text-xs transition cursor-pointer">
+                <span>🎨 節日主題 ▾</span>
               </button>
-              <!-- 🎬 預覽進化大動畫示範鈕 (v128) -->
-              <button type="button" id="btnDemoPetEvolutionCinema" onclick="demoPetEvolutionCelebration()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-black text-xs shadow-sm flex items-center space-x-1 transform hover:scale-105 active:scale-95 transition" title="播放一次超帥動物進化大動畫給全班欣賞">
-                <span>✨ 預覽進化動畫</span>
+              <button type="button" id="btnToggleZooToolsDrawer" data-clean-drawer-btn="zooToolsDrawer" onclick="toggleCleanDrawer('zooToolsDrawer', 'zooPark')" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-emerald-950 border border-emerald-300 font-black text-xs transition cursor-pointer">
+                <span>⚙️ 公園工具 ▾</span>
               </button>
-              <!-- 🖥️ 大屏公園投影模式按鈕 -->
-              <button type="button" onclick="openZooProjectionModal()" class="btn-royal-gold px-3 py-1.5 rounded-xl text-xs font-black shadow-sm flex items-center space-x-1 transform hover:scale-105 active:scale-95 transition" title="開啟藍天綠地萌寵公園大屏全螢幕投影">
+              <button type="button" onclick="openZooProjectionModal()" class="btn-royal-gold px-3 py-1.5 rounded-xl text-xs font-black shadow-sm transition cursor-pointer">
                 <span>🖥️ 大屏公園</span>
               </button>
-              <!-- 🐾 暫停／繼續漫步切換 -->
-              <button type="button" id="btnToggleZooParkWalk" onclick="toggleZooParkWalking()" class="px-3 py-1.5 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 border border-sky-300 font-black text-xs shadow-sm flex items-center space-x-1 transform active:scale-95 transition" title="暫停或恢復公園動物自由散步移動">
-                <span>🐾 散步中</span>
-              </button>
-              <button type="button" onclick="triggerZooCheerParty()" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-black text-xs shadow-sm flex items-center space-x-1 transform active:scale-95 transition" title="全園動物集體開心跳躍開趴">
-                <span>🎉 動物開趴</span>
-              </button>
             </div>
           </div>
 
-          <!-- v125：節日公園主題＆動物配件切換列 -->
-          <div class="relative z-10 bg-white/90 px-3 py-2.5 rounded-2xl border border-emerald-300/90 flex flex-wrap items-center justify-between gap-2 shadow-2xs">
-            <div class="flex items-center space-x-1.5 text-xs font-black text-emerald-950 shrink-0">
-              <span>🎨</span>
-              <span>節日公園主題＆動物配件：</span>
-            </div>
+          <!-- 預設收合抽屜 1：🎨 8 大台灣節日主題與動物配件 -->
+          <div id="zooHolidayDrawer" data-clean-drawer-group="zooPark" class="hidden relative z-10 bg-white/92 px-3 py-2 rounded-2xl border border-emerald-300/90 shadow-2xs">
             <div id="zooHolidayThemeBar" class="flex flex-wrap items-center gap-1.5">
-              <!-- 由 renderZooHolidayThemeButtons() 動態生成 6 大節日主題切換鈕 -->
+              <!-- 由 renderZooHolidayThemeButtons() 動態生成節日主題切換鈕 -->
             </div>
           </div>
 
-          <!-- 動物園進化階段說明橫幅 (v130 趣味人生長大階段：嬰兒 ➔ 幼兒 ➔ 兒童 ➔ 少年 ➔ 青年 ➔ 傳說大人物) -->
-          <div id="zooEvolutionRulesBanner" class="relative z-10 text-xs text-emerald-950 bg-white/85 px-3 py-2 rounded-xl border border-emerald-300/80 font-bold flex flex-wrap items-center justify-between gap-2 shadow-2xs">
-            <span>✨ <strong>成長進化階段（每 200 點觸發長大進化動畫・滿 1000 點成為傳說大人物可認養新夥伴）：</strong></span>
-            <span class="text-[11px] text-emerald-900 font-bold">🍼 萌萌嬰兒 ➔ 🐥 學步幼兒 ➔ 🎒 活力兒童 ➔ 🔥 熱血少年 ➔ 🌟 閃耀青年 ➔ 👑 傳說大人物</span>
+          <!-- 預設收合抽屜 2：⚙️ 公園工具（進化圖鑑、預覽動畫、散步、開趴與進化階級說明） -->
+          <div id="zooToolsDrawer" data-clean-drawer-group="zooPark" class="hidden relative z-10 bg-white/92 px-3 py-2 rounded-2xl border border-emerald-300/90 shadow-2xs space-y-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" id="btnOpenZooEvolutionDex" onclick="openZooEvolutionDexModal()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-black text-xs shadow-2xs cursor-pointer">📖 進化圖鑑</button>
+              <button type="button" id="btnDemoPetEvolutionCinema" onclick="demoPetEvolutionCelebration()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-black text-xs shadow-2xs cursor-pointer">✨ 預覽進化動畫</button>
+              <button type="button" id="btnToggleZooParkWalk" onclick="toggleZooParkWalking()" class="px-3 py-1.5 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 border border-sky-300 font-black text-xs cursor-pointer"><span>🐾 散步中</span></button>
+              <button type="button" onclick="triggerZooCheerParty()" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-black text-xs cursor-pointer">🎉 動物開趴</button>
+            </div>
+            <div id="zooEvolutionRulesBanner" class="text-[11px] text-emerald-900 font-bold pt-1.5 border-t border-emerald-200">
+              🍼 萌萌嬰兒 ➔ 🐥 學步幼兒 ➔ 🎒 活力兒童 ➔ 🔥 熱血少年 ➔ 🌟 閃耀青年 ➔ 👑 傳說大人物（每 200 點進化・滿 1000 點可認養新夥伴）
+            </div>
           </div>
 
-          <!-- v125：藍天綠地動態漫步萌寵公園大舞台 (動物自由散步、不定時移動、僅顯示座號與進化程度、附節日配件) -->
+          <!-- 藍天綠地動態漫步萌寵公園大舞台 -->
           <div id="petsOverviewGrid" class="zoo-park-stage zoo-park-theme-sunny relative z-10 w-full rounded-3xl overflow-hidden border-2 border-emerald-400/90 shadow-inner">
-            <!-- 動態由 renderPetsOverview() / renderZooParkStage() 渲染天空、草地、節日裝飾與漫步動物 -->
+            <!-- 動態由 renderPetsOverview() / renderZooParkStage() 渲染 -->
           </div>
         </div>
       </section>
@@ -2188,68 +2075,81 @@
   <!-- =============================================================== -->
   <!-- MODAL: 🧚‍♀️ 可愛仙女邊框大白板 (Fairy Magic Whiteboard Modal v78) -->
   <!-- =============================================================== -->
-  <div id="fairyWhiteboardModal" class="hidden fixed inset-0 z-[65] bg-gradient-to-br from-pink-950/75 via-purple-950/75 to-amber-950/75 flex items-center justify-center p-2 sm:p-4 lg:p-6 overflow-y-auto">
-    <div id="fairyWhiteboardShell" class="w-full max-w-[1380px] flex flex-col space-y-2.5 my-auto">
-      <!-- 頂部控制工具列（純淨投影模式會自動隱藏） -->
-      <div id="fairyWhiteboardToolbar" class="bg-white/98 border-2 border-pink-300 rounded-2xl px-3 py-2 shadow-xl flex items-center justify-between gap-2 flex-wrap">
-        <!-- 左側：主題邊框選擇 + 字體大小 -->
-        <div class="flex items-center gap-2 flex-wrap">
-          <div class="flex items-center space-x-1 bg-pink-50 border border-pink-200 rounded-xl px-2 py-1 text-xs font-black text-pink-900">
-            <span>🧚‍♀️ 仙女邊框：</span>
-            <button type="button" onclick="setFairyWhiteboardTheme('pink')" data-wb-theme="pink" class="px-2 py-0.5 rounded-lg bg-pink-200 hover:bg-pink-300 text-pink-950 border border-pink-400 transition" title="粉粉仙女夢幻框">🌸 粉粉仙女</button>
-            <button type="button" onclick="setFairyWhiteboardTheme('lavender')" data-wb-theme="lavender" class="px-2 py-0.5 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-950 border border-purple-300 transition" title="夢幻星紫仙女框">💜 星光紫</button>
-            <button type="button" onclick="setFairyWhiteboardTheme('mint')" data-wb-theme="mint" class="px-2 py-0.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-950 border border-emerald-300 transition" title="薄荷精靈仙女框">🌿 薄荷精靈</button>
-            <button type="button" onclick="setFairyWhiteboardTheme('sunny')" data-wb-theme="sunny" class="px-2 py-0.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 transition" title="向日葵星金框">🌻 星光金</button>
-          </div>
-          <!-- 字體大小控制 -->
-          <div class="flex items-center space-x-1 bg-amber-50 border border-amber-300 rounded-xl px-2 py-1 text-xs font-black text-amber-950">
-            <button type="button" onclick="adjustFairyWhiteboardFontSize(-4)" class="w-6 h-6 rounded-lg bg-white hover:bg-amber-200 border border-amber-300 flex items-center justify-center" title="縮小字體">A-</button>
-            <span id="fairyWhiteboardFontLabel" class="px-1 font-mono text-xs">44px</span>
-            <button type="button" onclick="adjustFairyWhiteboardFontSize(4)" class="w-6 h-6 rounded-lg bg-white hover:bg-amber-200 border border-amber-300 flex items-center justify-center" title="放大字體">A+</button>
-          </div>
-          <!-- 對齊方式 -->
-          <div class="flex items-center space-x-1 bg-slate-50 border border-slate-300 rounded-xl px-1.5 py-1 text-xs font-black text-slate-800">
-            <button type="button" id="btnFairyAlignCenter" onclick="setFairyWhiteboardAlign('center')" class="px-2 py-0.5 rounded-lg bg-pink-500 text-white transition" title="置中醒目展示">置中</button>
-            <button type="button" id="btnFairyAlignLeft" onclick="setFairyWhiteboardAlign('left')" class="px-2 py-0.5 rounded-lg bg-white text-slate-700 hover:bg-slate-200 transition" title="靠左條列展示">靠左</button>
-          </div>
-          <!-- 粉彩清晰字色選擇 -->
-          <div class="flex items-center space-x-1.5 bg-white border border-pink-200 rounded-xl px-2 py-1" title="選擇白板文字顏色">
-            <button type="button" onclick="setFairyWhiteboardColor('#4a2c2a')" class="w-5 h-5 rounded-full border-2 border-white shadow ring-1 ring-slate-300 transition hover:scale-110" style="background:#4a2c2a;" title="暖可可深棕"></button>
-            <button type="button" onclick="setFairyWhiteboardColor('#1e3a8a')" class="w-5 h-5 rounded-full border-2 border-white shadow ring-1 ring-slate-300 transition hover:scale-110" style="background:#1e3a8a;" title="皇家深藍"></button>
-            <button type="button" onclick="setFairyWhiteboardColor('#be123c')" class="w-5 h-5 rounded-full border-2 border-white shadow ring-1 ring-slate-300 transition hover:scale-110" style="background:#be123c;" title="櫻桃重點紅"></button>
-            <button type="button" onclick="setFairyWhiteboardColor('#6b21a8')" class="w-5 h-5 rounded-full border-2 border-white shadow ring-1 ring-slate-300 transition hover:scale-110" style="background:#6b21a8;" title="魔法星紫"></button>
-            <button type="button" onclick="setFairyWhiteboardColor('#065f46')" class="w-5 h-5 rounded-full border-2 border-white shadow ring-1 ring-slate-300 transition hover:scale-110" style="background:#065f46;" title="森林深綠"></button>
+  <!-- MODAL (v138)：大白板滿版放大 ＋ 上方工具列精簡收合抽屜，最大化下方宣布事項空間 -->
+  <div id="fairyWhiteboardModal" class="hidden fixed inset-0 z-[65] bg-gradient-to-br from-pink-950/75 via-purple-950/75 to-amber-950/75 flex items-center justify-center p-1.5 sm:p-2.5 overflow-hidden">
+    <div id="fairyWhiteboardShell" class="w-[97vw] max-w-[1680px] h-[95vh] flex flex-col gap-1.5">
+      <!-- 頂部極簡單行工具列（高度極省空間；樣式與一鍵快捷以抽屜展開，純淨投影自動隱藏） -->
+      <div id="fairyWhiteboardToolbar" class="bg-white/98 border-2 border-pink-300 rounded-xl px-2.5 py-1.5 shadow-lg flex items-center justify-between gap-1.5 flex-wrap shrink-0">
+        <!-- 左側：精簡抽屜切換（🎨 樣式字色、✨ 一鍵快捷）＋ 快速字體縮放 -->
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button type="button" id="btnToggleFairyStyleDrawer" onclick="toggleFairyWbDrawer('style')" class="px-2.5 py-1 rounded-lg bg-pink-100 hover:bg-pink-200 text-pink-950 border border-pink-300 text-xs font-black transition cursor-pointer flex items-center space-x-1" title="展開或收合邊框主題、對齊與字色設定">
+            <span>🎨 樣式字色 ▾</span>
+          </button>
+          <button type="button" id="btnToggleFairyPresetsDrawer" onclick="toggleFairyWbDrawer('presets')" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-black transition cursor-pointer flex items-center space-x-1" title="展開或收合常用一鍵宣布快捷">
+            <span>✨ 一鍵快捷 ▾</span>
+          </button>
+          <!-- 隨手微調字級（單行極簡） -->
+          <div class="flex items-center space-x-0.5 bg-slate-50 border border-slate-300 rounded-lg px-1 py-0.5 text-xs font-black text-amber-950">
+            <button type="button" onclick="adjustFairyWhiteboardFontSize(-4)" class="w-5 h-5 rounded bg-white hover:bg-amber-200 border border-amber-300 flex items-center justify-center text-[11px] cursor-pointer" title="縮小字體">A-</button>
+            <span id="fairyWhiteboardFontLabel" class="px-1 font-mono text-[11px]">44px</span>
+            <button type="button" onclick="adjustFairyWhiteboardFontSize(4)" class="w-5 h-5 rounded bg-white hover:bg-amber-200 border border-amber-300 flex items-center justify-center text-[11px] cursor-pointer" title="放大字體">A+</button>
           </div>
         </div>
-        <!-- 右側：儲存並上傳雲端、推送全班大屏跳出 (不限時)、釘選首頁、純淨投影、清空、關閉 -->
+        <!-- 右側：儲存上傳、推送大屏、釘選、投影、清空、關閉（緊湊單排） -->
         <div class="flex items-center gap-1.5 flex-wrap">
-          <button type="button" id="btnSaveFairyWhiteboard" onclick="saveFairyWhiteboardToCloud()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow-md transition active:scale-95 flex items-center space-x-1 cursor-pointer" title="手動儲存白板內容並上傳同步至雲端（打字時不自動儲存上傳，避免畫面卡頓）">
+          <button type="button" id="btnSaveFairyWhiteboard" onclick="saveFairyWhiteboardToCloud()" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow-sm transition active:scale-95 flex items-center space-x-1 cursor-pointer" title="手動儲存白板內容並上傳同步至雲端（打字時不自動儲存上傳，避免畫面卡頓）">
             <span>💾 儲存並上傳雲端</span>
           </button>
-          <button type="button" id="btnPushFairyWhiteboardPopup" onclick="pushFairyWhiteboardPopupToAll()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-rose-500 via-pink-500 to-fuchsia-500 hover:from-rose-600 hover:to-fuchsia-600 text-white font-black text-xs shadow-md transition hover:scale-105 active:scale-95 flex items-center space-x-1" title="像廣播一樣立即推送至其他已開啟裝置自動跳出顯示，且不限時間、不會自動消失！">
-            <span>📡 推送大屏跳出 (不限時)</span>
+          <button type="button" id="btnPushFairyWhiteboardPopup" onclick="pushFairyWhiteboardPopupToAll()" class="px-2.5 py-1 rounded-lg bg-gradient-to-r from-rose-500 via-pink-500 to-fuchsia-500 hover:from-rose-600 hover:to-fuchsia-600 text-white font-black text-xs shadow-sm transition active:scale-95 flex items-center space-x-1 cursor-pointer" title="像廣播一樣立即推送至其他已開啟裝置自動跳出顯示，且不限時間、不會自動消失！">
+            <span>📡 推送大屏 (不限時)</span>
           </button>
-          <button type="button" id="btnStopFairyWhiteboardPopup" onclick="stopFairyWhiteboardPopupFromUI()" class="hidden px-2.5 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-amber-100 border border-amber-300 font-black text-xs shadow transition active:scale-95" title="收回其他裝置上的白板自動彈出視窗">
-            🔕 收回大屏彈出
+          <button type="button" id="btnStopFairyWhiteboardPopup" onclick="stopFairyWhiteboardPopupFromUI()" class="hidden px-2 py-1 rounded-lg bg-rose-700 hover:bg-rose-800 text-amber-100 border border-amber-300 font-black text-xs shadow-xs transition active:scale-95 cursor-pointer" title="收回其他裝置上的白板自動彈出視窗">
+            🔕 收回
           </button>
-          <label class="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-xl bg-pink-50 border border-pink-300 text-xs font-black text-pink-900 cursor-pointer hover:bg-pink-100 transition" title="關閉白板後仍於首頁上方顯示宣布事項橫幅">
+          <label class="inline-flex items-center space-x-1 px-2 py-1 rounded-lg bg-pink-50 border border-pink-300 text-xs font-black text-pink-900 cursor-pointer hover:bg-pink-100 transition" title="關閉白板後仍於首頁上方顯示宣布事項橫幅">
             <input type="checkbox" id="fairyWhiteboardPinCheckbox" onchange="toggleFairyWhiteboardPin(this.checked)" class="rounded text-pink-600 focus:ring-pink-400">
-            <span>📌 釘選首頁</span>
+            <span>📌 釘選</span>
           </label>
-          <button type="button" onclick="toggleFairyWhiteboardPresentMode()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-pink-500 to-fuchsia-500 hover:from-pink-600 hover:to-fuchsia-600 text-white font-black text-xs shadow transition hover:scale-105 active:scale-95" title="隱藏工具列，以全螢幕純淨仙女邊框投影給學生看">
-            📺 純淨大屏投影
+          <button type="button" onclick="toggleFairyWhiteboardPresentMode()" class="px-2.5 py-1 rounded-lg bg-gradient-to-r from-pink-500 to-fuchsia-500 hover:from-pink-600 hover:to-fuchsia-600 text-white font-black text-xs shadow-xs transition active:scale-95 cursor-pointer" title="隱藏工具列，以全螢幕純淨仙女邊框投影給學生看">
+            📺 投影
           </button>
-          <button type="button" onclick="clearFairyWhiteboardContent()" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 font-black text-xs transition" title="清空白板內容">
+          <button type="button" onclick="clearFairyWhiteboardContent()" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 font-black text-xs transition cursor-pointer" title="清空白板內容">
             🗑️ 清空
           </button>
-          <button type="button" onclick="closeFairyWhiteboardModal()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-black text-xs shadow transition">
+          <button type="button" onclick="closeFairyWhiteboardModal()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-black text-xs shadow-xs transition cursor-pointer">
             ✕ 關閉
           </button>
         </div>
       </div>
 
-      <!-- 常用宣布事項一鍵快捷列 (v119：完整支援新增、編輯 ✏️、刪除 🗑️ 與恢復預設) -->
-      <div id="fairyWhiteboardPresetsBar" class="bg-white/90 border border-pink-200 rounded-2xl px-3 py-1.5 flex items-center justify-between gap-2 flex-wrap text-xs shadow-sm">
+      <!-- 收合抽屜 1：🎨 邊框主題、對齊與字色設定（預設收合不佔空間） -->
+      <div id="fairyWhiteboardStyleDrawer" class="hidden bg-white/96 border border-pink-200 rounded-xl px-3 py-1.5 shadow-md flex items-center justify-between gap-2 flex-wrap shrink-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="flex items-center space-x-1 bg-pink-50 border border-pink-200 rounded-lg px-2 py-0.5 text-xs font-black text-pink-900">
+            <span>🧚‍♀️ 邊框：</span>
+            <button type="button" onclick="setFairyWhiteboardTheme('pink')" data-wb-theme="pink" class="px-2 py-0.5 rounded bg-pink-200 hover:bg-pink-300 text-pink-950 border border-pink-400 transition cursor-pointer" title="粉粉仙女夢幻框">🌸 粉粉仙女</button>
+            <button type="button" onclick="setFairyWhiteboardTheme('lavender')" data-wb-theme="lavender" class="px-2 py-0.5 rounded bg-purple-100 hover:bg-purple-200 text-purple-950 border border-purple-300 transition cursor-pointer" title="夢幻星紫仙女框">💜 星光紫</button>
+            <button type="button" onclick="setFairyWhiteboardTheme('mint')" data-wb-theme="mint" class="px-2 py-0.5 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-950 border border-emerald-300 transition cursor-pointer" title="薄荷精靈仙女框">🌿 薄荷精靈</button>
+            <button type="button" onclick="setFairyWhiteboardTheme('sunny')" data-wb-theme="sunny" class="px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 transition cursor-pointer" title="向日葵星金框">🌻 星光金</button>
+          </div>
+          <div class="flex items-center space-x-1 bg-slate-50 border border-slate-300 rounded-lg px-1.5 py-0.5 text-xs font-black text-slate-800">
+            <button type="button" id="btnFairyAlignCenter" onclick="setFairyWhiteboardAlign('center')" class="px-2 py-0.5 rounded bg-pink-500 text-white transition cursor-pointer" title="置中醒目展示">置中</button>
+            <button type="button" id="btnFairyAlignLeft" onclick="setFairyWhiteboardAlign('left')" class="px-2 py-0.5 rounded bg-white text-slate-700 hover:bg-slate-200 transition cursor-pointer" title="靠左條列展示">靠左</button>
+          </div>
+          <div class="flex items-center space-x-1.5 bg-white border border-pink-200 rounded-lg px-2 py-1" title="選擇白板文字顏色">
+            <span class="text-xs font-black text-pink-900">字色：</span>
+            <button type="button" onclick="setFairyWhiteboardColor('#4a2c2a')" class="w-5 h-5 rounded-full border-2 border-white shadow ring-1 ring-slate-300 transition hover:scale-110 cursor-pointer" style="background:#4a2c2a;" title="暖可可深棕"></button>
+            <button type="button" onclick="setFairyWhiteboardColor('#1e3a8a')" class="w-5 h-5 rounded-full border-2 border-white shadow ring-1 ring-slate-300 transition hover:scale-110 cursor-pointer" style="background:#1e3a8a;" title="皇家深藍"></button>
+            <button type="button" onclick="setFairyWhiteboardColor('#be123c')" class="w-5 h-5 rounded-full border-2 border-white shadow ring-1 ring-slate-300 transition hover:scale-110 cursor-pointer" style="background:#be123c;" title="櫻桃重點紅"></button>
+            <button type="button" onclick="setFairyWhiteboardColor('#6b21a8')" class="w-5 h-5 rounded-full border-2 border-white shadow ring-1 ring-slate-300 transition hover:scale-110 cursor-pointer" style="background:#6b21a8;" title="魔法星紫"></button>
+            <button type="button" onclick="setFairyWhiteboardColor('#065f46')" class="w-5 h-5 rounded-full border-2 border-white shadow ring-1 ring-slate-300 transition hover:scale-110 cursor-pointer" style="background:#065f46;" title="森林深綠"></button>
+          </div>
+        </div>
+        <button type="button" onclick="toggleFairyWbDrawer('style', false)" class="text-xs font-black text-slate-500 hover:text-slate-800 px-2 py-0.5 rounded cursor-pointer">收合 ▴</button>
+      </div>
+
+      <!-- 收合抽屜 2：✨ 常用宣布事項一鍵快捷列（預設收合不佔空間，完整支援新增／編輯／刪除） -->
+      <div id="fairyWhiteboardPresetsBar" class="hidden bg-white/96 border border-pink-200 rounded-xl px-3 py-1.5 flex items-center justify-between gap-2 flex-wrap text-xs shadow-md shrink-0">
         <div class="flex items-center gap-1.5 flex-wrap flex-1 min-w-0">
           <span class="font-black text-pink-800 shrink-0">✨ 一鍵宣布快捷：</span>
           <div id="whiteboardPresetsList" class="flex items-center gap-1.5 flex-wrap">
@@ -2257,13 +2157,14 @@
           </div>
         </div>
         <div class="flex items-center space-x-1 shrink-0">
-          <button type="button" onclick="promptAddWhiteboardPreset()" class="px-2 py-1 rounded-lg bg-pink-100 hover:bg-pink-200 text-pink-900 border border-pink-300 font-black text-[11px] transition cursor-pointer" title="新增自訂白板宣布快捷">➕ 新增快捷</button>
-          <button type="button" onclick="resetWhiteboardPresetsUI()" class="px-2 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 font-bold text-[11px] transition cursor-pointer" title="恢復預設白板快捷">🔄 恢復預設</button>
+          <button type="button" onclick="promptAddWhiteboardPreset()" class="px-2 py-0.5 rounded-lg bg-pink-100 hover:bg-pink-200 text-pink-900 border border-pink-300 font-black text-[11px] transition cursor-pointer" title="新增自訂白板宣布快捷">➕ 新增快捷</button>
+          <button type="button" onclick="resetWhiteboardPresetsUI()" class="px-2 py-0.5 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 font-bold text-[11px] transition cursor-pointer" title="恢復預設白板快捷">🔄 恢復預設</button>
+          <button type="button" onclick="toggleFairyWbDrawer('presets', false)" class="text-xs font-black text-slate-500 hover:text-slate-800 px-1.5 py-0.5 rounded cursor-pointer">收合 ▴</button>
         </div>
       </div>
 
-      <!-- 🧚‍♀️ 可愛仙女魔法邊框白板主體 -->
-      <div id="fairyWhiteboardFrame" class="fairy-board-frame fairy-theme-pink">
+      <!-- 🧚‍♀️ 可愛仙女魔法邊框白板主體（滿版伸展，極大化下方宣布事項書寫空間！） -->
+      <div id="fairyWhiteboardFrame" class="fairy-board-frame fairy-theme-pink flex-1 min-h-0 flex flex-col">
         <!-- 左上角可愛小仙女 SVG 裝飾 -->
         <div class="fairy-corner-deco fairy-corner-tl fairy-float" aria-hidden="true">
           <svg width="88" height="88" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -2331,28 +2232,28 @@
           </svg>
         </div>
 
-        <!-- 可愛蕾絲內框白板主體 -->
-        <div class="fairy-board-inner p-4 sm:p-6 lg:p-8 flex flex-col space-y-4">
-          <!-- 頂部仙女緞帶標題區（可直接點字修改標題） -->
-          <div class="flex items-center justify-center pt-1">
-            <div class="fairy-ribbon-title rounded-full px-5 sm:px-8 py-1.5 sm:py-2 flex items-center space-x-2 max-w-2xl w-full justify-center">
-              <span class="text-xl sm:text-2xl shrink-0">✨</span>
-              <input type="text" id="fairyWhiteboardTitleInput" oninput="handleFairyWhiteboardInput()" value="宣布事項" placeholder="輸入大白板標題..." class="bg-transparent text-center font-black text-lg sm:text-2xl lg:text-3xl text-pink-950 focus:outline-none w-full tracking-wide">
-              <span class="text-xl sm:text-2xl shrink-0">✨</span>
+        <!-- 可愛蕾絲內框白板主體（極大化宣布事項書寫空間） -->
+        <div class="fairy-board-inner p-2.5 sm:p-4 lg:p-5 flex-1 min-h-0 flex flex-col space-y-2">
+          <!-- 頂部精巧仙女緞帶標題區（節省高度，讓下方宣布事項空間大幅增加） -->
+          <div class="flex items-center justify-center shrink-0">
+            <div class="fairy-ribbon-title rounded-full px-4 sm:px-6 py-1 flex items-center space-x-2 max-w-xl w-full justify-center">
+              <span class="text-base sm:text-xl shrink-0">✨</span>
+              <input type="text" id="fairyWhiteboardTitleInput" oninput="handleFairyWhiteboardInput()" value="宣布事項" placeholder="輸入大白板標題..." class="bg-transparent text-center font-black text-base sm:text-xl lg:text-2xl text-pink-950 focus:outline-none w-full tracking-wide">
+              <span class="text-base sm:text-xl shrink-0">✨</span>
             </div>
           </div>
 
-          <!-- 超大白板自由書寫區 -->
-          <div class="flex-1 px-2 sm:px-6 lg:px-10 py-2">
+          <!-- 超大白板自由書寫區（撐滿所有剩餘高度！） -->
+          <div class="flex-1 min-h-0 flex px-2 sm:px-6 lg:px-8 py-1">
             <textarea id="fairyWhiteboardTextarea" oninput="handleFairyWhiteboardInput()" placeholder="點擊這裡直接輸入臨時宣布事項…&#10;✨ 打字時流暢不自動存檔；寫完請點上方或右下「💾 儲存並上傳雲端」同步到各裝置！"></textarea>
           </div>
 
-          <!-- 底部可愛星光祝福尾條 + 手動儲存上傳鈕與同步狀態 -->
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-dashed border-pink-300/70 text-xs sm:text-sm font-bold text-pink-800/80 px-2 sm:px-6">
+          <!-- 底部精巧狀態列 + 快速儲存上傳鈕（左右留白避開四角仙女裝飾，點擊完全不重疊） -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-dashed border-pink-300/70 text-xs font-bold text-pink-800/80 px-12 sm:px-20 shrink-0">
             <span>🌸 西寧小小兵王國 ‧ 仙女魔法臨時公告白板</span>
             <div class="flex items-center gap-2">
               <span id="fairyWhiteboardSaveStatus" class="text-xs font-black text-emerald-700">✅ 已同步最新內容</span>
-              <button type="button" id="btnSaveFairyWhiteboardBottom" onclick="saveFairyWhiteboardToCloud()" class="px-3 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow-sm transition active:scale-95 cursor-pointer" title="儲存白板內容並上傳至雲端 (Ctrl+S)">
+              <button type="button" id="btnSaveFairyWhiteboardBottom" onclick="saveFairyWhiteboardToCloud()" class="px-3 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow-xs transition active:scale-95 cursor-pointer" title="儲存白板內容並上傳至雲端 (Ctrl+S)">
                 💾 儲存上傳
               </button>
             </div>
@@ -3928,46 +3829,29 @@
   <!-- MODAL: 🐾 班級萌寵進化公園 ‧ 大屏全螢幕投影看板 (v125 藍天綠地動態漫步公園 + 節日主題切換) -->
   <div id="zooProjectionModal" class="hidden fixed inset-0 z-[99999] flex flex-col p-2.5 sm:p-4 text-slate-800 overflow-hidden" style="position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; z-index: 99999 !important; background: linear-gradient(180deg, #38bdf8 0%, #7dd3fc 35%, #dcfce7 75%, #4ade80 100%) !important;">
     <!-- 頂部導航列：大標題、節日主題切換、散步控制、動物開趴、全螢幕與關閉鍵 -->
-    <div class="flex flex-wrap items-center justify-between pb-2 border-b-2 border-emerald-400/80 flex-shrink-0 w-full max-w-[1800px] mx-auto gap-2 bg-white/88 backdrop-blur-md px-3.5 py-2 rounded-2xl shadow-md">
-      <div class="flex items-center space-x-2.5 shrink-0">
-        <span class="text-2xl sm:text-3xl animate-bounce">🏞️</span>
-        <div>
-          <div class="flex items-center space-x-2">
-            <span class="bg-emerald-400 text-emerald-950 text-[11px] px-2 py-0.5 rounded-full font-black shadow">
-              西寧小小兵王國 ‧ 班級萌寵公園大屏投影
-            </span>
-            <span id="zooProjThemeBadge" class="text-[11px] font-black bg-sky-100 text-sky-900 px-2 py-0.5 rounded-full border border-sky-300">☀️ 陽光藍天綠地</span>
-          </div>
-          <h2 class="text-base sm:text-xl font-black text-emerald-950 mt-0.5 tracking-wide">
-            五年二班 班級萌寵公園 ‧ 動物漫步天地 ☀️
-          </h2>
+    <div class="flex-shrink-0 w-full max-w-[1800px] mx-auto bg-white/95 px-3.5 py-2 rounded-2xl shadow-md border-b-2 border-emerald-400/80 space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center space-x-2 shrink-0">
+          <span class="text-2xl">🏞️</span>
+          <h2 class="text-base sm:text-lg font-black text-emerald-950 tracking-wide">班級萌寵公園</h2>
+          <span id="zooProjThemeBadge" class="text-[11px] font-black bg-sky-100 text-sky-900 px-2 py-0.5 rounded-full border border-sky-300">☀️ 陽光藍天綠地</span>
+          <span id="zooProjStatsPill" class="text-xs font-black bg-emerald-100 text-emerald-950 px-2 py-0.5 rounded-full border border-emerald-300 hidden lg:inline-flex items-center">🐾 動物漫步中</span>
+        </div>
+        <div class="flex items-center space-x-1.5 shrink-0">
+          <button type="button" id="btnToggleZooProjHolidayDrawer" data-clean-drawer-btn="zooProjHolidayDrawer" onclick="toggleCleanDrawer('zooProjHolidayDrawer', 'zooProj')" class="px-2.5 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-950 border border-emerald-400 font-black text-xs transition cursor-pointer">
+            <span>🎨 主題 ▾</span>
+          </button>
+          <button type="button" id="btnToggleZooProjWalk" onclick="toggleZooParkWalking()" class="px-2.5 py-1.5 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 border border-sky-300 font-black text-xs cursor-pointer"><span>🐾 散步中</span></button>
+          <button type="button" onclick="triggerZooCheerParty()" class="px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-black text-xs cursor-pointer">🎉 開趴</button>
+          <button type="button" onclick="toggleZooProjectionFullscreen()" class="px-2.5 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-950 border border-emerald-400 font-black text-xs cursor-pointer">⛶ 全螢幕</button>
+          <button type="button" onclick="closeZooProjectionModal()" class="w-8 h-8 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black text-sm flex items-center justify-center shadow cursor-pointer relative z-30 pointer-events-auto" title="結束投影 (Esc)">✕</button>
         </div>
       </div>
-      <!-- 大屏節日主題快速切換列 -->
-      <div id="zooProjHolidayThemeBar" class="flex flex-wrap items-center gap-1">
-        <!-- 由 renderZooHolidayThemeButtons() 動態同步填入 -->
-      </div>
-      <div class="flex items-center space-x-1.5 sm:space-x-2 shrink-0">
-        <!-- 公園統計徽章 -->
-        <span id="zooProjStatsPill" class="text-xs font-black bg-emerald-100 text-emerald-950 px-2.5 py-1.5 rounded-xl border border-emerald-400 shadow-2xs hidden lg:flex items-center space-x-1">
-          <span>🐾 動物漫步中</span>
-        </span>
-        <!-- 暫停/繼續漫步 -->
-        <button type="button" id="btnToggleZooProjWalk" onclick="toggleZooParkWalking()" class="px-2.5 py-1.5 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 border border-sky-300 font-black text-xs shadow flex items-center space-x-1" title="暫停或恢復公園動物自由散步">
-          <span>🐾 散步中</span>
-        </button>
-        <!-- 動物開趴跳舞 -->
-        <button type="button" onclick="triggerZooCheerParty()" class="px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-black text-xs shadow flex items-center space-x-1" title="全園動物集體開心跳躍開趴">
-          <span>🎉 動物開趴</span>
-        </button>
-        <!-- 切換全螢幕 -->
-        <button type="button" onclick="toggleZooProjectionFullscreen()" class="px-3 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-950 border border-emerald-400 font-black text-xs shadow flex items-center space-x-1" title="切換大屏投影全螢幕 (F11)">
-          <span>⛶ 全螢幕</span>
-        </button>
-        <!-- 關閉投影按鈕 -->
-        <button type="button" onclick="closeZooProjectionModal()" class="w-9 h-9 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black text-base flex items-center justify-center shadow transition hover:scale-105 active:scale-95 cursor-pointer relative z-30 pointer-events-auto" title="結束投影 (Esc)">
-          ✕
-        </button>
+      <!-- 預設收合抽屜：大屏公園 8 大節日主題切換 -->
+      <div id="zooProjHolidayDrawer" data-clean-drawer-group="zooProj" class="hidden pt-1.5 border-t border-emerald-200">
+        <div id="zooProjHolidayThemeBar" class="flex flex-wrap items-center gap-1.5">
+          <!-- 由 renderZooHolidayThemeButtons() 動態同步填入 -->
+        </div>
       </div>
     </div>
     <!-- 核心展示區：全幅藍天綠地動態漫步大屏公園 -->
@@ -6339,8 +6223,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261210_v137"></script>
-  <script src="ui.js?v=20261210_v137"></script>
+  <script src="app.js?v=20261210_v139"></script>
+  <script src="ui.js?v=20261210_v139"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {

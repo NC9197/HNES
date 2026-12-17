@@ -10534,6 +10534,12 @@ function setZooHolidayThemeUI(themeKey) {
   if (typeof renderTrafficParkMode === 'function' && document.getElementById('trafficParkGreenStage')) {
     renderTrafficParkMode();
   }
+  // v139：選完主題後自動收合節日主題抽屜，維持畫面乾淨整潔
+  if (typeof closeAllCleanDrawers === 'function') {
+    ['trafficHolidayDrawer', 'zooHolidayDrawer', 'zooProjHolidayDrawer'].forEach(id => {
+      toggleCleanDrawer(id, null, false);
+    });
+  }
   showToast(`🎨 公園已切換為【${theme.icon} ${theme.name}】（全班動物配件：${theme.accessoryLabel}）！`, theme.icon);
 }
 
@@ -21647,12 +21653,43 @@ function updateFairyWhiteboardSaveIndicator(isDirty, customText = '') {
   }
 }
 
+// ★ v138：仙女大白板上方「樣式字色／一鍵快捷」雙抽屜切換（互斥展開、預設收合，極大化下方宣布事項空間）
+function toggleFairyWbDrawer(which, forceOpen) {
+  const styleDrawer = document.getElementById('fairyWhiteboardStyleDrawer');
+  const presetsDrawer = document.getElementById('fairyWhiteboardPresetsBar');
+  const btnStyle = document.getElementById('btnToggleFairyStyleDrawer');
+  const btnPresets = document.getElementById('btnToggleFairyPresetsDrawer');
+
+  const isStyle = which === 'style';
+  const target = isStyle ? styleDrawer : presetsDrawer;
+  const other = isStyle ? presetsDrawer : styleDrawer;
+  if (!target) return;
+
+  const willOpen = (typeof forceOpen === 'boolean') ? forceOpen : target.classList.contains('hidden');
+  target.classList.toggle('hidden', !willOpen);
+  if (willOpen && other) {
+    other.classList.add('hidden');
+  }
+
+  if (btnStyle && styleDrawer) {
+    const styleOpen = !styleDrawer.classList.contains('hidden');
+    btnStyle.innerHTML = styleOpen ? '<span>🎨 樣式字色 ▴</span>' : '<span>🎨 樣式字色 ▾</span>';
+  }
+  if (btnPresets && presetsDrawer) {
+    const presetsOpen = !presetsDrawer.classList.contains('hidden');
+    btnPresets.innerHTML = presetsOpen ? '<span>✨ 一鍵快捷 ▴</span>' : '<span>✨ 一鍵快捷 ▾</span>';
+  }
+}
+
 function openFairyWhiteboardModal() {
   const modal = document.getElementById("fairyWhiteboardModal");
   if (!modal) return;
   _fairyWhiteboardPresentMode = false;
   _fairyWhiteboardHasUnsavedChanges = false;
   modal.classList.remove("hidden", "fairy-present-mode");
+  // 每次開啟預設收合樣式與快捷抽屜，讓宣布事項區第一眼就寬敞滿版
+  toggleFairyWbDrawer('style', false);
+  toggleFairyWbDrawer('presets', false);
   const floating = document.getElementById("fairyPresentFloatingControls");
   if (floating) floating.classList.add("hidden");
   renderFairyWhiteboard();
@@ -21829,6 +21866,7 @@ if (typeof window !== 'undefined') {
   window.closeFairyWhiteboardModal = closeFairyWhiteboardModal;
   window.handleFairyWhiteboardInput = handleFairyWhiteboardInput;
   window.saveFairyWhiteboardToCloud = saveFairyWhiteboardToCloud;
+  window.toggleFairyWbDrawer = toggleFairyWbDrawer;
   window.setFairyWhiteboardTheme = setFairyWhiteboardTheme;
   window.adjustFairyWhiteboardFontSize = adjustFairyWhiteboardFontSize;
   window.setFairyWhiteboardAlign = setFairyWhiteboardAlign;
@@ -23000,9 +23038,53 @@ if (typeof window !== 'undefined') {
   window.getStudentRemainingMonopolyZones = getStudentRemainingMonopolyZones;
   window.setBehaviorCardQuantity = setBehaviorCardQuantity;
 
+  // ★ v139：全站統一收合抽屜引擎（各頁主題與同類工具預設全部收合，需要才展開，切換時自動互斥收合）
+  function updateCleanDrawerButtonChevron(drawerId, isOpen) {
+    const btn = document.querySelector(`[data-clean-drawer-btn="${drawerId}"]`);
+    if (!btn) return;
+    const span = btn.querySelector('span') || btn;
+    const txt = span.textContent || '';
+    if (txt.includes('▾') || txt.includes('▴')) {
+      span.textContent = isOpen ? txt.replace('▾', '▴') : txt.replace('▴', '▾');
+    }
+  }
+
+  function closeAllCleanDrawers(groupName = null) {
+    const selector = groupName
+      ? `[data-clean-drawer-group="${groupName}"]`
+      : '[data-clean-drawer-group]';
+    document.querySelectorAll(selector).forEach(el => {
+      if (!el.classList.contains('hidden')) {
+        el.classList.add('hidden');
+      }
+      if (el.id) updateCleanDrawerButtonChevron(el.id, false);
+    });
+  }
+
+  function toggleCleanDrawer(drawerId, groupName = null, forceOpen) {
+    const el = document.getElementById(drawerId);
+    if (!el) return false;
+    const willOpen = (typeof forceOpen === 'boolean') ? forceOpen : el.classList.contains('hidden');
+    if (willOpen && groupName) {
+      document.querySelectorAll(`[data-clean-drawer-group="${groupName}"]`).forEach(other => {
+        if (other !== el && !other.classList.contains('hidden')) {
+          other.classList.add('hidden');
+          if (other.id) updateCleanDrawerButtonChevron(other.id, false);
+        }
+      });
+    }
+    el.classList.toggle('hidden', !willOpen);
+    updateCleanDrawerButtonChevron(drawerId, willOpen);
+    return willOpen;
+  }
+
+  window.toggleCleanDrawer = toggleCleanDrawer;
+  window.closeAllCleanDrawers = closeAllCleanDrawers;
+
   window.addEventListener('keydown', (evt) => {
     if (evt && evt.key === 'Escape') {
       closeAllNavDrawers();
+      closeAllCleanDrawers();
       const presetModal = document.getElementById('presetBatchPointsModal');
       if (presetModal && !presetModal.classList.contains('hidden')) {
         closePresetBatchPointsModal();
