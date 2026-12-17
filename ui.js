@@ -7922,6 +7922,64 @@ function setTrafficViewMode(mode) {
   }
 }
 
+/**
+ * ★ v133：中央草地安全放風區座標對映（避開四角落融入專區，讓綠燈寵物在寬闊中央草地自由漫步絕不重疊）
+ * - 中央寬幅草地帶：y ∈ [44%, 58%] 時 x ∈ [11%, 89%]
+ * - 下半中央草地帶（④ 自省屋與 ③ 愛班服務站之間）：y ∈ [58%, 85%] 時 x ∈ [34%, 66%]
+ */
+function clampToTrafficCenterMeadow(rawX, rawY) {
+  const y = Math.max(44, Math.min(85, Number(rawY) || 55));
+  const minX = (y > 58) ? 34 : 12;
+  const maxX = (y > 58) ? 66 : 88;
+  const x = Math.max(minX, Math.min(maxX, Number(rawX) || 50));
+  return { x: Number(x.toFixed(2)), y: Number(y.toFixed(2)) };
+}
+
+function getTrafficCenterMeadowPosition(actorKey, index, totalCount) {
+  const basePos = getOrInitParkActorPosition(actorKey, index, totalCount);
+  // 初次排布時將全班綠燈寵物優雅均勻散開在「中帶寬草地(y:45~57, x:13~87)」與「下中草地(y:61~84, x:35~65)」兩大安全區
+  if (!basePos._trafficMeadowInit) {
+    const midRatio = 0.58;
+    const midCount = Math.max(1, Math.round(totalCount * midRatio));
+    let tx = 50;
+    let ty = 52;
+    if (index < midCount) {
+      const cols = Math.min(8, Math.max(4, Math.ceil(midCount / 2)));
+      const rows = Math.max(1, Math.ceil(midCount / cols));
+      const r = Math.floor(index / cols);
+      const c = index % cols;
+      tx = 14 + (cols > 1 ? (c / (cols - 1)) * 72 : 36);
+      ty = 46 + (rows > 1 ? (r / (rows - 1)) * 10 : 5);
+    } else {
+      const subIdx = index - midCount;
+      const subTotal = Math.max(1, totalCount - midCount);
+      const cols = Math.min(5, Math.max(3, Math.ceil(subTotal / 2)));
+      const rows = Math.max(1, Math.ceil(subTotal / cols));
+      const r = Math.floor(subIdx / cols);
+      const c = subIdx % cols;
+      tx = 35 + (cols > 1 ? (c / (cols - 1)) * 30 : 15);
+      ty = 64 + (rows > 1 ? (r / (rows - 1)) * 19 : 9);
+    }
+    const jitterX = (((index * 31) % 7) - 3) * 0.7;
+    const jitterY = (((index * 19) % 7) - 3) * 0.55;
+    const clamped = clampToTrafficCenterMeadow(tx + jitterX, ty + jitterY);
+    basePos.trafficX = clamped.x;
+    basePos.trafficY = clamped.y;
+    basePos._trafficMeadowInit = true;
+  }
+  const safe = clampToTrafficCenterMeadow(basePos.trafficX, basePos.trafficY);
+  return {
+    x: safe.x,
+    y: safe.y,
+    facingLeft: basePos.facingLeft
+  };
+}
+
+/**
+ * ★ v133：四角落融入背景專區「純寵物頭像」渲染器
+ * 區域中僅顯示學生的動態寵物（含專屬可愛動態）與精簡座號姓名小牌，完全不顯示文字任務清單；
+ * 所有未完成詳細事項皆透過點選寵物開啟 #trafficDetailModal 檢視與移除！
+ */
 function buildMonopolyCornerStudentCardHtml(item, zoneKey, { themeKey, petCap, justMoved }) {
   const st = item.student;
   const seatPad = String(st.seatNo).padStart(2, '0');
@@ -7930,7 +7988,6 @@ function buildMonopolyCornerStudentCardHtml(item, zoneKey, { themeKey, petCap, j
   const lifetime = Math.max(0, parseInt(st.lifetimePoints, 10) || 0);
   const primaryExp = Math.min(petCap, lifetime);
   const pStatus = window.KingdomApp.getAnimalStatus(aType, primaryExp);
-  const evoBadge = getZooEvolutionShortBadge(pStatus.stageIndex);
   const svgCode = window.KingdomApp.renderAnimalSVG(aType, pStatus.stageIndex, {
     holidayTheme: themeKey,
     transparentBg: true
@@ -7941,96 +7998,56 @@ function buildMonopolyCornerStudentCardHtml(item, zoneKey, { themeKey, petCap, j
   const nextZoneKey = (curIdx >= 0 && curIdx + 1 < remainingZones.length) ? remainingZones[curIdx + 1] : 'grass';
   const nextMeta = MONOPOLY_ZONE_META[nextZoneKey] || MONOPOLY_ZONE_META.grass;
 
-  const taskTags = [];
   let petStageHtml = '';
-  let cheerText = '';
-  let cheerBadgeCls = 'text-amber-800 bg-amber-100/90 border-amber-300';
-  let seatBadgeCls = 'bg-amber-400 text-amber-950';
   let cardToneCls = 'is-yellow';
+  let statusDot = '🟡';
+  let hoverActionText = '專心努力中';
 
   if (zoneKey === 'station') {
-    const missingTitles = (item.missingList || []).map(h => h.name || h.title).filter(Boolean);
-    const revisionTitles = (item.revisionList || []).map(h => h.name || h.title).filter(Boolean);
-    if (missingTitles.length > 0) {
-      taskTags.push(`<span class="px-2 py-0.5 rounded-lg bg-rose-100 text-rose-900 border border-rose-300 text-[11px] font-black">📚 待補交：${escapeAttHtml(missingTitles.join('、'))}</span>`);
-    }
-    if (revisionTitles.length > 0) {
-      taskTags.push(`<span class="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-950 border border-amber-400 text-[11px] font-black">✏️ 訂正加油：${escapeAttHtml(revisionTitles.join('、'))}</span>`);
-    }
-    if (taskTags.length === 0) {
-      taskTags.push(`<span class="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-950 border border-amber-300 text-[11px] font-black">✨ ${escapeAttHtml(item.shortReason || '完成任務前進下一關')}</span>`);
-    }
     cardToneCls = item.light === 'red' ? 'is-red' : 'is-yellow';
-    seatBadgeCls = item.light === 'red' ? 'bg-rose-600 text-white' : 'bg-amber-400 text-amber-950';
-    cheerText = item.light === 'red' ? '💦 忙碌寫任務中...' : '✏️ 努力訂正衝刺中...';
+    statusDot = item.light === 'red' ? '🔴' : '🟡';
+    hoverActionText = item.light === 'red' ? '忙碌寫任務中' : '努力訂正衝刺中';
     petStageHtml = `
       <div class="relative w-14 h-14 flex items-center justify-center">
-        <span class="station-effort-spark -top-1 -left-1 text-xs">💦</span>
-        <span class="station-effort-spark -top-1.5 -right-0.5 text-xs" style="animation-delay:0.8s;">💡</span>
+        <span class="station-effort-spark -top-1 -left-1 text-[11px]">💦</span>
+        <span class="station-effort-spark -top-1.5 -right-0.5 text-[11px]" style="animation-delay:0.8s;">💡</span>
         <div class="station-pet-busy w-12 h-12 flex items-center justify-center">${svgCode}</div>
         <span class="station-busy-pencil absolute bottom-0 -right-1 text-sm drop-shadow">✏️</span>
         <span class="absolute bottom-0 -left-1 text-xs drop-shadow">📖</span>
       </div>
-      <div class="station-mini-desk"></div>
+      <div class="station-mini-desk" style="width:54px;height:8px;margin-top:-4px;"></div>
     `;
   } else if (zoneKey === 'reminder') {
-    const remCount = item.reminderCount || 1;
-    const slips = Array.isArray(item.reminderSlips) ? item.reminderSlips : [];
-    const slipTitles = slips.map(s => (s && (s.reason || s.content)) ? `${s.reason || s.content}(${s.targetCount || 50}次)` : '').filter(Boolean).slice(0, 2);
-    taskTags.push(`<span class="px-2 py-0.5 rounded-lg bg-yellow-100 text-yellow-950 border border-yellow-400 text-[11px] font-black">📝 提醒單 ×${remCount}</span>`);
-    if (slipTitles.length > 0) {
-      taskTags.push(`<span class="px-2 py-0.5 rounded-lg bg-white text-amber-900 border border-yellow-300 text-[11px] font-bold">${escapeAttHtml(slipTitles.join('、'))}</span>`);
-    }
-    cheerText = '📝 專心書寫提醒中...';
-    cheerBadgeCls = 'text-yellow-950 bg-yellow-100 border-yellow-400';
-    seatBadgeCls = 'bg-yellow-400 text-amber-950';
+    hoverActionText = '提醒小棧書寫中';
     petStageHtml = `
       <div class="relative w-14 h-14 flex items-center justify-center">
-        <span class="station-effort-spark -top-1 -right-0.5 text-xs">💡</span>
+        <span class="station-effort-spark -top-1 -right-0.5 text-[11px]">💡</span>
         <div class="reminder-pet-busy w-12 h-12 flex items-center justify-center">${svgCode}</div>
         <span class="station-busy-pencil absolute bottom-0 -right-1 text-sm drop-shadow">📝</span>
       </div>
+      <div class="park-pet-shadow" style="width:40px;height:7px;margin-top:-3px;"></div>
     `;
   } else if (zoneKey === 'service') {
-    const sCount = item.serviceCount || 1;
-    const rawReasonText = item.serviceReason || '愛班服務';
-    const uniqReasons = Array.from(new Set(String(rawReasonText).split('、').map(s => s.trim()).filter(Boolean)));
-    const reasonText = uniqReasons.join('、') || '愛班服務';
-    taskTags.push(`<span class="px-2 py-0.5 rounded-lg bg-orange-100 text-orange-950 border border-orange-400 text-[11px] font-black">🧹 愛班卡 ×${sCount}</span>`);
-    taskTags.push(`<span class="px-2 py-0.5 rounded-lg bg-white text-orange-900 border border-orange-300 text-[11px] font-bold">${escapeAttHtml(reasonText)}</span>`);
-    cheerText = '🧹 熱心愛班服務中...';
-    cheerBadgeCls = 'text-orange-950 bg-orange-100 border-orange-400';
-    seatBadgeCls = 'bg-orange-500 text-white';
+    hoverActionText = '愛班服務站打掃中';
     petStageHtml = `
       <div class="relative w-14 h-14 flex items-center justify-center">
-        <span class="station-effort-spark -top-1 -left-1 text-xs">✨</span>
+        <span class="station-effort-spark -top-1 -left-1 text-[11px]">✨</span>
         <div class="service-pet-busy w-12 h-12 flex items-center justify-center">${svgCode}</div>
         <span class="service-broom-sweep absolute bottom-0 -right-1 text-base drop-shadow">🧹</span>
       </div>
+      <div class="park-pet-shadow" style="width:40px;height:7px;margin-top:-3px;"></div>
     `;
   } else {
-    // reflection
-    const rCount = item.reflectionCount || 1;
-    const rawReasonText = item.reflectionReason || '留座靜心自省';
-    const uniqReasons = Array.from(new Set(String(rawReasonText).split('、').map(s => s.trim()).filter(Boolean)));
-    const reasonText = uniqReasons.join('、') || '留座靜心自省';
-    taskTags.push(`<span class="px-2 py-0.5 rounded-lg bg-rose-100 text-rose-950 border border-rose-400 text-[11px] font-black">🪑 自省卡 ×${rCount}</span>`);
-    taskTags.push(`<span class="px-2 py-0.5 rounded-lg bg-white text-rose-900 border border-rose-300 text-[11px] font-bold">${escapeAttHtml(reasonText)}</span>`);
-    cheerText = '🪑 靜心充電自省中...';
-    cheerBadgeCls = 'text-rose-950 bg-rose-100 border-rose-300';
-    seatBadgeCls = 'bg-rose-500 text-white';
+    hoverActionText = '靜心自省屋充電中';
     petStageHtml = `
       <div class="relative w-14 h-14 flex items-center justify-center">
-        <span class="station-effort-spark -top-1 -right-0.5 text-xs">💭</span>
+        <span class="station-effort-spark -top-1 -right-0.5 text-[11px]">💭</span>
         <div class="reflection-pet-busy w-12 h-12 flex items-center justify-center">${svgCode}</div>
         <span class="absolute bottom-0 -left-1 text-sm drop-shadow">🪑</span>
       </div>
+      <div class="park-pet-shadow" style="width:40px;height:7px;margin-top:-3px;"></div>
     `;
   }
-
-  const nextStopPill = nextZoneKey === 'grass'
-    ? `<span class="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-900 border border-emerald-300 text-[10px] font-black">完成 ➔ 🏞️ 放風！</span>`
-    : `<span class="px-1.5 py-0.5 rounded-md bg-sky-100 text-sky-900 border border-sky-300 text-[10px] font-black">下一站 ➔ ${nextMeta.shortLabel}</span>`;
 
   return `
     <button type="button"
@@ -8038,25 +8055,13 @@ function buildMonopolyCornerStudentCardHtml(item, zoneKey, { themeKey, petCap, j
       data-monopoly-zone="${zoneKey}"
       data-seat-no="${st.seatNo}"
       onclick="openTrafficDetailModal(${st.id})"
-      class="traffic-station-card ${cardToneCls} ${justMoved ? 'monopoly-just-moved' : ''} p-2 text-left flex items-center gap-2.5 cursor-pointer w-full shadow-xs"
-      title="點擊開啟 ${seatPad}號 ${st.name} 下課通行詳情（完成此關後自動前往：${nextMeta.fullLabel}）">
-      <div class="flex flex-col items-center shrink-0">
-        ${petStageHtml}
-        <span class="mt-1 text-[10px] font-black px-1.5 py-0.2 rounded-full ${evoBadge.cls}">${evoBadge.label}</span>
-      </div>
-      <div class="min-w-0 flex-1 space-y-1">
-        <div class="flex items-center space-x-1.5">
-          <span class="font-mono font-black text-xs px-1.5 py-0.5 rounded-lg ${seatBadgeCls} shrink-0">${seatPad}號</span>
-          <span class="text-sm sm:text-base font-black text-slate-900 whitespace-nowrap">${escapeAttHtml(st.name)}</span>
-        </div>
-        <div class="flex flex-wrap items-center gap-1">
-          <span class="inline-block text-[10px] font-black px-2 py-0.5 rounded-full border ${cheerBadgeCls}">${cheerText}</span>
-          ${nextStopPill}
-        </div>
-        <div class="flex flex-wrap gap-1">
-          ${taskTags.join('')}
-        </div>
-      </div>
+      class="traffic-station-card monopoly-pet-token ${cardToneCls} ${justMoved ? 'monopoly-just-moved' : ''}"
+      title="${seatPad}號 ${st.name}（${hoverActionText}・點擊寵物檢視與移除未完成事項・下一站：${nextMeta.fullLabel}）">
+      ${petStageHtml}
+      <span class="monopoly-pet-nameplate">
+        <span class="text-[9px]">${statusDot}</span>
+        <span>${seatPad} ${escapeAttHtml(st.name)}</span>
+      </span>
     </button>
   `;
 }
@@ -8078,7 +8083,7 @@ function renderTrafficParkMode(evaluatedList) {
     : 'sunny';
   const petCap = (window.KingdomApp && window.KingdomApp.PET_MAX_POINTS) || 1000;
 
-  // ★ v132：依大富翁四角落嚴格順序分區：① 加油站 ➔ ② 提醒單 ➔ ③ 愛班卡 ➔ ④ 自省卡 ➔ 🏞️ 草地放風
+  // ★ v132/v133：依大富翁四角落嚴格順序分區：① 加油站 ➔ ② 提醒單 ➔ ③ 愛班卡 ➔ ④ 自省卡 ➔ 🏞️ 草地放風
   const zoneBuckets = {
     grass: [],
     station: [],
@@ -8151,7 +8156,7 @@ function renderTrafficParkMode(evaluatedList) {
   );
   _hasInitializedTrafficStationTrack = true;
 
-  // 更新頂部 5 區人數計數器與 4 角落膠囊徽章
+  // 更新頂部 5 區人數計數器與 4 角落人數徽章
   const setTxt = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
   setTxt('trafficParkGreenCount', String(greenItems.length));
   setTxt('trafficParkStationCount', String(stationItems.length));
@@ -8159,12 +8164,12 @@ function renderTrafficParkMode(evaluatedList) {
   setTxt('trafficParkServiceCount', String(serviceItems.length));
   setTxt('trafficParkReflectionCount', String(reflectionItems.length));
 
-  setTxt('trafficStationPillBadge', stationItems.length === 0 ? '✨ 全數完成' : `${stationItems.length} 位努力中`);
-  setTxt('trafficReminderPillBadge', reminderItems.length === 0 ? '✨ 無人待寫' : `${reminderItems.length} 位書寫中`);
-  setTxt('trafficServicePillBadge', serviceItems.length === 0 ? '✨ 無人排隊' : `${serviceItems.length} 位服務中`);
-  setTxt('trafficReflectionPillBadge', reflectionItems.length === 0 ? '✨ 無人留座' : `${reflectionItems.length} 位靜心中`);
+  setTxt('trafficStationPillBadge', stationItems.length === 0 ? '✨ 0 位' : `${stationItems.length} 位`);
+  setTxt('trafficReminderPillBadge', reminderItems.length === 0 ? '✨ 0 位' : `${reminderItems.length} 位`);
+  setTxt('trafficServicePillBadge', serviceItems.length === 0 ? '✨ 0 位' : `${serviceItems.length} 位`);
+  setTxt('trafficReflectionPillBadge', reflectionItems.length === 0 ? '✨ 0 位' : `${reflectionItems.length} 位`);
 
-  // 1. 渲染中央主舞台：「🏞️ 藍天綠地 ‧ 自由放風大草地」（僅綠燈全部過關同學的動物！）
+  // 1. 渲染全幅主題背景主舞台＋中央自由放風大草地（僅綠燈全部過關同學的寵物！）
   stage.classList.remove(
     'zoo-park-theme-sunny',
     'zoo-park-theme-christmas',
@@ -8175,7 +8180,7 @@ function renderTrafficParkMode(evaluatedList) {
     'zoo-park-theme-midautumn',
     'zoo-park-theme-nationalday'
   );
-  stage.classList.add('zoo-park-stage', 'traffic-park-stage', 'monopoly-green-stage', `zoo-park-theme-${themeKey}`);
+  stage.classList.add('zoo-park-stage', 'traffic-park-stage', 'monopoly-green-stage', 'monopoly-fused-bg-stage', `zoo-park-theme-${themeKey}`);
   stage.setAttribute('data-holiday-theme', themeKey);
 
   const grassActors = [];
@@ -8200,7 +8205,7 @@ function renderTrafficParkMode(evaluatedList) {
   });
 
   const actorsHtml = grassActors.map((a, idx) => {
-    const pos = getOrInitParkActorPosition(a.actorKey, idx, Math.max(1, grassActors.length));
+    const pos = getTrafficCenterMeadowPosition(a.actorKey, idx, Math.max(1, grassActors.length));
     const seatPad = String(a.student.seatNo).padStart(2, '0');
     const evoBadge = getZooEvolutionShortBadge(a.pStatus.stageIndex);
     const svgCode = window.KingdomApp.renderAnimalSVG(a.pType, a.pStatus.stageIndex, {
@@ -8231,7 +8236,7 @@ function renderTrafficParkMode(evaluatedList) {
 
   const allGreenBanner = (totalNonGrassCount === 0 && greenItems.length > 0)
     ? `<div class="absolute top-3 left-1/2 -translate-x-1/2 z-20 bg-white/92 border-2 border-emerald-400 text-emerald-900 px-4 py-1.5 rounded-full text-xs sm:text-sm font-black shadow-md pointer-events-none whitespace-nowrap">🎉 太棒了！全班任務全數完成，所有夥伴都在草地上開心玩耍！</div>`
-    : `<div class="absolute top-2.5 left-3 z-20 bg-white/88 border-2 border-emerald-400 text-emerald-950 px-3 py-1 rounded-full text-xs font-black shadow-xs pointer-events-none">🏞️ 自由放風大草地（${greenItems.length} 位）</div>`;
+    : `<div class="absolute top-3 left-1/2 -translate-x-1/2 z-20 bg-white/88 border-2 border-emerald-400 text-emerald-950 px-3.5 py-1 rounded-full text-xs font-black shadow-sm pointer-events-none whitespace-nowrap">🏞️ 自由放風大草地（${greenItems.length} 位）</div>`;
 
   stage.innerHTML = `
     ${buildZooParkSceneryHtml(themeKey)}
@@ -8249,16 +8254,11 @@ function renderTrafficParkMode(evaluatedList) {
     }, 2200);
   }
 
-  // 2. 渲染四角落正向管教專區：① 任務加油站 ➔ ② 提醒小棧 ➔ ③ 愛班服務站 ➔ ④ 靜心自省屋
-  const renderCornerGrid = (gridEl, items, zoneKey, emptyIcon, emptyTitle, emptySub) => {
+  // 2. 渲染融入背景四角落的「純寵物區」：① 任務加油站 ➔ ② 提醒小棧 ➔ ③ 愛班服務站 ➔ ④ 靜心自省屋
+  const renderCornerGrid = (gridEl, items, zoneKey, emptyText) => {
     if (!gridEl) return;
     if (items.length === 0) {
-      gridEl.innerHTML = `
-        <div class="col-span-full bg-white/75 border-2 border-dashed border-emerald-300 rounded-xl p-3 text-center space-y-0.5">
-          <div class="text-xs sm:text-sm font-black text-emerald-900">${emptyIcon} ${emptyTitle}</div>
-          <div class="text-[11px] font-bold text-emerald-800/85">${emptySub}</div>
-        </div>
-      `;
+      gridEl.innerHTML = `<div class="monopoly-pet-empty-whisper">${emptyText}</div>`;
       return;
     }
     gridEl.innerHTML = items.map(item => buildMonopolyCornerStudentCardHtml(item, zoneKey, {
@@ -8268,38 +8268,10 @@ function renderTrafficParkMode(evaluatedList) {
     })).join('');
   };
 
-  renderCornerGrid(
-    stationGrid,
-    stationItems,
-    'station',
-    '🌈',
-    '目前無人留在任務加油站！',
-    '作業與訂正全都完成，棒棒的！'
-  );
-  renderCornerGrid(
-    reminderGrid,
-    reminderItems,
-    'reminder',
-    '✨',
-    '目前無人留在提醒小棧！',
-    '大家都把叮嚀記在心裡囉！'
-  );
-  renderCornerGrid(
-    serviceGrid,
-    serviceItems,
-    'service',
-    '🌟',
-    '目前無人留在愛班服務站！',
-    '大家準時守規矩，教室亮晶晶！'
-  );
-  renderCornerGrid(
-    reflectionGrid,
-    reflectionItems,
-    'reflection',
-    '🕊️',
-    '目前無人留在靜心自省屋！',
-    '平心靜氣、常規滿分！'
-  );
+  renderCornerGrid(stationGrid, stationItems, 'station', '🌈 全數完成！');
+  renderCornerGrid(reminderGrid, reminderItems, 'reminder', '✨ 無人停留');
+  renderCornerGrid(serviceGrid, serviceItems, 'service', '🌟 無人停留');
+  renderCornerGrid(reflectionGrid, reflectionItems, 'reflection', '🕊️ 無人停留');
 
   renderZooHolidayThemeButtons();
   updateZooParkWalkButtonLabels();
@@ -10609,10 +10581,23 @@ function triggerZooParkWanderStep() {
     activeStages.forEach(stage => {
       const el = stage.querySelector(`.park-pet-actor[data-actor-key="${actorKey}"]`);
       if (!el) return;
-      el.style.left = `${nextX}%`;
-      el.style.top = `${nextY}%`;
-      el.style.zIndex = String(Math.round(nextY * 10));
-      el.classList.toggle('park-pet-facing-left', facingLeft);
+      let targetX = nextX;
+      let targetY = nextY;
+      let targetFacingLeft = facingLeft;
+      if (stage.id === 'trafficParkGreenStage' && typeof clampToTrafficCenterMeadow === 'function') {
+        const curTx = (typeof pos.trafficX === 'number') ? pos.trafficX : nextX;
+        const curTy = (typeof pos.trafficY === 'number') ? pos.trafficY : nextY;
+        const clamped = clampToTrafficCenterMeadow(curTx + (Math.random() * 18 - 9), curTy + (Math.random() * 10 - 5));
+        targetFacingLeft = clamped.x < curTx;
+        pos.trafficX = clamped.x;
+        pos.trafficY = clamped.y;
+        targetX = clamped.x;
+        targetY = clamped.y;
+      }
+      el.style.left = `${targetX}%`;
+      el.style.top = `${targetY}%`;
+      el.style.zIndex = String(Math.round(targetY * 10));
+      el.classList.toggle('park-pet-facing-left', targetFacingLeft);
       el.classList.remove('park-pet-idle');
       el.classList.add('park-pet-walking');
       if (el._walkStopTimer) clearTimeout(el._walkStopTimer);
