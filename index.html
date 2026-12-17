@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261210_v131">
+  <link rel="stylesheet" href="styles.css?v=20261210_v132">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v125 (更新確認標籤)">v131</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v132 (大富翁四角落紅綠燈樂園更新標籤)">v132</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -632,13 +632,13 @@
         <div class="flex flex-wrap items-center gap-2 font-bold">
           <span class="text-xs font-black text-amber-950 hidden sm:inline">分派卡牌：</span>
           <div class="flex items-center space-x-1.5 bg-amber-100/90 p-1 rounded-xl border border-amber-300 shadow-2xs">
-            <button type="button" onclick="openBehaviorCardModal('reflection')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-950 border border-rose-400 text-xs font-black shadow-2xs flex items-center space-x-1 transition" title="為小小兵派發座位自省卡 (紅燈・留座自省)">
+            <button type="button" onclick="openBehaviorCardModal('reflection')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-950 border border-rose-400 text-xs font-black shadow-2xs flex items-center space-x-1 transition" title="為小小兵派發座位自省卡（🟡 黃燈・無法下課，可一次派多張）">
               <span>🪑 派自省</span>
             </button>
-            <button type="button" onclick="openBehaviorCardModal('service')" class="px-2.5 py-1.5 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-950 border border-orange-400 text-xs font-black shadow-2xs flex items-center space-x-1 transition" title="為小小兵指派愛班服務卡 (課間愛班勞動)">
+            <button type="button" onclick="openBehaviorCardModal('service')" class="px-2.5 py-1.5 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-950 border border-orange-400 text-xs font-black shadow-2xs flex items-center space-x-1 transition" title="為小小兵派發愛班服務卡（🟡 黃燈・無法下課，遲到會自動派發，可一次派多張）">
               <span>🧹 派愛班</span>
             </button>
-            <button type="button" onclick="openBehaviorCardModal('reminder')" class="px-2.5 py-1.5 rounded-lg bg-yellow-50 hover:bg-yellow-100 text-amber-950 border border-yellow-400 text-xs font-black shadow-2xs flex items-center space-x-1 transition" title="為小小兵派發常規提醒單 (黃燈・自我提醒)">
+            <button type="button" onclick="openBehaviorCardModal('reminder')" class="px-2.5 py-1.5 rounded-lg bg-yellow-50 hover:bg-yellow-100 text-amber-950 border border-yellow-400 text-xs font-black shadow-2xs flex items-center space-x-1 transition" title="為小小兵派發常規提醒單（🟡 黃燈・無法下課，可一次派多張）">
               <span>📝 派提醒</span>
             </button>
           </div>
@@ -729,20 +729,32 @@
         </div>
       </div>
       <!-- =================================================================== -->
-      <!-- ★ v129：下課紅綠燈 × 藍天綠地萌寵公園（正向管教連動模式：預設呈現）★ -->
-      <!-- 上方：🟢 綠燈夥伴「自由放風大草地」 ｜ 下方：🏡 正向管教「任務加油站 ‧ 專心充電小屋」 -->
+      <!-- ★ v132：下課紅綠燈 × 大富翁四角落萌寵樂園（順時針闖關移動路線）★ -->
+      <!-- 四角落：① 左上 任務加油站 ➔ ② 右上 提醒小棧 ➔ ③ 右下 愛班服務站 ➔ ④ 左下 靜心自省屋 ➔ 正中央 🏞️ 藍天綠地大草地 -->
       <!-- =================================================================== -->
-      <div id="trafficParkModeWrap" class="space-y-3">
-        <!-- 公園與節日主題快捷控制條 -->
-        <div class="bg-white/90 border-2 border-emerald-300 rounded-2xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-xs">
-          <div class="flex flex-wrap items-center gap-2 text-xs font-black">
+      <div id="trafficParkModeWrap" class="space-y-2.5">
+        <!-- 公園與節日主題快捷控制條 + 五區人數即時統計 -->
+        <div class="bg-white/95 border-2 border-emerald-300 rounded-2xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-xs">
+          <div class="flex flex-wrap items-center gap-1.5 text-xs font-black">
             <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-400 flex items-center space-x-1">
               <span>🏞️</span>
-              <span>草地自由放風：<strong id="trafficParkGreenCount">0</strong> 位</span>
+              <span>草地放風：<strong id="trafficParkGreenCount">0</strong></span>
             </span>
             <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-950 border border-amber-400 flex items-center space-x-1">
-              <span>🏡</span>
-              <span>任務加油站：<strong id="trafficParkStationCount">0</strong> 位</span>
+              <span>①🏡</span>
+              <span>加油站：<strong id="trafficParkStationCount">0</strong></span>
+            </span>
+            <span class="px-2.5 py-1 rounded-full bg-yellow-100 text-yellow-950 border border-yellow-400 flex items-center space-x-1">
+              <span>②📝</span>
+              <span>提醒單：<strong id="trafficParkReminderCount">0</strong></span>
+            </span>
+            <span class="px-2.5 py-1 rounded-full bg-orange-100 text-orange-950 border border-orange-400 flex items-center space-x-1">
+              <span>③🧹</span>
+              <span>愛班服務：<strong id="trafficParkServiceCount">0</strong></span>
+            </span>
+            <span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-950 border border-rose-400 flex items-center space-x-1">
+              <span>④🪑</span>
+              <span>自省屋：<strong id="trafficParkReflectionCount">0</strong></span>
             </span>
           </div>
           <!-- 8 大台灣節日主題切換列（與公園同步） -->
@@ -759,45 +771,185 @@
           </div>
         </div>
 
-        <!-- 公園一體化動畫世界：上方「🏞️ 藍天綠地自由放風草地」＋下方「🏡 任務加油站動畫木屋（忙碌寫任務中）」 -->
-        <div id="trafficParkAnimatedWorld" class="traffic-park-world">
-          <!-- 1. 上方主舞台：🏞️ 藍天綠地 ‧ 自由放風大草地（僅綠燈准許下課同學的動物在此開心玩耍！） -->
-          <div id="trafficParkGreenStage" class="zoo-park-stage traffic-park-stage zoo-park-theme-sunny relative w-full overflow-hidden">
-            <!-- 動態由 renderTrafficParkMode() 渲染節日背景與綠燈漫步動物 -->
+        <!-- ★ 大富翁四角落棋盤動畫世界：四角落順時針闖關專區 ＋ 正中央藍天綠地大草地 ★ -->
+        <div id="trafficParkAnimatedWorld" class="traffic-park-world monopoly-park-board">
+          <!-- 棋盤頂部順時針闖關路線指引帶 -->
+          <div class="monopoly-route-ribbon px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs font-black">
+            <div class="flex flex-wrap items-center gap-1.5 text-amber-950">
+              <span class="px-2 py-0.5 rounded-full bg-amber-300/90 border border-amber-500 shadow-2xs">🎲 闖關順序</span>
+              <span class="px-2 py-0.5 rounded-lg bg-amber-100 border border-amber-400 text-amber-950">① 🏡 加油站</span>
+              <span class="text-amber-700 font-black">➔</span>
+              <span class="px-2 py-0.5 rounded-lg bg-yellow-100 border border-yellow-400 text-yellow-950">② 📝 提醒單</span>
+              <span class="text-amber-700 font-black">➔</span>
+              <span class="px-2 py-0.5 rounded-lg bg-orange-100 border border-orange-400 text-orange-950">③ 🧹 愛班卡</span>
+              <span class="text-amber-700 font-black">➔</span>
+              <span class="px-2 py-0.5 rounded-lg bg-rose-100 border border-rose-400 text-rose-950">④ 🪑 自省卡</span>
+              <span class="text-emerald-700 font-black">➔</span>
+              <span class="px-2 py-0.5 rounded-lg bg-emerald-100 border border-emerald-400 text-emerald-950">🏞️ 草地放風！</span>
+            </div>
+            <span class="text-[11px] font-bold text-amber-900 bg-white/80 px-2.5 py-0.5 rounded-full border border-amber-300">
+              🟡 愛班卡／自省卡／提醒單皆為黃燈（無法下課）
+            </span>
           </div>
 
-          <!-- 2. 下方公園附屬動畫木屋區：🏡 任務加油站 ‧ 專心充電小屋（尚未完成任務的動物在此振筆疾書忙碌完成任務中！） -->
-          <div id="trafficParkStationBox" class="traffic-mission-station traffic-station-animated-zone">
-            <div class="traffic-station-wood-roof"></div>
-            <div class="p-3.5 sm:p-4 space-y-2.5 relative z-10">
-              <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b-2 border-amber-300/80">
-                <div class="flex items-center space-x-2.5">
-                  <div class="relative shrink-0">
-                    <span class="text-2xl sm:text-3xl">🏡</span>
-                    <span class="station-chimney-puff absolute -top-2 right-0 text-xs">💭</span>
-                  </div>
-                  <div>
-                    <div class="flex flex-wrap items-center gap-1.5">
-                      <h3 class="text-base sm:text-lg font-black text-amber-950 tracking-wide">
-                        任務加油站 ‧ 專心充電小屋
-                      </h3>
-                      <span id="trafficStationPillBadge" class="text-xs font-black px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-950 border border-amber-400">
-                        0 位夥伴努力中
-                      </span>
+          <!-- 大富翁棋盤主體：上排（①左上 ➔ ②右上）｜中排（④➔草地 ｜ 🏞️中央大草地 ｜ ②➔③）｜下排（④左下 ⬅ ③右下） -->
+          <div class="monopoly-board-frame p-2.5 sm:p-3 space-y-2.5">
+            <!-- 【上排角落軌道】：左上 ① 任務加油站 ──➔ 右上 ② 提醒小棧 -->
+            <div class="monopoly-top-row grid grid-cols-1 lg:grid-cols-[1fr_64px_1fr] gap-2.5 items-stretch">
+              <!-- ① 左上角：🏡 任務加油站 ‧ 專心充電小屋（作業未交／待訂正） -->
+              <div id="trafficParkStationBox" class="traffic-mission-station traffic-station-animated-zone monopoly-corner-zone monopoly-corner-station">
+                <div class="traffic-station-wood-roof"></div>
+                <div class="p-3 space-y-2 relative z-10">
+                  <div class="flex items-center justify-between gap-2 pb-1.5 border-b-2 border-amber-300/80">
+                    <div class="flex items-center space-x-2 min-w-0">
+                      <span class="monopoly-step-badge bg-amber-600 text-white">①</span>
+                      <div class="relative shrink-0">
+                        <span class="text-xl sm:text-2xl">🏡</span>
+                        <span class="station-chimney-puff absolute -top-2 right-0 text-[10px]">💭</span>
+                      </div>
+                      <div class="min-w-0">
+                        <h3 class="text-sm sm:text-base font-black text-amber-950 leading-tight truncate">
+                          任務加油站 ‧ 專心充電小屋
+                        </h3>
+                        <p class="text-[11px] font-bold text-amber-900/85 truncate">
+                          ✏️ 作業未交／訂正忙碌衝刺中（點頭像可登記補交或訂正）
+                        </p>
+                      </div>
                     </div>
-                    <p class="text-xs font-bold text-amber-900/90 mt-0.5">
-                      ✏️ 夥伴正在充電書桌前忙碌寫任務中！完成作業／訂正後立刻放下鉛筆奔回上方草地玩耍！（點擊卡片可登記完成）
-                    </p>
+                    <span id="trafficStationPillBadge" class="text-[11px] font-black px-2 py-0.5 rounded-full bg-amber-200 text-amber-950 border border-amber-400 shrink-0 whitespace-nowrap">
+                      0 位努力中
+                    </span>
+                  </div>
+                  <div id="trafficParkStationGrid" class="grid grid-cols-1 xl:grid-cols-2 gap-2">
+                    <!-- 動態由 renderTrafficParkMode() 渲染 ① 加油站忙碌動物 -->
                   </div>
                 </div>
-                <span class="text-[11px] font-black text-emerald-800 bg-emerald-100/95 px-2.5 py-1 rounded-xl border border-emerald-300 hidden md:inline-flex items-center space-x-1 shadow-2xs">
-                  <span>🌈</span>
-                  <span>任務完成 ➔ 夥伴跳回草地！</span>
-                </span>
               </div>
-              <!-- 加油站動畫書桌工位網格（動物振筆疾書忙碌動畫 + 清楚大字任務清單） -->
-              <div id="trafficParkStationGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5">
-                <!-- 動態由 renderTrafficParkMode() 渲染忙碌完成任務的夥伴動畫書桌卡片 -->
+
+              <!-- 上排順時針棋盤路徑：① ➔ ② -->
+              <div class="monopoly-path-connector monopoly-path-horizontal hidden lg:flex flex-col items-center justify-center" aria-hidden="true">
+                <div class="monopoly-path-tiles-h">
+                  <span class="monopoly-tile-dot"></span>
+                  <span class="monopoly-path-arrow-pill bg-amber-100 border-amber-400 text-amber-900">①➔②</span>
+                  <span class="monopoly-tile-dot"></span>
+                </div>
+              </div>
+
+              <!-- ② 右上角：📝 提醒小棧 ‧ 叮嚀抄寫站（提醒單・🟡 黃燈） -->
+              <div id="trafficParkReminderBox" class="monopoly-corner-zone monopoly-corner-reminder">
+                <div class="monopoly-corner-roof monopoly-roof-reminder"></div>
+                <div class="p-3 space-y-2 relative z-10">
+                  <div class="flex items-center justify-between gap-2 pb-1.5 border-b-2 border-yellow-300/90">
+                    <div class="flex items-center space-x-2 min-w-0">
+                      <span class="monopoly-step-badge bg-yellow-500 text-amber-950">②</span>
+                      <span class="text-xl sm:text-2xl shrink-0">📝</span>
+                      <div class="min-w-0">
+                        <h3 class="text-sm sm:text-base font-black text-yellow-950 leading-tight truncate">
+                          提醒小棧 ‧ 叮嚀抄寫站
+                        </h3>
+                        <p class="text-[11px] font-bold text-yellow-900/85 truncate">
+                          🟡 常規提醒單（黃燈・無法下課，寫完後前進愛班服務站）
+                        </p>
+                      </div>
+                    </div>
+                    <span id="trafficReminderPillBadge" class="text-[11px] font-black px-2 py-0.5 rounded-full bg-yellow-200 text-yellow-950 border border-yellow-400 shrink-0 whitespace-nowrap">
+                      0 位書寫中
+                    </span>
+                  </div>
+                  <div id="trafficParkReminderGrid" class="grid grid-cols-1 xl:grid-cols-2 gap-2">
+                    <!-- 動態由 renderTrafficParkMode() 渲染 ② 提醒單動物 -->
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 【中排核心主舞台】：左軌道 ④➔🏞️ ｜ 正中央 🏞️ 藍天綠地自由放風大草地 ｜ 右軌道 ②➔③ -->
+            <div class="monopoly-center-row grid grid-cols-1 lg:grid-cols-[44px_1fr_44px] gap-2 items-stretch">
+              <!-- 左側順時針匯入草地軌道：④ ➔ 🏞️ -->
+              <div class="monopoly-path-connector monopoly-path-vertical hidden lg:flex flex-col items-center justify-center" aria-hidden="true">
+                <span class="monopoly-tile-dot"></span>
+                <span class="monopoly-path-arrow-pill monopoly-path-vertical-pill bg-emerald-100 border-emerald-400 text-emerald-900">🏞️<br>▲<br>④</span>
+                <span class="monopoly-tile-dot"></span>
+              </div>
+
+              <!-- 正中央：🏞️ 藍天綠地 ‧ 自由放風大草地（僅 🟢 綠燈全部完成同學的動物在此漫步！） -->
+              <div class="monopoly-center-park-wrap relative rounded-2xl overflow-hidden border-[3px] border-emerald-400 shadow-lg">
+                <div id="trafficParkGreenStage" class="zoo-park-stage traffic-park-stage monopoly-green-stage zoo-park-theme-sunny relative w-full overflow-hidden">
+                  <!-- 動態由 renderTrafficParkMode() 渲染節日背景與綠燈漫步動物 -->
+                </div>
+              </div>
+
+              <!-- 右側順時針向下軌道：② ➔ ③ -->
+              <div class="monopoly-path-connector monopoly-path-vertical hidden lg:flex flex-col items-center justify-center" aria-hidden="true">
+                <span class="monopoly-tile-dot"></span>
+                <span class="monopoly-path-arrow-pill monopoly-path-vertical-pill bg-orange-100 border-orange-400 text-orange-900">②<br>▼<br>③</span>
+                <span class="monopoly-tile-dot"></span>
+              </div>
+            </div>
+
+            <!-- 【下排角落軌道】：左下 ④ 靜心自省屋 ⬅── 右下 ③ 愛班服務站 -->
+            <div class="monopoly-bottom-row grid grid-cols-1 lg:grid-cols-[1fr_64px_1fr] gap-2.5 items-stretch">
+              <!-- ④ 左下角：🪑 靜心自省屋 ‧ 能量沉澱區（自省卡・🟡 黃燈） -->
+              <div id="trafficParkReflectionBox" class="monopoly-corner-zone monopoly-corner-reflection">
+                <div class="monopoly-corner-roof monopoly-roof-reflection"></div>
+                <div class="p-3 space-y-2 relative z-10">
+                  <div class="flex items-center justify-between gap-2 pb-1.5 border-b-2 border-rose-300/80">
+                    <div class="flex items-center space-x-2 min-w-0">
+                      <span class="monopoly-step-badge bg-rose-500 text-white">④</span>
+                      <span class="text-xl sm:text-2xl shrink-0">🪑</span>
+                      <div class="min-w-0">
+                        <h3 class="text-sm sm:text-base font-black text-rose-950 leading-tight truncate">
+                          靜心自省屋 ‧ 能量沉澱區
+                        </h3>
+                        <p class="text-[11px] font-bold text-rose-900/85 truncate">
+                          🟡 座位自省卡（黃燈・無法下課，最後一關完成即可回草地！）
+                        </p>
+                      </div>
+                    </div>
+                    <span id="trafficReflectionPillBadge" class="text-[11px] font-black px-2 py-0.5 rounded-full bg-rose-200 text-rose-950 border border-rose-400 shrink-0 whitespace-nowrap">
+                      0 位靜心中
+                    </span>
+                  </div>
+                  <div id="trafficParkReflectionGrid" class="grid grid-cols-1 xl:grid-cols-2 gap-2">
+                    <!-- 動態由 renderTrafficParkMode() 渲染 ④ 自省屋動物 -->
+                  </div>
+                </div>
+              </div>
+
+              <!-- 下排順時針棋盤路徑：④ ⬅ ③ -->
+              <div class="monopoly-path-connector monopoly-path-horizontal hidden lg:flex flex-col items-center justify-center" aria-hidden="true">
+                <div class="monopoly-path-tiles-h">
+                  <span class="monopoly-tile-dot"></span>
+                  <span class="monopoly-path-arrow-pill bg-rose-100 border-rose-400 text-rose-900">④⬅③</span>
+                  <span class="monopoly-tile-dot"></span>
+                </div>
+              </div>
+
+              <!-- ③ 右下角：🧹 愛班服務站 ‧ 熱心打掃區（愛班卡・🟡 黃燈，遲到自動進駐） -->
+              <div id="trafficParkServiceBox" class="monopoly-corner-zone monopoly-corner-service">
+                <div class="monopoly-corner-roof monopoly-roof-service"></div>
+                <div class="p-3 space-y-2 relative z-10">
+                  <div class="flex items-center justify-between gap-2 pb-1.5 border-b-2 border-orange-300/80">
+                    <div class="flex items-center space-x-2 min-w-0">
+                      <span class="monopoly-step-badge bg-orange-500 text-white">③</span>
+                      <span class="text-xl sm:text-2xl shrink-0">🧹</span>
+                      <div class="min-w-0">
+                        <h3 class="text-sm sm:text-base font-black text-orange-950 leading-tight truncate">
+                          愛班服務站 ‧ 熱心打掃區
+                        </h3>
+                        <p class="text-[11px] font-bold text-orange-900/85 truncate">
+                          🟡 愛班服務卡（黃燈・遲到自動派發，服務完畢前往靜心自省屋）
+                        </p>
+                      </div>
+                    </div>
+                    <span id="trafficServicePillBadge" class="text-[11px] font-black px-2 py-0.5 rounded-full bg-orange-200 text-orange-950 border border-orange-400 shrink-0 whitespace-nowrap">
+                      0 位服務中
+                    </span>
+                  </div>
+                  <div id="trafficParkServiceGrid" class="grid grid-cols-1 xl:grid-cols-2 gap-2">
+                    <!-- 動態由 renderTrafficParkMode() 渲染 ③ 愛班服務站動物 -->
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -4280,20 +4432,41 @@
       </div>
       <form onsubmit="submitBehaviorCards(event)" class="overflow-y-auto p-4 sm:p-5 space-y-4 text-sm flex-1">
         <div>
-          <label class="block font-black text-amber-950 mb-1.5">派發卡牌類型：</label>
+          <label class="block font-black text-amber-950 mb-1.5">派發卡牌類型（皆為 🟡 黃燈・無法下課）：</label>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <label class="flex items-center space-x-2 p-2.5 rounded-xl border-2 border-rose-300 bg-rose-50 cursor-pointer font-black text-rose-950 text-xs sm:text-sm">
               <input type="radio" name="behaviorCardType" value="reflection" checked class="text-rose-600 focus:ring-rose-500">
-              <span>🪑 座位自省卡 (紅燈)</span>
+              <span>🪑 座位自省卡 (黃燈)</span>
             </label>
             <label class="flex items-center space-x-2 p-2.5 rounded-xl border-2 border-orange-300 bg-orange-50 cursor-pointer font-black text-orange-950 text-xs sm:text-sm">
               <input type="radio" name="behaviorCardType" value="service" class="text-orange-600 focus:ring-orange-500">
-              <span>🧹 愛班服務卡 (勞動)</span>
+              <span>🧹 愛班服務卡 (黃燈)</span>
             </label>
             <label class="flex items-center space-x-2 p-2.5 rounded-xl border-2 border-yellow-400 bg-yellow-50 cursor-pointer font-black text-amber-950 text-xs sm:text-sm">
               <input type="radio" name="behaviorCardType" value="reminder" class="text-yellow-600 focus:ring-yellow-500">
-              <span>📝 常規提醒單</span>
+              <span>📝 常規提醒單 (黃燈)</span>
             </label>
+          </div>
+        </div>
+        <!-- ★ v132：一次派發多張卡牌張數設定 ★ -->
+        <div class="p-3 bg-amber-50/90 rounded-xl border-2 border-amber-300 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="behaviorCardQuantityInput" class="font-black text-amber-950 text-xs sm:text-sm flex items-center space-x-1">
+              <span>🃏 每位派發張數（一次可派多張）：</span>
+            </label>
+            <span class="text-[11px] font-bold text-amber-800">1 ~ 10 張</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center space-x-1 shrink-0">
+              <input type="number" id="behaviorCardQuantityInput" min="1" max="10" value="1" class="w-16 px-2.5 py-1.5 rounded-lg border-2 border-amber-400 bg-white font-black text-center text-amber-950 focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-inner">
+              <span class="font-black text-amber-950 text-sm">張</span>
+            </div>
+            <div id="behaviorCardQuantityShortcuts" class="flex flex-wrap items-center gap-1.5 text-xs">
+              <button type="button" data-qty="1" onclick="setBehaviorCardQuantity(1)" class="behavior-qty-btn px-2.5 py-1 rounded-lg border-2 border-amber-500 bg-amber-400 text-amber-950 font-black transition cursor-pointer">1張</button>
+              <button type="button" data-qty="2" onclick="setBehaviorCardQuantity(2)" class="behavior-qty-btn px-2.5 py-1 rounded-lg border border-amber-300 bg-white hover:bg-amber-100 text-amber-950 font-black transition cursor-pointer">2張</button>
+              <button type="button" data-qty="3" onclick="setBehaviorCardQuantity(3)" class="behavior-qty-btn px-2.5 py-1 rounded-lg border border-amber-300 bg-white hover:bg-amber-100 text-amber-950 font-black transition cursor-pointer">3張</button>
+              <button type="button" data-qty="5" onclick="setBehaviorCardQuantity(5)" class="behavior-qty-btn px-2.5 py-1 rounded-lg border border-amber-300 bg-white hover:bg-amber-100 text-amber-950 font-black transition cursor-pointer">5張</button>
+            </div>
           </div>
         </div>
         <div>
@@ -6256,8 +6429,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261210_v131"></script>
-  <script src="ui.js?v=20261210_v131"></script>
+  <script src="app.js?v=20261210_v132"></script>
+  <script src="ui.js?v=20261210_v132"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {

@@ -5552,23 +5552,95 @@ class KingdomStore {
     return b.reflectionCount;
   }
 
-  addServiceCard(studentId, reason = "遲到") {
+  addServiceCard(studentId, reason = "遲到", options = {}) {
     if (!this.data.behaviorCards) this.data.behaviorCards = {};
     if (!this.data.behaviorCards[studentId]) {
-      this.data.behaviorCards[studentId] = { reflectionCount: 0, serviceCount: 0, reflectionReasons: [], serviceReasons: [], dismissedHwCards: {} };
+      this.data.behaviorCards[studentId] = { reflectionCount: 0, serviceCount: 0, reflectionReasons: [], serviceReasons: [], dismissedHwCards: {}, dismissedLateDates: {} };
     }
     const b = this.data.behaviorCards[studentId];
     if (!Array.isArray(b.serviceReasons)) b.serviceReasons = [];
+    const todayStr = (options && options.date) || getTodayDateString();
+    const isAutoLate = Boolean(options && options.isAutoLate);
     b.serviceReasons.push({
       text: reason || "遲到",
-      date: getTodayDateString(),
-      time: new Date().toTimeString().slice(0, 5)
+      date: todayStr,
+      time: new Date().toTimeString().slice(0, 5),
+      isAutoLate
     });
     b.serviceCount = b.serviceReasons.length;
     b.serviceCard = true;
     b.serviceReason = b.serviceReasons.map(r => r.text).join('、');
-    this.save();
+    if (!(options && options.skipSave)) {
+      this.save();
+    }
     return b.serviceCount;
+  }
+
+  // v132：確保今日遲到學生自動派發 1 張「遲到」愛班卡（同日不重複派發，且若導師手動核銷過當日遲到則不強制覆派）
+  ensureLateAttendanceServiceCard(studentId, dateStr = null, { saveQuietly = false } = {}) {
+    const today = dateStr || getTodayDateString();
+    const student = this.data.students.find(s => String(s.id) === String(studentId) || String(s.seatNo) === String(studentId));
+    if (!student) return false;
+    const sId = student.id;
+    const seatNo = student.seatNo;
+    const att = (this.data.attendance && this.data.attendance[today] && (this.data.attendance[today][sId] || this.data.attendance[today][seatNo])) || null;
+    if (!att || att.status !== 'late') return false;
+
+    if (!this.data.behaviorCards) this.data.behaviorCards = {};
+    if (!this.data.behaviorCards[sId]) {
+      this.data.behaviorCards[sId] = { reflectionCount: 0, serviceCount: 0, reflectionReasons: [], serviceReasons: [], dismissedHwCards: {}, dismissedLateDates: {} };
+    }
+    const b = this.data.behaviorCards[sId];
+    if (!Array.isArray(b.serviceReasons)) b.serviceReasons = [];
+    if (!b.dismissedLateDates || typeof b.dismissedLateDates !== 'object') b.dismissedLateDates = {};
+
+    // 若導師已核銷當日遲到愛班卡，或今日已有遲到愛班卡，則不重複自動派發
+    if (b.dismissedLateDates[today]) return false;
+    const alreadyHasTodayLate = b.serviceReasons.some(r => r && r.date === today && (r.isAutoLate || String(r.text || '').includes('遲到')));
+    if (alreadyHasTodayLate) return false;
+
+    this.addServiceCard(sId, "遲到", { date: today, isAutoLate: true, skipSave: saveQuietly });
+    return true;
+  }
+
+  // v132：同步全班今日遲到打卡自動派發愛班卡（支援跨裝置同步後自動對齊）
+  syncAllLateServiceCards({ dateStr = null, saveQuietly = true } = {}) {
+    const today = dateStr || getTodayDateString();
+    let changed = false;
+    (this.data.students || []).forEach(st => {
+      if (this.ensureLateAttendanceServiceCard(st.id, today, { saveQuietly: true })) {
+        changed = true;
+      }
+    });
+    if (changed && !saveQuietly) {
+      this.save();
+    } else if (changed && saveQuietly) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(this.data)); } catch (_) {}
+    }
+    return changed;
+  }
+
+  // v132：一次派發多張卡牌（支援自省卡 / 愛班卡 / 提醒單，一次可派 1~10 張給多位學生）
+  issueBehaviorCardsBatch(studentIds, { type = 'reflection', reason = '', targetCount = 50, quantity = 1 } = {}) {
+    const qty = Math.min(10, Math.max(1, parseInt(quantity, 10) || 1));
+    const ids = Array.isArray(studentIds) ? studentIds : [studentIds];
+    let totalIssued = 0;
+    ids.forEach(rawId => {
+      const student = this.data.students.find(s => String(s.id) === String(rawId) || String(s.seatNo) === String(rawId));
+      if (!student) return;
+      const sid = student.id;
+      for (let i = 0; i < qty; i++) {
+        if (type === 'reflection') {
+          this.addReflectionCard(sid, reason || '常規違規');
+        } else if (type === 'service') {
+          this.addServiceCard(sid, reason || '愛班服務');
+        } else if (type === 'reminder') {
+          this.addReminderSlip(sid, { reason: reason || '常規提醒', content: reason || '常規提醒', targetCount });
+        }
+        totalIssued++;
+      }
+    });
+    return { studentCount: ids.length, quantity: qty, totalIssued };
   }
 
   // 導師手動移除愛班卡一張（由最新一筆移除）
@@ -5576,8 +5648,12 @@ class KingdomStore {
     if (!this.data.behaviorCards || !this.data.behaviorCards[studentId]) return 0;
     const b = this.data.behaviorCards[studentId];
     if (!Array.isArray(b.serviceReasons)) b.serviceReasons = [];
+    if (!b.dismissedLateDates || typeof b.dismissedLateDates !== 'object') b.dismissedLateDates = {};
     if (b.serviceReasons.length > 0) {
-      b.serviceReasons.pop();
+      const removed = b.serviceReasons.pop();
+      if (removed && removed.date && (removed.isAutoLate || String(removed.text || '').includes('遲到'))) {
+        b.dismissedLateDates[removed.date] = true;
+      }
     }
     b.serviceCount = b.serviceReasons.length;
     b.serviceCard = b.serviceCount > 0;
@@ -5591,8 +5667,12 @@ class KingdomStore {
     if (!this.data.behaviorCards || !this.data.behaviorCards[studentId]) return 0;
     const b = this.data.behaviorCards[studentId];
     if (!Array.isArray(b.serviceReasons)) b.serviceReasons = [];
+    if (!b.dismissedLateDates || typeof b.dismissedLateDates !== 'object') b.dismissedLateDates = {};
     if (index >= 0 && index < b.serviceReasons.length) {
-      b.serviceReasons.splice(index, 1);
+      const [removed] = b.serviceReasons.splice(index, 1);
+      if (removed && removed.date && (removed.isAutoLate || String(removed.text || '').includes('遲到'))) {
+        b.dismissedLateDates[removed.date] = true;
+      }
     }
     b.serviceCount = b.serviceReasons.length;
     b.serviceCard = b.serviceCount > 0;
@@ -5619,6 +5699,14 @@ class KingdomStore {
       b.reflectionReasons = [];
     }
     if (type === 'all' || type === 'service') {
+      if (!b.dismissedLateDates || typeof b.dismissedLateDates !== 'object') b.dismissedLateDates = {};
+      if (Array.isArray(b.serviceReasons)) {
+        b.serviceReasons.forEach(r => {
+          if (r && r.date && (r.isAutoLate || String(r.text || '').includes('遲到'))) {
+            b.dismissedLateDates[r.date] = true;
+          }
+        });
+      }
       b.serviceCount = 0;
       b.serviceCard = false;
       b.serviceReason = "";
@@ -5652,6 +5740,14 @@ class KingdomStore {
         b.reflectionReasons = [];
       }
       if (type === 'all' || type === 'service') {
+        if (!b.dismissedLateDates || typeof b.dismissedLateDates !== 'object') b.dismissedLateDates = {};
+        if (Array.isArray(b.serviceReasons)) {
+          b.serviceReasons.forEach(r => {
+            if (r && r.date && (r.isAutoLate || String(r.text || '').includes('遲到'))) {
+              b.dismissedLateDates[r.date] = true;
+            }
+          });
+        }
         b.serviceCount = 0;
         b.serviceCard = false;
         b.serviceReason = "";
@@ -5821,19 +5917,19 @@ class KingdomStore {
       };
     }
 
-    // 依規則嚴格判定：
-    // A. 作業未繳交或是上課表現不佳有座位自省卡者 -> 紅燈 (需在座位上反省)
-    if (hasReflection || missingList.length > 0) {
+    // 依 v132 規則嚴格判定：
+    // A. 作業未繳交 -> 🔴 紅燈（無法下課，進駐 ① 任務加油站）
+    if (missingList.length > 0) {
       const reasons = [];
-      if (bCard.reflectionReasons && bCard.reflectionReasons.length > 0) {
-        reasons.push(...bCard.reflectionReasons.map(r => r.text));
-      } else if (reflectionReason) {
-        reasons.push(reflectionReason);
-      } else if (missingList.length > 0) {
-        reasons.push(...missingList.map(h => `作業未交（${h.title || h.presetName || '日常作業'}）`));
-      }
+      reasons.push(...missingList.map(h => `作業未交（${h.title || h.presetName || '日常作業'}）`));
       if (hasReminder) {
         reasons.push(...pendingSlips.map(s => `提醒單待寫（${s.content || s.reason}*${s.targetCount}次）`));
+      }
+      if (hasService) {
+        reasons.push(`愛班卡×${serviceCount}`);
+      }
+      if (hasReflection) {
+        reasons.push(`自省卡×${reflectionCount}`);
       }
       const shortReason = reasons.join('、');
 
@@ -5863,14 +5959,26 @@ class KingdomStore {
       };
     }
 
-    // B. 若是有待訂正的項目或有未完成提醒單 -> 黃燈 (需先完成訂正或完成提醒單)
-    if (revisionList.length > 0 || hasReminder) {
+    // B. v132：待訂正作業、或有提醒單、或有愛班卡、或有自省卡 -> 🟡 黃燈（無法下課，依序前往加油站➔提醒單➔愛班卡➔自省卡）
+    if (revisionList.length > 0 || hasReminder || hasService || hasReflection) {
       const yellowReasons = [];
       if (revisionList.length > 0) {
         yellowReasons.push(...revisionList.map(h => `${getShortHwName(h)}訂正未繳交`));
       }
       if (hasReminder) {
-        yellowReasons.push(...pendingSlips.map(s => `提醒單待寫（${s.content || s.reason}*${s.targetCount}次）`));
+        yellowReasons.push(...pendingSlips.map(s => `提醒單（${s.content || s.reason}*${s.targetCount}次）`));
+      }
+      if (hasService) {
+        const srvDetail = (bCard.serviceReasons && bCard.serviceReasons.length > 0)
+          ? bCard.serviceReasons.map(r => r.text).join('、')
+          : (serviceReason || '愛班服務');
+        yellowReasons.push(`愛班卡×${serviceCount}（${srvDetail}）`);
+      }
+      if (hasReflection) {
+        const refDetail = (bCard.reflectionReasons && bCard.reflectionReasons.length > 0)
+          ? bCard.reflectionReasons.map(r => r.text).join('、')
+          : (reflectionReason || '靜心自省');
+        yellowReasons.push(`自省卡×${reflectionCount}（${refDetail}）`);
       }
       const shortReason = yellowReasons.join('、');
       return {
@@ -5880,10 +5988,10 @@ class KingdomStore {
         shortReason,
         badgeClass: 'badge-late',
         cardClass: 'traffic-card-yellow',
-        desc: `⚠️ 無法下課原因：${shortReason}，請在座位上完成！`,
-        hasReflection: false,
-        reflectionCount: 0,
-        reflectionReason: '',
+        desc: `⚠️ 無法下課原因：${shortReason}，完成任務後即可回到草地玩耍！`,
+        hasReflection,
+        reflectionCount,
+        reflectionReason,
         hasService,
         serviceCount,
         serviceReason,
