@@ -2075,14 +2075,6 @@ function handleMorningSeatCheckIn(studentId, seatNo) {
     const timeStr = `${hours}:${minutes}`;
     const isLate = timeStr > lateThreshold;
 
-    if (isLate) {
-      if (typeof window.KingdomApp.store.ensureLateAttendanceServiceCard === 'function') {
-        window.KingdomApp.store.ensureLateAttendanceServiceCard(studentId, todayStr);
-      } else {
-        window.KingdomApp.store.addServiceCard(studentId, "遲到");
-      }
-    }
-
     const attRecord = {
       status: isLate ? 'late' : 'present',
       checkInTime: timeStr,
@@ -2091,6 +2083,14 @@ function handleMorningSeatCheckIn(studentId, seatNo) {
     window.KingdomApp.store.data.attendance[todayStr][studentId] = attRecord;
     if (targetSeatNo !== undefined && targetSeatNo !== null && String(targetSeatNo) !== String(studentId)) {
       window.KingdomApp.store.data.attendance[todayStr][targetSeatNo] = { ...attRecord };
+    }
+
+    if (isLate) {
+      if (typeof window.KingdomApp.store.ensureLateAttendanceServiceCard === 'function') {
+        window.KingdomApp.store.ensureLateAttendanceServiceCard(studentId, todayStr, { saveQuietly: true });
+      } else {
+        window.KingdomApp.store.addServiceCard(studentId, `${todayStr.slice(5).replace('-', '/')} 遲到`, { date: todayStr, isAutoLate: true, skipSave: true });
+      }
     }
 
     window.KingdomApp.store.syncHomeworkReflectionCards(studentId);
@@ -2205,18 +2205,18 @@ function changeMorningAttendanceStatus(targetStatus) {
     });
     showToast(`🟢 已將【${student.name}】更改為：準時出席！`, "✨");
   } else if (targetStatus === 'late') {
-    if (prev.status !== 'late') {
-      if (typeof window.KingdomApp.store.ensureLateAttendanceServiceCard === 'function') {
-        window.KingdomApp.store.ensureLateAttendanceServiceCard(studentId, todayStr);
-      } else {
-        window.KingdomApp.store.addServiceCard(studentId, "遲到");
-      }
-    }
     setAttBoth({
       status: 'late',
       checkInTime: prev.checkInTime || '07:45',
       note: '導師更改為遲到'
     });
+    if (prev.status !== 'late') {
+      if (typeof window.KingdomApp.store.ensureLateAttendanceServiceCard === 'function') {
+        window.KingdomApp.store.ensureLateAttendanceServiceCard(studentId, todayStr, { saveQuietly: true, forceIfManual: true });
+      } else {
+        window.KingdomApp.store.addServiceCard(studentId, `${todayStr.slice(5).replace('-', '/')} 遲到`, { date: todayStr, isAutoLate: true, skipSave: true });
+      }
+    }
     showToast(`🟡 已將【${student.name}】更改為：遲到（已自動派發愛班卡・黃燈無法下課）！`, "⏳");
   } else if (targetStatus === 'leave') {
     setAttBoth({
@@ -2225,21 +2225,26 @@ function changeMorningAttendanceStatus(targetStatus) {
       leaveScope: 'day',
       note: '導師更改為告假在府'
     });
-    showToast(`🏖️ 已將【${student.name}】更改為：告假在府！`, "🏖️");
+    const canceledLate = (typeof window.KingdomApp.store.removeAutoLateServiceCardForDate === 'function')
+      ? window.KingdomApp.store.removeAutoLateServiceCardForDate(studentId, todayStr, { saveQuietly: true })
+      : false;
+    showToast(canceledLate
+      ? `🏖️ 已將【${student.name}】更改為：告假在府（已自動取消遲到愛班卡）！`
+      : `🏖️ 已將【${student.name}】更改為：告假在府！`, "🏖️");
   } else if (targetStatus === 'now') {
     const isLate = timeStr > lateThreshold;
-    if (isLate && prev.status !== 'late') {
-      if (typeof window.KingdomApp.store.ensureLateAttendanceServiceCard === 'function') {
-        window.KingdomApp.store.ensureLateAttendanceServiceCard(studentId, todayStr);
-      } else {
-        window.KingdomApp.store.addServiceCard(studentId, "遲到");
-      }
-    }
     setAttBoth({
       status: isLate ? 'late' : 'present',
       checkInTime: timeStr,
       note: isLate ? `晨檢遲到 (${timeStr})` : '晨檢準時'
     });
+    if (isLate && prev.status !== 'late') {
+      if (typeof window.KingdomApp.store.ensureLateAttendanceServiceCard === 'function') {
+        window.KingdomApp.store.ensureLateAttendanceServiceCard(studentId, todayStr, { saveQuietly: true, forceIfManual: true });
+      } else {
+        window.KingdomApp.store.addServiceCard(studentId, `${todayStr.slice(5).replace('-', '/')} 遲到`, { date: todayStr, isAutoLate: true, skipSave: true });
+      }
+    }
     showToast(isLate
       ? `⏱️ 【${student.name}】於 ${timeStr} 遲到打卡（已自動派發愛班卡・黃燈無法下課）！`
       : `⏱️ 【${student.name}】已重新以當前時間 (${timeStr}) 完成打卡！`);
@@ -3915,30 +3920,41 @@ function setStudentAttendance(studentId, status, customNote) {
     return;
   }
 
-  // 愛班卡系統判定：若登記為遲到且為今日，系統自動增加一張愛班服務卡（事由直接設定為「遲到」，同日不重複）
-  // 自動派發的自省卡和愛班卡皆由導師手動移除，系統無須自動移除
-  if (status === 'late' && prev.status !== 'late' && date === todayStr) {
-    if (typeof window.KingdomApp.store.ensureLateAttendanceServiceCard === 'function') {
-      window.KingdomApp.store.ensureLateAttendanceServiceCard(studentId, date);
-    } else {
-      window.KingdomApp.store.addServiceCard(studentId, "遲到");
-    }
-  }
-
   const now = new Date();
   const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
-  window.KingdomApp.store.data.attendance[date][studentId] = {
+  const nextRec = {
     ...prev,
     status,
     checkInTime: prev.checkInTime || (status === 'present' ? timeStr : (status === 'late' ? '07:45' : null)),
     note: customNote || (status === 'present' ? '在朝準時' : prev.note)
   };
+  window.KingdomApp.store.data.attendance[date][studentId] = nextRec;
+  const targetSt = (window.KingdomApp.store.data.students || []).find(s => String(s.id) === String(studentId));
+  if (targetSt && targetSt.seatNo !== undefined && String(targetSt.seatNo) !== String(studentId)) {
+    window.KingdomApp.store.data.attendance[date][targetSt.seatNo] = { ...nextRec };
+  }
+
+  // v136：若登記為遲到（今日），自動增加 1 張「日期 遲到」愛班服務卡；若手動改為請假，自動取消該日遲到愛班卡！
+  let canceledLateCard = false;
+  if (status === 'late' && prev.status !== 'late' && date === todayStr) {
+    if (typeof window.KingdomApp.store.ensureLateAttendanceServiceCard === 'function') {
+      window.KingdomApp.store.ensureLateAttendanceServiceCard(studentId, date, { saveQuietly: true, forceIfManual: true });
+    } else {
+      window.KingdomApp.store.addServiceCard(studentId, `${date.slice(5).replace('-', '/')} 遲到`, { date, isAutoLate: true, skipSave: true });
+    }
+  } else if (status === 'leave') {
+    if (typeof window.KingdomApp.store.removeAutoLateServiceCardForDate === 'function') {
+      canceledLateCard = window.KingdomApp.store.removeAutoLateServiceCardForDate(studentId, date, { saveQuietly: true });
+    }
+  }
 
   window.KingdomApp.store.syncHomeworkReflectionCards(studentId);
   window.KingdomApp.store.save();
   window.KingdomApp.sound.playCoin();
-  showToast("👑 仙女老師已修改出缺席權限紀錄！");
+  showToast(canceledLateCard
+    ? "🏖️ 已改為請假並自動取消遲到愛班卡！"
+    : "👑 仙女老師已修改出缺席權限紀錄！");
   renderAttendanceView();
   renderMorningBoard();
   renderTrafficView(); // 連動下課紅綠燈與愛班卡判定
@@ -4152,17 +4168,29 @@ function saveStudentLeave(e) {
     window.KingdomApp.store.data.attendance[date] = {};
   }
 
-  window.KingdomApp.store.data.attendance[date][activeLeaveStudentId] = {
+  const leaveRec = {
     status: 'leave',
     leaveType,
     leaveScope: currentLeaveScope,
     leavePeriods: currentLeaveScope === 'periods' ? selectedPeriods : [],
     note
   };
+  window.KingdomApp.store.data.attendance[date][activeLeaveStudentId] = leaveRec;
+  const leaveSt = (window.KingdomApp.store.data.students || []).find(s => String(s.id) === String(activeLeaveStudentId));
+  if (leaveSt && leaveSt.seatNo !== undefined && String(leaveSt.seatNo) !== String(activeLeaveStudentId)) {
+    window.KingdomApp.store.data.attendance[date][leaveSt.seatNo] = { ...leaveRec };
+  }
+
+  // v136：導師將遲到手動調整為請假時，自動取消該日因遲到派發之愛班卡
+  const canceledLateCard = (typeof window.KingdomApp.store.removeAutoLateServiceCardForDate === 'function')
+    ? window.KingdomApp.store.removeAutoLateServiceCardForDate(activeLeaveStudentId, date, { saveQuietly: true })
+    : false;
 
   window.KingdomApp.store.syncHomeworkReflectionCards(activeLeaveStudentId);
   window.KingdomApp.store.save();
-  showToast("🏖️ 小小兵告假登記已核准！");
+  showToast(canceledLateCard
+    ? "🏖️ 小小兵告假登記已核准（已自動取消遲到愛班卡）！"
+    : "🏖️ 小小兵告假登記已核准！");
   closeLeaveModal();
   renderAttendanceView();
   renderMorningBoard();
@@ -21330,6 +21358,8 @@ function pushFairyWhiteboardPopupToAll() {
 
   const wb = store.pushFairyWhiteboardPopup({ title, content });
   if (!wb) return;
+  _fairyWhiteboardHasUnsavedChanges = false;
+  updateFairyWhiteboardSaveIndicator(false, '已推送並同步雲端');
 
   // 標記本裝置剛送出的 popupPushId，避免蓋住導師自己正在編輯的畫面
   try {
@@ -21589,14 +21619,44 @@ function resetWhiteboardPresetsUI() {
   }
 }
 
+let _fairyWhiteboardHasUnsavedChanges = false;
+
+function updateFairyWhiteboardSaveIndicator(isDirty, customText = '') {
+  const statusEl = document.getElementById("fairyWhiteboardSaveStatus");
+  const topBtn = document.getElementById("btnSaveFairyWhiteboard");
+  const bottomBtn = document.getElementById("btnSaveFairyWhiteboardBottom");
+
+  if (statusEl) {
+    if (isDirty) {
+      statusEl.className = "text-xs font-black text-amber-700";
+      statusEl.textContent = customText || "✏️ 尚有未儲存修改（寫完請按「💾 儲存並上傳雲端」）";
+    } else {
+      statusEl.className = "text-xs font-black text-emerald-700";
+      statusEl.textContent = customText || "✅ 已儲存並上傳雲端";
+    }
+  }
+  if (topBtn) {
+    topBtn.className = isDirty
+      ? "px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs shadow-md ring-2 ring-amber-300 transition active:scale-95 flex items-center space-x-1 cursor-pointer"
+      : "px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow-md transition active:scale-95 flex items-center space-x-1 cursor-pointer";
+  }
+  if (bottomBtn) {
+    bottomBtn.className = isDirty
+      ? "px-3 py-1 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs shadow-sm ring-2 ring-amber-300 transition active:scale-95 cursor-pointer"
+      : "px-3 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow-sm transition active:scale-95 cursor-pointer";
+  }
+}
+
 function openFairyWhiteboardModal() {
   const modal = document.getElementById("fairyWhiteboardModal");
   if (!modal) return;
   _fairyWhiteboardPresentMode = false;
+  _fairyWhiteboardHasUnsavedChanges = false;
   modal.classList.remove("hidden", "fairy-present-mode");
   const floating = document.getElementById("fairyPresentFloatingControls");
   if (floating) floating.classList.add("hidden");
   renderFairyWhiteboard();
+  updateFairyWhiteboardSaveIndicator(false, "✅ 已同步最新內容");
   const textarea = document.getElementById("fairyWhiteboardTextarea");
   if (textarea) {
     setTimeout(() => { try { textarea.focus(); } catch (_) {} }, 80);
@@ -21607,7 +21667,14 @@ function closeFairyWhiteboardModal() {
   if (_fairyWhiteboardSaveTimer) {
     clearTimeout(_fairyWhiteboardSaveTimer);
     _fairyWhiteboardSaveTimer = null;
-    commitFairyWhiteboardEdits();
+  }
+  if (_fairyWhiteboardHasUnsavedChanges) {
+    const shouldSave = confirm("仙女大白板尚有未儲存的修改內容，是否先儲存並上傳至雲端？\n\n按「確定」立即儲存並上傳雲端；按「取消」直接關閉不儲存。");
+    if (shouldSave) {
+      saveFairyWhiteboardToCloud({ silentToast: true });
+    } else {
+      _fairyWhiteboardHasUnsavedChanges = false;
+    }
   }
   const modal = document.getElementById("fairyWhiteboardModal");
   if (modal) {
@@ -21623,34 +21690,58 @@ function closeFairyWhiteboardModal() {
   renderFairyWhiteboardPinnedBanner();
 }
 
-function commitFairyWhiteboardEdits() {
+function commitFairyWhiteboardEdits(options = {}) {
   const store = window.KingdomApp && window.KingdomApp.store;
-  if (!store || typeof store.updateFairyWhiteboardConfig !== 'function') return;
+  if (!store || typeof store.updateFairyWhiteboardConfig !== 'function') return false;
   const titleInput = document.getElementById("fairyWhiteboardTitleInput");
   const textarea = document.getElementById("fairyWhiteboardTextarea");
   store.updateFairyWhiteboardConfig({
     title: titleInput ? titleInput.value : undefined,
     content: textarea ? textarea.value : undefined
-  });
-  const statusEl = document.getElementById("fairyWhiteboardSaveStatus");
-  if (statusEl) {
-    statusEl.className = "text-xs font-black text-emerald-700";
-    statusEl.textContent = "✨ 已自動儲存並同步雲端";
+  }, { saveReason: '手動儲存仙女大白板' });
+
+  _fairyWhiteboardHasUnsavedChanges = false;
+  const nowStr = new Date().toTimeString().slice(0, 8);
+  updateFairyWhiteboardSaveIndicator(false, `✅ 已儲存並上傳雲端（${nowStr}）`);
+
+  if (options.forceCloudPush && window.KingdomApp && window.KingdomApp.cloudSync) {
+    if (typeof window.KingdomApp.cloudSync.push === 'function') {
+      try { window.KingdomApp.cloudSync.push({ silent: true, force: false }); } catch (_) {}
+    } else if (typeof window.KingdomApp.cloudSync.schedulePush === 'function') {
+      try { window.KingdomApp.cloudSync.schedulePush({ force: false }); } catch (_) {}
+    }
   }
   renderFairyWhiteboardPinnedBanner();
+  return true;
 }
 
-function handleFairyWhiteboardInput() {
-  const statusEl = document.getElementById("fairyWhiteboardSaveStatus");
-  if (statusEl) {
-    statusEl.className = "text-xs font-black text-amber-700";
-    statusEl.textContent = "⏳ 正在自動儲存...";
-  }
-  if (_fairyWhiteboardSaveTimer) clearTimeout(_fairyWhiteboardSaveTimer);
-  _fairyWhiteboardSaveTimer = setTimeout(() => {
+// ★ v137：白板手動「💾 儲存並上傳雲端」按鈕（點選才儲存並上傳，打字過程零卡頓）
+function saveFairyWhiteboardToCloud(options = {}) {
+  if (_fairyWhiteboardSaveTimer) {
+    clearTimeout(_fairyWhiteboardSaveTimer);
     _fairyWhiteboardSaveTimer = null;
-    commitFairyWhiteboardEdits();
-  }, 350);
+  }
+  const ok = commitFairyWhiteboardEdits({ forceCloudPush: true });
+  if (!ok) return false;
+  if (window.KingdomApp && window.KingdomApp.sound && typeof window.KingdomApp.sound.playCoin === 'function') {
+    try { window.KingdomApp.sound.playCoin(); } catch (_) {}
+  }
+  if (!options.silentToast && typeof showToast === 'function') {
+    showToast("💾 仙女大白板已儲存並上傳至雲端！", "☁️");
+  }
+  return true;
+}
+
+// ★ v137：打字時不再自動存檔與觸發雲端上傳（僅標記待儲存狀態一次，徹底解決打字卡頓！）
+function handleFairyWhiteboardInput() {
+  if (_fairyWhiteboardSaveTimer) {
+    clearTimeout(_fairyWhiteboardSaveTimer);
+    _fairyWhiteboardSaveTimer = null;
+  }
+  if (!_fairyWhiteboardHasUnsavedChanges) {
+    _fairyWhiteboardHasUnsavedChanges = true;
+    updateFairyWhiteboardSaveIndicator(true);
+  }
 }
 
 function setFairyWhiteboardTheme(theme) {
@@ -21697,7 +21788,7 @@ function insertFairyWhiteboardSnippet(snippet) {
   if (!textarea) return;
   const cur = textarea.value.trim();
   textarea.value = cur ? `${cur}\n${snippet}` : snippet;
-  commitFairyWhiteboardEdits();
+  handleFairyWhiteboardInput();
   textarea.focus();
 }
 
@@ -21737,6 +21828,7 @@ if (typeof window !== 'undefined') {
   window.openFairyWhiteboardModal = openFairyWhiteboardModal;
   window.closeFairyWhiteboardModal = closeFairyWhiteboardModal;
   window.handleFairyWhiteboardInput = handleFairyWhiteboardInput;
+  window.saveFairyWhiteboardToCloud = saveFairyWhiteboardToCloud;
   window.setFairyWhiteboardTheme = setFairyWhiteboardTheme;
   window.adjustFairyWhiteboardFontSize = adjustFairyWhiteboardFontSize;
   window.setFairyWhiteboardAlign = setFairyWhiteboardAlign;
@@ -21753,6 +21845,14 @@ if (typeof window !== 'undefined') {
 // 全域鍵盤與投影事件監聽 (支援 Esc 鍵一鍵關閉並退出全螢幕)
 if (typeof window !== 'undefined') {
   window.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && String(e.key || '').toLowerCase() === 's') {
+      const wbModal = document.getElementById("fairyWhiteboardModal");
+      if (wbModal && !wbModal.classList.contains("hidden")) {
+        e.preventDefault();
+        saveFairyWhiteboardToCloud();
+        return;
+      }
+    }
     if (e.key === "Escape") {
       const wbModal = document.getElementById("fairyWhiteboardModal");
       if (wbModal && !wbModal.classList.contains("hidden")) {

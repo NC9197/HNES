@@ -5576,15 +5576,58 @@ class KingdomStore {
     return b.serviceCount;
   }
 
-  // v132：確保今日遲到學生自動派發 1 張「遲到」愛班卡（同日不重複派發，且若導師手動核銷過當日遲到則不強制覆派）
-  ensureLateAttendanceServiceCard(studentId, dateStr = null, { saveQuietly = false } = {}) {
+  // v136：統一格式化遲到自動派發之愛班卡事由（日期＋遲到，例如「12/17 遲到」）
+  formatLateServiceReason(dateStr = null) {
+    const d = String(dateStr || getTodayDateString()).trim();
+    const m = d.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const shortDate = m ? `${m[2]}/${m[3]}` : d;
+    return `${shortDate} 遲到`;
+  }
+
+  // v136：當導師手動將遲到改為請假時，自動取消該日因遲到派發之愛班卡（不影響其他手動派發之愛班卡）
+  removeAutoLateServiceCardForDate(studentId, dateStr = null, { saveQuietly = false } = {}) {
+    const targetDate = dateStr || getTodayDateString();
+    const student = this.data.students.find(s => String(s.id) === String(studentId) || String(s.seatNo) === String(studentId));
+    if (!student || !this.data.behaviorCards) return false;
+    const sId = student.id;
+    const b = this.data.behaviorCards[sId];
+    if (!b || !Array.isArray(b.serviceReasons) || b.serviceReasons.length === 0) return false;
+
+    const beforeLen = b.serviceReasons.length;
+    b.serviceReasons = b.serviceReasons.filter(r => {
+      if (!r) return false;
+      const isLateCard = Boolean(r.isAutoLate || String(r.text || '').includes('遲到'));
+      const sameDate = !r.date || r.date === targetDate;
+      return !(isLateCard && sameDate);
+    });
+
+    const removed = b.serviceReasons.length < beforeLen;
+    if (!removed) return false;
+
+    b.serviceCount = b.serviceReasons.length;
+    b.serviceCard = b.serviceCount > 0;
+    b.serviceReason = b.serviceReasons.map(r => r.text).join('、');
+    if (!saveQuietly) {
+      this.save();
+    }
+    return true;
+  }
+
+  // v132/v136：確保今日遲到學生自動派發 1 張「日期 遲到」愛班卡（同日不重複，核銷後不重派；若為請假則自動取消）
+  ensureLateAttendanceServiceCard(studentId, dateStr = null, { saveQuietly = false, forceIfManual = false } = {}) {
     const today = dateStr || getTodayDateString();
     const student = this.data.students.find(s => String(s.id) === String(studentId) || String(s.seatNo) === String(studentId));
     if (!student) return false;
     const sId = student.id;
     const seatNo = student.seatNo;
     const att = (this.data.attendance && this.data.attendance[today] && (this.data.attendance[today][sId] || this.data.attendance[today][seatNo])) || null;
-    if (!att || att.status !== 'late') return false;
+    if (!att) return false;
+
+    // 若當日為請假狀態，自動取消當日遲到愛班卡
+    if (att.status === 'leave' || att.status === '請假' || Boolean(att.leaveType)) {
+      return this.removeAutoLateServiceCardForDate(sId, today, { saveQuietly });
+    }
+    if (att.status !== 'late') return false;
 
     if (!this.data.behaviorCards) this.data.behaviorCards = {};
     if (!this.data.behaviorCards[sId]) {
@@ -5594,16 +5637,32 @@ class KingdomStore {
     if (!Array.isArray(b.serviceReasons)) b.serviceReasons = [];
     if (!b.dismissedLateDates || typeof b.dismissedLateDates !== 'object') b.dismissedLateDates = {};
 
-    // 若導師已核銷當日遲到愛班卡，或今日已有遲到愛班卡，則不重複自動派發
-    if (b.dismissedLateDates[today]) return false;
-    const alreadyHasTodayLate = b.serviceReasons.some(r => r && r.date === today && (r.isAutoLate || String(r.text || '').includes('遲到')));
-    if (alreadyHasTodayLate) return false;
+    if (forceIfManual && b.dismissedLateDates[today]) {
+      delete b.dismissedLateDates[today];
+    }
 
-    this.addServiceCard(sId, "遲到", { date: today, isAutoLate: true, skipSave: saveQuietly });
+    // 若導師已核銷當日遲到愛班卡，則不重複自動派發
+    if (b.dismissedLateDates[today]) return false;
+
+    const lateReason = this.formatLateServiceReason(today);
+    const existingTodayLate = b.serviceReasons.find(r => r && r.date === today && (r.isAutoLate || String(r.text || '').includes('遲到')));
+    if (existingTodayLate) {
+      // 若為舊版未含日期的「遲到」，順便補上日期格式（例如 12/17 遲到）
+      if (String(existingTodayLate.text || '').trim() === '遲到') {
+        existingTodayLate.text = lateReason;
+        existingTodayLate.isAutoLate = true;
+        b.serviceReason = b.serviceReasons.map(r => r.text).join('、');
+        if (!saveQuietly) this.save();
+        return true;
+      }
+      return false;
+    }
+
+    this.addServiceCard(sId, lateReason, { date: today, isAutoLate: true, skipSave: saveQuietly });
     return true;
   }
 
-  // v132：同步全班今日遲到打卡自動派發愛班卡（支援跨裝置同步後自動對齊）
+  // v132/v136：同步全班今日遲到自動派發愛班卡＆請假自動取消遲到愛班卡（支援跨裝置同步後自動對齊）
   syncAllLateServiceCards({ dateStr = null, saveQuietly = true } = {}) {
     const today = dateStr || getTodayDateString();
     let changed = false;

@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261210_v135">
+  <link rel="stylesheet" href="styles.css?v=20261210_v137">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v135 (全面流暢效能加速優化)">v135</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v137 (大白板獨立儲存上傳鈕・打字零卡頓)">v137</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -2188,10 +2188,10 @@
   <!-- =============================================================== -->
   <!-- MODAL: 🧚‍♀️ 可愛仙女邊框大白板 (Fairy Magic Whiteboard Modal v78) -->
   <!-- =============================================================== -->
-  <div id="fairyWhiteboardModal" class="hidden fixed inset-0 z-[65] bg-gradient-to-br from-pink-950/65 via-purple-950/60 to-amber-950/60 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 lg:p-6 overflow-y-auto">
+  <div id="fairyWhiteboardModal" class="hidden fixed inset-0 z-[65] bg-gradient-to-br from-pink-950/75 via-purple-950/75 to-amber-950/75 flex items-center justify-center p-2 sm:p-4 lg:p-6 overflow-y-auto">
     <div id="fairyWhiteboardShell" class="w-full max-w-[1380px] flex flex-col space-y-2.5 my-auto">
       <!-- 頂部控制工具列（純淨投影模式會自動隱藏） -->
-      <div id="fairyWhiteboardToolbar" class="bg-white/95 backdrop-blur-md border-2 border-pink-300 rounded-2xl px-3 py-2 shadow-xl flex items-center justify-between gap-2 flex-wrap">
+      <div id="fairyWhiteboardToolbar" class="bg-white/98 border-2 border-pink-300 rounded-2xl px-3 py-2 shadow-xl flex items-center justify-between gap-2 flex-wrap">
         <!-- 左側：主題邊框選擇 + 字體大小 -->
         <div class="flex items-center gap-2 flex-wrap">
           <div class="flex items-center space-x-1 bg-pink-50 border border-pink-200 rounded-xl px-2 py-1 text-xs font-black text-pink-900">
@@ -2221,8 +2221,11 @@
             <button type="button" onclick="setFairyWhiteboardColor('#065f46')" class="w-5 h-5 rounded-full border-2 border-white shadow ring-1 ring-slate-300 transition hover:scale-110" style="background:#065f46;" title="森林深綠"></button>
           </div>
         </div>
-        <!-- 右側：推送全班大屏跳出 (不限時)、釘選首頁、純淨投影、清空、關閉 -->
+        <!-- 右側：儲存並上傳雲端、推送全班大屏跳出 (不限時)、釘選首頁、純淨投影、清空、關閉 -->
         <div class="flex items-center gap-1.5 flex-wrap">
+          <button type="button" id="btnSaveFairyWhiteboard" onclick="saveFairyWhiteboardToCloud()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow-md transition active:scale-95 flex items-center space-x-1 cursor-pointer" title="手動儲存白板內容並上傳同步至雲端（打字時不自動儲存上傳，避免畫面卡頓）">
+            <span>💾 儲存並上傳雲端</span>
+          </button>
           <button type="button" id="btnPushFairyWhiteboardPopup" onclick="pushFairyWhiteboardPopupToAll()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-rose-500 via-pink-500 to-fuchsia-500 hover:from-rose-600 hover:to-fuchsia-600 text-white font-black text-xs shadow-md transition hover:scale-105 active:scale-95 flex items-center space-x-1" title="像廣播一樣立即推送至其他已開啟裝置自動跳出顯示，且不限時間、不會自動消失！">
             <span>📡 推送大屏跳出 (不限時)</span>
           </button>
@@ -2341,13 +2344,18 @@
 
           <!-- 超大白板自由書寫區 -->
           <div class="flex-1 px-2 sm:px-6 lg:px-10 py-2">
-            <textarea id="fairyWhiteboardTextarea" oninput="handleFairyWhiteboardInput()" placeholder="點擊這裡直接輸入臨時宣布事項…&#10;✨ 會自動儲存並即時同步到手機與教室大螢幕！"></textarea>
+            <textarea id="fairyWhiteboardTextarea" oninput="handleFairyWhiteboardInput()" placeholder="點擊這裡直接輸入臨時宣布事項…&#10;✨ 打字時流暢不自動存檔；寫完請點上方或右下「💾 儲存並上傳雲端」同步到各裝置！"></textarea>
           </div>
 
-          <!-- 底部可愛星光祝福尾條 + 同步狀態 -->
-          <div class="flex items-center justify-between pt-2 border-t border-dashed border-pink-300/70 text-xs sm:text-sm font-bold text-pink-800/80 px-2 sm:px-6">
+          <!-- 底部可愛星光祝福尾條 + 手動儲存上傳鈕與同步狀態 -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-dashed border-pink-300/70 text-xs sm:text-sm font-bold text-pink-800/80 px-2 sm:px-6">
             <span>🌸 西寧小小兵王國 ‧ 仙女魔法臨時公告白板</span>
-            <span id="fairyWhiteboardSaveStatus" class="text-xs font-black text-emerald-700">✨ 已自動儲存並同步雲端</span>
+            <div class="flex items-center gap-2">
+              <span id="fairyWhiteboardSaveStatus" class="text-xs font-black text-emerald-700">✅ 已同步最新內容</span>
+              <button type="button" id="btnSaveFairyWhiteboardBottom" onclick="saveFairyWhiteboardToCloud()" class="px-3 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow-sm transition active:scale-95 cursor-pointer" title="儲存白板內容並上傳至雲端 (Ctrl+S)">
+                💾 儲存上傳
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -6331,8 +6339,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261210_v135"></script>
-  <script src="ui.js?v=20261210_v135"></script>
+  <script src="app.js?v=20261210_v137"></script>
+  <script src="ui.js?v=20261210_v137"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {
