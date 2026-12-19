@@ -1915,9 +1915,10 @@ class KingdomStore {
       if (!s || s === '📢 導師即時廣播' || s === '導師即時廣播') return '仙女廣播：';
       return s;
     };
-    const normBcDuration = Math.min(600, Math.max(15, parseInt(chosenBc.durationSeconds, 10) || 90));
+    const isUnlimitedBc = Boolean(chosenBc.unlimited) || chosenBc.durationSeconds === 0 || chosenBc.durationSeconds === '0';
+    const normBcDuration = isUnlimitedBc ? 0 : Math.min(600, Math.max(15, parseInt(chosenBc.durationSeconds, 10) || 90));
     const normCreatedAt = Number(chosenBc.createdAt) || 0;
-    const normExpiresAt = Number(chosenBc.expiresAt) || (normCreatedAt ? (normCreatedAt + normBcDuration * 1000) : 0);
+    const normExpiresAt = isUnlimitedBc ? 0 : (Number(chosenBc.expiresAt) || (normCreatedAt ? (normCreatedAt + normBcDuration * 1000) : 0));
     parsed.liveBroadcast = {
       id: String(chosenBc.id || ''),
       active: Boolean(chosenBc.active && String(chosenBc.message || '').trim().length > 0),
@@ -1925,6 +1926,7 @@ class KingdomStore {
       message: String(chosenBc.message || ''),
       sender: String(chosenBc.sender || '🧚‍♀️ 導師'),
       playSound: chosenBc.playSound !== false,
+      unlimited: isUnlimitedBc,
       durationSeconds: normBcDuration,
       createdAt: normCreatedAt,
       expiresAt: normExpiresAt,
@@ -4594,7 +4596,7 @@ class KingdomStore {
     return this.data.quickPointDeltaPresets;
   }
 
-  // ★ v111/v113：仙女廣播系統 (跨裝置即時跳出訊息通知，預設維持 90 秒一分半鐘，學生收到可隨時關閉) ★
+  // ★ v111/v113/v141：仙女廣播系統 (跨裝置即時全螢幕跳出訊息通知，支援 90 秒倒數與無時間限制直到手動關閉) ★
   getLiveBroadcast() {
     if (!this.data.liveBroadcast || typeof this.data.liveBroadcast !== 'object') {
       this.data.liveBroadcast = {
@@ -4604,6 +4606,7 @@ class KingdomStore {
         message: '',
         sender: '🧚‍♀️ 導師',
         playSound: true,
+        unlimited: false,
         durationSeconds: 90,
         createdAt: 0,
         expiresAt: 0,
@@ -4611,14 +4614,22 @@ class KingdomStore {
         history: []
       };
     }
-    if (!this.data.liveBroadcast.durationSeconds) this.data.liveBroadcast.durationSeconds = 90;
+    const isUnlim = Boolean(this.data.liveBroadcast.unlimited) || this.data.liveBroadcast.durationSeconds === 0 || this.data.liveBroadcast.durationSeconds === '0';
+    if (isUnlim) {
+      this.data.liveBroadcast.unlimited = true;
+      this.data.liveBroadcast.durationSeconds = 0;
+      this.data.liveBroadcast.expiresAt = 0;
+    } else if (!this.data.liveBroadcast.durationSeconds) {
+      this.data.liveBroadcast.unlimited = false;
+      this.data.liveBroadcast.durationSeconds = 90;
+    }
     if (!this.data.liveBroadcast.title || this.data.liveBroadcast.title === '📢 導師即時廣播') {
       this.data.liveBroadcast.title = '仙女廣播：';
     }
     return this.data.liveBroadcast;
   }
 
-  sendLiveBroadcast({ title = '仙女廣播：', message = '', sender = '🧚‍♀️ 導師', playSound = true, durationSeconds = 90 } = {}) {
+  sendLiveBroadcast({ title = '仙女廣播：', message = '', sender = '🧚‍♀️ 導師', playSound = true, durationSeconds = 90, unlimited = false } = {}) {
     const cleanMsg = String(message || '').trim();
     if (!cleanMsg) return null;
     const syncedNow = (typeof this.getSyncedNow === 'function') ? this.getSyncedNow() : Date.now();
@@ -4627,10 +4638,11 @@ class KingdomStore {
     const bcId = `bc_${syncedNow}_${Math.random().toString(36).slice(2, 6)}`;
     const cleanTitle = String(title || '仙女廣播：').trim() || '仙女廣播：';
     const cleanSender = String(sender || '🧚‍♀️ 導師').trim() || '🧚‍♀️ 導師';
-    const cleanDuration = Math.min(600, Math.max(15, parseInt(durationSeconds, 10) || 90));
-    const expiresAt = syncedNow + cleanDuration * 1000;
+    const isUnlimited = Boolean(unlimited) || durationSeconds === 0 || durationSeconds === '0';
+    const cleanDuration = isUnlimited ? 0 : Math.min(600, Math.max(15, parseInt(durationSeconds, 10) || 90));
+    const expiresAt = isUnlimited ? 0 : (syncedNow + cleanDuration * 1000);
 
-    const historyEntry = { id: bcId, title: cleanTitle, message: cleanMsg, durationSeconds: cleanDuration, createdAt: syncedNow };
+    const historyEntry = { id: bcId, title: cleanTitle, message: cleanMsg, durationSeconds: cleanDuration, unlimited: isUnlimited, createdAt: syncedNow };
     const nextHistory = [historyEntry, ...prevHistory.filter(h => h && h.message !== cleanMsg)].slice(0, 6);
 
     const nextBc = {
@@ -4640,6 +4652,7 @@ class KingdomStore {
       message: cleanMsg,
       sender: cleanSender,
       playSound: playSound !== false,
+      unlimited: isUnlimited,
       durationSeconds: cleanDuration,
       createdAt: syncedNow,
       expiresAt: expiresAt,
@@ -4659,6 +4672,7 @@ class KingdomStore {
       message: nextBc.message,
       sender: nextBc.sender,
       playSound: nextBc.playSound,
+      unlimited: nextBc.unlimited,
       durationSeconds: nextBc.durationSeconds,
       createdAt: nextBc.createdAt,
       expiresAt: nextBc.expiresAt,
@@ -4675,8 +4689,11 @@ class KingdomStore {
   stopLiveBroadcast() {
     const syncedNow = (typeof this.getSyncedNow === 'function') ? this.getSyncedNow() : Date.now();
     const cur = this.getLiveBroadcast();
+    const isUnlim = Boolean(cur.unlimited) || cur.durationSeconds === 0;
     const nextBc = Object.assign({}, cur, {
       active: false,
+      unlimited: isUnlim,
+      durationSeconds: isUnlim ? 0 : (cur.durationSeconds || 90),
       updatedAt: syncedNow
     });
     this.data.liveBroadcast = nextBc;
@@ -4688,7 +4705,8 @@ class KingdomStore {
         message: nextBc.message,
         sender: nextBc.sender,
         playSound: nextBc.playSound,
-        durationSeconds: nextBc.durationSeconds || 90,
+        unlimited: isUnlim,
+        durationSeconds: nextBc.durationSeconds,
         createdAt: nextBc.createdAt,
         expiresAt: nextBc.expiresAt || 0,
         updatedAt: syncedNow

@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261210_v140">
+  <link rel="stylesheet" href="styles.css?v=20261210_v141">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v140 (作業點交所有抽屜預設一律上收・結算表與歷日存檔抽屜收納)">v140</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v141 (仙女廣播滿版即時全螢幕跳出・支援無時間限制直到手動關閉)">v141</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -2641,25 +2641,33 @@
           </div>
           <div>
             <label for="broadcastDurationSelect" class="text-xs font-black text-amber-950 block mb-1">⏳ 視窗維持時間：</label>
-            <select id="broadcastDurationSelect" class="w-full px-3 py-2 rounded-xl border-2 border-amber-300 bg-white font-black text-sm text-amber-950 focus:outline-hidden focus:border-rose-400">
+            <select id="broadcastDurationSelect" onchange="syncBroadcastUnlimitedOption('select')" class="w-full px-3 py-2 rounded-xl border-2 border-amber-300 bg-white font-black text-sm text-amber-950 focus:outline-hidden focus:border-rose-400">
+              <option value="0">♾️ 無時間限制（直到手動關閉）</option>
               <option value="60">1 分鐘 (60 秒)</option>
               <option value="90" selected>1 分半鐘 (90 秒 ‧ 預設)</option>
               <option value="120">2 分鐘 (120 秒)</option>
               <option value="180">3 分鐘 (180 秒)</option>
+              <option value="300">5 分鐘 (300 秒)</option>
             </select>
           </div>
         </div>
         <div>
           <label for="broadcastMessageInput" class="text-xs font-black text-amber-950 flex items-center justify-between mb-1">
             <span>💬 要交代的廣播內容（支援換行，按 Ctrl + Enter 立即發送）：</span>
-            <span class="text-[11px] text-rose-700 font-bold">教室大屏自動以特大字跳出</span>
+            <span class="text-[11px] text-rose-700 font-bold">發送後立即滿版跳出（全螢幕／非全螢幕皆可見）</span>
           </label>
           <textarea id="broadcastMessageInput" rows="4" onkeydown="if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){event.preventDefault();submitLiveBroadcast();}" placeholder="請輸入要立即交代給全班同學的事項，例如：&#10;老師開會晚 5 分鐘回教室，請大家先安靜寫數習第 42 頁，寫完看課外書！" class="w-full px-3.5 py-2.5 rounded-2xl border-2 border-rose-300 bg-white font-bold text-base text-slate-900 shadow-inner focus:outline-hidden focus:border-rose-500 focus:ring-2 focus:ring-rose-200"></textarea>
         </div>
-        <label class="flex items-center space-x-2 text-xs font-black text-rose-950 cursor-pointer select-none">
-          <input type="checkbox" id="broadcastPlaySoundCheckbox" checked class="w-4 h-4 accent-rose-600 rounded">
-          <span>🔔 在其他裝置自動跳出廣播時，播放「叮咚噹」提示鈴聲提醒學生抬頭看螢幕</span>
-        </label>
+        <div class="flex flex-col gap-2">
+          <label class="flex items-center space-x-2 text-xs font-black text-indigo-950 bg-indigo-50 border border-indigo-200 rounded-xl px-3 py-2 cursor-pointer select-none">
+            <input type="checkbox" id="broadcastUnlimitedCheckbox" onchange="syncBroadcastUnlimitedOption('checkbox')" class="w-4 h-4 accent-indigo-600 rounded">
+            <span>♾️ 無時間限制廣播（持續顯示於整個螢幕，直到手動點選關閉）</span>
+          </label>
+          <label class="flex items-center space-x-2 text-xs font-black text-rose-950 cursor-pointer select-none px-1">
+            <input type="checkbox" id="broadcastPlaySoundCheckbox" checked class="w-4 h-4 accent-rose-600 rounded">
+            <span>🔔 跳出滿版廣播時播放「叮咚噹」提示鈴聲提醒學生抬頭看螢幕</span>
+          </label>
+        </div>
       </div>
       <!-- 底部發送列 -->
       <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t-2 border-rose-200">
@@ -2678,49 +2686,49 @@
       </div>
     </div>
   </div>
-  <!-- MODAL (v111/v122): 📢 其他已開啟裝置自動跳出的全屏高可見度廣播視窗（支援大螢幕與全螢幕 Top Layer 破層跳出） -->
-  <div id="liveBroadcastPopupModal" class="hidden fixed inset-0 z-[2147483647] bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4 sm:p-6">
-    <div class="live-broadcast-popup-card relative max-w-4xl w-[95vw] rounded-3xl overflow-hidden shadow-2xl">
+  <!-- MODAL (v111/v122/v141): 📢 滿版全螢幕高可見度廣播視窗（無論全螢幕或非全螢幕皆立即佔滿全頁跳出，支援無時間限制直到手動關閉） -->
+  <div id="liveBroadcastPopupModal" class="hidden fixed inset-0 z-[2147483647] bg-slate-950/85 flex items-center justify-center p-2 sm:p-4">
+    <div class="live-broadcast-popup-card relative w-[97vw] max-w-[1720px] h-[94vh] rounded-3xl overflow-hidden shadow-2xl flex flex-col">
       <!-- 頂部醒目廣播橫幅 -->
-      <div class="bg-gradient-to-r from-rose-600 via-orange-500 to-amber-500 px-5 sm:px-7 py-4 text-white flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center space-x-3">
-          <span class="text-3xl sm:text-4xl animate-bounce drop-shadow">🧚‍♀️</span>
+      <div class="bg-gradient-to-r from-rose-600 via-orange-500 to-amber-500 px-5 sm:px-8 py-4 sm:py-5 text-white flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center space-x-3 sm:space-x-4">
+          <span class="text-4xl sm:text-5xl animate-bounce drop-shadow">🧚‍♀️</span>
           <div>
             <div class="flex flex-wrap items-center gap-2">
-              <span class="px-2.5 py-0.5 rounded-full bg-white text-rose-700 text-xs font-black shadow-2xs">📢 仙女廣播：</span>
-              <span id="liveBroadcastPopupMeta" class="text-xs sm:text-sm font-black text-amber-100">🧚‍♀️ 導師 • 剛剛</span>
-              <span id="liveBroadcastCountdownBadge" class="px-2.5 py-0.5 rounded-full bg-rose-950/75 text-amber-200 border border-amber-300/70 font-digital text-xs sm:text-sm font-black shadow-2xs" title="廣播視窗自動倒數維持時間（學生收到訊息亦可隨時點選關閉）">⏳ 剩餘 01:30</span>
+              <span class="px-3 py-0.5 rounded-full bg-white text-rose-700 text-xs sm:text-sm font-black shadow-2xs">📢 仙女廣播：</span>
+              <span id="liveBroadcastPopupMeta" class="text-xs sm:text-base font-black text-amber-100">🧚‍♀️ 導師 • 剛剛</span>
+              <span id="liveBroadcastCountdownBadge" class="px-3 py-0.5 rounded-full bg-rose-950/80 text-amber-200 border border-amber-300/80 font-digital text-xs sm:text-base font-black shadow-2xs" title="廣播維持時間（無時間限制時將持續顯示直到手動關閉）">⏳ 剩餘 01:30</span>
             </div>
-            <h2 id="liveBroadcastPopupTitle" class="text-2xl sm:text-3xl font-black tracking-wide drop-shadow-sm mt-0.5">
+            <h2 id="liveBroadcastPopupTitle" class="text-2xl sm:text-4xl font-black tracking-wide drop-shadow-sm mt-1">
               仙女廣播：
             </h2>
           </div>
         </div>
-        <button type="button" onclick="dismissLiveBroadcastPopup()" class="w-10 h-10 rounded-full bg-white/20 hover:bg-white/35 text-white font-black text-xl flex items-center justify-center transition shrink-0" title="收到訊息！關閉廣播視窗">
+        <button type="button" onclick="dismissLiveBroadcastPopup()" class="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/20 hover:bg-white/35 text-white font-black text-2xl flex items-center justify-center transition shrink-0 cursor-pointer" title="收到訊息！關閉廣播視窗">
           ✕
         </button>
       </div>
-      <!-- 90 秒自動維持倒數視覺進度條 -->
-      <div class="w-full h-2 bg-amber-200/80 overflow-hidden">
+      <!-- 維持時間視覺進度條 -->
+      <div class="w-full h-2.5 bg-amber-200/80 overflow-hidden shrink-0">
         <div id="liveBroadcastProgressBar" class="h-full bg-gradient-to-r from-rose-500 via-amber-400 to-emerald-400 transition-all duration-500" style="width: 100%;"></div>
       </div>
-      <!-- 中央特大字廣播內容區（後排學生也看得一清二楚） -->
-      <div class="bg-gradient-to-b from-amber-50 via-white to-rose-50 px-6 sm:px-10 py-8 sm:py-12 min-h-[220px] max-h-[60vh] overflow-y-auto flex items-center justify-center">
-        <div id="liveBroadcastPopupMessage" class="live-broadcast-message-text text-center font-black text-slate-900 whitespace-pre-wrap break-words w-full">
+      <!-- 中央滿版特大字廣播內容區（全班後排學生也能一眼看清） -->
+      <div class="flex-1 min-h-0 bg-gradient-to-b from-amber-50 via-white to-rose-50 px-6 sm:px-14 py-8 sm:py-12 overflow-y-auto flex items-center justify-center">
+        <div id="liveBroadcastPopupMessage" class="live-broadcast-message-text text-center font-black text-slate-900 whitespace-pre-wrap break-words w-full max-w-[1520px]">
         </div>
       </div>
       <!-- 底部操作列 -->
-      <div class="bg-amber-100/90 border-t-2 border-amber-300 px-5 sm:px-7 py-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="bg-amber-100/95 border-t-2 border-amber-300 px-5 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div class="flex items-center space-x-2">
-          <button type="button" onclick="speakLiveBroadcastMessage()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-amber-50 text-amber-950 border-2 border-amber-400 font-black text-xs sm:text-sm shadow-xs transition active:scale-95 flex items-center space-x-1.5" title="使用電腦語音朗讀廣播內容">
+          <button type="button" onclick="speakLiveBroadcastMessage()" class="px-4 py-2.5 rounded-xl bg-white hover:bg-amber-50 text-amber-950 border-2 border-amber-400 font-black text-sm sm:text-base shadow-xs transition active:scale-95 flex items-center space-x-1.5 cursor-pointer" title="使用電腦語音朗讀廣播內容">
             <span>🔊</span>
             <span>語音朗讀</span>
           </button>
-          <button type="button" onclick="stopLiveBroadcastFromUI()" class="px-3 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-300 font-black text-xs sm:text-sm transition active:scale-95" title="導師專用：結束並收回所有裝置上的此則廣播">
+          <button type="button" onclick="stopLiveBroadcastFromUI()" class="px-3.5 py-2.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-300 font-black text-sm sm:text-base transition active:scale-95 cursor-pointer" title="導師專用：結束並收回所有裝置上的此則廣播">
             🔕 結束廣播
           </button>
         </div>
-        <button type="button" id="btnDismissLiveBroadcast" onclick="dismissLiveBroadcastPopup()" class="px-6 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-base sm:text-lg shadow-lg transition active:scale-95 flex items-center space-x-2">
+        <button type="button" id="btnDismissLiveBroadcast" onclick="dismissLiveBroadcastPopup()" class="px-7 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-base sm:text-xl shadow-lg transition active:scale-95 flex items-center space-x-2 cursor-pointer">
           <span>✅</span>
           <span>已收到訊息！點此關閉</span>
         </button>
@@ -6213,8 +6221,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261210_v140"></script>
-  <script src="ui.js?v=20261210_v140"></script>
+  <script src="app.js?v=20261210_v141"></script>
+  <script src="ui.js?v=20261210_v141"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {

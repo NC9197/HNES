@@ -21976,16 +21976,32 @@ function formatBroadcastCountdownMMSS(totalSec) {
   return `${mm}:${ss}`;
 }
 
+function isBroadcastUnlimited(bc) {
+  return Boolean(bc && (bc.unlimited === true || bc.durationSeconds === 0 || bc.durationSeconds === '0'));
+}
+
 function startLiveBroadcastCountdown(bc, { forceReset = false } = {}) {
   clearLiveBroadcastCountdown();
   if (!bc || !bc.id) return;
+
+  const badgeEl = document.getElementById("liveBroadcastCountdownBadge");
+  const barEl = document.getElementById("liveBroadcastProgressBar");
+
+  // ★ v141：無時間限制廣播（持續顯示直到手動點選關閉）
+  if (isBroadcastUnlimited(bc)) {
+    if (badgeEl) {
+      badgeEl.textContent = '♾️ 無時間限制 ‧ 手動關閉';
+    }
+    if (barEl) {
+      barEl.style.width = '100%';
+    }
+    return;
+  }
+
   const durationSec = Math.min(600, Math.max(15, parseInt(bc.durationSeconds, 10) || 90));
   const durationMs = durationSec * 1000;
   const startAt = forceReset ? Date.now() : getBroadcastLocalFirstSeenAt(bc.id);
   const endAt = startAt + durationMs;
-
-  const badgeEl = document.getElementById("liveBroadcastCountdownBadge");
-  const barEl = document.getElementById("liveBroadcastProgressBar");
 
   const updateTick = () => {
     const remainMs = Math.max(0, endAt - Date.now());
@@ -22039,7 +22055,8 @@ function renderBroadcastComposeStatusAndHistory() {
   if (activeCard) {
     if (bc.active && bc.message && bc.message.trim()) {
       activeCard.classList.remove("hidden");
-      if (activeTimeEl) activeTimeEl.textContent = `發送時間：${formatBroadcastClockTime(bc.createdAt || bc.updatedAt)}`;
+      const durLabel = isBroadcastUnlimited(bc) ? '♾️ 無時間限制（手動關閉）' : `${bc.durationSeconds || 90} 秒`;
+      if (activeTimeEl) activeTimeEl.textContent = `發送時間：${formatBroadcastClockTime(bc.createdAt || bc.updatedAt)} • ${durLabel}`;
       if (activeMsgEl) activeMsgEl.textContent = bc.message;
     } else {
       activeCard.classList.add("hidden");
@@ -22075,10 +22092,30 @@ function refillBroadcastFromHistory(idx) {
   if (!item) return;
   const titleEl = document.getElementById("broadcastTitleInput");
   const msgEl = document.getElementById("broadcastMessageInput");
+  const durationEl = document.getElementById("broadcastDurationSelect");
+  const unlimitedEl = document.getElementById("broadcastUnlimitedCheckbox");
   if (titleEl && item.title) titleEl.value = item.title;
+  const itemUnlim = isBroadcastUnlimited(item);
+  if (durationEl) durationEl.value = itemUnlim ? '0' : String(item.durationSeconds || 90);
+  if (unlimitedEl) unlimitedEl.checked = itemUnlim;
   if (msgEl) {
     msgEl.value = item.message || '';
     msgEl.focus();
+  }
+}
+
+function syncBroadcastUnlimitedOption(source) {
+  const durationEl = document.getElementById("broadcastDurationSelect");
+  const unlimitedEl = document.getElementById("broadcastUnlimitedCheckbox");
+  if (!durationEl || !unlimitedEl) return;
+  if (source === 'checkbox') {
+    if (unlimitedEl.checked) {
+      durationEl.value = '0';
+    } else if (String(durationEl.value) === '0') {
+      durationEl.value = '90';
+    }
+  } else {
+    unlimitedEl.checked = (String(durationEl.value) === '0');
   }
 }
 
@@ -22090,11 +22127,14 @@ function openBroadcastComposeModal() {
   const titleEl = document.getElementById("broadcastTitleInput");
   const senderEl = document.getElementById("broadcastSenderInput");
   const durationEl = document.getElementById("broadcastDurationSelect");
+  const unlimitedEl = document.getElementById("broadcastUnlimitedCheckbox");
   const soundEl = document.getElementById("broadcastPlaySoundCheckbox");
   const msgEl = document.getElementById("broadcastMessageInput");
   if (titleEl) titleEl.value = (bc && bc.title && bc.title !== '📢 導師即時廣播') ? bc.title : '仙女廣播：';
   if (senderEl && bc && bc.sender) senderEl.value = bc.sender;
-  if (durationEl) durationEl.value = String((bc && bc.durationSeconds) || 90);
+  const isUnlim = isBroadcastUnlimited(bc);
+  if (durationEl) durationEl.value = isUnlim ? '0' : String((bc && bc.durationSeconds) || 90);
+  if (unlimitedEl) unlimitedEl.checked = isUnlim;
   if (soundEl && bc) soundEl.checked = bc.playSound !== false;
 
   renderBroadcastComposeStatusAndHistory();
@@ -22102,7 +22142,10 @@ function openBroadcastComposeModal() {
     renderBroadcastPresets();
   }
   const modal = document.getElementById("broadcastComposeModal");
-  if (modal) modal.classList.remove("hidden");
+  if (modal) {
+    if (typeof mountOverlayAboveFullscreen === 'function') mountOverlayAboveFullscreen(modal);
+    modal.classList.remove("hidden");
+  }
   if (msgEl) setTimeout(() => msgEl.focus(), 60);
 }
 
@@ -22195,7 +22238,10 @@ function resetBroadcastPresetsUI() {
 
 function closeBroadcastComposeModal() {
   const modal = document.getElementById("broadcastComposeModal");
-  if (modal) modal.classList.add("hidden");
+  if (modal) {
+    modal.classList.add("hidden");
+    if (typeof restoreOverlayToBody === 'function') restoreOverlayToBody(modal);
+  }
 }
 
 function fillBroadcastPreset(text) {
@@ -22211,6 +22257,7 @@ function submitLiveBroadcast() {
   const titleEl = document.getElementById("broadcastTitleInput");
   const senderEl = document.getElementById("broadcastSenderInput");
   const durationEl = document.getElementById("broadcastDurationSelect");
+  const unlimitedEl = document.getElementById("broadcastUnlimitedCheckbox");
   const msgEl = document.getElementById("broadcastMessageInput");
   const soundEl = document.getElementById("broadcastPlaySoundCheckbox");
 
@@ -22223,27 +22270,29 @@ function submitLiveBroadcast() {
 
   const title = (titleEl && titleEl.value.trim()) || '仙女廣播：';
   const sender = (senderEl && senderEl.value.trim()) || '🧚‍♀️ 導師';
-  const durationSeconds = (durationEl && parseInt(durationEl.value, 10)) || 90;
+  const rawDurationVal = durationEl ? String(durationEl.value) : '90';
+  const unlimited = Boolean((unlimitedEl && unlimitedEl.checked) || rawDurationVal === '0');
+  const durationSeconds = unlimited ? 0 : (parseInt(rawDurationVal, 10) || 90);
   const playSound = soundEl ? Boolean(soundEl.checked) : true;
 
-  const sentBc = store.sendLiveBroadcast({ title, message, sender, playSound, durationSeconds });
+  const sentBc = store.sendLiveBroadcast({ title, message, sender, playSound, durationSeconds, unlimited });
   if (!sentBc) return;
 
-  // 標記此裝置為發送端，避免自己的手機／電腦在剛送出時又被自己跳出的視窗蓋住
+  // ★ v141：清除舊的發送端阻擋與已讀標記，讓按下廣播後「本機與所有裝置」立即在整個螢幕滿版跳出（全螢幕／非全螢幕皆適用）！
   try {
-    sessionStorage.setItem(LIVE_BROADCAST_SENT_KEY, sentBc.id);
-    localStorage.setItem(LIVE_BROADCAST_SENT_KEY, sentBc.id);
+    sessionStorage.removeItem(LIVE_BROADCAST_SENT_KEY);
+    localStorage.removeItem(LIVE_BROADCAST_SENT_KEY);
+    localStorage.removeItem(LIVE_BROADCAST_DISMISSED_KEY);
   } catch (e) {}
 
   if (msgEl) msgEl.value = '';
   renderBroadcastComposeStatusAndHistory();
-  checkAndDisplayLiveBroadcast({ fromSync: false });
   closeBroadcastComposeModal();
+  checkAndDisplayLiveBroadcast({ fromSync: false });
+  showLiveBroadcastPopup({ forceShow: true, playAudio: playSound });
 
-  if (window.KingdomApp && window.KingdomApp.sound && typeof window.KingdomApp.sound.playCoin === 'function') {
-    window.KingdomApp.sound.playCoin();
-  }
-  showToast(`🧚‍♀️ 仙女廣播已發送！其他已登入裝置將自動跳出並維持 ${durationSeconds} 秒（學生收到可隨時關閉）`);
+  const durToastText = unlimited ? '♾️ 無時間限制（將持續顯示直到手動關閉）' : `維持 ${durationSeconds} 秒（學生收到可隨時關閉）`;
+  showToast(`🧚‍♀️ 仙女廣播已滿版跳出並同步推播！${durToastText}`);
 }
 
 function stopLiveBroadcastFromUI() {
@@ -22255,7 +22304,10 @@ function stopLiveBroadcastFromUI() {
   lastPopupShownBroadcastId = '';
 
   const popup = document.getElementById("liveBroadcastPopupModal");
-  if (popup) popup.classList.add("hidden");
+  if (popup) {
+    popup.classList.add("hidden");
+    if (typeof restoreOverlayToBody === 'function') restoreOverlayToBody(popup);
+  }
   if (typeof window !== 'undefined' && window.speechSynthesis) {
     try { window.speechSynthesis.cancel(); } catch (e) {}
   }
@@ -22290,8 +22342,10 @@ function showLiveBroadcastPopup({ forceShow = false, playAudio = true } = {}) {
   modal.classList.remove("hidden");
   lastPopupShownBroadcastId = bc.id;
 
-  // v113：啟動 90 秒（1 分半鐘）自動維持倒數與進度條；若為預覽或手動重看則重新計時 90 秒
-  startLiveBroadcastCountdown(bc, { forceReset: forceShow });
+  // v113/v141：若是新廣播、重新開啟或強制顯示則啟動倒數／無時間限制狀態（已開啟同則廣播同步更新時不重設倒數）
+  if (forceShow || wasHidden || isNewBroadcast) {
+    startLiveBroadcastCountdown(bc, { forceReset: forceShow });
+  }
 
   if (playAudio && bc.playSound !== false && (forceShow || wasHidden || isNewBroadcast)) {
     if (window.KingdomApp && window.KingdomApp.sound && typeof window.KingdomApp.sound.playBroadcastChime === 'function') {
@@ -22364,6 +22418,7 @@ function checkAndDisplayLiveBroadcast({ fromSync = false } = {}) {
     if (activeStrip) activeStrip.classList.add("hidden");
     if (popup && !popup.classList.contains("hidden")) {
       popup.classList.add("hidden");
+      if (typeof restoreOverlayToBody === 'function') restoreOverlayToBody(popup);
     }
     lastPopupShownBroadcastId = '';
     return { active: false, shown: false };
@@ -22383,19 +22438,19 @@ function checkAndDisplayLiveBroadcast({ fromSync = false } = {}) {
   }
 
   let dismissedId = '';
-  let sentId = '';
   try {
     dismissedId = localStorage.getItem(LIVE_BROADCAST_DISMISSED_KEY) || '';
-    sentId = sessionStorage.getItem(LIVE_BROADCAST_SENT_KEY) || localStorage.getItem(LIVE_BROADCAST_SENT_KEY) || '';
   } catch (e) {}
 
-  // 若非本裝置發送且尚未在此裝置按「收到關閉」或逾時自動關閉，立即自動跳出維持約 90 秒！
-  if (bc.id !== dismissedId && bc.id !== sentId) {
-    const durationMs = Math.min(600, Math.max(15, parseInt(bc.durationSeconds, 10) || 90)) * 1000;
-    const firstSeenAt = getBroadcastLocalFirstSeenAt(bc.id);
-    if (Date.now() - firstSeenAt >= durationMs) {
-      dismissLiveBroadcastPopup();
-      return { active: true, shown: false, expired: true };
+  // ★ v141：只要此裝置尚未手動關閉此則廣播，立即以滿版全螢幕視窗跳出（全螢幕／非全螢幕皆破層覆蓋；無時間限制廣播永不自動逾時）！
+  if (bc.id !== dismissedId) {
+    if (!isBroadcastUnlimited(bc)) {
+      const durationMs = Math.min(600, Math.max(15, parseInt(bc.durationSeconds, 10) || 90)) * 1000;
+      const firstSeenAt = getBroadcastLocalFirstSeenAt(bc.id);
+      if (Date.now() - firstSeenAt >= durationMs) {
+        dismissLiveBroadcastPopup();
+        return { active: true, shown: false, expired: true };
+      }
     }
     const shown = showLiveBroadcastPopup({ forceShow: false, playAudio: true });
     return { active: true, shown };
@@ -22405,6 +22460,8 @@ function checkAndDisplayLiveBroadcast({ fromSync = false } = {}) {
 }
 
 if (typeof window !== 'undefined') {
+  window.syncBroadcastUnlimitedOption = syncBroadcastUnlimitedOption;
+  window.isBroadcastUnlimited = isBroadcastUnlimited;
   window.openBroadcastComposeModal = openBroadcastComposeModal;
   window.closeBroadcastComposeModal = closeBroadcastComposeModal;
   window.fillBroadcastPreset = fillBroadcastPreset;
@@ -22527,7 +22584,7 @@ if (typeof window !== 'undefined') {
   // 即使在大屏聯絡簿投影、大屏座位表、動物園大屏、計時器或任意 Fullscreen API 全螢幕狀態下，
   // 都能 100% 穿透 Top Layer 跳出來覆蓋顯示，且不需退出大螢幕！
   // ===================================================================
-  const TOP_OVERLAY_MODAL_IDS = ['liveBroadcastPopupModal', 'fairyWhiteboardAutoPopupModal', 'globalBigClockWidget', 'alarmAlertOverlay', 'petEvolutionCinemaModal'];
+  const TOP_OVERLAY_MODAL_IDS = ['liveBroadcastPopupModal', 'broadcastComposeModal', 'fairyWhiteboardAutoPopupModal', 'globalBigClockWidget', 'alarmAlertOverlay', 'petEvolutionCinemaModal'];
 
   function getActiveFullscreenOverlayHost(modalEl, { forceBody = false } = {}) {
     if (forceBody || !document.body) return document.body;

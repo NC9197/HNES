@@ -3427,21 +3427,38 @@ body.is-page-fullscreen #morningBoardView .contact-vdate-weekday {
 }
 
 .live-broadcast-popup-card {
-  border: 4px solid #f59e0b;
-  box-shadow: 0 24px 60px rgba(225, 29, 72, 0.35), 0 0 0 6px rgba(251, 191, 36, 0.35);
-  animation: liveBroadcastPopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  box-sizing: border-box;
+  width: min(97vw, 1720px);
+  height: 94vh;
+  max-width: 97vw;
+  max-height: 94vh;
+  display: flex;
+  flex-direction: column;
+  border: 6px solid #f59e0b;
+  box-shadow: 0 28px 80px rgba(225, 29, 72, 0.45), 0 0 0 8px rgba(251, 191, 36, 0.42);
+  animation: liveBroadcastPopIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .live-broadcast-message-text {
-  font-size: clamp(1.65rem, 3.6vw, 3.1rem);
-  line-height: 1.48;
-  letter-spacing: 0.03em;
+  font-size: clamp(2.15rem, 4.9vw, 4.65rem);
+  line-height: 1.42;
+  letter-spacing: 0.04em;
 }
 
-/* ★ v122：最高層級通知彈窗（仙女廣播 ＆ 仙女白板不限時彈出）無條件穿透所有大螢幕投影（z-index: 99999）與原生 :fullscreen 全螢幕 Top Layer！ ★ */
+#broadcastComposeModal:not(.hidden),
+body.is-page-fullscreen #broadcastComposeModal:not(.hidden),
+:fullscreen #broadcastComposeModal:not(.hidden) {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483646 !important;
+}
+
+/* ★ v122/v141：最高層級滿版通知彈窗（仙女廣播 ＆ 仙女白板不限時彈出）無條件穿透所有大螢幕投影（z-index: 99999）與原生 :fullscreen 全螢幕 Top Layer！ ★ */
 #liveBroadcastPopupModal:not(.hidden),
 body.is-page-fullscreen #liveBroadcastPopupModal:not(.hidden),
-:fullscreen #liveBroadcastPopupModal:not(.hidden) {
+:fullscreen #liveBroadcastPopupModal:not(.hidden),
+:-webkit-full-screen #liveBroadcastPopupModal:not(.hidden) {
+  box-sizing: border-box !important;
   position: fixed !important;
   inset: 0 !important;
   top: 0 !important;
