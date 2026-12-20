@@ -1926,6 +1926,7 @@ class KingdomStore {
       message: String(chosenBc.message || ''),
       sender: String(chosenBc.sender || '🧚‍♀️ 導師'),
       playSound: chosenBc.playSound !== false,
+      autoSpeak: chosenBc.autoSpeak !== false,
       unlimited: isUnlimitedBc,
       durationSeconds: normBcDuration,
       createdAt: normCreatedAt,
@@ -4606,6 +4607,7 @@ class KingdomStore {
         message: '',
         sender: '🧚‍♀️ 導師',
         playSound: true,
+        autoSpeak: true,
         unlimited: false,
         durationSeconds: 90,
         createdAt: 0,
@@ -4629,7 +4631,7 @@ class KingdomStore {
     return this.data.liveBroadcast;
   }
 
-  sendLiveBroadcast({ title = '仙女廣播：', message = '', sender = '🧚‍♀️ 導師', playSound = true, durationSeconds = 90, unlimited = false } = {}) {
+  sendLiveBroadcast({ title = '仙女廣播：', message = '', sender = '🧚‍♀️ 導師', playSound = true, autoSpeak = true, durationSeconds = 90, unlimited = false } = {}) {
     const cleanMsg = String(message || '').trim();
     if (!cleanMsg) return null;
     const syncedNow = (typeof this.getSyncedNow === 'function') ? this.getSyncedNow() : Date.now();
@@ -4652,6 +4654,7 @@ class KingdomStore {
       message: cleanMsg,
       sender: cleanSender,
       playSound: playSound !== false,
+      autoSpeak: autoSpeak !== false,
       unlimited: isUnlimited,
       durationSeconds: cleanDuration,
       createdAt: syncedNow,
@@ -4672,6 +4675,7 @@ class KingdomStore {
       message: nextBc.message,
       sender: nextBc.sender,
       playSound: nextBc.playSound,
+      autoSpeak: nextBc.autoSpeak,
       unlimited: nextBc.unlimited,
       durationSeconds: nextBc.durationSeconds,
       createdAt: nextBc.createdAt,
@@ -6999,20 +7003,35 @@ class KingdomSound {
     try {
       this.init();
       if (!this.ctx) return;
-      const notes = [523.25, 659.25, 783.99, 1046.5];
-      const times = [0, 0.16, 0.32, 0.5];
+      // ★ v142：可愛溫柔仙女音樂盒叮咚鈴聲（柔滑起音＋夢幻八度泛音，不刺耳）★
+      const notes = [523.25, 659.25, 783.99, 987.77, 1046.5];
+      const times = [0, 0.13, 0.26, 0.40, 0.54];
       notes.forEach((freq, i) => {
+        const startTime = this.ctx.currentTime + times[i];
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         osc.type = 'sine';
         osc.frequency.value = freq;
-        const startTime = this.ctx.currentTime + times[i];
-        gain.gain.setValueAtTime(0.24, startTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.48);
+        gain.gain.setValueAtTime(0.001, startTime);
+        gain.gain.linearRampToValueAtTime(0.16, startTime + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0008, startTime + 0.62);
         osc.connect(gain);
         gain.connect(this.ctx.destination);
         osc.start(startTime);
-        osc.stop(startTime + 0.5);
+        osc.stop(startTime + 0.65);
+
+        // 柔和星光八度泛音（音樂盒微光感）
+        const shimmerOsc = this.ctx.createOscillator();
+        const shimmerGain = this.ctx.createGain();
+        shimmerOsc.type = 'triangle';
+        shimmerOsc.frequency.value = freq * 2;
+        shimmerGain.gain.setValueAtTime(0.0005, startTime);
+        shimmerGain.gain.linearRampToValueAtTime(0.032, startTime + 0.02);
+        shimmerGain.gain.exponentialRampToValueAtTime(0.0004, startTime + 0.36);
+        shimmerOsc.connect(shimmerGain);
+        shimmerGain.connect(this.ctx.destination);
+        shimmerOsc.start(startTime);
+        shimmerOsc.stop(startTime + 0.38);
       });
     } catch (e) {}
   }

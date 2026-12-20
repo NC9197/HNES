@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261210_v141">
+  <link rel="stylesheet" href="styles.css?v=20261210_v142">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v141 (仙女廣播滿版即時全螢幕跳出・支援無時間限制直到手動關閉)">v141</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v142 (仙女廣播可愛溫柔語音＋柔和音樂盒提示音)">v142</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -2665,7 +2665,11 @@
           </label>
           <label class="flex items-center space-x-2 text-xs font-black text-rose-950 cursor-pointer select-none px-1">
             <input type="checkbox" id="broadcastPlaySoundCheckbox" checked class="w-4 h-4 accent-rose-600 rounded">
-            <span>🔔 跳出滿版廣播時播放「叮咚噹」提示鈴聲提醒學生抬頭看螢幕</span>
+            <span>🔔 跳出滿版廣播時播放柔和音樂盒提示音提醒學生抬頭看螢幕</span>
+          </label>
+          <label class="flex items-center space-x-2 text-xs font-black text-pink-950 cursor-pointer select-none px-1">
+            <input type="checkbox" id="broadcastAutoSpeakCheckbox" checked class="w-4 h-4 accent-pink-500 rounded">
+            <span>🧚‍♀️ 跳出廣播時自動以可愛溫柔的仙女語音唸給全班聽</span>
           </label>
         </div>
       </div>
@@ -2720,9 +2724,9 @@
       <!-- 底部操作列 -->
       <div class="bg-amber-100/95 border-t-2 border-amber-300 px-5 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div class="flex items-center space-x-2">
-          <button type="button" onclick="speakLiveBroadcastMessage()" class="px-4 py-2.5 rounded-xl bg-white hover:bg-amber-50 text-amber-950 border-2 border-amber-400 font-black text-sm sm:text-base shadow-xs transition active:scale-95 flex items-center space-x-1.5 cursor-pointer" title="使用電腦語音朗讀廣播內容">
-            <span>🔊</span>
-            <span>語音朗讀</span>
+          <button type="button" id="btnSpeakLiveBroadcast" onclick="speakLiveBroadcastMessage()" class="px-4 py-2.5 rounded-xl bg-white hover:bg-amber-50 text-amber-950 border-2 border-amber-400 font-black text-sm sm:text-base shadow-xs transition active:scale-95 flex items-center space-x-1.5 cursor-pointer" title="使用可愛溫柔的仙女語音朗讀廣播內容（朗讀中再點一下可停止）">
+            <span id="btnSpeakLiveBroadcastIcon">🧚‍♀️</span>
+            <span id="btnSpeakLiveBroadcastText">可愛溫柔朗讀</span>
           </button>
           <button type="button" onclick="stopLiveBroadcastFromUI()" class="px-3.5 py-2.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-300 font-black text-sm sm:text-base transition active:scale-95 cursor-pointer" title="導師專用：結束並收回所有裝置上的此則廣播">
             🔕 結束廣播
@@ -6221,8 +6225,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261210_v141"></script>
-  <script src="ui.js?v=20261210_v141"></script>
+  <script src="app.js?v=20261210_v142"></script>
+  <script src="ui.js?v=20261210_v142"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {

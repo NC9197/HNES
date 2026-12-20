@@ -22129,6 +22129,7 @@ function openBroadcastComposeModal() {
   const durationEl = document.getElementById("broadcastDurationSelect");
   const unlimitedEl = document.getElementById("broadcastUnlimitedCheckbox");
   const soundEl = document.getElementById("broadcastPlaySoundCheckbox");
+  const autoSpeakEl = document.getElementById("broadcastAutoSpeakCheckbox");
   const msgEl = document.getElementById("broadcastMessageInput");
   if (titleEl) titleEl.value = (bc && bc.title && bc.title !== '📢 導師即時廣播') ? bc.title : '仙女廣播：';
   if (senderEl && bc && bc.sender) senderEl.value = bc.sender;
@@ -22136,6 +22137,7 @@ function openBroadcastComposeModal() {
   if (durationEl) durationEl.value = isUnlim ? '0' : String((bc && bc.durationSeconds) || 90);
   if (unlimitedEl) unlimitedEl.checked = isUnlim;
   if (soundEl && bc) soundEl.checked = bc.playSound !== false;
+  if (autoSpeakEl) autoSpeakEl.checked = bc ? (bc.autoSpeak !== false) : true;
 
   renderBroadcastComposeStatusAndHistory();
   if (typeof renderBroadcastPresets === 'function') {
@@ -22260,6 +22262,7 @@ function submitLiveBroadcast() {
   const unlimitedEl = document.getElementById("broadcastUnlimitedCheckbox");
   const msgEl = document.getElementById("broadcastMessageInput");
   const soundEl = document.getElementById("broadcastPlaySoundCheckbox");
+  const autoSpeakEl = document.getElementById("broadcastAutoSpeakCheckbox");
 
   const message = msgEl ? msgEl.value.trim() : '';
   if (!message) {
@@ -22274,8 +22277,9 @@ function submitLiveBroadcast() {
   const unlimited = Boolean((unlimitedEl && unlimitedEl.checked) || rawDurationVal === '0');
   const durationSeconds = unlimited ? 0 : (parseInt(rawDurationVal, 10) || 90);
   const playSound = soundEl ? Boolean(soundEl.checked) : true;
+  const autoSpeak = autoSpeakEl ? Boolean(autoSpeakEl.checked) : true;
 
-  const sentBc = store.sendLiveBroadcast({ title, message, sender, playSound, durationSeconds, unlimited });
+  const sentBc = store.sendLiveBroadcast({ title, message, sender, playSound, autoSpeak, durationSeconds, unlimited });
   if (!sentBc) return;
 
   // ★ v141：清除舊的發送端阻擋與已讀標記，讓按下廣播後「本機與所有裝置」立即在整個螢幕滿版跳出（全螢幕／非全螢幕皆適用）！
@@ -22300,8 +22304,10 @@ function stopLiveBroadcastFromUI() {
   const store = window.KingdomApp && window.KingdomApp.store;
   if (!store || typeof store.stopLiveBroadcast !== 'function') return;
   clearLiveBroadcastCountdown();
+  clearLiveBroadcastAutoSpeakTimer();
   store.stopLiveBroadcast();
   lastPopupShownBroadcastId = '';
+  updateBroadcastSpeakButtonUI(false);
 
   const popup = document.getElementById("liveBroadcastPopupModal");
   if (popup) {
@@ -22347,12 +22353,121 @@ function showLiveBroadcastPopup({ forceShow = false, playAudio = true } = {}) {
     startLiveBroadcastCountdown(bc, { forceReset: forceShow });
   }
 
-  if (playAudio && bc.playSound !== false && (forceShow || wasHidden || isNewBroadcast)) {
-    if (window.KingdomApp && window.KingdomApp.sound && typeof window.KingdomApp.sound.playBroadcastChime === 'function') {
+  if (playAudio && (forceShow || wasHidden || isNewBroadcast)) {
+    if (bc.playSound !== false && window.KingdomApp && window.KingdomApp.sound && typeof window.KingdomApp.sound.playBroadcastChime === 'function') {
       window.KingdomApp.sound.playBroadcastChime();
+    }
+    if (bc.autoSpeak !== false) {
+      clearLiveBroadcastAutoSpeakTimer();
+      liveBroadcastAutoSpeakTimer = setTimeout(() => {
+        liveBroadcastAutoSpeakTimer = null;
+        const curPopup = document.getElementById("liveBroadcastPopupModal");
+        if (curPopup && !curPopup.classList.contains("hidden")) {
+          speakLiveBroadcastMessage({ silentFallback: true, toggleStop: false });
+        }
+      }, bc.playSound !== false ? 780 : 120);
     }
   }
   return true;
+}
+
+let liveBroadcastAutoSpeakTimer = null;
+let liveBroadcastIsSpeaking = false;
+let cachedGentleFairyVoices = [];
+
+function clearLiveBroadcastAutoSpeakTimer() {
+  if (liveBroadcastAutoSpeakTimer) {
+    clearTimeout(liveBroadcastAutoSpeakTimer);
+    liveBroadcastAutoSpeakTimer = null;
+  }
+}
+
+function updateBroadcastSpeakButtonUI(isSpeaking) {
+  liveBroadcastIsSpeaking = Boolean(isSpeaking);
+  const iconEl = document.getElementById("btnSpeakLiveBroadcastIcon");
+  const textEl = document.getElementById("btnSpeakLiveBroadcastText");
+  if (iconEl) iconEl.textContent = liveBroadcastIsSpeaking ? '⏹️' : '🧚‍♀️';
+  if (textEl) textEl.textContent = liveBroadcastIsSpeaking ? '溫柔朗讀中…（點此停止）' : '可愛溫柔朗讀';
+}
+
+function loadAvailableSpeechVoices() {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return [];
+  try {
+    const list = window.speechSynthesis.getVoices() || [];
+    if (list.length > 0) cachedGentleFairyVoices = list;
+    return cachedGentleFairyVoices;
+  } catch (e) {
+    return [];
+  }
+}
+
+// ★ v142：嚴選最可愛溫柔的台灣女聲語音（優先自然神經女聲 HsiaoChen／HsiaoYu／Mei-Jia／Google 國語臺灣，避開男聲）★
+function pickGentleFairyVoice(voicesInput) {
+  const voices = Array.isArray(voicesInput) && voicesInput.length > 0 ? voicesInput : loadAvailableSpeechVoices();
+  if (!voices || voices.length === 0) return null;
+
+  const scoreVoice = (v) => {
+    if (!v) return -999;
+    const name = String(v.name || '');
+    const lang = String(v.lang || '').toLowerCase();
+    const isTw = lang === 'zh-tw' || lang.startsWith('zh-tw') || lang.indexOf('hant') >= 0 || /taiwan|臺灣|台灣/i.test(name);
+    const isZh = isTw || lang.startsWith('zh');
+    if (!isZh) return -500;
+
+    let score = isTw ? 100 : 20;
+    // 避開男聲
+    if (/yunjhe|zhiwei|kangkang|danny|yunyang|yunxi|yunjian|male|男/i.test(name)) {
+      score -= 180;
+    }
+    // 最高優先：最溫柔可愛的台灣自然女聲
+    if (/hsiaochen|曉臻/i.test(name)) score += 120;
+    else if (/hsiaoyu|曉雨/i.test(name)) score += 115;
+    else if (/mei-?jia|美佳/i.test(name)) score += 105;
+    else if (/google.*國語|google.*zh-tw|google.*taiwan/i.test(name)) score += 98;
+    else if (/yating|雅婷|hanhan|涵涵/i.test(name)) score += 85;
+    else if (/xiaoxiao|曉曉|xiaoyi|曉伊|ting-?ting|婷婷|sin-?ji|female|女/i.test(name)) score += 65;
+
+    if (/natural|online|neural|enhanced|premium/i.test(name)) score += 35;
+    return score;
+  };
+
+  let best = null;
+  let bestScore = -400;
+  voices.forEach(v => {
+    const sc = scoreVoice(v);
+    if (sc > bestScore) {
+      bestScore = sc;
+      best = v;
+    }
+  });
+  return best;
+}
+
+function getGentleFairySpeechConfig(voice) {
+  const name = String((voice && voice.name) || '');
+  const isNatural = /natural|online|neural|google|mei-?jia|enhanced|premium|hsiaochen|hsiaoyu/i.test(name);
+  // 自然神經女聲調柔微甜（pitch 1.18, rate 0.88）；系統舊版語音略提高音調（pitch 1.24, rate 0.86）呈現可愛溫柔感
+  return {
+    lang: (voice && voice.lang) ? voice.lang : 'zh-TW',
+    rate: isNatural ? 0.88 : 0.86,
+    pitch: isNatural ? 1.18 : 1.24,
+    volume: 0.92
+  };
+}
+
+function formatGentleFairySpeechText(bc) {
+  const cleanTitle = String((bc && bc.title) || '仙女廣播')
+    .replace(/[^\u4e00-\u9fffA-Za-z0-9\s，。！？、]/g, '')
+    .replace(/[：:]\s*$/, '')
+    .trim() || '仙女廣播';
+  const cleanMsg = String((bc && bc.message) || '')
+    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
+    .replace(/\r?\n+/g, '，')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  if (!cleanMsg) return '';
+  const hasGreeting = /^(哈囉|各位|小小兵|大家|同學|小朋友)/.test(cleanMsg);
+  return hasGreeting ? `${cleanTitle}，${cleanMsg}` : `哈囉各位小小兵，${cleanTitle}，${cleanMsg}`;
 }
 
 function previewLiveBroadcastPopup() {
@@ -22361,6 +22476,7 @@ function previewLiveBroadcastPopup() {
 
 function dismissLiveBroadcastPopup() {
   clearLiveBroadcastCountdown();
+  clearLiveBroadcastAutoSpeakTimer();
   const modal = document.getElementById("liveBroadcastPopupModal");
   if (modal) {
     modal.classList.add("hidden");
@@ -22369,6 +22485,7 @@ function dismissLiveBroadcastPopup() {
   if (typeof window !== 'undefined' && window.speechSynthesis) {
     try { window.speechSynthesis.cancel(); } catch (e) {}
   }
+  updateBroadcastSpeakButtonUI(false);
   const store = window.KingdomApp && window.KingdomApp.store;
   const bc = (store && typeof store.getLiveBroadcast === 'function') ? store.getLiveBroadcast() : null;
   if (bc && bc.id) {
@@ -22376,24 +22493,42 @@ function dismissLiveBroadcastPopup() {
   }
 }
 
-function speakLiveBroadcastMessage() {
+function speakLiveBroadcastMessage({ silentFallback = false, toggleStop = true } = {}) {
   const store = window.KingdomApp && window.KingdomApp.store;
   const bc = (store && typeof store.getLiveBroadcast === 'function') ? store.getLiveBroadcast() : null;
   if (!bc || !bc.message) return;
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-    showToast("ℹ️ 此裝置瀏覽器不支援語音朗讀功能");
+    if (!silentFallback) showToast("ℹ️ 此裝置瀏覽器不支援語音朗讀功能");
     return;
   }
   try {
+    // 若正在朗讀且為使用者手動點擊，直接溫柔停止
+    if (toggleStop && liveBroadcastIsSpeaking && window.speechSynthesis.speaking) {
+      window.speechSynthesis.cancel();
+      updateBroadcastSpeakButtonUI(false);
+      return;
+    }
     window.speechSynthesis.cancel();
-    const cleanTitle = String(bc.title || '仙女廣播').replace(/[^\u4e00-\u9fffA-Za-z0-9\s，。！？]/g, '');
-    const utter = new SpeechSynthesisUtterance(`${cleanTitle}。${bc.message}`);
-    utter.lang = 'zh-TW';
-    utter.rate = 0.94;
-    utter.pitch = 1.05;
+    const spokenText = formatGentleFairySpeechText(bc);
+    if (!spokenText) return;
+
+    const voice = pickGentleFairyVoice();
+    const cfg = getGentleFairySpeechConfig(voice);
+    const utter = new SpeechSynthesisUtterance(spokenText);
+    if (voice) utter.voice = voice;
+    utter.lang = cfg.lang;
+    utter.rate = cfg.rate;
+    utter.pitch = cfg.pitch;
+    utter.volume = cfg.volume;
+    utter.onstart = () => updateBroadcastSpeakButtonUI(true);
+    utter.onend = () => updateBroadcastSpeakButtonUI(false);
+    utter.onerror = () => updateBroadcastSpeakButtonUI(false);
+
+    updateBroadcastSpeakButtonUI(true);
     window.speechSynthesis.speak(utter);
   } catch (e) {
-    showToast("ℹ️ 語音朗讀啟動失敗");
+    updateBroadcastSpeakButtonUI(false);
+    if (!silentFallback) showToast("ℹ️ 語音朗讀啟動失敗");
   }
 }
 
@@ -22415,6 +22550,8 @@ function checkAndDisplayLiveBroadcast({ fromSync = false } = {}) {
 
   if (!isActive) {
     clearLiveBroadcastCountdown();
+    clearLiveBroadcastAutoSpeakTimer();
+    updateBroadcastSpeakButtonUI(false);
     if (activeStrip) activeStrip.classList.add("hidden");
     if (popup && !popup.classList.contains("hidden")) {
       popup.classList.add("hidden");
@@ -22462,7 +22599,16 @@ function checkAndDisplayLiveBroadcast({ fromSync = false } = {}) {
 if (typeof window !== 'undefined') {
   window.syncBroadcastUnlimitedOption = syncBroadcastUnlimitedOption;
   window.isBroadcastUnlimited = isBroadcastUnlimited;
+  window.pickGentleFairyVoice = pickGentleFairyVoice;
+  window.getGentleFairySpeechConfig = getGentleFairySpeechConfig;
+  window.formatGentleFairySpeechText = formatGentleFairySpeechText;
   window.openBroadcastComposeModal = openBroadcastComposeModal;
+  if ('speechSynthesis' in window) {
+    loadAvailableSpeechVoices();
+    try {
+      window.speechSynthesis.onvoiceschanged = () => loadAvailableSpeechVoices();
+    } catch (e) {}
+  }
   window.closeBroadcastComposeModal = closeBroadcastComposeModal;
   window.fillBroadcastPreset = fillBroadcastPreset;
   window.refillBroadcastFromHistory = refillBroadcastFromHistory;
