@@ -4689,7 +4689,7 @@ function setTrafficQuickHwMode(mode) {
     };
     bar.querySelectorAll('button[data-traffic-hw-mode]').forEach(btn => {
       const m = btn.getAttribute('data-traffic-hw-mode');
-      btn.className = `px-2.5 py-1 rounded-lg text-xs font-black transition cursor-pointer ${m === trafficQuickHwMode ? activeStyles[m] : idleStyles[m]}`;
+      btn.className = `px-3 py-1.5 rounded-lg text-sm sm:text-base font-black transition cursor-pointer ${m === trafficQuickHwMode ? activeStyles[m] : idleStyles[m]}`;
     });
   }
 }
@@ -4752,9 +4752,9 @@ function renderTrafficHwQuickCheckPanel() {
       badgeText = '✅補';
     }
     return `
-      <button type="button" onclick="applyTrafficQuickHwStudent('${hwIdEsc}', ${st.id})" class="px-2 py-1.5 rounded-xl border-2 text-xs font-black transition active:scale-95 cursor-pointer flex items-center justify-between gap-1 ${chipCls}" title="點擊套用目前模式（若已為缺交再點一次自動改為已補交）">
-        <span class="truncate">${String(st.seatNo).padStart(2, '0')} ${st.name}</span>
-        <span class="text-[10px] shrink-0">${badgeText}</span>
+      <button type="button" onclick="applyTrafficQuickHwStudent('${hwIdEsc}', ${st.id})" class="px-2.5 py-2 rounded-xl border-2 text-base sm:text-lg font-black transition active:scale-95 cursor-pointer flex items-center justify-between gap-1.5 ${chipCls}" title="點擊套用目前模式（若已為缺交再點一次自動改為已補交）">
+        <span class="truncate font-cute">${String(st.seatNo).padStart(2, '0')} ${st.name}</span>
+        <span class="text-xs sm:text-sm shrink-0">${badgeText}</span>
       </button>
     `;
   }).join('');
@@ -5029,34 +5029,34 @@ function renderHomeworkSummaryBoard() {
   const tabsBarHtml = `
     <div class="space-y-2">
       <!-- 單排精簡控制條：左側雙統計抽屜鈕（預設收合）＋ 右側作業抽屜與新增工具 -->
-      <div class="bg-gradient-to-r from-amber-100/95 via-yellow-100/95 to-amber-100/95 p-2 sm:p-2.5 rounded-2xl border-2 border-amber-300 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 shadow-xs">
-        <div class="flex flex-wrap items-center gap-1.5 min-w-0">
-          <button type="button" id="btnHwTopStats-pending" onclick="toggleHwTopStatsDrawer('pending')" aria-expanded="${isPendingStatsOpen ? 'true' : 'false'}" class="px-2.5 py-1.5 rounded-xl text-xs font-black transition flex items-center space-x-1.5 border-2 shadow-2xs active:scale-95 ${allPendingHwItems.length > 0 ? 'bg-rose-50 hover:bg-rose-100 text-rose-950 border-rose-300' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-950 border-emerald-300'}" title="展開或收合跨日期各項未交作業統計抽屜">
+      <div class="bg-gradient-to-r from-amber-100/95 via-yellow-100/95 to-amber-100/95 p-2.5 sm:p-3 rounded-2xl border-2 border-amber-300 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 shadow-xs">
+        <div class="flex flex-wrap items-center gap-2 min-w-0">
+          <button type="button" id="btnHwTopStats-pending" onclick="toggleHwTopStatsDrawer('pending')" aria-expanded="${isPendingStatsOpen ? 'true' : 'false'}" class="px-3 py-1.5 rounded-xl text-sm sm:text-base font-black transition flex items-center space-x-1.5 border-2 shadow-2xs active:scale-95 ${allPendingHwItems.length > 0 ? 'bg-rose-50 hover:bg-rose-100 text-rose-950 border-rose-300' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-950 border-emerald-300'}" title="展開或收合跨日期各項未交作業統計抽屜">
             <span>📢</span>
             <span>各項未交統計</span>
-            <span class="px-1.5 py-0.2 rounded-full text-[11px] font-black ${allPendingHwItems.length > 0 ? 'bg-rose-500 text-white' : 'bg-emerald-600 text-white'}">${allPendingHwItems.length}項</span>
-            <span id="arrowHwTopStats-pending" class="text-[11px]">${isPendingStatsOpen ? '▴' : '▾'}</span>
+            <span class="px-2 py-0.2 rounded-full text-xs sm:text-sm font-black ${allPendingHwItems.length > 0 ? 'bg-rose-500 text-white' : 'bg-emerald-600 text-white'}">${allPendingHwItems.length}項</span>
+            <span id="arrowHwTopStats-pending" class="text-xs">${isPendingStatsOpen ? '▴' : '▾'}</span>
           </button>
-          <button type="button" id="btnHwTopStats-revision" onclick="toggleHwTopStatsDrawer('revision')" aria-expanded="${isRevisionStatsOpen ? 'true' : 'false'}" class="px-2.5 py-1.5 rounded-xl text-xs font-black transition flex items-center space-x-1.5 border-2 shadow-2xs active:scale-95 ${allRevisionHwItems.length > 0 ? 'bg-purple-50 hover:bg-purple-100 text-purple-950 border-purple-300' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-950 border-emerald-300'}" title="展開或收合跨日期尚未訂正完成統計抽屜">
+          <button type="button" id="btnHwTopStats-revision" onclick="toggleHwTopStatsDrawer('revision')" aria-expanded="${isRevisionStatsOpen ? 'true' : 'false'}" class="px-3 py-1.5 rounded-xl text-sm sm:text-base font-black transition flex items-center space-x-1.5 border-2 shadow-2xs active:scale-95 ${allRevisionHwItems.length > 0 ? 'bg-purple-50 hover:bg-purple-100 text-purple-950 border-purple-300' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-950 border-emerald-300'}" title="展開或收合跨日期尚未訂正完成統計抽屜">
             <span>✏️</span>
             <span>尚未訂正統計</span>
-            <span class="px-1.5 py-0.2 rounded-full text-[11px] font-black ${allRevisionHwItems.length > 0 ? 'bg-purple-600 text-white' : 'bg-emerald-600 text-white'}">${allRevisionHwItems.length}項</span>
-            <span id="arrowHwTopStats-revision" class="text-[11px]">${isRevisionStatsOpen ? '▴' : '▾'}</span>
+            <span class="px-2 py-0.2 rounded-full text-xs sm:text-sm font-black ${allRevisionHwItems.length > 0 ? 'bg-purple-600 text-white' : 'bg-emerald-600 text-white'}">${allRevisionHwItems.length}項</span>
+            <span id="arrowHwTopStats-revision" class="text-xs">${isRevisionStatsOpen ? '▴' : '▾'}</span>
           </button>
         </div>
 
         <!-- 右側：當日各項作業抽屜切換與操作列 -->
         <div class="flex flex-wrap items-center gap-1.5 shrink-0 ml-auto">
           ${dayHomeworkList.length > 0 ? `
-            <span class="text-xs font-black text-amber-950 hidden xl:inline-flex items-center space-x-1 shrink-0">
+            <span class="text-sm font-black text-amber-950 hidden xl:inline-flex items-center space-x-1 shrink-0">
               <span>📋</span>
               <span>作業抽屜：</span>
             </span>
-            <button type="button" onclick="toggleAllHomeworkDrawers()" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 text-xs font-black shadow-2xs transition active:scale-95 flex items-center space-x-1 shrink-0" title="一鍵切換下方所有作業的四欄名牌看板">
+            <button type="button" onclick="toggleAllHomeworkDrawers()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 text-sm font-black shadow-2xs transition active:scale-95 flex items-center space-x-1 shrink-0" title="一鍵切換下方所有作業的四欄名牌看板">
               <span>${isAnyDrawerOpen ? '📁 一鍵全部上收' : '📑 一鍵全部下拉'}</span>
             </button>
             <label for="homeworkDrawerSelect" class="sr-only">選擇作業抽屜</label>
-            <select id="homeworkDrawerSelect" onchange="selectSingleHomeworkTab(this.value)" class="px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-amber-950 font-black text-xs border border-amber-600 shadow-2xs cursor-pointer transition max-w-[170px] sm:max-w-[210px] truncate shrink-0" title="快速定位或展開指定作業">
+            <select id="homeworkDrawerSelect" onchange="selectSingleHomeworkTab(this.value)" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-amber-950 font-black text-sm border border-amber-600 shadow-2xs cursor-pointer transition max-w-[190px] sm:max-w-[240px] truncate shrink-0" title="快速定位或展開指定作業">
               <option value="">🎯 快速定位作業...</option>
               ${dayHomeworkList.map(h => {
                 let pendingCount = 0;
@@ -5073,11 +5073,11 @@ function renderHomeworkSummaryBoard() {
               <option value="NONE">📁 全部上收折疊</option>
             </select>
           ` : ''}
-          <button type="button" onclick="autoSyncHomeworkFromPreviousContactBook()" class="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-300 hover:to-yellow-300 text-amber-950 text-xs font-black border border-amber-500 shadow-2xs flex items-center space-x-1 transition active:scale-95 shrink-0" title="依前一上課日（週一依週五、遇國定假日依放假前最近一日）聯絡簿自動發布作業點收">
+          <button type="button" onclick="autoSyncHomeworkFromPreviousContactBook()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-300 hover:to-yellow-300 text-amber-950 text-sm font-black border border-amber-500 shadow-2xs flex items-center space-x-1 transition active:scale-95 shrink-0" title="依前一上課日（週一依週五、遇國定假日依放假前最近一日）聯絡簿自動發布作業點收">
             <span>🔄</span>
             <span>自動點收</span>
           </button>
-          <button onclick="openNewHomeworkModal('${currentHwFilterDate}')" class="px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-black border border-amber-500 shadow-2xs flex items-center space-x-1 transition active:scale-95 shrink-0">
+          <button onclick="openNewHomeworkModal('${currentHwFilterDate}')" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-sm font-black border border-amber-500 shadow-2xs flex items-center space-x-1 transition active:scale-95 shrink-0">
             <span>➕</span>
             <span>新增作業</span>
           </button>
@@ -5085,8 +5085,8 @@ function renderHomeworkSummaryBoard() {
       </div>
 
       <!-- 展開抽屜 1：📢 各項未交統計名單（預設 hidden 收合省版面） -->
-      <div id="hwTopPendingStatsDrawer" class="${isPendingStatsOpen ? '' : 'hidden'} bg-rose-50/90 p-2.5 rounded-2xl border-2 border-rose-300 flex items-center gap-1.5 flex-wrap shadow-xs">
-        <span class="text-xs font-black text-rose-950 mr-0.5 flex items-center space-x-1 shrink-0">
+      <div id="hwTopPendingStatsDrawer" class="${isPendingStatsOpen ? '' : 'hidden'} bg-rose-50/90 p-3 rounded-2xl border-2 border-rose-300 flex items-center gap-2 flex-wrap shadow-xs">
+        <span class="text-sm font-black text-rose-950 mr-0.5 flex items-center space-x-1 shrink-0">
           <span>📢</span>
           <span>各項未交統計：</span>
         </span>
@@ -5177,47 +5177,47 @@ function renderHomeworkSummaryBoard() {
     return `
       <div class="bg-white rounded-2xl border-2 ${isDrawerOpen ? 'border-amber-400 shadow-sm' : 'border-amber-200 shadow-2xs hover:border-amber-300'} transition-all overflow-hidden" data-hw-card-id="${hw.id}">
         <!-- 抽屜頂部標題列 (點擊切換下方四欄名牌看板的上收或下拉展開，免滾動滑鼠) -->
-        <div class="p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 cursor-pointer select-none ${isDrawerOpen ? 'border-b border-amber-200 bg-amber-50/70' : 'hover:bg-amber-50/50'}" onclick="toggleHomeworkDrawer('${hw.id}', event)">
+        <div class="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 cursor-pointer select-none ${isDrawerOpen ? 'border-b border-amber-200 bg-amber-50/70' : 'hover:bg-amber-50/50'}" onclick="toggleHomeworkDrawer('${hw.id}', event)">
           <div class="flex items-center space-x-2.5 min-w-0 flex-1">
-            <button type="button" class="px-2 py-1 rounded-lg ${isDrawerOpen ? 'bg-amber-500 text-amber-950 font-black' : 'bg-slate-100 hover:bg-amber-200 text-slate-700 hover:text-amber-950 font-black border border-slate-300'} text-xs flex items-center space-x-1 transition shrink-0" title="${isDrawerOpen ? '點擊上收下方看板' : '點擊下拉展開看板'}">
+            <button type="button" class="px-2.5 py-1 rounded-lg ${isDrawerOpen ? 'bg-amber-500 text-amber-950 font-black' : 'bg-slate-100 hover:bg-amber-200 text-slate-700 hover:text-amber-950 font-black border border-slate-300'} text-sm flex items-center space-x-1 transition shrink-0" title="${isDrawerOpen ? '點擊上收下方看板' : '點擊下拉展開看板'}">
               <span>${isDrawerOpen ? '▲' : '▼'}</span>
               <span>${isDrawerOpen ? '上收看板' : '下拉看板'}</span>
             </button>
-            <span class="bg-amber-200 text-amber-950 font-black text-xs px-2.5 py-0.5 rounded-md shrink-0">
+            <span class="bg-amber-200 text-amber-950 font-black text-sm sm:text-base px-2.5 py-0.5 rounded-md shrink-0">
               ${hw.subject || '作業'}
             </span>
-            <h3 class="text-base sm:text-lg font-black text-amber-950 truncate">
+            <h3 class="text-xl sm:text-2xl font-black text-amber-950 truncate">
               ${hw.title}
             </h3>
-            <span class="text-xs px-2 py-0.5 rounded-full font-black ${pendingList.length > 0 ? 'bg-rose-500 text-white' : (revisionList.length > 0 ? 'bg-purple-500 text-white' : 'bg-emerald-600 text-white')} shrink-0">
+            <span class="text-sm sm:text-base px-2.5 py-0.5 rounded-full font-black ${pendingList.length > 0 ? 'bg-rose-500 text-white' : (revisionList.length > 0 ? 'bg-purple-500 text-white' : 'bg-emerald-600 text-white')} shrink-0">
               ${pendingList.length > 0 ? `未交 ${pendingList.length}人` : (revisionList.length > 0 ? `需訂正 ${revisionList.length}人` : '全齊 ✅')}
             </span>
-            <span class="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md font-bold shrink-0">
+            <span class="text-sm bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-md font-bold shrink-0">
               📅 ${hw.date || '今日'}
             </span>
           </div>
 
           <div class="flex flex-wrap items-center gap-1.5 shrink-0" onclick="event.stopPropagation()">
-            <button onclick="openSetRevisionModal('${hw.id}', 'late')" class="px-2.5 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-black text-xs shadow-2xs flex items-center space-x-1" title="鍵盤打座號或點選登記補交/遲交已補名單">
+            <button onclick="openSetRevisionModal('${hw.id}', 'late')" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-black text-sm shadow-2xs flex items-center space-x-1" title="鍵盤打座號或點選登記補交/遲交已補名單">
               <span>⏰</span>
               <span>登記補交</span>
             </button>
-            <button onclick="openSetRevisionModal('${hw.id}', 'pending')" class="px-2.5 py-1 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-300 font-black text-xs shadow-2xs flex items-center space-x-1" title="鍵盤打座號或點選登記未繳交名冊">
+            <button onclick="openSetRevisionModal('${hw.id}', 'pending')" class="px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-300 font-black text-sm shadow-2xs flex items-center space-x-1" title="鍵盤打座號或點選登記未繳交名冊">
               <span>❌</span>
               <span>批次未交</span>
             </button>
-            <button onclick="openSetRevisionModal('${hw.id}', 'revision')" class="px-2.5 py-1 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-900 border border-purple-300 font-black text-xs shadow-2xs flex items-center space-x-1" title="鍵盤打座號或點選登記需訂正名冊">
+            <button onclick="openSetRevisionModal('${hw.id}', 'revision')" class="px-3 py-1.5 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-900 border border-purple-300 font-black text-sm shadow-2xs flex items-center space-x-1" title="鍵盤打座號或點選登記需訂正名冊">
               <span>⚠️</span>
               <span>批次需訂正</span>
             </button>
-            <button onclick="batchMarkAllHwSubmitted('${hw.id}')" class="px-2.5 py-1 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-300 font-black text-xs shadow-2xs flex items-center space-x-1">
+            <button onclick="batchMarkAllHwSubmitted('${hw.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-300 font-black text-sm shadow-2xs flex items-center space-x-1">
               <span>✅</span>
               <span>全齊</span>
             </button>
-            <button onclick="openEditHomeworkModal('${hw.id}')" class="px-2 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 font-black text-xs shadow-2xs" title="修改此作業">
+            <button onclick="openEditHomeworkModal('${hw.id}')" class="px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 font-black text-sm shadow-2xs" title="修改此作業">
               ✏️
             </button>
-            <button onclick="deleteHomework('${hw.id}')" class="px-2 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 font-bold text-xs" title="刪除作業">
+            <button onclick="deleteHomework('${hw.id}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 font-bold text-sm" title="刪除作業">
               🗑️
             </button>
           </div>
@@ -5225,19 +5225,19 @@ function renderHomeworkSummaryBoard() {
 
         ${isDrawerOpen ? `
           <div class="p-4 sm:p-5 pt-3 space-y-3">
-            ${hw.desc ? `<p class="text-xs text-slate-600">${hw.desc}</p>` : ''}
+            ${hw.desc ? `<p class="text-sm text-slate-600">${hw.desc}</p>` : ''}
             <!-- 🌟 四欄式拖曳移動看板 🌟 -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
               ${columns.map(col => `
                 <div class="rounded-xl border-2 ${col.bgClass} p-3 flex flex-col space-y-2">
                   <div class="flex items-center justify-between gap-1.5 pb-1.5 border-b border-amber-200/70 font-black">
-                    <span class="flex items-center space-x-1.5 text-base sm:text-lg ${col.colorText}">
+                    <span class="flex items-center space-x-1.5 text-lg sm:text-xl ${col.colorText}">
                       <span>${col.icon}</span>
                       <span>${col.title}</span>
                     </span>
                     <div class="flex items-center space-x-1">
-                      ${col.id === 'pending' && col.list.length > 0 ? `<button type="button" onclick="markAllHomeworkStudentsSubmitted('${hw.id}')" class="px-2 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black shadow-2xs transition active:scale-95 whitespace-nowrap" title="一鍵將此欄所有未繳交學生設為「準時已繳交」">✅ 全設已交</button><button type="button" onclick="openHwPendingReflectionConfirmModal('${hw.id}')" class="px-2 py-0.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-black shadow-2xs transition active:scale-95 whitespace-nowrap" title="檢視未繳交名單並手動確認是否新增自省卡">🪑 發自省卡</button>` : ''}
-                      <span class="px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-black ${col.badgeClass} shadow-2xs">
+                      ${col.id === 'pending' && col.list.length > 0 ? `<button type="button" onclick="markAllHomeworkStudentsSubmitted('${hw.id}')" class="px-2 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-2xs transition active:scale-95 whitespace-nowrap" title="一鍵將此欄所有未繳交學生設為「準時已繳交」">✅ 全設已交</button><button type="button" onclick="openHwPendingReflectionConfirmModal('${hw.id}')" class="px-2 py-0.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-black shadow-2xs transition active:scale-95 whitespace-nowrap" title="檢視未繳交名單並手動確認是否新增自省卡">🪑 發自省卡</button>` : ''}
+                      <span class="px-2.5 py-0.5 rounded-full text-sm sm:text-base font-black ${col.badgeClass} shadow-2xs">
                         ${col.list.length} 人
                       </span>
                     </div>
@@ -8941,27 +8941,27 @@ function renderTrafficRevisionCheckInBoard() {
         <div class="bg-white/95 border-2 border-amber-300 rounded-xl p-3 shadow-xs space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-amber-200">
             <div class="flex items-center space-x-2">
-              <span class="px-2 py-0.5 rounded-lg bg-amber-400 text-amber-950 text-xs font-black shadow-2xs">${g.hw.subject || '作業'}</span>
-              <span class="text-sm sm:text-base font-black text-slate-900">${g.hw.title || g.hw.presetName || '作業訂正'}</span>
-              ${hwDateStr ? `<span class="text-xs font-bold text-slate-500 font-mono">(${hwDateStr})</span>` : ''}
+              <span class="px-2.5 py-0.5 rounded-lg bg-amber-400 text-amber-950 text-sm font-black shadow-2xs">${g.hw.subject || '作業'}</span>
+              <span class="text-base sm:text-lg font-black text-slate-900">${g.hw.title || g.hw.presetName || '作業訂正'}</span>
+              ${hwDateStr ? `<span class="text-sm font-bold text-slate-500 font-mono">(${hwDateStr})</span>` : ''}
             </div>
-            <span class="text-xs font-black text-amber-900 bg-amber-100 px-2.5 py-0.5 rounded-full border border-amber-300">
+            <span class="text-sm font-black text-amber-900 bg-amber-100 px-3 py-0.5 rounded-full border border-amber-300">
               尚有 ${g.students.length} 位待訂正
             </span>
           </div>
-          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5">
             ${g.students.map(st => {
               const seatPad = String(st.seatNo).padStart(2, '0');
               return `
                 <button type="button"
                   onclick="studentMarkHomeworkRevised('${hwIdEsc}', ${st.id})"
-                  class="traffic-rev-student-btn group flex items-center justify-between gap-1.5 px-3 py-2.5 rounded-xl bg-gradient-to-r from-amber-50 to-yellow-50 hover:from-emerald-500 hover:to-emerald-600 border-2 border-amber-400 hover:border-emerald-600 text-amber-950 hover:text-white shadow-xs transition transform active:scale-95 cursor-pointer"
+                  class="traffic-rev-student-btn group flex items-center justify-between gap-2 px-3.5 py-3 rounded-xl bg-gradient-to-r from-amber-50 to-yellow-50 hover:from-emerald-500 hover:to-emerald-600 border-2 border-amber-400 hover:border-emerald-600 text-amber-950 hover:text-white shadow-xs transition transform active:scale-95 cursor-pointer"
                   title="點選登記 ${seatPad}號 ${st.name} 已完成【${g.hw.title || '作業'}】訂正">
-                  <div class="flex items-center space-x-1.5 min-w-0">
-                    <span class="px-1.5 py-0.5 rounded-md bg-amber-500 group-hover:bg-white/25 text-white font-mono font-black text-xs shrink-0">${seatPad}</span>
-                    <span class="font-cute font-black text-sm sm:text-base truncate">${st.name}</span>
+                  <div class="flex items-center space-x-2 min-w-0">
+                    <span class="px-2 py-0.5 rounded-md bg-amber-500 group-hover:bg-white/25 text-white font-mono font-black text-sm shrink-0">${seatPad}</span>
+                    <span class="font-cute font-black text-base sm:text-lg truncate">${st.name}</span>
                   </div>
-                  <span class="text-xs font-black px-1.5 py-0.5 rounded-lg bg-emerald-600 group-hover:bg-white group-hover:text-emerald-700 text-white shrink-0 whitespace-nowrap">
+                  <span class="text-sm font-black px-2 py-0.5 rounded-lg bg-emerald-600 group-hover:bg-white group-hover:text-emerald-700 text-white shrink-0 whitespace-nowrap">
                     ✅ 已訂正
                   </span>
                 </button>
@@ -9859,31 +9859,31 @@ function openTrafficDetailModal(studentId) {
     let actionHtml = '';
     if (rec === 'submitted' || rec === 'excellent') {
       actionHtml = `
-        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-          <span class="text-emerald-800 bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded-lg font-black text-xs">✅ 準時已交</span>
-          <button type="button" data-mark-missing-hw="${hwIdEsc}" onclick="quickCompleteTrafficHwFromDetailModal('${hwIdEsc}', ${st.id}, 'pending')" class="px-2 py-1 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-800 hover:text-white border border-rose-300 font-black text-xs transition active:scale-95 cursor-pointer" title="點交此項作業為「❌ 缺交」，立即同步至下課紅綠燈與作業表">❌ 標記缺交</button>
-          <button type="button" onclick="quickCompleteTrafficHwFromDetailModal('${hwIdEsc}', ${st.id}, 'revision')" class="px-2 py-1 rounded-xl bg-purple-50 hover:bg-purple-600 text-purple-800 hover:text-white border border-purple-300 font-black text-xs transition active:scale-95 cursor-pointer" title="標記此項作業為「⚠️ 需訂正」">⚠️ 需訂正</button>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <span class="text-emerald-800 bg-emerald-100 border border-emerald-300 px-2.5 py-1 rounded-lg font-black text-sm sm:text-base">✅ 準時已交</span>
+          <button type="button" data-mark-missing-hw="${hwIdEsc}" onclick="quickCompleteTrafficHwFromDetailModal('${hwIdEsc}', ${st.id}, 'pending')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-800 hover:text-white border border-rose-300 font-black text-sm sm:text-base transition active:scale-95 cursor-pointer" title="點交此項作業為「❌ 缺交」，立即同步至下課紅綠燈與作業表">❌ 標記缺交</button>
+          <button type="button" onclick="quickCompleteTrafficHwFromDetailModal('${hwIdEsc}', ${st.id}, 'revision')" class="px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-600 text-purple-800 hover:text-white border border-purple-300 font-black text-sm sm:text-base transition active:scale-95 cursor-pointer" title="標記此項作業為「⚠️ 需訂正」">⚠️ 需訂正</button>
         </div>
       `;
     } else if (rec === 'late') {
       actionHtml = `
-        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-          <span class="text-emerald-900 bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded-lg font-black text-xs">✅ 已補交移除</span>
-          <button type="button" data-mark-missing-hw="${hwIdEsc}" onclick="quickCompleteTrafficHwFromDetailModal('${hwIdEsc}', ${st.id}, 'pending')" class="px-2 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-800 hover:text-white border border-rose-300 font-black text-[11px] transition cursor-pointer" title="改為未繳交（缺交）">❌ 標記缺交</button>
-          <button type="button" onclick="quickCompleteTrafficHwFromDetailModal('${hwIdEsc}', ${st.id}, 'revision')" class="px-2 py-0.5 rounded-lg bg-purple-50 hover:bg-purple-600 text-purple-800 hover:text-white border border-purple-300 font-black text-[11px] transition cursor-pointer" title="標記此項作業為「⚠️ 需訂正」">⚠️ 需訂正</button>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <span class="text-emerald-900 bg-emerald-100 border border-emerald-300 px-2.5 py-1 rounded-lg font-black text-sm sm:text-base">✅ 已補交移除</span>
+          <button type="button" data-mark-missing-hw="${hwIdEsc}" onclick="quickCompleteTrafficHwFromDetailModal('${hwIdEsc}', ${st.id}, 'pending')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-800 hover:text-white border border-rose-300 font-black text-sm sm:text-base transition cursor-pointer" title="改為未繳交（缺交）">❌ 標記缺交</button>
+          <button type="button" onclick="quickCompleteTrafficHwFromDetailModal('${hwIdEsc}', ${st.id}, 'revision')" class="px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-600 text-purple-800 hover:text-white border border-purple-300 font-black text-sm sm:text-base transition cursor-pointer" title="標記此項作業為「⚠️ 需訂正」">⚠️ 需訂正</button>
         </div>
       `;
     } else if (rec === 'revision') {
       hasPendingOrRevisionHw = true;
       pendingOrRevCount++;
       actionHtml = `
-        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-          <span class="text-purple-900 bg-purple-100 border border-purple-300 px-2 py-0.5 rounded-lg font-black text-xs">⚠️ 需訂正</span>
-          <label class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-500 text-emerald-950 font-black text-xs cursor-pointer transition active:scale-95 shadow-2xs" title="勾選即標記此項作業訂正完畢並即時消燈">
-            <input type="checkbox" class="traffic-detail-rev-checkbox w-4 h-4 accent-emerald-600 rounded cursor-pointer" onchange="toggleTrafficDetailHwRevised('${hwIdEsc}', ${st.id}, this.checked, this)">
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <span class="text-purple-900 bg-purple-100 border border-purple-300 px-2.5 py-1 rounded-lg font-black text-sm sm:text-base">⚠️ 需訂正</span>
+          <label class="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-500 text-emerald-950 font-black text-sm sm:text-base cursor-pointer transition active:scale-95 shadow-2xs" title="勾選即標記此項作業訂正完畢並即時消燈">
+            <input type="checkbox" class="traffic-detail-rev-checkbox w-5 h-5 accent-emerald-600 rounded cursor-pointer" onchange="toggleTrafficDetailHwRevised('${hwIdEsc}', ${st.id}, this.checked, this)">
             <span>訂正完畢</span>
           </label>
-          <button type="button" data-mark-missing-hw="${hwIdEsc}" onclick="quickCompleteTrafficHwFromDetailModal('${hwIdEsc}', ${st.id}, 'pending')" class="px-2 py-1 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-800 hover:text-white border border-rose-300 font-black text-xs transition active:scale-95 cursor-pointer" title="改為未繳交（缺交）">❌ 標記缺交</button>
+          <button type="button" data-mark-missing-hw="${hwIdEsc}" onclick="quickCompleteTrafficHwFromDetailModal('${hwIdEsc}', ${st.id}, 'pending')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-800 hover:text-white border border-rose-300 font-black text-sm sm:text-base transition active:scale-95 cursor-pointer" title="改為未繳交（缺交）">❌ 標記缺交</button>
         </div>
       `;
     } else {
@@ -9892,19 +9892,19 @@ function openTrafficDetailModal(studentId) {
       missingOnlyCount++;
       const alreadyHasCard = (typeof hasExistingReflectionForHw === 'function') ? hasExistingReflectionForHw(st.id, hw.id) : false;
       actionHtml = `
-        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-          <span class="text-rose-900 bg-rose-100 border border-rose-300 px-2 py-0.5 rounded-lg font-black text-xs">❌ 未繳交</span>
-          <button type="button" data-remove-makeup-hw="${hwIdEsc}" onclick="removeMakeupHomeworkFromTraffic('${hwIdEsc}', ${st.id})" class="px-2.5 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow-xs transition active:scale-95 cursor-pointer flex items-center space-x-1" title="學生已補交此作業：點擊立即從未交清單移除（既有自省卡不會自動刪除）"><span>✅</span><span>已補交移除</span></button>
-          <button type="button" onclick="quickCompleteTrafficHwFromDetailModal('${hwIdEsc}', ${st.id}, 'revision')" class="px-2 py-1 rounded-xl bg-purple-50 hover:bg-purple-600 text-purple-800 hover:text-white border border-purple-300 font-black text-xs transition active:scale-95 cursor-pointer" title="改為需訂正">⚠️ 需訂正</button>
-          <button type="button" onclick="issueHomeworkReflectionCardDirect('${hwIdEsc}', ${st.id})" class="px-2 py-1 rounded-xl ${alreadyHasCard ? 'bg-rose-100 text-rose-800 border border-rose-300' : 'bg-rose-600 hover:bg-rose-700 text-white shadow-2xs'} font-black text-xs transition active:scale-95 cursor-pointer" title="因未交此作業發派 1 張座位自省卡">🪑 ${alreadyHasCard ? '已發卡(+1)' : '發自省卡'}</button>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <span class="text-rose-900 bg-rose-100 border border-rose-300 px-2.5 py-1 rounded-lg font-black text-sm sm:text-base">❌ 未繳交</span>
+          <button type="button" data-remove-makeup-hw="${hwIdEsc}" onclick="removeMakeupHomeworkFromTraffic('${hwIdEsc}', ${st.id})" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm sm:text-base shadow-xs transition active:scale-95 cursor-pointer flex items-center space-x-1" title="學生已補交此作業：點擊立即從未交清單移除（既有自省卡不會自動刪除）"><span>✅</span><span>已補交移除</span></button>
+          <button type="button" onclick="quickCompleteTrafficHwFromDetailModal('${hwIdEsc}', ${st.id}, 'revision')" class="px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-600 text-purple-800 hover:text-white border border-purple-300 font-black text-sm sm:text-base transition active:scale-95 cursor-pointer" title="改為需訂正">⚠️ 需訂正</button>
+          <button type="button" onclick="issueHomeworkReflectionCardDirect('${hwIdEsc}', ${st.id})" class="px-3 py-1.5 rounded-xl ${alreadyHasCard ? 'bg-rose-100 text-rose-800 border border-rose-300' : 'bg-rose-600 hover:bg-rose-700 text-white shadow-2xs'} font-black text-sm sm:text-base transition active:scale-95 cursor-pointer" title="因未交此作業發派 1 張座位自省卡">🪑 ${alreadyHasCard ? '已發卡(+1)' : '發自省卡'}</button>
         </div>
       `;
     }
     return `
-      <div class="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 rounded-xl ${rec === 'revision' ? 'bg-purple-50/90 border-2 border-purple-300' : ((rec === 'pending' || rec === 'missing') ? 'bg-rose-50/90 border-2 border-rose-300' : 'bg-amber-50/50 border border-amber-200')}">
-        <div class="flex items-center space-x-1.5 min-w-0">
-          <span class="font-black text-slate-900 text-xs sm:text-sm truncate">${hw.title}</span>
-          ${hwDateTag ? `<span class="text-[10px] font-mono text-slate-500 shrink-0">(${hwDateTag.slice(5)})</span>` : ''}
+      <div class="flex flex-wrap items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl ${rec === 'revision' ? 'bg-purple-50/90 border-2 border-purple-300' : ((rec === 'pending' || rec === 'missing') ? 'bg-rose-50/90 border-2 border-rose-300' : 'bg-amber-50/50 border border-amber-200')}">
+        <div class="flex items-center space-x-2 min-w-0">
+          <span class="traffic-hw-row-title font-black text-slate-900 text-base sm:text-lg truncate">${hw.title}</span>
+          ${hwDateTag ? `<span class="text-xs sm:text-sm font-mono font-bold text-slate-500 shrink-0">(${hwDateTag.slice(5)})</span>` : ''}
         </div>
         ${actionHtml}
       </div>
@@ -9961,20 +9961,20 @@ function openTrafficDetailModal(studentId) {
       </div>
     </div>
 
-    <!-- ★ v117/v131/v143：作業缺交點交 ‧ 已補交移除＆訂正完畢（同行支援 ❌ 標記缺交、✅ 已補交移除與 ☑️ 訂正完畢，點選動物頭像立即管理！） ★ -->
-    <details id="trafficDetailHomeworkSection" class="bg-white rounded-2xl border-2 ${hasPendingOrRevisionHw ? 'border-amber-400' : 'border-amber-200'} p-3 shadow-xs" ${visibleHws.length > 0 ? 'open' : ''}>
-      <summary class="flex flex-wrap items-center justify-between gap-2 cursor-pointer font-black text-amber-950 text-xs sm:text-sm select-none">
+    <!-- ★ v117/v131/v143/v144：作業缺交點交 ‧ 已補交移除＆訂正完畢（大字跡同行支援 ❌ 標記缺交、✅ 已補交移除與 ☑️ 訂正完畢） ★ -->
+    <details id="trafficDetailHomeworkSection" class="bg-white rounded-2xl border-2 ${hasPendingOrRevisionHw ? 'border-amber-400' : 'border-amber-200'} p-3.5 shadow-xs" ${visibleHws.length > 0 ? 'open' : ''}>
+      <summary class="flex flex-wrap items-center justify-between gap-2 cursor-pointer font-black text-amber-950 text-base sm:text-lg select-none">
         <div class="flex flex-wrap items-center gap-2">
           <span>📝 作業缺交點交 ‧ 已補交移除＆訂正完畢</span>
-          ${hasPendingOrRevisionHw ? `<span class="text-[11px] bg-rose-100 text-rose-800 font-black px-2 py-0.5 rounded-full border border-rose-300">${pendingOrRevCount} 項待處理</span>` : `<span class="text-[11px] bg-emerald-100 text-emerald-800 font-black px-2 py-0.5 rounded-full border border-emerald-300">全部齊全 ✅</span>`}
+          ${hasPendingOrRevisionHw ? `<span class="text-xs sm:text-sm bg-rose-100 text-rose-800 font-black px-2.5 py-0.5 rounded-full border border-rose-300">${pendingOrRevCount} 項待處理</span>` : `<span class="text-xs sm:text-sm bg-emerald-100 text-emerald-800 font-black px-2.5 py-0.5 rounded-full border border-emerald-300">全部齊全 ✅</span>`}
         </div>
         <div class="flex items-center space-x-2">
-          ${missingOnlyCount >= 2 ? `<button type="button" id="btnRemoveAllMakeupHw" onclick="event.preventDefault(); event.stopPropagation(); removeAllMakeupHomeworkFromTraffic(${st.id})" class="px-2.5 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-black shadow-2xs transition cursor-pointer">✨ 全部已補交移除 (${missingOnlyCount}項)</button>` : ''}
-          <span class="text-[11px] text-amber-800 font-bold">展開／收合 ▾</span>
+          ${missingOnlyCount >= 2 ? `<button type="button" id="btnRemoveAllMakeupHw" onclick="event.preventDefault(); event.stopPropagation(); removeAllMakeupHomeworkFromTraffic(${st.id})" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-black shadow-2xs transition cursor-pointer">✨ 全部已補交移除 (${missingOnlyCount}項)</button>` : ''}
+          <span class="text-xs sm:text-sm text-amber-800 font-bold">展開／收合 ▾</span>
         </div>
       </summary>
-      <div class="mt-2 space-y-1.5 pt-2 border-t border-amber-200 max-h-48 overflow-y-auto pr-1">
-        ${hwList || '<div class="text-center text-xs text-slate-400 py-2">目前無作業紀錄</div>'}
+      <div class="mt-2.5 space-y-2 pt-2.5 border-t border-amber-200 max-h-64 overflow-y-auto pr-1">
+        ${hwList || '<div class="text-center text-sm text-slate-400 py-2">目前無作業紀錄</div>'}
       </div>
     </details>
 
@@ -21508,13 +21508,23 @@ function renderFairyWhiteboard() {
   const pinCheckbox = document.getElementById("fairyWhiteboardPinCheckbox");
   if (pinCheckbox) pinCheckbox.checked = Boolean(wb.pinToTop);
 
+  const durSelect = document.getElementById("fairyWbBroadcastDurationSelect");
+  const soundCb = document.getElementById("fairyWbBroadcastPlaySoundCheckbox");
+  const autoSpeakCb = document.getElementById("fairyWbBroadcastAutoSpeakCheckbox");
+  if (durSelect) {
+    const isUnlim = wb.popupUnlimited !== false && Number(wb.popupDurationSeconds || 0) === 0;
+    durSelect.value = isUnlim ? '0' : String(wb.popupDurationSeconds || 90);
+  }
+  if (soundCb) soundCb.checked = wb.popupPlaySound !== false;
+  if (autoSpeakCb) autoSpeakCb.checked = wb.popupAutoSpeak !== false;
+
   const btnPush = document.getElementById("btnPushFairyWhiteboardPopup");
   const btnStop = document.getElementById("btnStopFairyWhiteboardPopup");
   const isPopActive = Boolean(wb.autoPopup && wb.popupPushId && String(wb.content || '').trim());
   if (btnPush) {
     btnPush.innerHTML = isPopActive
-      ? '<span>📡 重新推送更新 (不限時)</span>'
-      : '<span>📡 推送大屏跳出 (不限時)</span>';
+      ? '<span>📢 重新廣播更新</span>'
+      : '<span>📢 廣播大白板</span>';
   }
   if (btnStop) {
     btnStop.classList.toggle("hidden", !isPopActive);
@@ -21526,10 +21536,75 @@ function renderFairyWhiteboard() {
 }
 
 // ===================================================================
-// ★ v121：仙女大白板「跨裝置自動彈出顯示（不受時間限制）」控制器 ★
+// ★ v121/v146：仙女大白板整合廣播控制器（滿版跨裝置跳出大白板＋音樂盒提示音＋可愛溫柔語音＋無時間限制／倒數） ★
 // ===================================================================
+let _fairyWbPopupCountdownTimer = null;
+let _fairyWbAutoSpeakTimer = null;
+let _fairyWbIsSpeaking = false;
+
+function clearFairyWbPopupCountdown() {
+  if (_fairyWbPopupCountdownTimer) {
+    clearInterval(_fairyWbPopupCountdownTimer);
+    _fairyWbPopupCountdownTimer = null;
+  }
+}
+
+function clearFairyWbAutoSpeakTimer() {
+  if (_fairyWbAutoSpeakTimer) {
+    clearTimeout(_fairyWbAutoSpeakTimer);
+    _fairyWbAutoSpeakTimer = null;
+  }
+}
+
+function updateFairyWbSpeakButtonUI(isSpeaking) {
+  _fairyWbIsSpeaking = Boolean(isSpeaking);
+  const iconEl = document.getElementById("btnSpeakFairyWbPopupIcon");
+  const textEl = document.getElementById("btnSpeakFairyWbPopupText");
+  if (iconEl) iconEl.textContent = _fairyWbIsSpeaking ? '⏹️' : '🧚‍♀️';
+  if (textEl) textEl.textContent = _fairyWbIsSpeaking ? '溫柔朗讀中…（點此停止）' : '可愛溫柔朗讀';
+}
+
+function isFairyWbPopupUnlimited(wb) {
+  return !wb || wb.popupUnlimited === true || Number(wb.popupDurationSeconds || 0) === 0;
+}
+
+function startFairyWbPopupCountdown(wb, { forceReset = false } = {}) {
+  clearFairyWbPopupCountdown();
+  if (!wb || !wb.popupPushId) return;
+  const badgeEl = document.getElementById("fairyAutoPopupCountdownBadge");
+  const barEl = document.getElementById("fairyAutoPopupProgressBar");
+
+  if (isFairyWbPopupUnlimited(wb)) {
+    if (badgeEl) badgeEl.textContent = '♾️ 無時間限制 ‧ 手動關閉';
+    if (barEl) barEl.style.width = '100%';
+    return;
+  }
+
+  const durationSec = Math.min(600, Math.max(15, parseInt(wb.popupDurationSeconds, 10) || 90));
+  const durationMs = durationSec * 1000;
+  const startAt = forceReset ? Date.now() : (typeof getBroadcastLocalFirstSeenAt === 'function' ? getBroadcastLocalFirstSeenAt(wb.popupPushId) : Date.now());
+  const endAt = startAt + durationMs;
+
+  const tick = () => {
+    const remainMs = Math.max(0, endAt - Date.now());
+    const remainSec = Math.ceil(remainMs / 1000);
+    const pct = Math.max(0, Math.min(100, (remainMs / durationMs) * 100));
+    if (badgeEl) {
+      const mmss = (typeof formatBroadcastCountdownMMSS === 'function') ? formatBroadcastCountdownMMSS(remainSec) : `${remainSec}s`;
+      badgeEl.textContent = `⏳ 剩餘 ${mmss}`;
+    }
+    if (barEl) barEl.style.width = `${pct.toFixed(1)}%`;
+    if (remainMs <= 0) {
+      clearFairyWbPopupCountdown();
+      dismissFairyWhiteboardAutoPopup();
+    }
+  };
+  tick();
+  _fairyWbPopupCountdownTimer = setInterval(tick, 500);
+}
+
 function pushFairyWhiteboardPopupToAll() {
-  if (typeof checkTeacherAuth === 'function' && !checkTeacherAuth("推送白板宣布事項至各裝置大屏跳出", () => pushFairyWhiteboardPopupToAll())) return;
+  if (typeof checkTeacherAuth === 'function' && !checkTeacherAuth("廣播仙女大白板宣布事項至各裝置", () => pushFairyWhiteboardPopupToAll())) return;
   const store = window.KingdomApp && window.KingdomApp.store;
   if (!store || typeof store.pushFairyWhiteboardPopup !== 'function') return;
 
@@ -21539,48 +21614,76 @@ function pushFairyWhiteboardPopupToAll() {
   }
   const titleInput = document.getElementById("fairyWhiteboardTitleInput");
   const textarea = document.getElementById("fairyWhiteboardTextarea");
+  const durSelect = document.getElementById("fairyWbBroadcastDurationSelect");
+  const soundCb = document.getElementById("fairyWbBroadcastPlaySoundCheckbox");
+  const autoSpeakCb = document.getElementById("fairyWbBroadcastAutoSpeakCheckbox");
+
   const title = titleInput ? titleInput.value.trim() : undefined;
   const content = textarea ? textarea.value : (store.getFairyWhiteboardConfig().content || '');
 
   if (!String(content || '').trim()) {
-    showToast("⚠️ 請先在白板輸入要轉達給全班的交代事項再推送！", "⚠️");
+    showToast("⚠️ 請先在白板輸入要廣播宣布的事項再點選廣播！", "⚠️");
     if (textarea) textarea.focus();
     return;
   }
 
-  const wb = store.pushFairyWhiteboardPopup({ title, content });
+  const rawDurVal = durSelect ? String(durSelect.value) : '0';
+  const unlimited = (rawDurVal === '0');
+  const durationSeconds = unlimited ? 0 : (parseInt(rawDurVal, 10) || 90);
+  const playSound = soundCb ? Boolean(soundCb.checked) : true;
+  const autoSpeak = autoSpeakCb ? Boolean(autoSpeakCb.checked) : true;
+
+  const wb = store.pushFairyWhiteboardPopup({ title, content, playSound, autoSpeak, durationSeconds, unlimited });
   if (!wb) return;
   _fairyWhiteboardHasUnsavedChanges = false;
-  updateFairyWhiteboardSaveIndicator(false, '已推送並同步雲端');
+  updateFairyWhiteboardSaveIndicator(false, '📢 已廣播大白板並上傳雲端');
 
-  // 標記本裝置剛送出的 popupPushId，避免蓋住導師自己正在編輯的畫面
+  // ★ v146：清除已讀與發送端阻擋，按下廣播後「本機與所有已開啟裝置」皆立即滿版跳出大白板（含提示音與可愛溫柔語音）！
   try {
-    sessionStorage.setItem(FAIRY_WB_POPUP_SENT_KEY, wb.popupPushId);
-    localStorage.setItem(FAIRY_WB_POPUP_SENT_KEY, wb.popupPushId);
+    sessionStorage.removeItem(FAIRY_WB_POPUP_SENT_KEY);
+    localStorage.removeItem(FAIRY_WB_POPUP_SENT_KEY);
+    localStorage.removeItem(FAIRY_WB_POPUP_DISMISSED_KEY);
   } catch (e) {}
 
-  if (window.KingdomApp && window.KingdomApp.sound && typeof window.KingdomApp.sound.playBroadcastChime === 'function') {
-    window.KingdomApp.sound.playBroadcastChime();
-  }
-
   renderFairyWhiteboard();
+  // 先收起編輯框再滿版跳出廣播大白板（已儲存故不跳未儲存提示）
+  const editModal = document.getElementById("fairyWhiteboardModal");
+  if (editModal) {
+    editModal.classList.add("hidden");
+    editModal.classList.remove("fairy-present-mode");
+  }
+  _fairyWhiteboardPresentMode = false;
+
+  showFairyWhiteboardAutoPopup({ forceShow: true, playAudio: true });
   checkAndDisplayFairyWhiteboardPopup({ fromSync: false });
-  showToast("📡 已推送白板宣布事項！其他已開啟裝置將自動跳出顯示（∞ 不限時間，直到關閉或收回）", "🧚‍♀️");
+  const durDesc = unlimited ? '♾️ 無時間限制（直到手動關閉）' : `維持 ${durationSeconds} 秒`;
+  showToast(`📢 已廣播仙女大白板！所有已開啟裝置將立即滿版跳出（${durDesc}）`, "🧚‍♀️");
 }
 
 function stopFairyWhiteboardPopupFromUI() {
-  if (typeof checkTeacherAuth === 'function' && !checkTeacherAuth("收回全班白板自動彈出視窗", () => stopFairyWhiteboardPopupFromUI())) return;
+  if (typeof checkTeacherAuth === 'function' && !checkTeacherAuth("收回全班白板廣播視窗", () => stopFairyWhiteboardPopupFromUI())) return;
   const store = window.KingdomApp && window.KingdomApp.store;
   if (!store || typeof store.stopFairyWhiteboardPopup !== 'function') return;
+  clearFairyWbPopupCountdown();
+  clearFairyWbAutoSpeakTimer();
   store.stopFairyWhiteboardPopup();
   const modal = document.getElementById("fairyWhiteboardAutoPopupModal");
-  if (modal) modal.classList.add("hidden");
+  if (modal) {
+    modal.classList.add("hidden");
+    if (typeof restoreOverlayToBody === 'function') restoreOverlayToBody(modal);
+  }
+  if (typeof window !== 'undefined' && window.speechSynthesis) {
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+  }
+  updateFairyWbSpeakButtonUI(false);
   _lastShownFairyWbPopupId = '';
+  const navGroupDot = document.getElementById("navBoardBroadcastLiveDot");
+  if (navGroupDot) navGroupDot.classList.add("hidden");
   renderFairyWhiteboard();
-  showToast("🔕 已收回白板大屏自動彈出，各裝置視窗將同步關閉。", "🧚‍♀️");
+  showToast("🔕 已收回大白板廣播，各裝置視窗將同步關閉。", "🧚‍♀️");
 }
 
-function showFairyWhiteboardAutoPopup({ forceShow = false, playAudio = false } = {}) {
+function showFairyWhiteboardAutoPopup({ forceShow = false, playAudio = true } = {}) {
   const store = window.KingdomApp && window.KingdomApp.store;
   if (!store || typeof store.getFairyWhiteboardConfig !== 'function') return false;
   const wb = store.getFairyWhiteboardConfig();
@@ -21606,34 +21709,57 @@ function showFairyWhiteboardAutoPopup({ forceShow = false, playAudio = false } =
     const tStr = (typeof formatBroadcastClockTime === 'function')
       ? formatBroadcastClockTime(wb.popupPushedAt || wb.updatedAt)
       : '';
-    metaEl.textContent = tStr ? `🧚‍♀️ 導師交代 • ${tStr}` : '🧚‍♀️ 導師交代';
+    metaEl.textContent = tStr ? `🧚‍♀️ 導師廣播 • ${tStr}` : '🧚‍♀️ 導師廣播';
   }
   if (contentEl) {
     contentEl.textContent = wb.content || '';
-    contentEl.style.fontSize = `${Math.max(28, Math.min(84, wb.fontSize || 44))}px`;
+    contentEl.style.fontSize = `${Math.max(28, Math.min(84, wb.fontSize || 48))}px`;
     contentEl.style.textAlign = wb.textAlign === 'left' ? 'left' : 'center';
     contentEl.style.color = wb.textColor || '#4a2c2a';
   }
 
-  const isNewPop = wb.popupPushId && wb.popupPushId !== _lastShownFairyWbPopupId;
+  const wasHidden = modal.classList.contains("hidden");
+  const isNewPop = Boolean(wb.popupPushId && wb.popupPushId !== _lastShownFairyWbPopupId);
   if (typeof mountOverlayAboveFullscreen === 'function') {
     mountOverlayAboveFullscreen(modal);
   }
   modal.classList.remove("hidden");
   if (wb.popupPushId) _lastShownFairyWbPopupId = wb.popupPushId;
 
-  if (playAudio && (isNewPop || forceShow) && window.KingdomApp && window.KingdomApp.sound && typeof window.KingdomApp.sound.playBroadcastChime === 'function') {
-    window.KingdomApp.sound.playBroadcastChime();
+  if (forceShow || wasHidden || isNewPop) {
+    startFairyWbPopupCountdown(wb, { forceReset: forceShow });
+  }
+
+  if (playAudio && (isNewPop || wasHidden || forceShow)) {
+    if (wb.popupPlaySound !== false && window.KingdomApp && window.KingdomApp.sound && typeof window.KingdomApp.sound.playBroadcastChime === 'function') {
+      window.KingdomApp.sound.playBroadcastChime();
+    }
+    if (wb.popupAutoSpeak !== false) {
+      clearFairyWbAutoSpeakTimer();
+      _fairyWbAutoSpeakTimer = setTimeout(() => {
+        _fairyWbAutoSpeakTimer = null;
+        const curPopup = document.getElementById("fairyWhiteboardAutoPopupModal");
+        if (curPopup && !curPopup.classList.contains("hidden")) {
+          speakFairyWhiteboardPopup({ silentFallback: true, toggleStop: false });
+        }
+      }, wb.popupPlaySound !== false ? 780 : 120);
+    }
   }
   return true;
 }
 
 function dismissFairyWhiteboardAutoPopup() {
+  clearFairyWbPopupCountdown();
+  clearFairyWbAutoSpeakTimer();
   const modal = document.getElementById("fairyWhiteboardAutoPopupModal");
   if (modal) {
     modal.classList.add("hidden");
     if (typeof restoreOverlayToBody === 'function') restoreOverlayToBody(modal);
   }
+  if (typeof window !== 'undefined' && window.speechSynthesis) {
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+  }
+  updateFairyWbSpeakButtonUI(false);
   const store = window.KingdomApp && window.KingdomApp.store;
   const wb = (store && typeof store.getFairyWhiteboardConfig === 'function') ? store.getFairyWhiteboardConfig() : null;
   if (wb && wb.popupPushId) {
@@ -21643,25 +21769,61 @@ function dismissFairyWhiteboardAutoPopup() {
   }
 }
 
-function speakFairyWhiteboardPopup() {
+function speakFairyWhiteboardPopup({ silentFallback = false, toggleStop = true } = {}) {
   const store = window.KingdomApp && window.KingdomApp.store;
   const wb = (store && typeof store.getFairyWhiteboardConfig === 'function') ? store.getFairyWhiteboardConfig() : null;
   const text = wb && wb.content ? String(wb.content).trim() : '';
   if (!text) return;
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    if (!silentFallback) showToast("ℹ️ 此裝置瀏覽器不支援語音朗讀功能");
+    return;
+  }
   try {
-    if ('speechSynthesis' in window) {
+    if (toggleStop && _fairyWbIsSpeaking && window.speechSynthesis.speaking) {
       window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(`${wb.title || '宣布事項'}。${text}`);
-      utter.lang = 'zh-TW';
-      utter.rate = 0.95;
-      window.speechSynthesis.speak(utter);
+      updateFairyWbSpeakButtonUI(false);
+      return;
     }
-  } catch (e) {}
+    window.speechSynthesis.cancel();
+    const spokenText = (typeof formatGentleFairySpeechText === 'function')
+      ? formatGentleFairySpeechText({ title: wb.title || '宣布事項', message: text })
+      : `哈囉各位小小兵，${wb.title || '宣布事項'}，${text}`;
+    if (!spokenText) return;
+
+    const voice = (typeof pickGentleFairyVoice === 'function') ? pickGentleFairyVoice() : null;
+    const cfg = (typeof getGentleFairySpeechConfig === 'function')
+      ? getGentleFairySpeechConfig(voice)
+      : { lang: 'zh-TW', rate: 0.88, pitch: 1.18, volume: 0.92 };
+    const utter = new SpeechSynthesisUtterance(spokenText);
+    if (voice) utter.voice = voice;
+    utter.lang = cfg.lang;
+    utter.rate = cfg.rate;
+    utter.pitch = cfg.pitch;
+    utter.volume = cfg.volume;
+    utter.onstart = () => updateFairyWbSpeakButtonUI(true);
+    utter.onend = () => updateFairyWbSpeakButtonUI(false);
+    utter.onerror = () => updateFairyWbSpeakButtonUI(false);
+
+    updateFairyWbSpeakButtonUI(true);
+    window.speechSynthesis.speak(utter);
+  } catch (e) {
+    updateFairyWbSpeakButtonUI(false);
+    if (!silentFallback) showToast("ℹ️ 語音朗讀啟動失敗");
+  }
 }
 
 function editFairyWhiteboardFromPopup() {
+  clearFairyWbPopupCountdown();
+  clearFairyWbAutoSpeakTimer();
+  if (typeof window !== 'undefined' && window.speechSynthesis) {
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+  }
+  updateFairyWbSpeakButtonUI(false);
   const modal = document.getElementById("fairyWhiteboardAutoPopupModal");
-  if (modal) modal.classList.add("hidden");
+  if (modal) {
+    modal.classList.add("hidden");
+    if (typeof restoreOverlayToBody === 'function') restoreOverlayToBody(modal);
+  }
   openFairyWhiteboardModal();
 }
 
@@ -21674,29 +21836,39 @@ function checkAndDisplayFairyWhiteboardPopup({ fromSync = false } = {}) {
 
   renderFairyWhiteboardPinnedBanner();
 
-  // 更新導航列「白板廣播」紅點（白板彈出中或廣播進行中皆提示）
+  // 更新導航列「白板廣播」紅點（白板廣播進行中即時提示）
   const navGroupDot = document.getElementById("navBoardBroadcastLiveDot");
-  if (navGroupDot && isActive) {
-    navGroupDot.classList.remove("hidden");
+  if (navGroupDot) {
+    navGroupDot.classList.toggle("hidden", !isActive);
   }
 
   if (!isActive) {
+    clearFairyWbPopupCountdown();
+    clearFairyWbAutoSpeakTimer();
+    updateFairyWbSpeakButtonUI(false);
     if (modal && !modal.classList.contains("hidden")) {
       modal.classList.add("hidden");
+      if (typeof restoreOverlayToBody === 'function') restoreOverlayToBody(modal);
     }
     _lastShownFairyWbPopupId = '';
     return { active: false, shown: false };
   }
 
   let dismissedId = '';
-  let sentId = '';
   try {
     dismissedId = localStorage.getItem(FAIRY_WB_POPUP_DISMISSED_KEY) || '';
-    sentId = sessionStorage.getItem(FAIRY_WB_POPUP_SENT_KEY) || localStorage.getItem(FAIRY_WB_POPUP_SENT_KEY) || '';
   } catch (e) {}
 
-  // ★ 核心：不受任何時間限制！只要導師推送且此裝置非發送端也尚未手動關閉，即永遠自動跳出持續顯示 ★
-  if (wb.popupPushId !== dismissedId && wb.popupPushId !== sentId) {
+  // ★ v146：只要本裝置尚未手動關閉此則白板廣播，立即滿版跳出大白板（含音樂盒提示音＋可愛溫柔語音；無時間限制永不逾時）★
+  if (wb.popupPushId !== dismissedId) {
+    if (!isFairyWbPopupUnlimited(wb)) {
+      const durationMs = Math.min(600, Math.max(15, parseInt(wb.popupDurationSeconds, 10) || 90)) * 1000;
+      const firstSeenAt = (typeof getBroadcastLocalFirstSeenAt === 'function') ? getBroadcastLocalFirstSeenAt(wb.popupPushId) : Date.now();
+      if (Date.now() - firstSeenAt >= durationMs) {
+        dismissFairyWhiteboardAutoPopup();
+        return { active: true, shown: false, expired: true };
+      }
+    }
     const shown = showFairyWhiteboardAutoPopup({ forceShow: false, playAudio: true });
     return { active: true, shown };
   }
@@ -21839,43 +22011,43 @@ function updateFairyWhiteboardSaveIndicator(isDirty, customText = '') {
   }
 }
 
-// ★ v138：仙女大白板上方「樣式字色／一鍵快捷」雙抽屜切換（互斥展開、預設收合，極大化下方宣布事項空間）
+// ★ v138/v146：仙女大白板上方「樣式字色／一鍵快捷／廣播設定」三抽屜切換（互斥展開、預設收合，極大化下方宣布事項空間）
 function toggleFairyWbDrawer(which, forceOpen) {
-  const styleDrawer = document.getElementById('fairyWhiteboardStyleDrawer');
-  const presetsDrawer = document.getElementById('fairyWhiteboardPresetsBar');
-  const btnStyle = document.getElementById('btnToggleFairyStyleDrawer');
-  const btnPresets = document.getElementById('btnToggleFairyPresetsDrawer');
+  const drawers = {
+    style: { el: document.getElementById('fairyWhiteboardStyleDrawer'), btn: document.getElementById('btnToggleFairyStyleDrawer'), label: '🎨 樣式字色' },
+    presets: { el: document.getElementById('fairyWhiteboardPresetsBar'), btn: document.getElementById('btnToggleFairyPresetsDrawer'), label: '✨ 一鍵快捷' },
+    broadcast: { el: document.getElementById('fairyWhiteboardBroadcastDrawer'), btn: document.getElementById('btnToggleFairyBroadcastDrawer'), label: '📢 廣播設定' }
+  };
+  const targetCfg = drawers[which];
+  if (!targetCfg || !targetCfg.el) return;
 
-  const isStyle = which === 'style';
-  const target = isStyle ? styleDrawer : presetsDrawer;
-  const other = isStyle ? presetsDrawer : styleDrawer;
-  if (!target) return;
-
-  const willOpen = (typeof forceOpen === 'boolean') ? forceOpen : target.classList.contains('hidden');
-  target.classList.toggle('hidden', !willOpen);
-  if (willOpen && other) {
-    other.classList.add('hidden');
+  const willOpen = (typeof forceOpen === 'boolean') ? forceOpen : targetCfg.el.classList.contains('hidden');
+  targetCfg.el.classList.toggle('hidden', !willOpen);
+  if (willOpen) {
+    Object.keys(drawers).forEach(k => {
+      if (k !== which && drawers[k].el) drawers[k].el.classList.add('hidden');
+    });
   }
-
-  if (btnStyle && styleDrawer) {
-    const styleOpen = !styleDrawer.classList.contains('hidden');
-    btnStyle.innerHTML = styleOpen ? '<span>🎨 樣式字色 ▴</span>' : '<span>🎨 樣式字色 ▾</span>';
-  }
-  if (btnPresets && presetsDrawer) {
-    const presetsOpen = !presetsDrawer.classList.contains('hidden');
-    btnPresets.innerHTML = presetsOpen ? '<span>✨ 一鍵快捷 ▴</span>' : '<span>✨ 一鍵快捷 ▾</span>';
-  }
+  Object.keys(drawers).forEach(k => {
+    const d = drawers[k];
+    if (d.btn && d.el) {
+      const isOpen = !d.el.classList.contains('hidden');
+      d.btn.innerHTML = `<span>${d.label} ${isOpen ? '▴' : '▾'}</span>`;
+    }
+  });
 }
 
 function openFairyWhiteboardModal() {
+  const options = arguments[0] || {};
   const modal = document.getElementById("fairyWhiteboardModal");
   if (!modal) return;
   _fairyWhiteboardPresentMode = false;
   _fairyWhiteboardHasUnsavedChanges = false;
   modal.classList.remove("hidden", "fairy-present-mode");
-  // 每次開啟預設收合樣式與快捷抽屜，讓宣布事項區第一眼就寬敞滿版
+  // 每次開啟預設收合樣式、快捷與廣播設定抽屜，讓宣布事項區第一眼就寬敞滿版
   toggleFairyWbDrawer('style', false);
   toggleFairyWbDrawer('presets', false);
+  toggleFairyWbDrawer('broadcast', Boolean(options && options.openBroadcastDrawer));
   const floating = document.getElementById("fairyPresentFloatingControls");
   if (floating) floating.classList.add("hidden");
   renderFairyWhiteboard();

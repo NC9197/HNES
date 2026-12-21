@@ -3180,8 +3180,11 @@ class KingdomStore {
           if (evs.length > 0) {
             evolutionEvents.push(...evs);
           }
-        } else {
+        } else if (pts < 0) {
+          // ★ v145：除換卡外，所有蘋果扣除皆同步扣除寵物成長點數（lifetimePoints / petExp，最低不低於 0）★
           student.points = Math.max(0, (student.points || 0) + pts);
+          student.lifetimePoints = Math.max(0, beforeLifetime + pts);
+          this.syncStudentPets(student);
         }
         updatedStudents.push(student);
       }
@@ -3314,13 +3317,14 @@ class KingdomStore {
       }
     }
 
-    // 否則進行單純數值反向沖銷
+    // 否則進行單純數值反向沖銷（v145：非換卡紀錄之加減點撤銷，均同步還原寵物成長點數；換卡紀錄撤銷僅退還可用蘋果）
+    const isCardRedeem = Boolean(log.isRedeemCard || (log.reason && log.reason.includes('兌換特權卡')));
     const delta = parseInt(log.points, 10) || 0;
     let count = 0;
     if (log.studentId === 'all') {
       this.data.students.forEach(st => {
         st.points = Math.max(0, (st.points || 0) - delta);
-        if (delta > 0 && st.lifetimePoints !== undefined) {
+        if (!isCardRedeem && delta !== 0 && st.lifetimePoints !== undefined) {
           st.lifetimePoints = Math.max(0, st.lifetimePoints - delta);
         }
         this.syncStudentPets(st);
@@ -3342,7 +3346,7 @@ class KingdomStore {
       const st = this.data.students.find(s => s.id == log.studentId || s.seatNo == log.studentId);
       if (st) {
         st.points = Math.max(0, (st.points || 0) - delta);
-        if (delta > 0 && st.lifetimePoints !== undefined) {
+        if (!isCardRedeem && delta !== 0 && st.lifetimePoints !== undefined) {
           st.lifetimePoints = Math.max(0, st.lifetimePoints - delta);
         }
         this.syncStudentPets(st);
@@ -3357,7 +3361,6 @@ class KingdomStore {
 
     // 檢查是否為特權卡兌換紀錄，若為是，同步從卡牌抽屜與兌換紀錄移除/標記撤銷
     // 註：此處 refundPoints 設為 false，因為上方的 delta 數值沖銷已經將花費的蘋果退還回小小兵帳戶
-    const isCardRedeem = log.isRedeemCard || (log.reason && log.reason.includes('兌換特權卡'));
     if (isCardRedeem) {
       if (log.studentId === 'batch_adjust' && Array.isArray(log.batchRecords)) {
         log.batchRecords.forEach(br => {
@@ -3419,32 +3422,31 @@ class KingdomStore {
       } else if (mode === 'set_points') {
         const target = Math.max(0, parseInt(targetPoints, 10) || 0);
         const oldPts = st.points || 0;
+        const diff = target - oldPts;
         st.points = target;
-        // 核心修復：若原先生涯為 0 或勾選同步，從 0 累計加上這次新增的蘋果數量 (target)！
-        // 若原先生涯已有數值且未勾選同步，若有淨增蘋果則自動累加淨增額，確保生涯永遠不低於可用蘋果！
+        // ★ v145：非換卡情況下增減可用蘋果，寵物成長點數（lifetimePoints）一律跟著同步加減（並確保不低於可用蘋果與 0）★
         if (syncLifetime || !st.lifetimePoints || st.lifetimePoints <= 0) {
           st.lifetimePoints = target;
-        } else if (target > oldPts) {
-          st.lifetimePoints = (st.lifetimePoints || 0) + (target - oldPts);
+        } else if (diff !== 0) {
+          st.lifetimePoints = Math.max(0, (st.lifetimePoints || 0) + diff);
         }
         st.lifetimePoints = Math.max(target, st.lifetimePoints || 0);
         st.petExp = st.lifetimePoints;
       } else if (mode === 'adjust') {
         const pts = parseInt(deltaPoints, 10) || 0;
         st.points = Math.max(0, (st.points || 0) + pts);
-        // 只要是增加蘋果，生涯累積必定累加；若扣蘋果且勾選同步，則同步扣減但最低不為負
-        if (pts > 0) {
-          st.lifetimePoints = Math.max(0, (st.lifetimePoints || 0) + pts);
-        } else if (pts < 0 && syncLifetime) {
-          st.lifetimePoints = Math.max(0, (st.lifetimePoints || 0) + pts);
-        }
+        // ★ v145：除換卡外，任何增減蘋果一律同步加減寵物成長點數（最低不低於 0）★
+        st.lifetimePoints = Math.max(0, (st.lifetimePoints || 0) + pts);
         st.petExp = st.lifetimePoints;
       } else if (mode === 'set_lifetime') {
         const target = Math.max(0, parseInt(targetLifetime, 10) || 0);
         st.lifetimePoints = target;
         st.petExp = target;
       } else if (mode === 'reset_points') {
+        const oldPts = st.points || 0;
         st.points = 0;
+        st.lifetimePoints = Math.max(0, (st.lifetimePoints || 0) - oldPts);
+        st.petExp = st.lifetimePoints;
       } else if (mode === 'reset_lifetime') {
         const target = Math.max(0, parseInt(targetLifetime, 10) || 0);
         st.lifetimePoints = target;
@@ -4019,6 +4021,10 @@ class KingdomStore {
         autoPopup: false,
         popupPushId: '',
         popupPushedAt: 0,
+        popupPlaySound: true,
+        popupAutoSpeak: true,
+        popupUnlimited: true,
+        popupDurationSeconds: 0,
         updatedAt: 0
       };
     }
@@ -4033,6 +4039,14 @@ class KingdomStore {
     if (wb.autoPopup === undefined) wb.autoPopup = false;
     if (wb.popupPushId === undefined || wb.popupPushId === null) wb.popupPushId = '';
     if (wb.popupPushedAt === undefined || wb.popupPushedAt === null) wb.popupPushedAt = 0;
+    if (wb.popupPlaySound === undefined) wb.popupPlaySound = true;
+    if (wb.popupAutoSpeak === undefined) wb.popupAutoSpeak = true;
+    if (wb.popupDurationSeconds === undefined || wb.popupDurationSeconds === null) {
+      wb.popupDurationSeconds = 0;
+    }
+    if (wb.popupUnlimited === undefined) {
+      wb.popupUnlimited = Number(wb.popupDurationSeconds) === 0;
+    }
     return wb;
   }
 
@@ -4048,24 +4062,38 @@ class KingdomStore {
     if (patch.autoPopup !== undefined) wb.autoPopup = Boolean(patch.autoPopup);
     if (patch.popupPushId !== undefined) wb.popupPushId = String(patch.popupPushId || '');
     if (patch.popupPushedAt !== undefined) wb.popupPushedAt = Number(patch.popupPushedAt) || 0;
+    if (patch.popupPlaySound !== undefined) wb.popupPlaySound = Boolean(patch.popupPlaySound);
+    if (patch.popupAutoSpeak !== undefined) wb.popupAutoSpeak = Boolean(patch.popupAutoSpeak);
+    if (patch.popupUnlimited !== undefined || patch.popupDurationSeconds !== undefined) {
+      const isUnlim = Boolean(patch.popupUnlimited) || patch.popupDurationSeconds === 0 || patch.popupDurationSeconds === '0';
+      wb.popupUnlimited = isUnlim;
+      wb.popupDurationSeconds = isUnlim ? 0 : Math.min(600, Math.max(15, parseInt(patch.popupDurationSeconds, 10) || 90));
+    }
     wb.updatedAt = (typeof this.getSyncedNow === 'function') ? this.getSyncedNow() : Date.now();
     this.save(saveReason);
     return wb;
   }
 
-  // ★ v121：白板跨裝置即時自動彈出推送（不限時間、無倒數上限，直接轉達導師交代事項） ★
-  pushFairyWhiteboardPopup({ title, content } = {}) {
+  // ★ v121/v146：仙女大白板整合廣播推送（跨裝置滿版跳出大白板，保留音樂盒提示音、可愛溫柔語音朗讀與無時間限制／倒數選項） ★
+  pushFairyWhiteboardPopup({ title, content, playSound, autoSpeak, durationSeconds, unlimited } = {}) {
     const wb = this.getFairyWhiteboardConfig();
     if (title !== undefined) wb.title = String(title).trim() || '宣布事項';
     if (content !== undefined) wb.content = String(content);
     const cleanContent = String(wb.content || '').trim();
     if (!cleanContent) return null;
+    if (playSound !== undefined) wb.popupPlaySound = Boolean(playSound);
+    if (autoSpeak !== undefined) wb.popupAutoSpeak = Boolean(autoSpeak);
+    if (unlimited !== undefined || durationSeconds !== undefined) {
+      const isUnlim = Boolean(unlimited) || durationSeconds === 0 || durationSeconds === '0';
+      wb.popupUnlimited = isUnlim;
+      wb.popupDurationSeconds = isUnlim ? 0 : Math.min(600, Math.max(15, parseInt(durationSeconds, 10) || 90));
+    }
     const nowTs = (typeof this.getSyncedNow === 'function') ? this.getSyncedNow() : Date.now();
     wb.autoPopup = true;
     wb.popupPushId = 'wbpop_' + nowTs + '_' + Math.random().toString(36).slice(2, 6);
     wb.popupPushedAt = nowTs;
     wb.updatedAt = nowTs;
-    this.save('推送仙女白板宣布事項至各裝置自動彈出（不限時間）');
+    this.save('廣播仙女大白板宣布事項至各裝置');
     if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync) {
       if (typeof window.KingdomApp.cloudSync.push === 'function') {
         window.KingdomApp.cloudSync.push({ silent: true, force: true });

@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261210_v143">
+  <link rel="stylesheet" href="styles.css?v=20261210_v147">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v143 (下課紅綠燈支援作業缺交／補交同行點交・徹底修復自省卡與愛班卡跨日雲端同步與儲存)">v143</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v147 (聯絡簿精簡為 9~10 字高度・大幅增加下方重要事項與打卡欄位空間)">v147</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -115,12 +115,12 @@
             <span class="whitespace-nowrap font-black">課堂工具</span>
             <span id="arrowNavClassroomTools" class="text-[11px] font-black text-amber-800">▾</span>
           </button>
-          <!-- 抽屜 2：🧚‍♀️ 白板廣播（整合：仙女大白板、仙女廣播：） -->
-          <button type="button" id="btnNavBoardBroadcastDrawer" onclick="toggleNavDrawer('boardBroadcast', event)" aria-expanded="false" class="relative px-2.5 sm:px-3 py-1.5 rounded-xl bg-gradient-to-r from-pink-100 via-rose-100 to-amber-100 hover:from-pink-200 hover:to-amber-200 border-2 border-rose-400 text-rose-950 font-black transition shadow-sm flex items-center space-x-1.5 text-xs whitespace-nowrap shrink-0 active:scale-95" title="展開白板與廣播抽屜（仙女大白板、仙女廣播：）">
+          <!-- 單一整合入口 (v146)：🧚‍♀️ 白板廣播（點擊直接開啟仙女大白板，內建一鍵廣播＋可愛溫柔語音＋音樂盒提示音） -->
+          <button type="button" id="btnNavBoardBroadcastDrawer" onclick="closeAllNavDrawers(); openFairyWhiteboardModal();" aria-expanded="false" class="relative px-2.5 sm:px-3 py-1.5 rounded-xl bg-gradient-to-r from-pink-100 via-rose-100 to-amber-100 hover:from-pink-200 hover:to-amber-200 border-2 border-rose-400 text-rose-950 font-black transition shadow-sm flex items-center space-x-1.5 text-xs whitespace-nowrap shrink-0 active:scale-95 cursor-pointer" title="開啟仙女大白板（編輯宣布事項並一鍵跨裝置廣播，支援可愛溫柔語音與提示音）">
             <span>🧚‍♀️</span>
             <span class="whitespace-nowrap font-black">白板廣播</span>
             <span id="navBoardBroadcastLiveDot" class="hidden w-2.5 h-2.5 rounded-full bg-rose-600 border border-white animate-ping"></span>
-            <span id="arrowNavBoardBroadcast" class="text-[11px] font-black text-rose-800">▾</span>
+            <span id="arrowNavBoardBroadcast" class="hidden text-[11px] font-black text-rose-800">▾</span>
           </button>
           <!-- 💾 一鍵下載資料備份到電腦快捷鈕 (v83：防止資料遺失，隨時下載 JSON 存檔) -->
           <button id="btnNavQuickBackup" onclick="exportDataJSON()" class="px-2.5 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 border-2 border-emerald-500 text-emerald-950 font-black transition shadow-sm flex items-center space-x-1 text-xs whitespace-nowrap shrink-0" title="一鍵將目前所有班級資料（聯絡簿、點名、蘋果、座位表等）下載備份檔存到電腦">
@@ -228,7 +228,7 @@
         <div class="text-[11px] font-bold text-pink-800/80">可愛仙女邊框臨時宣布大白板</div>
       </div>
     </button>
-    <button type="button" id="btnNavLiveBroadcast" onclick="closeAllNavDrawers(); openBroadcastComposeModal();" class="relative w-full text-left px-3 py-2.5 rounded-xl bg-gradient-to-r from-rose-500 via-orange-500 to-amber-500 hover:from-rose-600 hover:to-amber-600 border-2 border-rose-700 text-white transition shadow-sm flex items-center justify-between gap-2 active:scale-[0.99]" title="仙女廣播：遠端打字交代事項，其他已登入網頁之裝置將自動跳出大字視窗並維持約 1 分半鐘">
+    <button type="button" id="btnNavLiveBroadcast" onclick="closeAllNavDrawers(); openFairyWhiteboardModal({ openBroadcastDrawer: true });" class="relative w-full text-left px-3 py-2.5 rounded-xl bg-gradient-to-r from-rose-500 via-orange-500 to-amber-500 hover:from-rose-600 hover:to-amber-600 border-2 border-rose-700 text-white transition shadow-sm flex items-center justify-between gap-2 active:scale-[0.99]" title="已整合進仙女大白板：打好宣布事項即可一鍵廣播至所有已開啟裝置（含語音與提示音）">
       <div class="flex items-center space-x-2.5 min-w-0">
         <span class="text-xl shrink-0">📢</span>
         <div class="min-w-0">
@@ -631,28 +631,28 @@
           <button type="button" onclick="confirmPardonAll('reminder')" class="px-2.5 py-1 rounded-xl bg-white hover:bg-yellow-50 text-yellow-800 border border-yellow-300 font-bold transition cursor-pointer">📝 提醒免</button>
           <button type="button" onclick="confirmPardonAll('all')" class="px-3 py-1 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-black transition cursor-pointer">✨ 全免</button>
         </div>
-        <!-- 預設收合抽屜 (v143)：下課紅綠燈快速作業缺交／補交點收（同行切換缺交／補交／訂正，點座號即時連動樂園並同步雲端） -->
-        <div id="trafficHwQuickCheckDrawer" data-clean-drawer-group="trafficTop" class="hidden pt-2.5 border-t border-amber-300/80 space-y-2">
+        <!-- 預設收合抽屜 (v143/v144)：下課紅綠燈快速作業缺交／補交點收（大字跡同行切換缺交／補交／訂正，點座號即時連動樂園並同步雲端） -->
+        <div id="trafficHwQuickCheckDrawer" data-clean-drawer-group="trafficTop" class="hidden pt-3 border-t border-amber-300/80 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex flex-wrap items-center gap-1.5">
+            <div class="flex flex-wrap items-center gap-2">
               <label for="trafficQuickHwSelect" class="sr-only">選擇要點交的作業</label>
-              <select id="trafficQuickHwSelect" onchange="renderTrafficHwQuickCheckPanel()" class="px-2.5 py-1.5 rounded-xl bg-white border-2 border-amber-400 text-amber-950 font-black text-xs max-w-[230px] sm:max-w-[300px] truncate cursor-pointer">
+              <select id="trafficQuickHwSelect" onchange="renderTrafficHwQuickCheckPanel()" class="px-3 py-2 rounded-xl bg-white border-2 border-amber-400 text-amber-950 font-black text-sm sm:text-base max-w-[260px] sm:max-w-[340px] truncate cursor-pointer">
                 <!-- 動態載入當日與近期作業 -->
               </select>
-              <div id="trafficQuickHwModeBar" class="inline-flex flex-wrap items-center gap-1 bg-amber-100/90 p-0.5 rounded-xl border border-amber-300">
-                <button type="button" data-traffic-hw-mode="pending" onclick="setTrafficQuickHwMode('pending')" class="px-2.5 py-1 rounded-lg text-xs font-black transition cursor-pointer bg-rose-600 text-white shadow-2xs">❌ 點記缺交</button>
-                <button type="button" data-traffic-hw-mode="late" onclick="setTrafficQuickHwMode('late')" class="px-2.5 py-1 rounded-lg text-xs font-black transition cursor-pointer bg-white text-emerald-900 hover:bg-emerald-50">✅ 點記補交</button>
-                <button type="button" data-traffic-hw-mode="revision" onclick="setTrafficQuickHwMode('revision')" class="px-2.5 py-1 rounded-lg text-xs font-black transition cursor-pointer bg-white text-purple-900 hover:bg-purple-50">⚠️ 點記訂正</button>
-                <button type="button" data-traffic-hw-mode="submitted" onclick="setTrafficQuickHwMode('submitted')" class="px-2.5 py-1 rounded-lg text-xs font-black transition cursor-pointer bg-white text-slate-700 hover:bg-slate-100">🟢 恢復已交</button>
+              <div id="trafficQuickHwModeBar" class="inline-flex flex-wrap items-center gap-1.5 bg-amber-100/90 p-1 rounded-xl border border-amber-300">
+                <button type="button" data-traffic-hw-mode="pending" onclick="setTrafficQuickHwMode('pending')" class="px-3 py-1.5 rounded-lg text-sm sm:text-base font-black transition cursor-pointer bg-rose-600 text-white shadow-2xs">❌ 點記缺交</button>
+                <button type="button" data-traffic-hw-mode="late" onclick="setTrafficQuickHwMode('late')" class="px-3 py-1.5 rounded-lg text-sm sm:text-base font-black transition cursor-pointer bg-white text-emerald-900 hover:bg-emerald-50">✅ 點記補交</button>
+                <button type="button" data-traffic-hw-mode="revision" onclick="setTrafficQuickHwMode('revision')" class="px-3 py-1.5 rounded-lg text-sm sm:text-base font-black transition cursor-pointer bg-white text-purple-900 hover:bg-purple-50">⚠️ 點記訂正</button>
+                <button type="button" data-traffic-hw-mode="submitted" onclick="setTrafficQuickHwMode('submitted')" class="px-3 py-1.5 rounded-lg text-sm sm:text-base font-black transition cursor-pointer bg-white text-slate-700 hover:bg-slate-100">🟢 恢復已交</button>
               </div>
             </div>
-            <div class="flex items-center gap-1.5">
-              <span id="trafficQuickHwSummaryBadge" class="text-[11px] font-black text-amber-950 bg-amber-100 px-2 py-1 rounded-lg border border-amber-300"></span>
-              <button type="button" onclick="toggleCleanDrawer('trafficHwQuickCheckDrawer', 'trafficTop', false)" class="px-2.5 py-1 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 text-xs font-black cursor-pointer">▴ 上收</button>
+            <div class="flex items-center gap-2">
+              <span id="trafficQuickHwSummaryBadge" class="text-sm font-black text-amber-950 bg-amber-100 px-2.5 py-1 rounded-lg border border-amber-300"></span>
+              <button type="button" onclick="toggleCleanDrawer('trafficHwQuickCheckDrawer', 'trafficTop', false)" class="px-3 py-1.5 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 text-sm font-black cursor-pointer">▴ 上收</button>
             </div>
           </div>
-          <div id="trafficQuickHwStudentGrid" class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-9 gap-1.5">
-            <!-- 動態渲染 27 位小小兵快速點記缺交／補交名牌 -->
+          <div id="trafficQuickHwStudentGrid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 gap-2">
+            <!-- 動態渲染 27 位小小兵大字快速點記缺交／補交名牌 -->
           </div>
         </div>
       </div>
@@ -2097,13 +2097,16 @@
     <div id="fairyWhiteboardShell" class="w-[97vw] max-w-[1680px] h-[95vh] flex flex-col gap-1.5">
       <!-- 頂部極簡單行工具列（高度極省空間；樣式與一鍵快捷以抽屜展開，純淨投影自動隱藏） -->
       <div id="fairyWhiteboardToolbar" class="bg-white/98 border-2 border-pink-300 rounded-xl px-2.5 py-1.5 shadow-lg flex items-center justify-between gap-1.5 flex-wrap shrink-0">
-        <!-- 左側：精簡抽屜切換（🎨 樣式字色、✨ 一鍵快捷）＋ 快速字體縮放 -->
+        <!-- 左側：精簡抽屜切換（🎨 樣式字色、✨ 一鍵快捷、📢 廣播設定）＋ 快速字體縮放 -->
         <div class="flex items-center gap-1.5 flex-wrap">
           <button type="button" id="btnToggleFairyStyleDrawer" onclick="toggleFairyWbDrawer('style')" class="px-2.5 py-1 rounded-lg bg-pink-100 hover:bg-pink-200 text-pink-950 border border-pink-300 text-xs font-black transition cursor-pointer flex items-center space-x-1" title="展開或收合邊框主題、對齊與字色設定">
             <span>🎨 樣式字色 ▾</span>
           </button>
           <button type="button" id="btnToggleFairyPresetsDrawer" onclick="toggleFairyWbDrawer('presets')" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-black transition cursor-pointer flex items-center space-x-1" title="展開或收合常用一鍵宣布快捷">
             <span>✨ 一鍵快捷 ▾</span>
+          </button>
+          <button type="button" id="btnToggleFairyBroadcastDrawer" onclick="toggleFairyWbDrawer('broadcast')" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-950 border border-rose-300 text-xs font-black transition cursor-pointer flex items-center space-x-1" title="展開或收合廣播顯示時間、音樂盒提示音與可愛溫柔語音朗讀設定">
+            <span>📢 廣播設定 ▾</span>
           </button>
           <!-- 隨手微調字級（單行極簡） -->
           <div class="flex items-center space-x-0.5 bg-slate-50 border border-slate-300 rounded-lg px-1 py-0.5 text-xs font-black text-amber-950">
@@ -2112,16 +2115,16 @@
             <button type="button" onclick="adjustFairyWhiteboardFontSize(4)" class="w-5 h-5 rounded bg-white hover:bg-amber-200 border border-amber-300 flex items-center justify-center text-[11px] cursor-pointer" title="放大字體">A+</button>
           </div>
         </div>
-        <!-- 右側：儲存上傳、推送大屏、釘選、投影、清空、關閉（緊湊單排） -->
+        <!-- 右側：儲存上傳、廣播大白板、收回廣播、釘選、投影、清空、關閉（緊湊單排） -->
         <div class="flex items-center gap-1.5 flex-wrap">
           <button type="button" id="btnSaveFairyWhiteboard" onclick="saveFairyWhiteboardToCloud()" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow-sm transition active:scale-95 flex items-center space-x-1 cursor-pointer" title="手動儲存白板內容並上傳同步至雲端（打字時不自動儲存上傳，避免畫面卡頓）">
             <span>💾 儲存並上傳雲端</span>
           </button>
-          <button type="button" id="btnPushFairyWhiteboardPopup" onclick="pushFairyWhiteboardPopupToAll()" class="px-2.5 py-1 rounded-lg bg-gradient-to-r from-rose-500 via-pink-500 to-fuchsia-500 hover:from-rose-600 hover:to-fuchsia-600 text-white font-black text-xs shadow-sm transition active:scale-95 flex items-center space-x-1 cursor-pointer" title="像廣播一樣立即推送至其他已開啟裝置自動跳出顯示，且不限時間、不會自動消失！">
-            <span>📡 推送大屏 (不限時)</span>
+          <button type="button" id="btnPushFairyWhiteboardPopup" onclick="pushFairyWhiteboardPopupToAll()" class="px-3 py-1 rounded-lg bg-gradient-to-r from-rose-600 via-orange-500 to-amber-500 hover:from-rose-700 hover:to-amber-600 text-white font-black text-xs shadow-md transition active:scale-95 flex items-center space-x-1 cursor-pointer" title="立即將白板宣布事項廣播到所有已開啟裝置，滿版跳出大白板並播放提示音與可愛溫柔語音！">
+            <span>📢 廣播大白板</span>
           </button>
-          <button type="button" id="btnStopFairyWhiteboardPopup" onclick="stopFairyWhiteboardPopupFromUI()" class="hidden px-2 py-1 rounded-lg bg-rose-700 hover:bg-rose-800 text-amber-100 border border-amber-300 font-black text-xs shadow-xs transition active:scale-95 cursor-pointer" title="收回其他裝置上的白板自動彈出視窗">
-            🔕 收回
+          <button type="button" id="btnStopFairyWhiteboardPopup" onclick="stopFairyWhiteboardPopupFromUI()" class="hidden px-2.5 py-1 rounded-lg bg-rose-700 hover:bg-rose-800 text-amber-100 border border-amber-300 font-black text-xs shadow-xs transition active:scale-95 cursor-pointer" title="結束並收回所有裝置上的大白板廣播視窗">
+            🔕 收回廣播
           </button>
           <label class="inline-flex items-center space-x-1 px-2 py-1 rounded-lg bg-pink-50 border border-pink-300 text-xs font-black text-pink-900 cursor-pointer hover:bg-pink-100 transition" title="關閉白板後仍於首頁上方顯示宣布事項橫幅">
             <input type="checkbox" id="fairyWhiteboardPinCheckbox" onchange="toggleFairyWhiteboardPin(this.checked)" class="rounded text-pink-600 focus:ring-pink-400">
@@ -2178,6 +2181,32 @@
           <button type="button" onclick="resetWhiteboardPresetsUI()" class="px-2 py-0.5 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 font-bold text-[11px] transition cursor-pointer" title="恢復預設白板快捷">🔄 恢復預設</button>
           <button type="button" onclick="toggleFairyWbDrawer('presets', false)" class="text-xs font-black text-slate-500 hover:text-slate-800 px-1.5 py-0.5 rounded cursor-pointer">收合 ▴</button>
         </div>
+      </div>
+
+      <!-- 收合抽屜 3 (v146)：📢 白板廣播設定（顯示時間、音樂盒提示音、可愛溫柔語音自動朗讀，預設收合不佔空間） -->
+      <div id="fairyWhiteboardBroadcastDrawer" class="hidden bg-gradient-to-r from-rose-50 via-amber-50 to-pink-50 border border-rose-300 rounded-xl px-3 py-2 flex items-center justify-between gap-2.5 flex-wrap text-xs shadow-md shrink-0">
+        <div class="flex items-center gap-3 flex-wrap">
+          <div class="flex items-center space-x-1.5">
+            <label for="fairyWbBroadcastDurationSelect" class="font-black text-rose-950">⏳ 廣播顯示時間：</label>
+            <select id="fairyWbBroadcastDurationSelect" class="px-2.5 py-1 rounded-lg border border-rose-300 bg-white font-black text-xs text-amber-950 cursor-pointer">
+              <option value="0" selected>♾️ 無時間限制（直到手動關閉・預設）</option>
+              <option value="60">1 分鐘 (60 秒)</option>
+              <option value="90">1 分半鐘 (90 秒)</option>
+              <option value="120">2 分鐘 (120 秒)</option>
+              <option value="180">3 分鐘 (180 秒)</option>
+              <option value="300">5 分鐘 (300 秒)</option>
+            </select>
+          </div>
+          <label class="inline-flex items-center space-x-1.5 font-black text-rose-950 cursor-pointer select-none">
+            <input type="checkbox" id="fairyWbBroadcastPlaySoundCheckbox" checked class="w-4 h-4 accent-rose-600 rounded">
+            <span>🔔 柔和音樂盒提示音</span>
+          </label>
+          <label class="inline-flex items-center space-x-1.5 font-black text-pink-950 cursor-pointer select-none">
+            <input type="checkbox" id="fairyWbBroadcastAutoSpeakCheckbox" checked class="w-4 h-4 accent-pink-500 rounded">
+            <span>🧚‍♀️ 可愛溫柔語音自動朗讀</span>
+          </label>
+        </div>
+        <button type="button" onclick="toggleFairyWbDrawer('broadcast', false)" class="text-xs font-black text-slate-500 hover:text-slate-800 px-2 py-0.5 rounded cursor-pointer">收合 ▴</button>
       </div>
 
       <!-- 🧚‍♀️ 可愛仙女魔法邊框白板主體（滿版伸展，極大化下方宣布事項書寫空間！） -->
@@ -2273,6 +2302,9 @@
               <button type="button" id="btnSaveFairyWhiteboardBottom" onclick="saveFairyWhiteboardToCloud()" class="px-3 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow-xs transition active:scale-95 cursor-pointer" title="儲存白板內容並上傳至雲端 (Ctrl+S)">
                 💾 儲存上傳
               </button>
+              <button type="button" id="btnPushFairyWhiteboardPopupBottom" onclick="pushFairyWhiteboardPopupToAll()" class="px-3 py-0.5 rounded-lg bg-gradient-to-r from-rose-600 to-amber-500 hover:from-rose-700 hover:to-amber-600 text-white font-black text-xs shadow-xs transition active:scale-95 cursor-pointer" title="立即廣播大白板至所有已開啟裝置（含提示音與可愛溫柔語音）">
+                📢 廣播大白板
+              </button>
             </div>
           </div>
         </div>
@@ -2290,47 +2322,54 @@
     </div>
   </div>
   <!-- =============================================================== -->
-  <!-- MODAL (v121): 🧚‍♀️ 仙女白板「跨裝置自動彈出顯示」視窗（不受時間限制，直接轉達導師交代事項） -->
+  <!-- MODAL (v121/v146): 🧚‍♀️ 仙女大白板整合廣播「滿版跨裝置自動跳出」視窗（保留柔和音樂盒提示音＋可愛溫柔語音朗讀＋全螢幕無條件跳出） -->
   <!-- =============================================================== -->
-  <div id="fairyWhiteboardAutoPopupModal" class="hidden fixed inset-0 z-[2147483646] bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-6">
-    <div id="fairyWhiteboardAutoPopupFrame" class="fairy-board-frame fairy-theme-pink max-w-5xl w-[95vw] shadow-2xl">
-      <div class="fairy-board-inner p-4 sm:p-7 flex flex-col space-y-4 max-h-[90vh] overflow-y-auto">
+  <div id="fairyWhiteboardAutoPopupModal" class="hidden fixed inset-0 z-[2147483647] bg-slate-950/85 flex items-center justify-center p-2 sm:p-4">
+    <div id="fairyWhiteboardAutoPopupFrame" class="fairy-board-frame fairy-theme-pink w-[97vw] max-w-[1680px] h-[94vh] shadow-2xl flex flex-col">
+      <div class="fairy-board-inner p-4 sm:p-7 flex-1 min-h-0 flex flex-col space-y-3">
         <!-- 頂部狀態與標題列 -->
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-dashed border-pink-300 pb-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-dashed border-pink-300 pb-3 shrink-0">
           <div class="flex flex-wrap items-center gap-2">
-            <span class="text-3xl sm:text-4xl fairy-float">🧚‍♀️</span>
+            <span class="text-3xl sm:text-5xl fairy-float">🧚‍♀️</span>
+            <span class="px-3 py-0.5 rounded-full bg-gradient-to-r from-rose-600 to-amber-500 text-white text-xs sm:text-sm font-black shadow-2xs">📢 仙女廣播：</span>
             <div class="fairy-ribbon-title rounded-full px-4 sm:px-6 py-1 flex items-center space-x-1.5">
               <span>✨</span>
               <h2 id="fairyAutoPopupTitle" class="text-xl sm:text-3xl font-black text-pink-950 tracking-wide">宣布事項</h2>
               <span>✨</span>
             </div>
-            <span class="px-2.5 py-0.5 rounded-full bg-pink-600 text-white text-xs font-black shadow-2xs" title="此白板宣布不受時間限制，不會自動關閉">∞ 不限時間顯示</span>
-            <span id="fairyAutoPopupMeta" class="text-xs font-bold text-pink-800/90"></span>
+            <span id="fairyAutoPopupCountdownBadge" class="px-3 py-0.5 rounded-full bg-pink-600 text-white text-xs sm:text-sm font-black shadow-2xs" title="廣播顯示時間（∞ 不限時間顯示，直到手動關閉）">♾️ 無時間限制 ‧ 手動關閉</span>
+            <span id="fairyAutoPopupMeta" class="text-xs sm:text-sm font-bold text-pink-800/90"></span>
           </div>
-          <button type="button" onclick="dismissFairyWhiteboardAutoPopup()" class="w-9 h-9 rounded-full bg-white hover:bg-rose-100 text-pink-900 hover:text-rose-700 border-2 border-pink-300 font-black text-lg flex items-center justify-center shadow-xs transition shrink-0" title="暫時關閉此宣布視窗">
+          <button type="button" onclick="dismissFairyWhiteboardAutoPopup()" class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white hover:bg-rose-100 text-pink-900 hover:text-rose-700 border-2 border-pink-300 font-black text-xl flex items-center justify-center shadow-xs transition shrink-0 cursor-pointer" title="關閉此白板廣播視窗">
             ✕
           </button>
         </div>
 
-        <!-- 特大字白板交代事項內容 -->
-        <div class="flex-1 px-2 sm:px-6 py-4 flex items-center justify-center min-h-[220px]">
-          <div id="fairyAutoPopupContent" class="w-full font-black leading-relaxed whitespace-pre-wrap break-words text-center" style="font-size: 44px; color: #4a2c2a;"></div>
+        <!-- 維持時間進度條 -->
+        <div class="w-full h-2 bg-pink-200/80 rounded-full overflow-hidden shrink-0">
+          <div id="fairyAutoPopupProgressBar" class="h-full bg-gradient-to-r from-rose-500 via-pink-400 to-amber-400 transition-all duration-500" style="width: 100%;"></div>
         </div>
 
-        <!-- 底部操作列（學生已收到關閉 / 語音朗讀 / 導師編輯 / 收回） -->
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t-2 border-dashed border-pink-300">
+        <!-- 滿版特大字白板宣布事項內容 -->
+        <div class="flex-1 min-h-0 px-3 sm:px-10 py-4 overflow-y-auto flex items-center justify-center">
+          <div id="fairyAutoPopupContent" class="w-full font-black leading-relaxed whitespace-pre-wrap break-words text-center" style="font-size: 48px; color: #4a2c2a;"></div>
+        </div>
+
+        <!-- 底部操作列（可愛溫柔語音朗讀 / 導師編輯 / 收回廣播 / 學生已收到關閉） -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t-2 border-dashed border-pink-300 shrink-0">
           <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="speakFairyWhiteboardPopup()" class="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 font-black text-xs sm:text-sm shadow-2xs transition">
-              🔊 語音朗讀
+            <button type="button" id="btnSpeakFairyWbPopup" onclick="speakFairyWhiteboardPopup()" class="px-4 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border-2 border-amber-400 font-black text-sm sm:text-base shadow-2xs transition flex items-center space-x-1.5 cursor-pointer" title="使用可愛溫柔的仙女語音朗讀白板內容（朗讀中再點一下可停止）">
+              <span id="btnSpeakFairyWbPopupIcon">🧚‍♀️</span>
+              <span id="btnSpeakFairyWbPopupText">可愛溫柔朗讀</span>
             </button>
-            <button type="button" onclick="editFairyWhiteboardFromPopup()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-pink-50 text-pink-900 border border-pink-300 font-black text-xs sm:text-sm shadow-2xs transition">
+            <button type="button" onclick="editFairyWhiteboardFromPopup()" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-pink-50 text-pink-900 border border-pink-300 font-black text-sm sm:text-base shadow-2xs transition cursor-pointer">
               ✏️ 進入白板編輯
             </button>
-            <button type="button" onclick="stopFairyWhiteboardPopupFromUI()" class="px-3 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-300 font-black text-xs sm:text-sm shadow-2xs transition" title="導師結束此次白板自動彈出並同步關閉所有裝置">
-              🔕 導師收回彈出
+            <button type="button" onclick="stopFairyWhiteboardPopupFromUI()" class="px-3.5 py-2.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-300 font-black text-sm sm:text-base shadow-2xs transition cursor-pointer" title="導師結束此次白板廣播並同步關閉所有裝置">
+              🔕 收回廣播
             </button>
           </div>
-          <button type="button" onclick="dismissFairyWhiteboardAutoPopup()" class="px-5 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-black text-sm sm:text-base shadow-lg transition active:scale-95">
+          <button type="button" onclick="dismissFairyWhiteboardAutoPopup()" class="px-6 py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-black text-base sm:text-xl shadow-lg transition active:scale-95 cursor-pointer">
             ✅ 已收到交代事項！點此關閉
           </button>
         </div>
@@ -6252,8 +6291,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261210_v143"></script>
-  <script src="ui.js?v=20261210_v143"></script>
+  <script src="app.js?v=20261210_v147"></script>
+  <script src="ui.js?v=20261210_v147"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {
@@ -7665,50 +7704,50 @@
 
         var tabsBarHtml = 
           '<div class="space-y-2">' +
-            '<div class="bg-gradient-to-r from-amber-100/95 via-yellow-100/95 to-amber-100/95 p-2 sm:p-2.5 rounded-2xl border-2 border-amber-300 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 shadow-xs">' +
-              '<div class="flex flex-wrap items-center gap-1.5 min-w-0">' +
-                '<button type="button" id="btnHwTopStats-pending" onclick="toggleHwTopStatsDrawer(\'pending\')" aria-expanded="' + (isPendingStatsOpen ? 'true' : 'false') + '" class="px-2.5 py-1.5 rounded-xl text-xs font-black transition flex items-center space-x-1.5 border-2 shadow-2xs active:scale-95 ' + (allPendingHwItems.length > 0 ? 'bg-rose-50 hover:bg-rose-100 text-rose-950 border-rose-300' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-950 border-emerald-300') + '" title="展開或收合跨日期各項未交作業統計抽屜">' +
+            '<div class="bg-gradient-to-r from-amber-100/95 via-yellow-100/95 to-amber-100/95 p-2.5 sm:p-3 rounded-2xl border-2 border-amber-300 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 shadow-xs">' +
+              '<div class="flex flex-wrap items-center gap-2 min-w-0">' +
+                '<button type="button" id="btnHwTopStats-pending" onclick="toggleHwTopStatsDrawer(\'pending\')" aria-expanded="' + (isPendingStatsOpen ? 'true' : 'false') + '" class="px-3 py-1.5 rounded-xl text-sm sm:text-base font-black transition flex items-center space-x-1.5 border-2 shadow-2xs active:scale-95 ' + (allPendingHwItems.length > 0 ? 'bg-rose-50 hover:bg-rose-100 text-rose-950 border-rose-300' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-950 border-emerald-300') + '" title="展開或收合跨日期各項未交作業統計抽屜">' +
                   '<span>📢</span>' +
                   '<span>各項未交統計</span>' +
-                  '<span class="px-1.5 py-0.2 rounded-full text-[11px] font-black ' + (allPendingHwItems.length > 0 ? 'bg-rose-500 text-white' : 'bg-emerald-600 text-white') + '">' + allPendingHwItems.length + '項</span>' +
-                  '<span id="arrowHwTopStats-pending" class="text-[11px]">' + (isPendingStatsOpen ? '▴' : '▾') + '</span>' +
+                  '<span class="px-2 py-0.2 rounded-full text-xs sm:text-sm font-black ' + (allPendingHwItems.length > 0 ? 'bg-rose-500 text-white' : 'bg-emerald-600 text-white') + '">' + allPendingHwItems.length + '項</span>' +
+                  '<span id="arrowHwTopStats-pending" class="text-xs">' + (isPendingStatsOpen ? '▴' : '▾') + '</span>' +
                 '</button>' +
-                '<button type="button" id="btnHwTopStats-revision" onclick="toggleHwTopStatsDrawer(\'revision\')" aria-expanded="' + (isRevisionStatsOpen ? 'true' : 'false') + '" class="px-2.5 py-1.5 rounded-xl text-xs font-black transition flex items-center space-x-1.5 border-2 shadow-2xs active:scale-95 ' + (allRevisionHwItems.length > 0 ? 'bg-purple-50 hover:bg-purple-100 text-purple-950 border-purple-300' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-950 border-emerald-300') + '" title="展開或收合跨日期尚未訂正完成統計抽屜">' +
+                '<button type="button" id="btnHwTopStats-revision" onclick="toggleHwTopStatsDrawer(\'revision\')" aria-expanded="' + (isRevisionStatsOpen ? 'true' : 'false') + '" class="px-3 py-1.5 rounded-xl text-sm sm:text-base font-black transition flex items-center space-x-1.5 border-2 shadow-2xs active:scale-95 ' + (allRevisionHwItems.length > 0 ? 'bg-purple-50 hover:bg-purple-100 text-purple-950 border-purple-300' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-950 border-emerald-300') + '" title="展開或收合跨日期尚未訂正完成統計抽屜">' +
                   '<span>✏️</span>' +
                   '<span>尚未訂正統計</span>' +
-                  '<span class="px-1.5 py-0.2 rounded-full text-[11px] font-black ' + (allRevisionHwItems.length > 0 ? 'bg-purple-600 text-white' : 'bg-emerald-600 text-white') + '">' + allRevisionHwItems.length + '項</span>' +
-                  '<span id="arrowHwTopStats-revision" class="text-[11px]">' + (isRevisionStatsOpen ? '▴' : '▾') + '</span>' +
+                  '<span class="px-2 py-0.2 rounded-full text-xs sm:text-sm font-black ' + (allRevisionHwItems.length > 0 ? 'bg-purple-600 text-white' : 'bg-emerald-600 text-white') + '">' + allRevisionHwItems.length + '項</span>' +
+                  '<span id="arrowHwTopStats-revision" class="text-xs">' + (isRevisionStatsOpen ? '▴' : '▾') + '</span>' +
                 '</button>' +
               '</div>' +
               '<div class="flex flex-wrap items-center gap-1.5 shrink-0 ml-auto">' +
                 (dayHomeworkList.length > 0 ? (
-                  '<span class="text-xs font-black text-amber-950 hidden xl:inline-flex items-center space-x-1 shrink-0">' +
+                  '<span class="text-sm font-black text-amber-950 hidden xl:inline-flex items-center space-x-1 shrink-0">' +
                     '<span>📋</span>' +
                     '<span>作業抽屜：</span>' +
                   '</span>' +
-                  '<button type="button" onclick="toggleAllHomeworkDrawers()" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 text-xs font-black shadow-2xs transition active:scale-95 flex items-center space-x-1 shrink-0" title="一鍵切換下方所有作業的四欄名牌看板">' +
+                  '<button type="button" onclick="toggleAllHomeworkDrawers()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 text-sm font-black shadow-2xs transition active:scale-95 flex items-center space-x-1 shrink-0" title="一鍵切換下方所有作業的四欄名牌看板">' +
                     '<span>' + (isAnyDrawerOpen ? '📁 一鍵全部上收' : '📑 一鍵全部下拉') + '</span>' +
                   '</button>' +
                   '<label for="homeworkDrawerSelect" class="sr-only">選擇作業抽屜</label>' +
-                  '<select id="homeworkDrawerSelect" onchange="selectSingleHomeworkTab(this.value)" class="px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-amber-950 font-black text-xs border border-amber-600 shadow-2xs cursor-pointer transition max-w-[170px] sm:max-w-[210px] truncate shrink-0" title="快速定位或展開指定作業">' +
+                  '<select id="homeworkDrawerSelect" onchange="selectSingleHomeworkTab(this.value)" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-amber-950 font-black text-sm border border-amber-600 shadow-2xs cursor-pointer transition max-w-[190px] sm:max-w-[240px] truncate shrink-0" title="快速定位或展開指定作業">' +
                     '<option value="">🎯 快速定位作業...</option>' +
                     optionsHtml +
                     '<option value="ALL">📑 全部下拉展開</option>' +
                     '<option value="NONE">📁 全部上收折疊</option>' +
                   '</select>'
                 ) : '') +
-                '<button type="button" onclick="autoSyncHomeworkFromPreviousContactBook()" class="px-2.5 py-1.5 rounded-xl bg-amber-300 hover:bg-amber-400 text-amber-950 text-xs font-black border border-amber-500 shadow-2xs flex items-center space-x-1 transition active:scale-95 shrink-0" title="依前一上課日（週一依週五、遇國定假日依放假前最近一日）聯絡簿自動發布點收作業">' +
+                '<button type="button" onclick="autoSyncHomeworkFromPreviousContactBook()" class="px-3 py-1.5 rounded-xl bg-amber-300 hover:bg-amber-400 text-amber-950 text-sm font-black border border-amber-500 shadow-2xs flex items-center space-x-1 transition active:scale-95 shrink-0" title="依前一上課日（週一依週五、遇國定假日依放假前最近一日）聯絡簿自動發布點收作業">' +
                   '<span>🔄</span>' +
                   '<span>自動點收</span>' +
                 '</button>' +
-                '<button onclick="openNewHomeworkModal(\'' + filterDate + '\')" class="px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-black border border-amber-500 shadow-2xs flex items-center space-x-1 transition active:scale-95 shrink-0">' +
+                '<button onclick="openNewHomeworkModal(\'' + filterDate + '\')" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-sm font-black border border-amber-500 shadow-2xs flex items-center space-x-1 transition active:scale-95 shrink-0">' +
                   '<span>➕</span>' +
                   '<span>新增作業</span>' +
                 '</button>' +
               '</div>' +
             '</div>' +
-            '<div id="hwTopPendingStatsDrawer" class="' + (isPendingStatsOpen ? '' : 'hidden') + ' bg-rose-50/90 p-2.5 rounded-2xl border-2 border-rose-300 flex items-center gap-1.5 flex-wrap shadow-xs">' +
-              '<span class="text-xs font-black text-rose-950 mr-0.5 flex items-center space-x-1 shrink-0">' +
+            '<div id="hwTopPendingStatsDrawer" class="' + (isPendingStatsOpen ? '' : 'hidden') + ' bg-rose-50/90 p-3 rounded-2xl border-2 border-rose-300 flex items-center gap-2 flex-wrap shadow-xs">' +
+              '<span class="text-sm font-black text-rose-950 mr-0.5 flex items-center space-x-1 shrink-0">' +
                 '<span>📢</span>' +
                 '<span>各項未交統計：</span>' +
               '</span>' +
@@ -7791,10 +7830,10 @@
               : '';
             return '<div class="rounded-xl border-2 ' + col.bgClass + ' p-3 flex flex-col space-y-2">' +
               '<div class="flex items-center justify-between gap-1.5 pb-1.5 border-b border-amber-200/70 font-black">' +
-                '<span class="flex items-center space-x-1.5 text-base sm:text-lg ' + col.colorText + '"><span>' + col.icon + '</span><span>' + col.title + '</span></span>' +
+                '<span class="flex items-center space-x-1.5 text-lg sm:text-xl ' + col.colorText + '"><span>' + col.icon + '</span><span>' + col.title + '</span></span>' +
                 '<div class="flex items-center space-x-1.5">' +
                   pendingConfirmBtn +
-                  '<span class="px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-black ' + col.badgeClass + ' shadow-2xs">' + col.list.length + ' 人</span>' +
+                  '<span class="px-2.5 py-0.5 rounded-full text-sm sm:text-base font-black ' + col.badgeClass + ' shadow-2xs">' + col.list.length + ' 人</span>' +
                 '</div>' +
               '</div>' +
               '<div class="hw-dropzone flex-1 min-h-[220px] max-h-[365px] overflow-y-auto space-y-2 p-2 rounded-lg border-2 border-dashed border-slate-300/80 transition-all" data-hw-id="' + hw.id + '" data-status="' + col.id + '" ondragover="handleHwDropZoneOver(event)" ondragleave="handleHwDropZoneLeave(event)" ondrop="handleHwDropZoneDrop(event, \'' + hw.id + '\', \'' + col.id + '\')">' +
@@ -7805,37 +7844,37 @@
 
           var drawerContent = isDrawerOpen ? (
             '<div class="p-4 sm:p-5 pt-3 space-y-3">' +
-              (hw.desc ? ('<p class="text-xs text-slate-600">' + hw.desc + '</p>') : '') +
-              '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">' +
+              (hw.desc ? ('<p class="text-sm text-slate-600">' + hw.desc + '</p>') : '') +
+              '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">' +
                 colsHtml +
               '</div>' +
             '</div>'
           ) : '';
 
           var statusBadge = pendingList.length > 0
-            ? '<span class="text-xs px-2 py-0.5 rounded-full font-black bg-rose-500 text-white shrink-0">未交 ' + pendingList.length + '人</span>'
+            ? '<span class="text-sm sm:text-base px-2.5 py-0.5 rounded-full font-black bg-rose-500 text-white shrink-0">未交 ' + pendingList.length + '人</span>'
             : (revisionList.length > 0
-                ? '<span class="text-xs px-2 py-0.5 rounded-full font-black bg-purple-500 text-white shrink-0">需訂正 ' + revisionList.length + '人</span>'
-                : '<span class="text-xs px-2 py-0.5 rounded-full font-black bg-emerald-600 text-white shrink-0">全齊 ✅</span>');
+                ? '<span class="text-sm sm:text-base px-2.5 py-0.5 rounded-full font-black bg-purple-500 text-white shrink-0">需訂正 ' + revisionList.length + '人</span>'
+                : '<span class="text-sm sm:text-base px-2.5 py-0.5 rounded-full font-black bg-emerald-600 text-white shrink-0">全齊 ✅</span>');
 
           return '<div class="bg-white rounded-2xl border-2 ' + (isDrawerOpen ? 'border-amber-400 shadow-sm' : 'border-amber-200 shadow-2xs hover:border-amber-300') + ' transition-all overflow-hidden" data-hw-card-id="' + hw.id + '">' +
-            '<div class="p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 cursor-pointer select-none ' + (isDrawerOpen ? 'border-b border-amber-200 bg-amber-50/70' : 'hover:bg-amber-50/50') + '" onclick="toggleHomeworkDrawer(\'' + hw.id + '\', event)">' +
+            '<div class="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 cursor-pointer select-none ' + (isDrawerOpen ? 'border-b border-amber-200 bg-amber-50/70' : 'hover:bg-amber-50/50') + '" onclick="toggleHomeworkDrawer(\'' + hw.id + '\', event)">' +
               '<div class="flex items-center space-x-2.5 min-w-0 flex-1">' +
-                '<button type="button" class="px-2 py-1 rounded-lg ' + (isDrawerOpen ? 'bg-amber-500 text-amber-950 font-black' : 'bg-slate-100 hover:bg-amber-200 text-slate-700 hover:text-amber-950 font-black border border-slate-300') + ' text-xs flex items-center space-x-1 transition shrink-0" title="' + (isDrawerOpen ? '點擊上收下方看板' : '點擊下拉展開看板') + '">' +
+                '<button type="button" class="px-2.5 py-1 rounded-lg ' + (isDrawerOpen ? 'bg-amber-500 text-amber-950 font-black' : 'bg-slate-100 hover:bg-amber-200 text-slate-700 hover:text-amber-950 font-black border border-slate-300') + ' text-sm flex items-center space-x-1 transition shrink-0" title="' + (isDrawerOpen ? '點擊上收下方看板' : '點擊下拉展開看板') + '">' +
                   '<span>' + (isDrawerOpen ? '▲' : '▼') + '</span><span>' + (isDrawerOpen ? '上收看板' : '下拉看板') + '</span>' +
                 '</button>' +
-                '<span class="bg-amber-200 text-amber-950 font-black text-xs px-2.5 py-0.5 rounded-md shrink-0">' + (hw.subject || '作業') + '</span>' +
-                '<h3 class="text-base sm:text-lg font-black text-amber-950 truncate">' + hw.title + '</h3>' +
+                '<span class="bg-amber-200 text-amber-950 font-black text-sm sm:text-base px-2.5 py-0.5 rounded-md shrink-0">' + (hw.subject || '作業') + '</span>' +
+                '<h3 class="text-xl sm:text-2xl font-black text-amber-950 truncate">' + hw.title + '</h3>' +
                 statusBadge +
-                '<span class="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md font-bold shrink-0">📅 ' + (hw.date || '今日') + '</span>' +
+                '<span class="text-sm bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-md font-bold shrink-0">📅 ' + (hw.date || '今日') + '</span>' +
               '</div>' +
               '<div class="flex flex-wrap items-center gap-1.5 shrink-0" onclick="event.stopPropagation()">' +
-                '<button onclick="openSetRevisionModal(\'' + hw.id + '\', \'late\')" class="px-2.5 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-black text-xs shadow-2xs flex items-center space-x-1" title="鍵盤打座號或點選登記補交/遲交已補名單"><span>⏰</span><span>登記補交</span></button>' +
-                '<button onclick="openSetRevisionModal(\'' + hw.id + '\', \'pending\')" class="px-2.5 py-1 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-300 font-black text-xs shadow-2xs flex items-center space-x-1" title="鍵盤打座號或點選登記未繳交名冊"><span>❌</span><span>批次未交</span></button>' +
-                '<button onclick="openSetRevisionModal(\'' + hw.id + '\', \'revision\')" class="px-2.5 py-1 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-900 border border-purple-300 font-black text-xs shadow-2xs flex items-center space-x-1" title="鍵盤打座號或點選登記需訂正名冊"><span>⚠️</span><span>批次需訂正</span></button>' +
-                '<button onclick="batchMarkAllHwSubmitted(\'' + hw.id + '\')" class="px-2.5 py-1 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-300 font-black text-xs shadow-2xs flex items-center space-x-1"><span>✅</span><span>全齊</span></button>' +
-                '<button onclick="openEditHomeworkModal(\'' + hw.id + '\')" class="px-2 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 font-black text-xs shadow-2xs" title="修改此作業">✏️</button>' +
-                '<button onclick="deleteHomework(\'' + hw.id + '\')" class="px-2 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 font-bold text-xs" title="刪除作業">🗑️</button>' +
+                '<button onclick="openSetRevisionModal(\'' + hw.id + '\', \'late\')" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-black text-sm shadow-2xs flex items-center space-x-1" title="鍵盤打座號或點選登記補交/遲交已補名單"><span>⏰</span><span>登記補交</span></button>' +
+                '<button onclick="openSetRevisionModal(\'' + hw.id + '\', \'pending\')" class="px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-300 font-black text-sm shadow-2xs flex items-center space-x-1" title="鍵盤打座號或點選登記未繳交名冊"><span>❌</span><span>批次未交</span></button>' +
+                '<button onclick="openSetRevisionModal(\'' + hw.id + '\', \'revision\')" class="px-3 py-1.5 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-900 border border-purple-300 font-black text-sm shadow-2xs flex items-center space-x-1" title="鍵盤打座號或點選登記需訂正名冊"><span>⚠️</span><span>批次需訂正</span></button>' +
+                '<button onclick="batchMarkAllHwSubmitted(\'' + hw.id + '\')" class="px-3 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-300 font-black text-sm shadow-2xs flex items-center space-x-1"><span>✅</span><span>全齊</span></button>' +
+                '<button onclick="openEditHomeworkModal(\'' + hw.id + '\')" class="px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 font-black text-sm shadow-2xs" title="修改此作業">✏️</button>' +
+                '<button onclick="deleteHomework(\'' + hw.id + '\')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 font-bold text-sm" title="刪除作業">🗑️</button>' +
               '</div>' +
             '</div>' +
             drawerContent +
