@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261210_v142">
+  <link rel="stylesheet" href="styles.css?v=20261210_v143">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v142 (仙女廣播可愛溫柔語音＋柔和音樂盒提示音)">v142</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v143 (下課紅綠燈支援作業缺交／補交同行點交・徹底修復自省卡與愛班卡跨日雲端同步與儲存)">v143</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -600,6 +600,9 @@
             <button type="button" id="btnToggleTrafficPardonDrawer" data-clean-drawer-btn="trafficPardonCardDrawer" onclick="toggleCleanDrawer('trafficPardonCardDrawer', 'trafficTop')" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-950 border-2 border-emerald-300 text-xs font-black shadow-2xs transition cursor-pointer">
               <span>🕊️ 免去卡牌 ▾</span>
             </button>
+            <button type="button" id="btnToggleTrafficHwQuickDrawer" data-clean-drawer-btn="trafficHwQuickCheckDrawer" onclick="toggleTrafficHwQuickDrawer()" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-950 border-2 border-amber-400 text-xs font-black shadow-2xs transition cursor-pointer" title="直接於下課紅綠燈點交各科作業「❌ 缺交」與「✅ 補交／訂正」，立即連動樂園與雲端">
+              <span>📋 作業缺交／補交 ▾</span>
+            </button>
           </div>
           <!-- 右側：萌寵公園／座位表一鍵切換、密碼鎖與管理抽屜 -->
           <div class="flex flex-wrap items-center gap-1.5">
@@ -627,6 +630,30 @@
           <button type="button" onclick="confirmPardonAll('service')" class="px-2.5 py-1 rounded-xl bg-white hover:bg-orange-50 text-orange-800 border border-orange-300 font-bold transition cursor-pointer">🧹 愛班免</button>
           <button type="button" onclick="confirmPardonAll('reminder')" class="px-2.5 py-1 rounded-xl bg-white hover:bg-yellow-50 text-yellow-800 border border-yellow-300 font-bold transition cursor-pointer">📝 提醒免</button>
           <button type="button" onclick="confirmPardonAll('all')" class="px-3 py-1 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-black transition cursor-pointer">✨ 全免</button>
+        </div>
+        <!-- 預設收合抽屜 (v143)：下課紅綠燈快速作業缺交／補交點收（同行切換缺交／補交／訂正，點座號即時連動樂園並同步雲端） -->
+        <div id="trafficHwQuickCheckDrawer" data-clean-drawer-group="trafficTop" class="hidden pt-2.5 border-t border-amber-300/80 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <label for="trafficQuickHwSelect" class="sr-only">選擇要點交的作業</label>
+              <select id="trafficQuickHwSelect" onchange="renderTrafficHwQuickCheckPanel()" class="px-2.5 py-1.5 rounded-xl bg-white border-2 border-amber-400 text-amber-950 font-black text-xs max-w-[230px] sm:max-w-[300px] truncate cursor-pointer">
+                <!-- 動態載入當日與近期作業 -->
+              </select>
+              <div id="trafficQuickHwModeBar" class="inline-flex flex-wrap items-center gap-1 bg-amber-100/90 p-0.5 rounded-xl border border-amber-300">
+                <button type="button" data-traffic-hw-mode="pending" onclick="setTrafficQuickHwMode('pending')" class="px-2.5 py-1 rounded-lg text-xs font-black transition cursor-pointer bg-rose-600 text-white shadow-2xs">❌ 點記缺交</button>
+                <button type="button" data-traffic-hw-mode="late" onclick="setTrafficQuickHwMode('late')" class="px-2.5 py-1 rounded-lg text-xs font-black transition cursor-pointer bg-white text-emerald-900 hover:bg-emerald-50">✅ 點記補交</button>
+                <button type="button" data-traffic-hw-mode="revision" onclick="setTrafficQuickHwMode('revision')" class="px-2.5 py-1 rounded-lg text-xs font-black transition cursor-pointer bg-white text-purple-900 hover:bg-purple-50">⚠️ 點記訂正</button>
+                <button type="button" data-traffic-hw-mode="submitted" onclick="setTrafficQuickHwMode('submitted')" class="px-2.5 py-1 rounded-lg text-xs font-black transition cursor-pointer bg-white text-slate-700 hover:bg-slate-100">🟢 恢復已交</button>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span id="trafficQuickHwSummaryBadge" class="text-[11px] font-black text-amber-950 bg-amber-100 px-2 py-1 rounded-lg border border-amber-300"></span>
+              <button type="button" onclick="toggleCleanDrawer('trafficHwQuickCheckDrawer', 'trafficTop', false)" class="px-2.5 py-1 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 text-xs font-black cursor-pointer">▴ 上收</button>
+            </div>
+          </div>
+          <div id="trafficQuickHwStudentGrid" class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-9 gap-1.5">
+            <!-- 動態渲染 27 位小小兵快速點記缺交／補交名牌 -->
+          </div>
         </div>
       </div>
       <!-- ⏰ 第二排：左側【倒數時間】｜正中央【現在時間】｜右側【倒數、鐘聲與收合式作息設定】 -->
@@ -6225,8 +6252,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261210_v142"></script>
-  <script src="ui.js?v=20261210_v142"></script>
+  <script src="app.js?v=20261210_v143"></script>
+  <script src="ui.js?v=20261210_v143"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {

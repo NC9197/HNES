@@ -4632,23 +4632,160 @@ function toggleTrafficDetailHwRevised(hwId, studentId, isRevised, checkboxEl = n
 function quickCompleteTrafficHwFromDetailModal(hwId, studentId, targetStatus) {
   const actionTitle = targetStatus === 'submitted'
     ? "登記作業訂正完畢"
-    : (targetStatus === 'pending' ? "撤回為未繳交" : "移除已補交作業");
+    : (targetStatus === 'pending'
+      ? "點交作業缺交"
+      : (targetStatus === 'revision' ? "登記作業需訂正" : "移除已補交作業"));
   if (!checkTeacherAuth(actionTitle, () => quickCompleteTrafficHwFromDetailModal(hwId, studentId, targetStatus))) return;
   applyStudentHomeworkStatusCommitted(hwId, studentId, targetStatus || 'late');
   if (window.KingdomApp && window.KingdomApp.cloudSync && typeof window.KingdomApp.cloudSync.push === 'function') {
-    window.KingdomApp.cloudSync.push({ silent: true, force: true });
+    window.KingdomApp.cloudSync.push({ silent: true, force: false });
   }
   const modal = document.getElementById("trafficDetailModal");
   if (modal && !modal.classList.contains("hidden")) {
     openTrafficDetailModal(studentId);
   }
+  if (typeof renderTrafficHwQuickCheckPanel === 'function') {
+    const qDrawer = document.getElementById("trafficHwQuickCheckDrawer");
+    if (qDrawer && !qDrawer.classList.contains("hidden")) renderTrafficHwQuickCheckPanel();
+  }
   if (targetStatus === 'submitted') {
-    showToast('✅ 已登記訂正完畢！');
+    showToast('✅ 已登記準時已交／訂正完畢！');
   } else if (targetStatus === 'pending') {
-    showToast('↩️ 已撤回為未繳交狀態');
+    showToast('❌ 已登記為作業缺交，並同步顯示於下課紅綠燈！', '📝');
+  } else if (targetStatus === 'revision') {
+    showToast('⚠️ 已登記為作業需訂正，並同步顯示於下課紅綠燈！', '✏️');
   } else {
     showToast('✅ 已移除該項未交作業（登記為已補交，既有自省卡不自動移除）！', '🎉');
   }
+}
+
+// ★ v143：下課紅綠燈頂部「📋 作業缺交／補交 ▾」快速點收抽屜（缺交與補交同行操作，即時同步樂園與雲端）★
+let trafficQuickHwMode = 'pending';
+
+function toggleTrafficHwQuickDrawer() {
+  const opened = (typeof toggleCleanDrawer === 'function')
+    ? toggleCleanDrawer('trafficHwQuickCheckDrawer', 'trafficTop')
+    : false;
+  if (opened) {
+    renderTrafficHwQuickCheckPanel();
+  }
+}
+
+function setTrafficQuickHwMode(mode) {
+  trafficQuickHwMode = ['pending', 'late', 'revision', 'submitted'].includes(mode) ? mode : 'pending';
+  const bar = document.getElementById('trafficQuickHwModeBar');
+  if (bar) {
+    const activeStyles = {
+      pending: 'bg-rose-600 text-white shadow-2xs',
+      late: 'bg-emerald-600 text-white shadow-2xs',
+      revision: 'bg-purple-600 text-white shadow-2xs',
+      submitted: 'bg-slate-700 text-white shadow-2xs'
+    };
+    const idleStyles = {
+      pending: 'bg-white text-rose-800 hover:bg-rose-50',
+      late: 'bg-white text-emerald-900 hover:bg-emerald-50',
+      revision: 'bg-white text-purple-900 hover:bg-purple-50',
+      submitted: 'bg-white text-slate-700 hover:bg-slate-100'
+    };
+    bar.querySelectorAll('button[data-traffic-hw-mode]').forEach(btn => {
+      const m = btn.getAttribute('data-traffic-hw-mode');
+      btn.className = `px-2.5 py-1 rounded-lg text-xs font-black transition cursor-pointer ${m === trafficQuickHwMode ? activeStyles[m] : idleStyles[m]}`;
+    });
+  }
+}
+
+function renderTrafficHwQuickCheckPanel() {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const selectEl = document.getElementById('trafficQuickHwSelect');
+  const gridEl = document.getElementById('trafficQuickHwStudentGrid');
+  const summaryEl = document.getElementById('trafficQuickHwSummaryBadge');
+  if (!store || !selectEl || !gridEl) return;
+
+  setTrafficQuickHwMode(trafficQuickHwMode);
+  const todayStr = (window.KingdomApp && window.KingdomApp.getTodayDateString) ? window.KingdomApp.getTodayDateString() : new Date().toISOString().slice(0, 10);
+  const visibleHws = (store.data.homework || []).filter(hw => {
+    if (!hw) return false;
+    const isFutureHw = (hw.dueDate && hw.dueDate > todayStr) || (!hw.dueDate && hw.date && hw.date > todayStr);
+    return !isFutureHw;
+  }).slice().sort((a, b) => String(b.dueDate || b.date || '').localeCompare(String(a.dueDate || a.date || '')));
+
+  if (visibleHws.length === 0) {
+    selectEl.innerHTML = '<option value="">（目前無可點交作業）</option>';
+    if (summaryEl) summaryEl.textContent = '無作業';
+    gridEl.innerHTML = '<div class="col-span-full text-center py-3 text-xs font-bold text-amber-800">尚未發布今日作業，可至作業點交或點聯絡簿自動點收。</div>';
+    return;
+  }
+
+  const prevSelected = selectEl.value;
+  selectEl.innerHTML = visibleHws.map(hw => {
+    const dTag = (hw.dueDate || hw.date || '').slice(5);
+    return `<option value="${hw.id}">${dTag ? `[${dTag}] ` : ''}${hw.title}</option>`;
+  }).join('');
+  if (prevSelected && visibleHws.some(h => String(h.id) === String(prevSelected))) {
+    selectEl.value = prevSelected;
+  } else {
+    selectEl.value = String(visibleHws[0].id);
+  }
+
+  const hw = visibleHws.find(h => String(h.id) === String(selectEl.value)) || visibleHws[0];
+  const hwIdEsc = String(hw.id).replace(/'/g, "\\'");
+  const students = store.data.students || [];
+  let missingCnt = 0;
+  let revCnt = 0;
+  let lateCnt = 0;
+
+  gridEl.innerHTML = students.map(st => {
+    const rec = (hw.records && (hw.records[st.id] !== undefined ? hw.records[st.id] : hw.records[st.seatNo])) || 'submitted';
+    let chipCls = 'bg-emerald-50 border-emerald-300 text-emerald-950 hover:bg-emerald-100';
+    let badgeText = '✅';
+    if (rec === 'pending' || rec === 'missing') {
+      missingCnt++;
+      chipCls = 'bg-rose-100 border-rose-500 text-rose-950 ring-1 ring-rose-300 hover:bg-rose-200';
+      badgeText = '❌缺';
+    } else if (rec === 'revision') {
+      revCnt++;
+      chipCls = 'bg-purple-100 border-purple-500 text-purple-950 hover:bg-purple-200';
+      badgeText = '⚠️訂';
+    } else if (rec === 'late') {
+      lateCnt++;
+      chipCls = 'bg-sky-50 border-sky-400 text-sky-950 hover:bg-sky-100';
+      badgeText = '✅補';
+    }
+    return `
+      <button type="button" onclick="applyTrafficQuickHwStudent('${hwIdEsc}', ${st.id})" class="px-2 py-1.5 rounded-xl border-2 text-xs font-black transition active:scale-95 cursor-pointer flex items-center justify-between gap-1 ${chipCls}" title="點擊套用目前模式（若已為缺交再點一次自動改為已補交）">
+        <span class="truncate">${String(st.seatNo).padStart(2, '0')} ${st.name}</span>
+        <span class="text-[10px] shrink-0">${badgeText}</span>
+      </button>
+    `;
+  }).join('');
+
+  if (summaryEl) {
+    summaryEl.textContent = `❌缺交 ${missingCnt} ｜ ⚠️訂正 ${revCnt} ｜ ✅補交 ${lateCnt}`;
+  }
+}
+
+function applyTrafficQuickHwStudent(hwId, studentId) {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  if (!store || !store.data) return;
+  const hw = (store.data.homework || []).find(h => String(h.id) === String(hwId));
+  if (!hw) return;
+  const st = (store.data.students || []).find(s => String(s.id) === String(studentId) || String(s.seatNo) === String(studentId));
+  if (!st) return;
+
+  const curRec = (hw.records && (hw.records[st.id] !== undefined ? hw.records[st.id] : hw.records[st.seatNo])) || 'submitted';
+  let nextStatus = trafficQuickHwMode;
+  // 若目前模式為「缺交」且該生原本已經是缺交，再次點擊直接切換為「已補交 (late)」更順手！
+  if (trafficQuickHwMode === 'pending' && (curRec === 'pending' || curRec === 'missing')) {
+    nextStatus = 'late';
+  }
+  const labelMap = { pending: '點記作業缺交', late: '登記已補交', revision: '登記作業需訂正', submitted: '恢復準時已交' };
+  if (!checkTeacherAuth(labelMap[nextStatus] || '更新作業繳交狀態', () => applyTrafficQuickHwStudent(hwId, studentId))) return;
+
+  applyStudentHomeworkStatusCommitted(hwId, st.id, nextStatus);
+  if (window.KingdomApp && window.KingdomApp.cloudSync && typeof window.KingdomApp.cloudSync.push === 'function') {
+    window.KingdomApp.cloudSync.push({ silent: true, force: false });
+  }
+  renderTrafficHwQuickCheckPanel();
 }
 
 // v131：於下課紅綠燈點選個人動物頭像後，單筆移除已補交作業（從未交名單消燈移除）
@@ -4683,6 +4820,10 @@ if (typeof window !== 'undefined') {
   window.quickCompleteTrafficHwFromDetailModal = quickCompleteTrafficHwFromDetailModal;
   window.removeMakeupHomeworkFromTraffic = removeMakeupHomeworkFromTraffic;
   window.removeAllMakeupHomeworkFromTraffic = removeAllMakeupHomeworkFromTraffic;
+  window.toggleTrafficHwQuickDrawer = toggleTrafficHwQuickDrawer;
+  window.setTrafficQuickHwMode = setTrafficQuickHwMode;
+  window.renderTrafficHwQuickCheckPanel = renderTrafficHwQuickCheckPanel;
+  window.applyTrafficQuickHwStudent = applyTrafficQuickHwStudent;
   window.toggleHwStudentActionDrawer = toggleHwStudentActionDrawer;
   window.openHwReflectionConfirmModal = openHwReflectionConfirmModal;
   window.toggleHwReflectionConfirmStudent = toggleHwReflectionConfirmStudent;
@@ -8634,6 +8775,7 @@ function undoQuickRemoveTrafficCard(cardType, undoId) {
     b.serviceCount = b.serviceReasons.length;
     b.serviceCard = true;
     b.serviceReason = b.serviceReasons.map(r => r.text).join('、');
+    if (typeof store._touchBehaviorCardTimestamp === 'function') store._touchBehaviorCardTimestamp(entry.studentId);
     store.save(`復原愛班卡：${seatPad}號 ${entry.studentName}`);
     showToast(`↩️ 已復原 ${seatPad}號 ${entry.studentName} 的愛班卡`, "🧹");
   } else if (cardType === 'reflection') {
@@ -8647,6 +8789,7 @@ function undoQuickRemoveTrafficCard(cardType, undoId) {
     b.reflectionCount = b.reflectionReasons.length;
     b.reflectionCard = true;
     b.reflectionReason = b.reflectionReasons.map(r => r.text).join('、');
+    if (typeof store._touchBehaviorCardTimestamp === 'function') store._touchBehaviorCardTimestamp(entry.studentId);
     store.save(`復原自省卡：${seatPad}號 ${entry.studentName}`);
     showToast(`↩️ 已復原 ${seatPad}號 ${entry.studentName} 的自省卡`, "🪑");
   } else if (cardType === 'reminder') {
@@ -8659,6 +8802,7 @@ function undoQuickRemoveTrafficCard(cardType, undoId) {
       }
       b.reminderCount = b.reminderSlips.filter(s => s && s.status === 'pending').length;
     }
+    if (typeof store._touchBehaviorCardTimestamp === 'function') store._touchBehaviorCardTimestamp(entry.studentId);
     store.save(`復原提醒單：${seatPad}號 ${entry.studentName}`);
     showToast(`↩️ 已復原 ${seatPad}號 ${entry.studentName} 的提醒單`, "📝");
   }
@@ -9714,24 +9858,32 @@ function openTrafficDetailModal(studentId) {
     const hwDateTag = hw.dueDate || hw.date || '';
     let actionHtml = '';
     if (rec === 'submitted' || rec === 'excellent') {
-      actionHtml = `<span class="text-emerald-800 bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded-lg font-black text-xs">✅ 準時已交</span>`;
+      actionHtml = `
+        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+          <span class="text-emerald-800 bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded-lg font-black text-xs">✅ 準時已交</span>
+          <button type="button" data-mark-missing-hw="${hwIdEsc}" onclick="quickCompleteTrafficHwFromDetailModal('${hwIdEsc}', ${st.id}, 'pending')" class="px-2 py-1 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-800 hover:text-white border border-rose-300 font-black text-xs transition active:scale-95 cursor-pointer" title="點交此項作業為「❌ 缺交」，立即同步至下課紅綠燈與作業表">❌ 標記缺交</button>
+          <button type="button" onclick="quickCompleteTrafficHwFromDetailModal('${hwIdEsc}', ${st.id}, 'revision')" class="px-2 py-1 rounded-xl bg-purple-50 hover:bg-purple-600 text-purple-800 hover:text-white border border-purple-300 font-black text-xs transition active:scale-95 cursor-pointer" title="標記此項作業為「⚠️ 需訂正」">⚠️ 需訂正</button>
+        </div>
+      `;
     } else if (rec === 'late') {
       actionHtml = `
-        <div class="flex items-center space-x-1.5 shrink-0">
+        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
           <span class="text-emerald-900 bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded-lg font-black text-xs">✅ 已補交移除</span>
-          <button type="button" onclick="quickCompleteTrafficHwFromDetailModal('${hwIdEsc}', ${st.id}, 'pending')" class="px-1.5 py-0.5 rounded-lg bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-700 border border-slate-300 font-bold text-[10px] transition cursor-pointer" title="若誤點可撤回為未繳交">↩️ 撤回</button>
+          <button type="button" data-mark-missing-hw="${hwIdEsc}" onclick="quickCompleteTrafficHwFromDetailModal('${hwIdEsc}', ${st.id}, 'pending')" class="px-2 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-800 hover:text-white border border-rose-300 font-black text-[11px] transition cursor-pointer" title="改為未繳交（缺交）">❌ 標記缺交</button>
+          <button type="button" onclick="quickCompleteTrafficHwFromDetailModal('${hwIdEsc}', ${st.id}, 'revision')" class="px-2 py-0.5 rounded-lg bg-purple-50 hover:bg-purple-600 text-purple-800 hover:text-white border border-purple-300 font-black text-[11px] transition cursor-pointer" title="標記此項作業為「⚠️ 需訂正」">⚠️ 需訂正</button>
         </div>
       `;
     } else if (rec === 'revision') {
       hasPendingOrRevisionHw = true;
       pendingOrRevCount++;
       actionHtml = `
-        <div class="flex items-center space-x-1.5 shrink-0">
+        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
           <span class="text-purple-900 bg-purple-100 border border-purple-300 px-2 py-0.5 rounded-lg font-black text-xs">⚠️ 需訂正</span>
           <label class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-500 text-emerald-950 font-black text-xs cursor-pointer transition active:scale-95 shadow-2xs" title="勾選即標記此項作業訂正完畢並即時消燈">
             <input type="checkbox" class="traffic-detail-rev-checkbox w-4 h-4 accent-emerald-600 rounded cursor-pointer" onchange="toggleTrafficDetailHwRevised('${hwIdEsc}', ${st.id}, this.checked, this)">
             <span>訂正完畢</span>
           </label>
+          <button type="button" data-mark-missing-hw="${hwIdEsc}" onclick="quickCompleteTrafficHwFromDetailModal('${hwIdEsc}', ${st.id}, 'pending')" class="px-2 py-1 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-800 hover:text-white border border-rose-300 font-black text-xs transition active:scale-95 cursor-pointer" title="改為未繳交（缺交）">❌ 標記缺交</button>
         </div>
       `;
     } else {
@@ -9743,6 +9895,7 @@ function openTrafficDetailModal(studentId) {
         <div class="flex flex-wrap items-center gap-1.5 shrink-0">
           <span class="text-rose-900 bg-rose-100 border border-rose-300 px-2 py-0.5 rounded-lg font-black text-xs">❌ 未繳交</span>
           <button type="button" data-remove-makeup-hw="${hwIdEsc}" onclick="removeMakeupHomeworkFromTraffic('${hwIdEsc}', ${st.id})" class="px-2.5 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow-xs transition active:scale-95 cursor-pointer flex items-center space-x-1" title="學生已補交此作業：點擊立即從未交清單移除（既有自省卡不會自動刪除）"><span>✅</span><span>已補交移除</span></button>
+          <button type="button" onclick="quickCompleteTrafficHwFromDetailModal('${hwIdEsc}', ${st.id}, 'revision')" class="px-2 py-1 rounded-xl bg-purple-50 hover:bg-purple-600 text-purple-800 hover:text-white border border-purple-300 font-black text-xs transition active:scale-95 cursor-pointer" title="改為需訂正">⚠️ 需訂正</button>
           <button type="button" onclick="issueHomeworkReflectionCardDirect('${hwIdEsc}', ${st.id})" class="px-2 py-1 rounded-xl ${alreadyHasCard ? 'bg-rose-100 text-rose-800 border border-rose-300' : 'bg-rose-600 hover:bg-rose-700 text-white shadow-2xs'} font-black text-xs transition active:scale-95 cursor-pointer" title="因未交此作業發派 1 張座位自省卡">🪑 ${alreadyHasCard ? '已發卡(+1)' : '發自省卡'}</button>
         </div>
       `;
@@ -9808,11 +9961,11 @@ function openTrafficDetailModal(studentId) {
       </div>
     </div>
 
-    <!-- ★ v117/v131：作業繳交「✅ 已補交移除」與「☑️ 勾選訂正完畢」專區（點選動物頭像即可快速移除已補交作業，立即放回草地！） ★ -->
-    <details id="trafficDetailHomeworkSection" class="bg-white rounded-2xl border-2 ${hasPendingOrRevisionHw ? 'border-amber-400' : 'border-amber-200'} p-3 shadow-xs" ${hasPendingOrRevisionHw ? 'open' : ''}>
+    <!-- ★ v117/v131/v143：作業缺交點交 ‧ 已補交移除＆訂正完畢（同行支援 ❌ 標記缺交、✅ 已補交移除與 ☑️ 訂正完畢，點選動物頭像立即管理！） ★ -->
+    <details id="trafficDetailHomeworkSection" class="bg-white rounded-2xl border-2 ${hasPendingOrRevisionHw ? 'border-amber-400' : 'border-amber-200'} p-3 shadow-xs" ${visibleHws.length > 0 ? 'open' : ''}>
       <summary class="flex flex-wrap items-center justify-between gap-2 cursor-pointer font-black text-amber-950 text-xs sm:text-sm select-none">
         <div class="flex flex-wrap items-center gap-2">
-          <span>📝 已補交作業移除＆訂正完畢</span>
+          <span>📝 作業缺交點交 ‧ 已補交移除＆訂正完畢</span>
           ${hasPendingOrRevisionHw ? `<span class="text-[11px] bg-rose-100 text-rose-800 font-black px-2 py-0.5 rounded-full border border-rose-300">${pendingOrRevCount} 項待處理</span>` : `<span class="text-[11px] bg-emerald-100 text-emerald-800 font-black px-2 py-0.5 rounded-full border border-emerald-300">全部齊全 ✅</span>`}
         </div>
         <div class="flex items-center space-x-2">
@@ -17562,14 +17715,30 @@ function mergeDatasets(base, incoming, opts) {
   var mergedLogs = Object.keys(logMap).map(function(k) { return logMap[k]; })
     .sort(function(a, b) { return (b.id || 0) - (a.id || 0); }).slice(0, 50);
 
-  // 8. 行為卡牌與常規提醒單融合 (已徹底停用「未交作業自動新增自省卡」，僅保留導師手動自省卡！)
+  // 8. 行為卡牌與常規提醒單融合 (v143：逐生存在性＋獨立時間戳融合，絕不因他生異動或空白槽位洗掉既有自省卡與愛班卡！)
   var mergedBehaviorCards = {};
   var allStKeys = {};
   Object.keys(base.behaviorCards || {}).concat(Object.keys(incoming.behaviorCards || {})).forEach(function(k) { allStKeys[k] = true; });
+  var patchBcIdMap = {};
+  var hasSpecificBcIds = false;
+  if (incoming.syncMeta && Array.isArray(incoming.syncMeta.behaviorCardIds) && incoming.syncMeta.behaviorCardIds.length > 0) {
+    incoming.syncMeta.behaviorCardIds.forEach(function(id) { patchBcIdMap[String(id)] = true; });
+    hasSpecificBcIds = true;
+  }
+  function hasRealCards(obj) {
+    return Boolean(obj && (
+      (Array.isArray(obj.reflectionReasons) && obj.reflectionReasons.length > 0) ||
+      (Array.isArray(obj.serviceReasons) && obj.serviceReasons.length > 0) ||
+      (Array.isArray(obj.reminderSlips) && obj.reminderSlips.length > 0) ||
+      Number(obj.reflectionCount) > 0 || Number(obj.serviceCount) > 0
+    ));
+  }
 
   for (var stId in allStKeys) {
-    var bC = (base.behaviorCards && base.behaviorCards[stId]) || {};
-    var iC = (incoming.behaviorCards && incoming.behaviorCards[stId]) || {};
+    var bHas = Boolean(base.behaviorCards && Object.prototype.hasOwnProperty.call(base.behaviorCards, stId) && base.behaviorCards[stId]);
+    var iHas = Boolean(incoming.behaviorCards && Object.prototype.hasOwnProperty.call(incoming.behaviorCards, stId) && incoming.behaviorCards[stId]);
+    var bC = bHas ? base.behaviorCards[stId] : {};
+    var iC = iHas ? incoming.behaviorCards[stId] : {};
     var slipMap = {};
     (bC.reminderSlips || []).concat(iC.reminderSlips || []).forEach(function(s) {
       if (!s || !s.id) return;
@@ -17577,22 +17746,35 @@ function mergeDatasets(base, incoming, opts) {
     });
     var combinedSlips = Object.keys(slipMap).map(function(k) { return slipMap[k]; });
 
-    // 自省卡 (v103)：保留導師手動與未交作業自動新增之自省卡，並合併 dismissedHwCards 避免已撤銷之自動卡復活！
-    var bBcUpd = Number(bC.updatedAt) || Number(baseFt.behaviorCards) || 0;
-    var iBcUpd = Number(iC.updatedAt) || Number(incFt.behaviorCards) || 0;
-    var bcInWins = fieldIncomingWins('behaviorCards') && (isForceOverwrite || !(bBcUpd > 0 && iBcUpd > 0 && bBcUpd > iBcUpd));
-    var manualRefSource = bcInWins ? (iC.reflectionReasons || bC.reflectionReasons || []) : (bC.reflectionReasons || []);
+    var bBcUpd = bHas ? (Number(bC.updatedAt) || (hasRealCards(bC) ? (Number(baseFt.behaviorCards) || 1) : 0)) : 0;
+    var iBcUpd = iHas ? (Number(iC.updatedAt) || (hasRealCards(iC) ? (Number(incFt.behaviorCards) || 1) : 0)) : 0;
+    var bcInWins;
+    if (isForceOverwrite) {
+      bcInWins = iHas;
+    } else if (hasSpecificBcIds && !patchBcIdMap[String(stId)]) {
+      bcInWins = !bHas && iHas;
+    } else if (!iHas && bHas) {
+      bcInWins = false;
+    } else if (iHas && !bHas) {
+      bcInWins = true;
+    } else {
+      bcInWins = fieldIncomingWins('behaviorCards') && !(bBcUpd > 0 && iBcUpd > 0 && bBcUpd > iBcUpd);
+    }
+
+    var manualRefSource = bcInWins ? (iC.reflectionReasons || []) : (bC.reflectionReasons || []);
     var combinedRef = manualRefSource.filter(function(r) { return r && r.text; });
     var mergedDismissed = Object.assign({}, bC.dismissedHwCards || {}, iC.dismissedHwCards || {});
+    var mergedDismissedLate = Object.assign({}, bC.dismissedLateDates || {}, iC.dismissedLateDates || {});
 
     var srvSource = bcInWins ? (iC.serviceReasons || []) : (bC.serviceReasons || []);
     var combinedSrv = srvSource.filter(function(s) { return s && s.text; });
 
-    var baseObj = bcInWins ? ((iC.reflectionCount !== undefined) ? iC : bC) : bC;
+    var baseObj = bcInWins ? iC : bC;
     var pendingCount = combinedSlips.filter(function(s) { return s.status === 'pending'; }).length;
     mergedBehaviorCards[stId] = Object.assign({}, baseObj, {
       updatedAt: Math.max(bBcUpd, iBcUpd),
       dismissedHwCards: mergedDismissed,
+      dismissedLateDates: mergedDismissedLate,
       reminderSlips: combinedSlips, reminderCount: pendingCount,
       reflectionReasons: combinedRef, reflectionCount: combinedRef.length, reflectionCard: combinedRef.length > 0,
       reflectionReason: combinedRef.map(function(r) { return r.text; }).join('、'),
@@ -17676,7 +17858,11 @@ function mergeDatasets(base, incoming, opts) {
     syncMeta: isStalePush ? (base.syncMeta || incoming.syncMeta || null) : (incoming.syncMeta || base.syncMeta || null),
     cloudRevision: isStalePush ? (base.cloudRevision || 1) : (incoming.cloudRevision || base.cloudRevision || 1),
     lastModified: isStalePush ? (base.lastModified || new Date().getTime()) : new Date().getTime(),
-    realRosterV20261119: true
+    realRosterV20261119: true,
+    behaviorCardsResetV20261117: true,
+    petDefaultDogV20261116: true,
+    satietyResetV20261116: true,
+    seatingColsV20261117: true
   };
 }
 

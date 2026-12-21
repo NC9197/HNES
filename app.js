@@ -981,7 +981,8 @@ class KingdomStore {
         attendanceCells: [],
         homeworkCells: [],
         homeworkChangedIds: [],
-        contactDates: []
+        contactDates: [],
+        behaviorCardIds: []
       };
     }
 
@@ -1068,6 +1069,19 @@ class KingdomStore {
       });
     }
 
+    // 精細比對 5 (v143)：哪些學生的自省卡／愛班卡／提醒單被實質修改過，防止修改單一學生時覆蓋他端其他學生既有卡牌
+    const behaviorCardIds = [];
+    if (changedFields.includes('behaviorCards')) {
+      const bBc = base.behaviorCards || {};
+      const cBc = cur.behaviorCards || {};
+      const allBcKeys = new Set([...Object.keys(bBc), ...Object.keys(cBc)]);
+      allBcKeys.forEach(k => {
+        if (JSON.stringify(bBc[k] || null) !== JSON.stringify(cBc[k] || null)) {
+          behaviorCardIds.push(String(k));
+        }
+      });
+    }
+
     return {
       hasBaseline: true,
       hasAnyChange: changedFields.length > 0,
@@ -1076,7 +1090,8 @@ class KingdomStore {
       attendanceCells,
       homeworkCells,
       homeworkChangedIds,
-      contactDates
+      contactDates,
+      behaviorCardIds
     };
   }
 
@@ -1592,15 +1607,25 @@ class KingdomStore {
       mergedAnnouncements = Array.from(annMap.values());
     }
 
-    // 10. 行為卡牌與常規提醒單融合 (雙向融合兩端的自省卡理由與常規提醒單，絕不丟失任何一方新增的提醒)
+    // 10. 行為卡牌與常規提醒單融合 (v143：逐生精準時間戳＋存在性防覆蓋融合，絕不讓未更動的空白槽位洗掉週五／他端既有自省卡與愛班卡！)
     const mergedBehaviorCards = {};
     const localBc = local.behaviorCards || {};
     const remoteBc = remote.behaviorCards || {};
+    const dirtyBcIdSet = new Set((localDiff.behaviorCardIds || []).map(String));
     const allBcStudentIds = new Set([...Object.keys(localBc), ...Object.keys(remoteBc)]);
+    const hasAnyBehaviorCards = (obj) => Boolean(obj && (
+      (Array.isArray(obj.reflectionReasons) && obj.reflectionReasons.length > 0) ||
+      (Array.isArray(obj.serviceReasons) && obj.serviceReasons.length > 0) ||
+      (Array.isArray(obj.reminderSlips) && obj.reminderSlips.some(s => s && s.status === 'pending')) ||
+      Number(obj.reflectionCount) > 0 ||
+      Number(obj.serviceCount) > 0
+    ));
 
     allBcStudentIds.forEach(id => {
-      const l = localBc[id] || {};
-      const r = remoteBc[id] || {};
+      const lHasEntry = Object.prototype.hasOwnProperty.call(localBc, id) && localBc[id] && typeof localBc[id] === 'object';
+      const rHasEntry = Object.prototype.hasOwnProperty.call(remoteBc, id) && remoteBc[id] && typeof remoteBc[id] === 'object';
+      const l = lHasEntry ? localBc[id] : {};
+      const r = rHasEntry ? remoteBc[id] : {};
 
       // 合併提醒單 (根據 slip.id 去重)
       const slipMap = new Map();
@@ -1619,20 +1644,37 @@ class KingdomStore {
       });
       const mergedSlips = Array.from(slipMap.values());
 
-      // 合併自省卡 (v103：恢復「未交作業自動新增自省卡（當天未出席不列入）」，保留導師手動核發與自動卡，並合併 dismissedHwCards 避免已移除之自動卡復活)
-      const lBcUpd = Number(l.updatedAt) || Number(localFt.behaviorCards) || 0;
-      const rBcUpd = Number(r.updatedAt) || Number(remoteFt.behaviorCards) || 0;
-      const bcRemoteWins = forceRemoteWin || (
-        (protectLocalUnsynced && dirtyFieldSet.has('behaviorCards'))
-          ? Boolean(rBcUpd > lBcUpd && rBcUpd > 0)
-          : (rBcUpd !== lBcUpd && rBcUpd > 0 && lBcUpd > 0 ? (rBcUpd > lBcUpd) : isRemoteNewer)
-      );
+      // 逐生時間戳：嚴格禁止缺漏或空白槽位冒用全域 fieldTimestamps.behaviorCards 蓋掉另一端已存卡牌！
+      const lBcUpd = lHasEntry ? (Number(l.updatedAt) || (hasAnyBehaviorCards(l) ? (Number(localFt.behaviorCards) || 1) : 0)) : 0;
+      const rBcUpd = rHasEntry ? (Number(r.updatedAt) || (hasAnyBehaviorCards(r) ? (Number(remoteFt.behaviorCards) || 1) : 0)) : 0;
+      const isLocalStudentBcDirty = Boolean(protectLocalUnsynced && (dirtyBcIdSet.has(String(id)) || (!localDiff.hasBaseline && dirtyFieldSet.has('behaviorCards') && lHasEntry)));
+
+      let bcRemoteWins;
+      if (forceRemoteWin) {
+        bcRemoteWins = rHasEntry || !lHasEntry;
+      } else if (isLocalStudentBcDirty) {
+        bcRemoteWins = Boolean(rHasEntry && rBcUpd > lBcUpd && rBcUpd > 0);
+      } else if (rHasEntry && !lHasEntry) {
+        bcRemoteWins = true;
+      } else if (lHasEntry && !rHasEntry) {
+        bcRemoteWins = false;
+      } else if (rBcUpd !== lBcUpd) {
+        bcRemoteWins = rBcUpd > lBcUpd;
+      } else if (hasAnyBehaviorCards(r) && !hasAnyBehaviorCards(l)) {
+        bcRemoteWins = true;
+      } else if (hasAnyBehaviorCards(l) && !hasAnyBehaviorCards(r)) {
+        bcRemoteWins = false;
+      } else {
+        bcRemoteWins = Boolean(remoteIsAuthoritative || isRemoteNewer);
+      }
+
       const primaryRef = (bcRemoteWins ? (r.reflectionReasons || []) : (l.reflectionReasons || [])).filter(item => item && item.text);
       const refReasons = [...primaryRef];
       const mergedDismissedHw = Object.assign({}, l.dismissedHwCards || {}, r.dismissedHwCards || {});
+      const mergedDismissedLate = Object.assign({}, l.dismissedLateDates || {}, r.dismissedLateDates || {});
 
-      // 合併愛班卡 (依最新端為主，若同時未明確更新則保留不遺失)
-      const primarySrv = bcRemoteWins ? (r.serviceReasons || []) : (l.serviceReasons || []);
+      // 合併愛班卡 (依該生最新端為主，絕不因他生操作而誤洗)
+      const primarySrv = (bcRemoteWins ? (r.serviceReasons || []) : (l.serviceReasons || [])).filter(item => item && item.text);
       const srvReasons = [...primarySrv];
 
       const primary = bcRemoteWins ? r : l;
@@ -1640,6 +1682,7 @@ class KingdomStore {
         ...primary,
         updatedAt: Math.max(lBcUpd, rBcUpd),
         dismissedHwCards: mergedDismissedHw,
+        dismissedLateDates: mergedDismissedLate,
         reminderSlips: mergedSlips,
         reminderCount: mergedSlips.filter(s => s && s.status === 'pending').length,
         reflectionReasons: refReasons,
@@ -2094,8 +2137,29 @@ class KingdomStore {
     if (!parsed.announcements) parsed.announcements = JSON.parse(JSON.stringify(DEFAULT_ANNOUNCEMENTS));
     if (!parsed.rewardCards) parsed.rewardCards = JSON.parse(JSON.stringify(DEFAULT_REWARD_CARDS));
     if (!parsed.rewardRedemptions) parsed.rewardRedemptions = [];
-    if (!parsed.behaviorCards || (parsed.behaviorCards[8] && parsed.behaviorCards[8].serviceReason === "遲到" && !parsed.behaviorCards[8].serviceCount)) {
+    if (!parsed.behaviorCards || typeof parsed.behaviorCards !== 'object' || Array.isArray(parsed.behaviorCards)) {
       parsed.behaviorCards = {};
+    } else {
+      // ★ v143：完整保留並正規化所有學生之自省卡、愛班卡、提醒單與更新時間戳，絕不於雲端拉取時誤清空！★
+      Object.keys(parsed.behaviorCards).forEach(stKey => {
+        const entry = parsed.behaviorCards[stKey];
+        if (!entry || typeof entry !== 'object') {
+          delete parsed.behaviorCards[stKey];
+          return;
+        }
+        if (!Array.isArray(entry.reflectionReasons)) entry.reflectionReasons = [];
+        if (!Array.isArray(entry.serviceReasons)) entry.serviceReasons = [];
+        if (!Array.isArray(entry.reminderSlips)) entry.reminderSlips = [];
+        if (!entry.dismissedHwCards || typeof entry.dismissedHwCards !== 'object') entry.dismissedHwCards = {};
+        if (!entry.dismissedLateDates || typeof entry.dismissedLateDates !== 'object') entry.dismissedLateDates = {};
+        entry.reflectionCount = entry.reflectionReasons.length;
+        entry.reflectionCard = entry.reflectionCount > 0;
+        entry.reflectionReason = entry.reflectionReasons.map(r => (r && r.text) ? r.text : '').filter(Boolean).join('、');
+        entry.serviceCount = entry.serviceReasons.length;
+        entry.serviceCard = entry.serviceCount > 0;
+        entry.serviceReason = entry.serviceReasons.map(r => (r && r.text) ? r.text : '').filter(Boolean).join('、');
+        entry.reminderCount = entry.reminderSlips.filter(s => s && s.status === 'pending').length;
+      });
     }
     if (!parsed.trafficOverrides) parsed.trafficOverrides = {};
     if (!parsed.seatingLayout || !parsed.seatingLayout.rows || !parsed.seatingLayout.cols) {
@@ -2151,22 +2215,21 @@ class KingdomStore {
       parsed.satietyResetV20261116 = true;
     }
 
-    // 守護萌寵預設全體柴犬校驗 (v20261116：全班 27 位小小兵預設守護動物為忠誠柴犬)
+    // 守護萌寵預設補齊校驗（v143：僅補齊缺漏寵物，絕不覆蓋學生既有選擇之寵物！）
     if (!parsed.petDefaultDogV20261116) {
       if (Array.isArray(parsed.students)) {
         parsed.students.forEach(st => {
-          st.animalType = "dog";
-          st.petType = "dog";
+          if (!st.animalType && !st.petType) {
+            st.animalType = "dog";
+            st.petType = "dog";
+          }
         });
       }
       parsed.petDefaultDogV20261116 = true;
     }
 
-    // 愛班卡與自省卡全體歸零校驗 (v20261117：全班 27 位小小兵愛班卡與自省卡全數歸零，待正式啟用後導師手動編輯)
-    if (!parsed.behaviorCardsResetV20261117) {
-      parsed.behaviorCards = {};
-      parsed.behaviorCardsResetV20261117 = true;
-    }
+    // ★ v143 關鍵修復：永久停用舊版 v20261117 歸零腳本（因 GAS 回傳 JSON 未帶該旗標，曾導致每次從雲端同步拉取時整包自省卡與愛班卡被誤歸零消失！）★
+    parsed.behaviorCardsResetV20261117 = true;
 
     // 座位表最右邊第一排校驗遷移 (v20261117: 最右邊為第一排，向左依序為二、三、四排，最左邊兩排皆為第五排)
     if (!parsed.seatingColsV20261117) {
@@ -5385,7 +5448,28 @@ class KingdomStore {
     return Array.isArray(b.reminderSlips) ? b.reminderSlips : [];
   }
 
-  addReminderSlip(studentId, { reason = "常規提醒", content = "寫字提醒", targetCount = 50 } = {}) {
+  // ★ v143：確保每次新增／移除／特赦自省卡、愛班卡或提醒單時，立即蓋上該生獨立伺服器時間戳並即時推送雲端！★
+  _touchBehaviorCardTimestamp(studentId) {
+    const nowTs = (typeof this.getSyncedNow === 'function') ? this.getSyncedNow() : Date.now();
+    if (!this.data.fieldTimestamps || typeof this.data.fieldTimestamps !== 'object') {
+      this.data.fieldTimestamps = {};
+    }
+    this.data.fieldTimestamps.behaviorCards = nowTs;
+    if (studentId !== undefined && studentId !== null && this.data.behaviorCards && this.data.behaviorCards[studentId]) {
+      this.data.behaviorCards[studentId].updatedAt = nowTs;
+    }
+    return nowTs;
+  }
+
+  _triggerBehaviorCardsCloudPush() {
+    if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync && typeof window.KingdomApp.cloudSync.push === 'function') {
+      try {
+        window.KingdomApp.cloudSync.push({ silent: true, force: false });
+      } catch (_) {}
+    }
+  }
+
+  addReminderSlip(studentId, { reason = "常規提醒", content = "寫字提醒", targetCount = 50, skipSave = false } = {}) {
     if (!this.data.behaviorCards) this.data.behaviorCards = {};
     if (!this.data.behaviorCards[studentId]) {
       this.data.behaviorCards[studentId] = {
@@ -5395,7 +5479,8 @@ class KingdomStore {
         serviceReasons: [],
         reminderSlips: [],
         reminderCount: 0,
-        dismissedHwCards: {}
+        dismissedHwCards: {},
+        dismissedLateDates: {}
       };
     }
     const b = this.data.behaviorCards[studentId];
@@ -5412,7 +5497,11 @@ class KingdomStore {
     };
     b.reminderSlips.push(slip);
     b.reminderCount = b.reminderSlips.filter(s => s && s.status === 'pending').length;
-    this.save('新增常規提醒單');
+    this._touchBehaviorCardTimestamp(studentId);
+    if (!skipSave) {
+      this.save('新增常規提醒單');
+      this._triggerBehaviorCardsCloudPush();
+    }
     return slip;
   }
 
@@ -5427,7 +5516,9 @@ class KingdomStore {
       slip.completedTime = new Date().toTimeString().slice(0, 5);
     }
     b.reminderCount = b.reminderSlips.filter(s => s && s.status === 'pending').length;
+    this._touchBehaviorCardTimestamp(studentId);
     this.save('完成結清提醒單');
+    this._triggerBehaviorCardsCloudPush();
   }
 
   removeReminderSlip(studentId, slipId) {
@@ -5439,7 +5530,9 @@ class KingdomStore {
       b.reminderSlips.splice(idx, 1);
     }
     b.reminderCount = b.reminderSlips.filter(s => s && s.status === 'pending').length;
+    this._touchBehaviorCardTimestamp(studentId);
     this.save('刪除常規提醒單');
+    this._triggerBehaviorCardsCloudPush();
   }
 
   // --- 判斷特定學生在某日是否「有出席到校」（present 或 late 視為有出席；leave 請假、uncheck 未打卡或無紀錄皆視為未出席不列入計算） ---
@@ -5513,11 +5606,12 @@ class KingdomStore {
   addReflectionCard(studentId, reason = "", extraMeta = null) {
     if (!this.data.behaviorCards) this.data.behaviorCards = {};
     if (!this.data.behaviorCards[studentId]) {
-      this.data.behaviorCards[studentId] = { reflectionCount: 0, serviceCount: 0, reflectionReasons: [], serviceReasons: [], dismissedHwCards: {} };
+      this.data.behaviorCards[studentId] = { reflectionCount: 0, serviceCount: 0, reflectionReasons: [], serviceReasons: [], dismissedHwCards: {}, dismissedLateDates: {} };
     }
     const b = this.data.behaviorCards[studentId];
     if (!Array.isArray(b.reflectionReasons)) b.reflectionReasons = [];
     const entry = {
+      id: 'ref_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
       text: reason || "課堂座位自省",
       isAutoHw: false,
       teacherConfirmed: true,
@@ -5532,7 +5626,11 @@ class KingdomStore {
     b.reflectionCount = b.reflectionReasons.length;
     b.reflectionCard = true;
     b.reflectionReason = b.reflectionReasons.map(r => r.text).join('、');
-    this.save();
+    this._touchBehaviorCardTimestamp(studentId);
+    if (!(extraMeta && extraMeta.skipSave)) {
+      this.save('新增自省卡');
+      this._triggerBehaviorCardsCloudPush();
+    }
     return b.reflectionCount;
   }
 
@@ -5551,7 +5649,9 @@ class KingdomStore {
     b.reflectionCount = b.reflectionReasons.length;
     b.reflectionCard = b.reflectionCount > 0;
     b.reflectionReason = b.reflectionReasons.map(r => r.text).join('、');
-    this.save();
+    this._touchBehaviorCardTimestamp(studentId);
+    this.save('移除自省卡');
+    this._triggerBehaviorCardsCloudPush();
     return b.reflectionCount;
   }
 
@@ -5570,7 +5670,9 @@ class KingdomStore {
     b.reflectionCount = b.reflectionReasons.length;
     b.reflectionCard = b.reflectionCount > 0;
     b.reflectionReason = b.reflectionReasons.map(r => r.text).join('、');
-    this.save();
+    this._touchBehaviorCardTimestamp(studentId);
+    this.save('核銷自省卡');
+    this._triggerBehaviorCardsCloudPush();
     return b.reflectionCount;
   }
 
@@ -5584,6 +5686,7 @@ class KingdomStore {
     const todayStr = (options && options.date) || getTodayDateString();
     const isAutoLate = Boolean(options && options.isAutoLate);
     b.serviceReasons.push({
+      id: 'srv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
       text: reason || "遲到",
       date: todayStr,
       time: new Date().toTimeString().slice(0, 5),
@@ -5592,8 +5695,10 @@ class KingdomStore {
     b.serviceCount = b.serviceReasons.length;
     b.serviceCard = true;
     b.serviceReason = b.serviceReasons.map(r => r.text).join('、');
+    this._touchBehaviorCardTimestamp(studentId);
     if (!(options && options.skipSave)) {
-      this.save();
+      this.save('新增愛班卡');
+      this._triggerBehaviorCardsCloudPush();
     }
     return b.serviceCount;
   }
@@ -5629,8 +5734,10 @@ class KingdomStore {
     b.serviceCount = b.serviceReasons.length;
     b.serviceCard = b.serviceCount > 0;
     b.serviceReason = b.serviceReasons.map(r => r.text).join('、');
+    this._touchBehaviorCardTimestamp(sId);
     if (!saveQuietly) {
-      this.save();
+      this.save('請假自動取消遲到愛班卡');
+      this._triggerBehaviorCardsCloudPush();
     }
     return true;
   }
@@ -5701,7 +5808,7 @@ class KingdomStore {
     return changed;
   }
 
-  // v132：一次派發多張卡牌（支援自省卡 / 愛班卡 / 提醒單，一次可派 1~10 張給多位學生）
+  // v132/v143：一次派發多張卡牌（支援自省卡 / 愛班卡 / 提醒單，一次可派 1~10 張給多位學生；批次原子儲存並立即同步雲端）
   issueBehaviorCardsBatch(studentIds, { type = 'reflection', reason = '', targetCount = 50, quantity = 1 } = {}) {
     const qty = Math.min(10, Math.max(1, parseInt(quantity, 10) || 1));
     const ids = Array.isArray(studentIds) ? studentIds : [studentIds];
@@ -5712,15 +5819,19 @@ class KingdomStore {
       const sid = student.id;
       for (let i = 0; i < qty; i++) {
         if (type === 'reflection') {
-          this.addReflectionCard(sid, reason || '常規違規');
+          this.addReflectionCard(sid, reason || '常規違規', { skipSave: true });
         } else if (type === 'service') {
-          this.addServiceCard(sid, reason || '愛班服務');
+          this.addServiceCard(sid, reason || '愛班服務', { skipSave: true });
         } else if (type === 'reminder') {
-          this.addReminderSlip(sid, { reason: reason || '常規提醒', content: reason || '常規提醒', targetCount });
+          this.addReminderSlip(sid, { reason: reason || '常規提醒', content: reason || '常規提醒', targetCount, skipSave: true });
         }
         totalIssued++;
       }
     });
+    if (totalIssued > 0) {
+      this.save(`派發行為卡牌 (${type} × ${totalIssued})`);
+      this._triggerBehaviorCardsCloudPush();
+    }
     return { studentCount: ids.length, quantity: qty, totalIssued };
   }
 
@@ -5739,7 +5850,9 @@ class KingdomStore {
     b.serviceCount = b.serviceReasons.length;
     b.serviceCard = b.serviceCount > 0;
     b.serviceReason = b.serviceReasons.map(r => r.text).join('、');
-    this.save();
+    this._touchBehaviorCardTimestamp(studentId);
+    this.save('移除愛班卡');
+    this._triggerBehaviorCardsCloudPush();
     return b.serviceCount;
   }
 
@@ -5758,7 +5871,9 @@ class KingdomStore {
     b.serviceCount = b.serviceReasons.length;
     b.serviceCard = b.serviceCount > 0;
     b.serviceReason = b.serviceReasons.map(r => r.text).join('、');
-    this.save();
+    this._touchBehaviorCardTimestamp(studentId);
+    this.save('核銷愛班卡');
+    this._triggerBehaviorCardsCloudPush();
     return b.serviceCount;
   }
 
@@ -5799,7 +5914,9 @@ class KingdomStore {
       }
       b.reminderCount = 0;
     }
-    this.save();
+    this._touchBehaviorCardTimestamp(studentId);
+    this.save('特赦行為卡牌');
+    this._triggerBehaviorCardsCloudPush();
   }
 
   pardonAll(type = "all") {
@@ -5840,8 +5957,10 @@ class KingdomStore {
         }
         b.reminderCount = 0;
       }
+      this._touchBehaviorCardTimestamp(st.id);
     });
-    this.save();
+    this.save('全班特赦行為卡牌');
+    this._triggerBehaviorCardsCloudPush();
   }
 
   // 相容舊函式
@@ -7909,7 +8028,8 @@ class KingdomCloudSync {
         attendanceCells: effectiveDiff.attendanceCells || [],
         homeworkCells: effectiveDiff.homeworkCells || [],
         homeworkChangedIds: effectiveDiff.homeworkChangedIds || [],
-        contactDates: effectiveDiff.contactDates || []
+        contactDates: effectiveDiff.contactDates || [],
+        behaviorCardIds: effectiveDiff.behaviorCardIds || []
       };
     }
 

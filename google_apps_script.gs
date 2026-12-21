@@ -658,14 +658,30 @@ function mergeDatasets(base, incoming, opts) {
   var mergedLogs = Object.keys(logMap).map(function(k) { return logMap[k]; })
     .sort(function(a, b) { return (b.id || 0) - (a.id || 0); }).slice(0, 50);
 
-  // 8. 行為卡牌與常規提醒單融合 (已徹底停用「未交作業自動新增自省卡」，僅保留導師手動自省卡！)
+  // 8. 行為卡牌與常規提醒單融合 (v143：逐生存在性＋獨立時間戳融合，絕不因他生異動或空白槽位洗掉既有自省卡與愛班卡！)
   var mergedBehaviorCards = {};
   var allStKeys = {};
   Object.keys(base.behaviorCards || {}).concat(Object.keys(incoming.behaviorCards || {})).forEach(function(k) { allStKeys[k] = true; });
+  var patchBcIdMap = {};
+  var hasSpecificBcIds = false;
+  if (incoming.syncMeta && Array.isArray(incoming.syncMeta.behaviorCardIds) && incoming.syncMeta.behaviorCardIds.length > 0) {
+    incoming.syncMeta.behaviorCardIds.forEach(function(id) { patchBcIdMap[String(id)] = true; });
+    hasSpecificBcIds = true;
+  }
+  function hasRealCards(obj) {
+    return Boolean(obj && (
+      (Array.isArray(obj.reflectionReasons) && obj.reflectionReasons.length > 0) ||
+      (Array.isArray(obj.serviceReasons) && obj.serviceReasons.length > 0) ||
+      (Array.isArray(obj.reminderSlips) && obj.reminderSlips.length > 0) ||
+      Number(obj.reflectionCount) > 0 || Number(obj.serviceCount) > 0
+    ));
+  }
 
   for (var stId in allStKeys) {
-    var bC = (base.behaviorCards && base.behaviorCards[stId]) || {};
-    var iC = (incoming.behaviorCards && incoming.behaviorCards[stId]) || {};
+    var bHas = Boolean(base.behaviorCards && Object.prototype.hasOwnProperty.call(base.behaviorCards, stId) && base.behaviorCards[stId]);
+    var iHas = Boolean(incoming.behaviorCards && Object.prototype.hasOwnProperty.call(incoming.behaviorCards, stId) && incoming.behaviorCards[stId]);
+    var bC = bHas ? base.behaviorCards[stId] : {};
+    var iC = iHas ? incoming.behaviorCards[stId] : {};
     var slipMap = {};
     (bC.reminderSlips || []).concat(iC.reminderSlips || []).forEach(function(s) {
       if (!s || !s.id) return;
@@ -673,22 +689,35 @@ function mergeDatasets(base, incoming, opts) {
     });
     var combinedSlips = Object.keys(slipMap).map(function(k) { return slipMap[k]; });
 
-    // 自省卡 (v103)：保留導師手動與未交作業自動新增之自省卡，並合併 dismissedHwCards 避免已撤銷之自動卡復活！
-    var bBcUpd = Number(bC.updatedAt) || Number(baseFt.behaviorCards) || 0;
-    var iBcUpd = Number(iC.updatedAt) || Number(incFt.behaviorCards) || 0;
-    var bcInWins = fieldIncomingWins('behaviorCards') && (isForceOverwrite || !(bBcUpd > 0 && iBcUpd > 0 && bBcUpd > iBcUpd));
-    var manualRefSource = bcInWins ? (iC.reflectionReasons || bC.reflectionReasons || []) : (bC.reflectionReasons || []);
+    var bBcUpd = bHas ? (Number(bC.updatedAt) || (hasRealCards(bC) ? (Number(baseFt.behaviorCards) || 1) : 0)) : 0;
+    var iBcUpd = iHas ? (Number(iC.updatedAt) || (hasRealCards(iC) ? (Number(incFt.behaviorCards) || 1) : 0)) : 0;
+    var bcInWins;
+    if (isForceOverwrite) {
+      bcInWins = iHas;
+    } else if (hasSpecificBcIds && !patchBcIdMap[String(stId)]) {
+      bcInWins = !bHas && iHas;
+    } else if (!iHas && bHas) {
+      bcInWins = false;
+    } else if (iHas && !bHas) {
+      bcInWins = true;
+    } else {
+      bcInWins = fieldIncomingWins('behaviorCards') && !(bBcUpd > 0 && iBcUpd > 0 && bBcUpd > iBcUpd);
+    }
+
+    var manualRefSource = bcInWins ? (iC.reflectionReasons || []) : (bC.reflectionReasons || []);
     var combinedRef = manualRefSource.filter(function(r) { return r && r.text; });
     var mergedDismissed = Object.assign({}, bC.dismissedHwCards || {}, iC.dismissedHwCards || {});
+    var mergedDismissedLate = Object.assign({}, bC.dismissedLateDates || {}, iC.dismissedLateDates || {});
 
     var srvSource = bcInWins ? (iC.serviceReasons || []) : (bC.serviceReasons || []);
     var combinedSrv = srvSource.filter(function(s) { return s && s.text; });
 
-    var baseObj = bcInWins ? ((iC.reflectionCount !== undefined) ? iC : bC) : bC;
+    var baseObj = bcInWins ? iC : bC;
     var pendingCount = combinedSlips.filter(function(s) { return s.status === 'pending'; }).length;
     mergedBehaviorCards[stId] = Object.assign({}, baseObj, {
       updatedAt: Math.max(bBcUpd, iBcUpd),
       dismissedHwCards: mergedDismissed,
+      dismissedLateDates: mergedDismissedLate,
       reminderSlips: combinedSlips, reminderCount: pendingCount,
       reflectionReasons: combinedRef, reflectionCount: combinedRef.length, reflectionCard: combinedRef.length > 0,
       reflectionReason: combinedRef.map(function(r) { return r.text; }).join('、'),
@@ -779,7 +808,11 @@ function mergeDatasets(base, incoming, opts) {
     syncMeta: isStalePush ? (base.syncMeta || incoming.syncMeta || null) : (incoming.syncMeta || base.syncMeta || null),
     cloudRevision: isStalePush ? (base.cloudRevision || 1) : (incoming.cloudRevision || base.cloudRevision || 1),
     lastModified: isStalePush ? (base.lastModified || new Date().getTime()) : new Date().getTime(),
-    realRosterV20261119: true
+    realRosterV20261119: true,
+    behaviorCardsResetV20261117: true,
+    petDefaultDogV20261116: true,
+    satietyResetV20261116: true,
+    seatingColsV20261117: true
   };
 }
 
