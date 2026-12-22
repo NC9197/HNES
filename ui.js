@@ -4703,11 +4703,42 @@ function renderTrafficHwQuickCheckPanel() {
 
   setTrafficQuickHwMode(trafficQuickHwMode);
   const todayStr = (window.KingdomApp && window.KingdomApp.getTodayDateString) ? window.KingdomApp.getTodayDateString() : new Date().toISOString().slice(0, 10);
-  const visibleHws = (store.data.homework || []).filter(hw => {
+  const students = store.data.students || [];
+  const rawHwList = store.data.homework || [];
+  const origIdxMap = new Map();
+  rawHwList.forEach((h, i) => { if (h && h.id !== undefined) origIdxMap.set(String(h.id), i); });
+
+  const countHwMissing = (hw) => {
+    let missing = 0;
+    let rev = 0;
+    students.forEach(st => {
+      const rec = (hw.records && (hw.records[st.id] !== undefined ? hw.records[st.id] : hw.records[st.seatNo])) || 'submitted';
+      if (rec === 'pending' || rec === 'missing') missing++;
+      else if (rec === 'revision') rev++;
+    });
+    return { missing, rev };
+  };
+
+  const visibleHws = rawHwList.filter(hw => {
     if (!hw) return false;
     const isFutureHw = (hw.dueDate && hw.dueDate > todayStr) || (!hw.dueDate && hw.date && hw.date > todayStr);
     return !isFutureHw;
-  }).slice().sort((a, b) => String(b.dueDate || b.date || '').localeCompare(String(a.dueDate || a.date || '')));
+  }).map(hw => {
+    const counts = countHwMissing(hw);
+    return {
+      hw,
+      missing: counts.missing,
+      rev: counts.rev,
+      tier: counts.missing > 0 ? 0 : (counts.rev > 0 ? 1 : 2),
+      dateKey: String(hw.date || hw.dueDate || ''),
+      origIdx: origIdxMap.has(String(hw.id)) ? origIdxMap.get(String(hw.id)) : 0
+    };
+  }).sort((a, b) => {
+    if (a.tier !== b.tier) return a.tier - b.tier;
+    if (a.dateKey !== b.dateKey) return b.dateKey.localeCompare(a.dateKey);
+    if (a.origIdx !== b.origIdx) return b.origIdx - a.origIdx;
+    return b.missing - a.missing;
+  });
 
   if (visibleHws.length === 0) {
     selectEl.innerHTML = '<option value="">（目前無可點交作業）</option>';
@@ -4717,19 +4748,20 @@ function renderTrafficHwQuickCheckPanel() {
   }
 
   const prevSelected = selectEl.value;
-  selectEl.innerHTML = visibleHws.map(hw => {
-    const dTag = (hw.dueDate || hw.date || '').slice(5);
-    return `<option value="${hw.id}">${dTag ? `[${dTag}] ` : ''}${hw.title}</option>`;
+  selectEl.innerHTML = visibleHws.map(item => {
+    const hw = item.hw;
+    const dTag = (hw.date || hw.dueDate || '').slice(5);
+    const statusSuffix = item.missing > 0 ? `（未交 ${item.missing}人）` : (item.rev > 0 ? `（需訂正 ${item.rev}人）` : '（全齊 ✅）');
+    return `<option value="${hw.id}">${dTag ? `[${dTag}] ` : ''}${hw.title}${statusSuffix}</option>`;
   }).join('');
-  if (prevSelected && visibleHws.some(h => String(h.id) === String(prevSelected))) {
+  if (prevSelected && visibleHws.some(item => String(item.hw.id) === String(prevSelected))) {
     selectEl.value = prevSelected;
   } else {
-    selectEl.value = String(visibleHws[0].id);
+    selectEl.value = String(visibleHws[0].hw.id);
   }
 
-  const hw = visibleHws.find(h => String(h.id) === String(selectEl.value)) || visibleHws[0];
+  const hw = (visibleHws.find(item => String(item.hw.id) === String(selectEl.value)) || visibleHws[0]).hw;
   const hwIdEsc = String(hw.id).replace(/'/g, "\\'");
-  const students = store.data.students || [];
   let missingCnt = 0;
   let revCnt = 0;
   let lateCnt = 0;
@@ -4887,6 +4919,88 @@ function setStudentHomeworkStatus(hwId, studentId, targetStatus, options = {}) {
   applyStudentHomeworkStatusCommitted(hwId, studentId, targetStatus);
 }
 
+// ★ v149：作業點交統一排序引擎（未交作業優先 ➔ 越近期日期／越新建立在越上面） ★
+if (typeof window !== 'undefined' && !window.hwBoardViewMode) {
+  window.hwBoardViewMode = 'recent';
+}
+
+function getHomeworkEffectiveDateKey(hw) {
+  return String((hw && (hw.date || hw.dueDate)) || '');
+}
+
+function sortHomeworkRecentPendingFirst(hwList, students, todayStr, allHwListRef) {
+  const refList = Array.isArray(allHwListRef) ? allHwListRef : (hwList || []);
+  const indexMap = new Map();
+  refList.forEach((h, idx) => {
+    if (h && h.id !== undefined) indexMap.set(String(h.id), idx);
+  });
+
+  return (hwList || []).slice().map((hw, localIdx) => {
+    let pendingCount = 0;
+    let revisionCount = 0;
+    const isFutureHw = Boolean((hw.dueDate && hw.dueDate > todayStr) || (!hw.dueDate && hw.date && hw.date > todayStr));
+    (students || []).forEach(st => {
+      const status = (hw.records && (hw.records[st.id] !== undefined ? hw.records[st.id] : hw.records[st.seatNo])) || 'submitted';
+      if (status === 'pending' || status === 'missing') pendingCount++;
+      else if (status === 'revision') revisionCount++;
+    });
+    const effPending = isFutureHw ? 0 : pendingCount;
+    const tier = effPending > 0 ? 0 : (revisionCount > 0 ? 1 : 2);
+    const dateKey = getHomeworkEffectiveDateKey(hw);
+    const timeKey = Number(hw.createdAt || hw.updatedAt || 0);
+    const origIdx = indexMap.has(String(hw.id)) ? indexMap.get(String(hw.id)) : localIdx;
+    return { hw, pendingCount: effPending, revisionCount, tier, dateKey, timeKey, origIdx };
+  }).sort((a, b) => {
+    if (a.tier !== b.tier) return a.tier - b.tier;
+    if (a.dateKey !== b.dateKey) return b.dateKey.localeCompare(a.dateKey);
+    if (a.timeKey !== b.timeKey) return b.timeKey - a.timeKey;
+    if (a.origIdx !== b.origIdx) return b.origIdx - a.origIdx;
+    if (a.pendingCount !== b.pendingCount) return b.pendingCount - a.pendingCount;
+    return b.revisionCount - a.revisionCount;
+  }).map(entry => entry.hw);
+}
+
+function getDisplayedHomeworkListForBoard(allHwList, students, filterDate, todayStr) {
+  const mode = (typeof window !== 'undefined' && window.hwBoardViewMode) ? window.hwBoardViewMode : 'recent';
+  if (mode === 'single') {
+    const dayOnly = (allHwList || []).filter(h => h && (h.date === filterDate || h.dueDate === filterDate));
+    return sortHomeworkRecentPendingFirst(dayOnly, students, todayStr, allHwList);
+  }
+  // 'recent' 模式：跨日顯示（自動排除未來尚未到期且無訂正的作業），嚴格依「未交優先 ➔ 越近期在越上面」排序
+  const nonFuture = (allHwList || []).filter(hw => {
+    if (!hw) return false;
+    const isFutureHw = (hw.dueDate && hw.dueDate > todayStr) || (!hw.dueDate && hw.date && hw.date > todayStr);
+    if (!isFutureHw) return true;
+    return (students || []).some(st => {
+      const status = (hw.records && (hw.records[st.id] !== undefined ? hw.records[st.id] : hw.records[st.seatNo])) || 'submitted';
+      return status === 'revision';
+    });
+  });
+  const sorted = sortHomeworkRecentPendingFirst(nonFuture, students, todayStr, allHwList);
+  // 全部未交與需訂正作業完整保留；已全齊作業保留最近 12 筆維持版面輕快俐落
+  let completedKept = 0;
+  return sorted.filter(hw => {
+    let hasIssue = false;
+    (students || []).forEach(st => {
+      const status = (hw.records && (hw.records[st.id] !== undefined ? hw.records[st.id] : hw.records[st.seatNo])) || 'submitted';
+      if (status === 'pending' || status === 'missing' || status === 'revision') hasIssue = true;
+    });
+    if (hasIssue) return true;
+    if (completedKept < 12) {
+      completedKept++;
+      return true;
+    }
+    return false;
+  });
+}
+
+function setHomeworkBoardViewMode(mode) {
+  window.hwBoardViewMode = (mode === 'single') ? 'single' : 'recent';
+  if (typeof renderHomeworkSummaryBoard === 'function') {
+    renderHomeworkSummaryBoard();
+  }
+}
+
 function renderHomeworkSummaryBoard() {
   const container = document.getElementById("homeworkSummaryBoardContainer");
   if (!container) return;
@@ -4894,33 +5008,43 @@ function renderHomeworkSummaryBoard() {
   const allHwList = window.KingdomApp.store.data.homework || [];
   const students = window.KingdomApp.store.data.students || [];
 
-  // 嚴格設定只顯示單日作業量（預設為今日，確保版面不需長度下拉）
   initHomeworkFilterDate();
   if (window.currentHwFilterDate && window.currentHwFilterDate !== 'ALL') {
     currentHwFilterDate = window.currentHwFilterDate;
   }
   const todayStr = window.KingdomApp.getTodayDateString();
+  const viewMode = window.hwBoardViewMode === 'single' ? 'single' : 'recent';
 
-  // 同步更新頂部日期選擇器與徽章
+  // 同步更新頂部日期選擇器、模式切換鈕與徽章
   const picker = document.getElementById("hwHistoryDatePicker");
   if (picker && picker.value !== currentHwFilterDate) {
     picker.value = currentHwFilterDate;
   }
+  const btnRecent = document.getElementById("btnHwViewModeRecent");
+  if (btnRecent) {
+    btnRecent.className = viewMode === 'recent'
+      ? 'px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white border-2 border-rose-700 text-xs font-black shadow-sm transition active:scale-95 cursor-pointer'
+      : 'px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-900 border-2 border-rose-300 text-xs font-black shadow-2xs transition active:scale-95 cursor-pointer';
+  }
   const dateBadge = document.getElementById("hwCurrentDateBadge");
   if (dateBadge) {
-    const weekday = getWeekdayText(currentHwFilterDate);
-    const isToday = currentHwFilterDate === todayStr;
-    dateBadge.textContent = `📅 ${currentHwFilterDate} (${weekday})${isToday ? ' 【今日】' : ''}`;
+    if (viewMode === 'recent') {
+      dateBadge.textContent = '🔥 近期未交優先（越近期越上面）';
+    } else {
+      const weekday = getWeekdayText(currentHwFilterDate);
+      const isToday = currentHwFilterDate === todayStr;
+      dateBadge.textContent = `📅 ${currentHwFilterDate} (${weekday})${isToday ? ' 【今日】' : ''}`;
+    }
   }
 
-  // 取得指定單日之全部作業
-  const dayHomeworkList = allHwList.filter(h => h.date === currentHwFilterDate || h.dueDate === currentHwFilterDate);
+  // 取得目前檢視模式之作業清單（未交作業優先 ➔ 越近期在越上面）
+  const dayHomeworkList = getDisplayedHomeworkListForBoard(allHwList, students, currentHwFilterDate, todayStr);
 
-  // 1. 全歷史跨日期「每天未交作業催交通計」與「尚未訂正完成統計」 (v104：未來日期作業時間尚未到，嚴格不列入未交統計！)
+  // 1. 全歷史跨日期「每天未交作業催交通計」與「尚未訂正完成統計」 (v104 排除未來作業 ＋ v149 越近期在越上面／最前面)
   const allPendingHwItems = [];
   const allRevisionHwItems = [];
   let skippedFuturePendingHwCount = 0;
-  allHwList.forEach(hw => {
+  allHwList.forEach((hw, origIdx) => {
     if (!hw) return;
     const isFutureHw = (hw.dueDate && hw.dueDate > todayStr) || (!hw.dueDate && hw.date && hw.date > todayStr);
     let pendingCount = 0;
@@ -4948,15 +5072,28 @@ function renderHomeworkSummaryBoard() {
         weekday,
         pendingCount,
         revisionCount,
-        sortKey: hw.date || hw.dueDate || '9999-99-99'
+        sortKey: hw.date || hw.dueDate || '0000-00-00',
+        timeKey: Number(hw.createdAt || hw.updatedAt || 0),
+        origIdx
       };
       if (pendingCount > 0) allPendingHwItems.push(entry);
       if (revisionCount > 0) allRevisionHwItems.push(entry);
     }
   });
 
-  allPendingHwItems.sort((a, b) => (a.sortKey > b.sortKey ? 1 : -1));
-  allRevisionHwItems.sort((a, b) => (a.sortKey > b.sortKey ? 1 : -1));
+  // v149：越近期的作業排在最前面／最上面（日期降冪 ➔ 建立時間／新增順序降冪 ➔ 人數多者優先）
+  allPendingHwItems.sort((a, b) => {
+    if (a.sortKey !== b.sortKey) return b.sortKey.localeCompare(a.sortKey);
+    if (a.timeKey !== b.timeKey) return b.timeKey - a.timeKey;
+    if (a.origIdx !== b.origIdx) return b.origIdx - a.origIdx;
+    return b.pendingCount - a.pendingCount;
+  });
+  allRevisionHwItems.sort((a, b) => {
+    if (a.sortKey !== b.sortKey) return b.sortKey.localeCompare(a.sortKey);
+    if (a.timeKey !== b.timeKey) return b.timeKey - a.timeKey;
+    if (a.origIdx !== b.origIdx) return b.origIdx - a.origIdx;
+    return b.revisionCount - a.revisionCount;
+  });
 
   let pendingButtonsHtml = '';
   if (allPendingHwItems.length > 0) {
@@ -5133,24 +5270,14 @@ function renderHomeworkSummaryBoard() {
 
     const columns = [
       {
-        id: 'submitted',
-        title: '準時已繳交',
-        icon: '✅',
-        colorText: 'text-emerald-950',
-        bgClass: 'bg-emerald-50/70 border-emerald-300',
-        badgeClass: 'bg-emerald-600 text-white',
-        chipBorder: 'border-emerald-300 hover:border-emerald-500 bg-white text-emerald-950',
-        list: submittedList
-      },
-      {
-        id: 'late',
-        title: '遲交已補',
-        icon: '⏰',
-        colorText: 'text-amber-950',
-        bgClass: 'bg-amber-50/70 border-amber-300',
-        badgeClass: 'bg-amber-600 text-white',
-        chipBorder: 'border-amber-300 hover:border-amber-500 bg-white text-amber-950',
-        list: lateList
+        id: 'pending',
+        title: '未繳交',
+        icon: '❌',
+        colorText: 'text-rose-950',
+        bgClass: 'bg-rose-50/70 border-rose-300',
+        badgeClass: 'bg-rose-600 text-white',
+        chipBorder: 'border-rose-300 hover:border-rose-500 bg-white text-rose-950',
+        list: pendingList
       },
       {
         id: 'revision',
@@ -5163,14 +5290,24 @@ function renderHomeworkSummaryBoard() {
         list: revisionList
       },
       {
-        id: 'pending',
-        title: '未繳交',
-        icon: '❌',
-        colorText: 'text-rose-950',
-        bgClass: 'bg-rose-50/70 border-rose-300',
-        badgeClass: 'bg-rose-600 text-white',
-        chipBorder: 'border-rose-300 hover:border-rose-500 bg-white text-rose-950',
-        list: pendingList
+        id: 'late',
+        title: '遲交已補',
+        icon: '⏰',
+        colorText: 'text-amber-950',
+        bgClass: 'bg-amber-50/70 border-amber-300',
+        badgeClass: 'bg-amber-600 text-white',
+        chipBorder: 'border-amber-300 hover:border-amber-500 bg-white text-amber-950',
+        list: lateList
+      },
+      {
+        id: 'submitted',
+        title: '準時已繳交',
+        icon: '✅',
+        colorText: 'text-emerald-950',
+        bgClass: 'bg-emerald-50/70 border-emerald-300',
+        badgeClass: 'bg-emerald-600 text-white',
+        chipBorder: 'border-emerald-300 hover:border-emerald-500 bg-white text-emerald-950',
+        list: submittedList
       }
     ];
 
@@ -20815,6 +20952,7 @@ function adjustHomeworkFilterDate(deltaDays) {
     }
   }
   window.currentHwFilterDate = currentHwFilterDate;
+  window.hwBoardViewMode = 'single';
   currentHwFilterId = 'ALL';
   renderHomeworkSummaryBoard();
 }
@@ -20826,6 +20964,7 @@ function filterHomeworkByDate(dateVal) {
     currentHwFilterDate = dateVal;
   }
   window.currentHwFilterDate = currentHwFilterDate;
+  window.hwBoardViewMode = 'single';
   currentHwFilterId = 'ALL';
   renderHomeworkSummaryBoard();
 }
@@ -20833,6 +20972,7 @@ function filterHomeworkByDate(dateVal) {
 function goToTodayHomework() {
   currentHwFilterDate = (typeof getDefaultSchoolDate === 'function') ? getDefaultSchoolDate() : window.KingdomApp.getTodayDateString();
   window.currentHwFilterDate = currentHwFilterDate;
+  window.hwBoardViewMode = 'single';
   currentHwFilterId = 'ALL';
   renderHomeworkSummaryBoard();
 }
@@ -20841,7 +20981,11 @@ function selectSingleHomeworkTab(hwId) {
   if (!hwId) return;
   if (!window.openHomeworkDrawerIds) window.openHomeworkDrawerIds = new Set();
   const allHwList = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.data && window.KingdomApp.store.data.homework) || [];
-  const dayList = allHwList.filter(h => h.date === currentHwFilterDate || h.dueDate === currentHwFilterDate);
+  const students = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.data && window.KingdomApp.store.data.students) || [];
+  const todayStr = (window.KingdomApp && window.KingdomApp.getTodayDateString) ? window.KingdomApp.getTodayDateString() : new Date().toISOString().slice(0, 10);
+  const dayList = (typeof getDisplayedHomeworkListForBoard === 'function')
+    ? getDisplayedHomeworkListForBoard(allHwList, students, currentHwFilterDate, todayStr)
+    : allHwList.filter(h => h.date === currentHwFilterDate || h.dueDate === currentHwFilterDate);
 
   if (hwId === 'ALL') {
     dayList.forEach(h => window.openHomeworkDrawerIds.add(String(h.id)));
@@ -20926,8 +21070,12 @@ function toggleHomeworkDrawer(hwId, event) {
 function toggleAllHomeworkDrawers() {
   if (!window.openHomeworkDrawerIds) window.openHomeworkDrawerIds = new Set();
   const allHwList = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.data && window.KingdomApp.store.data.homework) || [];
-  const dayHomeworkList = allHwList.filter(h => h.date === currentHwFilterDate || h.dueDate === currentHwFilterDate);
-  // 若目前當日已有任何看板展開，一律全部上收；若全已上收，則全部下拉展開
+  const students = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.data && window.KingdomApp.store.data.students) || [];
+  const todayStr = (window.KingdomApp && window.KingdomApp.getTodayDateString) ? window.KingdomApp.getTodayDateString() : new Date().toISOString().slice(0, 10);
+  const dayHomeworkList = (typeof getDisplayedHomeworkListForBoard === 'function')
+    ? getDisplayedHomeworkListForBoard(allHwList, students, currentHwFilterDate, todayStr)
+    : allHwList.filter(h => h.date === currentHwFilterDate || h.dueDate === currentHwFilterDate);
+  // 若目前畫面已有任何看板展開，一律全部上收；若全已上收，則全部下拉展開
   const hasAnyDayOpen = dayHomeworkList.some(h => window.openHomeworkDrawerIds.has(String(h.id)));
   if (hasAnyDayOpen) {
     window.openHomeworkDrawerIds.clear();
@@ -20960,6 +21108,9 @@ function pardonAllServiceCards() {
 // 暴露全域函數至 window，保障 HTML inline onclick 100% 正常調用
 if (typeof window !== 'undefined') {
   window.dismissToastNow = dismissToastNow;
+  window.setHomeworkBoardViewMode = setHomeworkBoardViewMode;
+  window.sortHomeworkRecentPendingFirst = sortHomeworkRecentPendingFirst;
+  window.getDisplayedHomeworkListForBoard = getDisplayedHomeworkListForBoard;
   window.openAlarmDirectModal = openAlarmDirectModal;
   window.toggleAlarmEnabled = toggleAlarmEnabled;
   window.switchTimerTab = switchTimerTab;

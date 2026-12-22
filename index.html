@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261210_v148">
+  <link rel="stylesheet" href="styles.css?v=20261210_v149">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v147 (聯絡簿精簡為 9~10 字高度・大幅增加下方重要事項與打卡欄位空間)">v148</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v147 (聯絡簿精簡為 9~10 字高度・大幅增加下方重要事項與打卡欄位空間)">v149</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -1411,20 +1411,23 @@
           <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 pb-3 border-b-2 border-amber-400">
             <div class="flex flex-wrap items-center gap-2">
               <h2 class="text-lg sm:text-xl font-black text-amber-950 flex items-center space-x-2">
-                <span>單日各項作業未交 ‧ 訂正情形統整看板</span>
+                <span>作業點交 ‧ 未交與訂正統整看板</span>
               </h2>
               <span id="hwCurrentDateBadge" class="text-xs font-black bg-amber-200 text-amber-950 px-2 py-0.5 rounded-md border border-amber-400 shadow-2xs">
-                📅 今日
+                🔥 近期未交優先（越近期越上面）
               </span>
             </div>
             <!-- 日期導航切換與作業操作快捷工具列 -->
             <div class="flex flex-wrap items-center gap-2">
-              <!-- 快捷日期控制器 (前一天 / 日期選擇器 / 後一天 / 今天) -->
+              <button type="button" id="btnHwViewModeRecent" onclick="setHomeworkBoardViewMode('recent')" class="px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white border-2 border-rose-700 text-xs font-black shadow-sm transition active:scale-95 cursor-pointer" title="跨日期檢視全部近期作業：未交作業優先排最上面，越近期日期越上面">
+                🔥 近期未交優先
+              </button>
+              <!-- 快捷日期控制器 (前一天 / 日期選擇器 / 後一天 / 今天，點選切換單日檢視) -->
               <div class="flex items-center space-x-1 bg-white px-2.5 py-1 rounded-xl border-2 border-amber-300 shadow-sm text-xs font-bold text-amber-950">
-                <button type="button" onclick="adjustHomeworkFilterDate(-1)" class="w-7 h-7 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 font-black flex items-center justify-center transition active:scale-95" title="切換至前一天作業">◀</button>
-                <input type="date" id="hwHistoryDatePicker" onchange="filterHomeworkByDate(this.value)" class="bg-transparent font-bold cursor-pointer text-xs sm:text-sm px-1 py-0.5 text-amber-950" title="選擇特定日期">
-                <button type="button" onclick="adjustHomeworkFilterDate(1)" class="w-7 h-7 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 font-black flex items-center justify-center transition active:scale-95" title="切換至後一天作業">▶</button>
-                <button type="button" onclick="goToTodayHomework()" class="px-2 py-1 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 text-xs font-black transition active:scale-95">今日</button>
+                <button type="button" onclick="adjustHomeworkFilterDate(-1)" class="w-7 h-7 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 font-black flex items-center justify-center transition active:scale-95" title="切換至前一天單日檢視">◀</button>
+                <input type="date" id="hwHistoryDatePicker" onchange="filterHomeworkByDate(this.value)" class="bg-transparent font-bold cursor-pointer text-xs sm:text-sm px-1 py-0.5 text-amber-950" title="選擇特定日期進行單日檢視">
+                <button type="button" onclick="adjustHomeworkFilterDate(1)" class="w-7 h-7 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 font-black flex items-center justify-center transition active:scale-95" title="切換至後一天單日檢視">▶</button>
+                <button type="button" onclick="goToTodayHomework()" class="px-2 py-1 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 text-xs font-black transition active:scale-95" title="只看今日單日作業">今日單日</button>
               </div>
               <button onclick="openNewHomeworkModal()" class="btn-royal-gold px-3 py-1.5 rounded-xl text-xs sm:text-sm font-black flex items-center space-x-1.5 shadow">
                 <i data-lucide="plus-circle" class="w-4 h-4"></i>
@@ -6303,8 +6306,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261210_v148"></script>
-  <script src="ui.js?v=20261210_v148"></script>
+  <script src="app.js?v=20261210_v149"></script>
+  <script src="ui.js?v=20261210_v149"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {
@@ -7568,8 +7571,12 @@
       window.toggleAllHomeworkDrawers = function() {
         if (!window.openHomeworkDrawerIds) window.openHomeworkDrawerIds = new Set();
         var allHwList = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.data && window.KingdomApp.store.data.homework) || [];
-        var fDate = (typeof currentHwFilterDate !== 'undefined') ? currentHwFilterDate : (window.KingdomApp && window.KingdomApp.getTodayDateString ? window.KingdomApp.getTodayDateString() : new Date().toISOString().slice(0, 10));
-        var dayHomeworkList = allHwList.filter(function(h) { return h.date === fDate || h.dueDate === fDate; });
+        var students = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.data && window.KingdomApp.store.data.students) || [];
+        var todayStr = (window.KingdomApp && window.KingdomApp.getTodayDateString) ? window.KingdomApp.getTodayDateString() : new Date().toISOString().slice(0, 10);
+        var fDate = (typeof currentHwFilterDate !== 'undefined') ? currentHwFilterDate : todayStr;
+        var dayHomeworkList = (typeof window.getDisplayedHomeworkListForBoard === 'function')
+          ? window.getDisplayedHomeworkListForBoard(allHwList, students, fDate, todayStr)
+          : allHwList.filter(function(h) { return h.date === fDate || h.dueDate === fDate; });
         var hasAnyDayOpen = dayHomeworkList.some(function(h) { return window.openHomeworkDrawerIds.has(String(h.id)); });
         if (hasAnyDayOpen) {
           window.openHomeworkDrawerIds.clear();
@@ -7581,7 +7588,7 @@
         }
       };
 
-      // 4.1 作業看板核心渲染函數 (自包含覆寫，確保單獨複製貼上 index.html 即 100% 生效)
+      // 4.1 作業看板核心渲染函數 (v149：未交作業優先 ➔ 越近期日期／越新建立在越上面；單日與跨日近期皆一致)
       window.renderHomeworkSummaryBoard = function() {
         var container = document.getElementById("homeworkSummaryBoardContainer");
         if (!container) return;
@@ -7600,24 +7607,38 @@
         window.currentHwFilterDate = filterDate;
         if (typeof currentHwFilterDate !== 'undefined') currentHwFilterDate = filterDate;
         var todayStr = (window.KingdomApp && window.KingdomApp.getTodayDateString) ? window.KingdomApp.getTodayDateString() : new Date().toISOString().slice(0, 10);
+        if (!window.hwBoardViewMode) window.hwBoardViewMode = 'recent';
+        var viewMode = window.hwBoardViewMode === 'single' ? 'single' : 'recent';
 
         var picker = document.getElementById("hwHistoryDatePicker");
         if (picker && picker.value !== filterDate) {
           picker.value = filterDate;
         }
+        var btnRecent = document.getElementById("btnHwViewModeRecent");
+        if (btnRecent) {
+          btnRecent.className = viewMode === 'recent'
+            ? 'px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white border-2 border-rose-700 text-xs font-black shadow-sm transition active:scale-95 cursor-pointer'
+            : 'px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-900 border-2 border-rose-300 text-xs font-black shadow-2xs transition active:scale-95 cursor-pointer';
+        }
         var dateBadge = document.getElementById("hwCurrentDateBadge");
         if (dateBadge) {
-          var weekday = (typeof getWeekdayText === 'function') ? getWeekdayText(filterDate) : '';
-          var isToday = filterDate === todayStr;
-          dateBadge.textContent = '📅 ' + filterDate + (weekday ? ' (' + weekday + ')' : '') + (isToday ? ' 【今日】' : '');
+          if (viewMode === 'recent') {
+            dateBadge.textContent = '🔥 近期未交優先（越近期越上面）';
+          } else {
+            var weekday = (typeof getWeekdayText === 'function') ? getWeekdayText(filterDate) : '';
+            var isToday = filterDate === todayStr;
+            dateBadge.textContent = '📅 ' + filterDate + (weekday ? ' (' + weekday + ')' : '') + (isToday ? ' 【今日】' : '');
+          }
         }
 
-        var dayHomeworkList = allHwList.filter(function(h) { return h.date === filterDate || h.dueDate === filterDate; });
+        var dayHomeworkList = (typeof window.getDisplayedHomeworkListForBoard === 'function')
+          ? window.getDisplayedHomeworkListForBoard(allHwList, students, filterDate, todayStr)
+          : allHwList.filter(function(h) { return h.date === filterDate || h.dueDate === filterDate; });
 
-        // 1. 全歷史跨日期「每天未交作業催交通計」與「尚未訂正完成統計」 (v104：未來日期作業時間尚未到，嚴格不列入未交統計！)
+        // 1. 全歷史跨日期「每天未交作業催交通計」與「尚未訂正完成統計」 (v104 排除未來作業 ＋ v149 越近期在越上面／最前面)
         var allPendingHwItems = [];
         var allRevisionHwItems = [];
-        allHwList.forEach(function(hw) {
+        allHwList.forEach(function(hw, origIdx) {
           if (!hw) return;
           var isFutureHw = (hw.dueDate && hw.dueDate > todayStr) || (!hw.dueDate && hw.date && hw.date > todayStr);
           var pendingCount = 0;
@@ -7643,15 +7664,27 @@
               weekday: weekday,
               pendingCount: pendingCount,
               revisionCount: revisionCount,
-              sortKey: hw.date || hw.dueDate || '9999-99-99'
+              sortKey: hw.date || hw.dueDate || '0000-00-00',
+              timeKey: Number(hw.createdAt || hw.updatedAt || 0),
+              origIdx: origIdx
             };
             if (pendingCount > 0) allPendingHwItems.push(entry);
             if (revisionCount > 0) allRevisionHwItems.push(entry);
           }
         });
 
-        allPendingHwItems.sort(function(a, b) { return a.sortKey > b.sortKey ? 1 : -1; });
-        allRevisionHwItems.sort(function(a, b) { return a.sortKey > b.sortKey ? 1 : -1; });
+        allPendingHwItems.sort(function(a, b) {
+          if (a.sortKey !== b.sortKey) return b.sortKey.localeCompare(a.sortKey);
+          if (a.timeKey !== b.timeKey) return b.timeKey - a.timeKey;
+          if (a.origIdx !== b.origIdx) return b.origIdx - a.origIdx;
+          return b.pendingCount - a.pendingCount;
+        });
+        allRevisionHwItems.sort(function(a, b) {
+          if (a.sortKey !== b.sortKey) return b.sortKey.localeCompare(a.sortKey);
+          if (a.timeKey !== b.timeKey) return b.timeKey - a.timeKey;
+          if (a.origIdx !== b.origIdx) return b.origIdx - a.origIdx;
+          return b.revisionCount - a.revisionCount;
+        });
 
         var overviewButtonsHtml = '';
         if (allPendingHwItems.length > 0) {
@@ -7797,10 +7830,10 @@
           });
 
           var columns = [
-            { id: 'submitted', title: '準時已繳交', icon: '✅', colorText: 'text-emerald-950', bgClass: 'bg-emerald-50/70 border-emerald-300', badgeClass: 'bg-emerald-600 text-white', chipBorder: 'border-emerald-300 hover:border-emerald-500 bg-white text-emerald-950', list: submittedList },
-            { id: 'late', title: '遲交已補', icon: '⏰', colorText: 'text-amber-950', bgClass: 'bg-amber-50/70 border-amber-300', badgeClass: 'bg-amber-600 text-white', chipBorder: 'border-amber-300 hover:border-amber-500 bg-white text-amber-950', list: lateList },
+            { id: 'pending', title: '未繳交', icon: '❌', colorText: 'text-rose-950', bgClass: 'bg-rose-50/70 border-rose-300', badgeClass: 'bg-rose-600 text-white', chipBorder: 'border-rose-300 hover:border-rose-500 bg-white text-rose-950', list: pendingList },
             { id: 'revision', title: '需訂正', icon: '⚠️', colorText: 'text-purple-950', bgClass: 'bg-purple-50/70 border-purple-300', badgeClass: 'bg-purple-600 text-white', chipBorder: 'border-purple-300 hover:border-purple-500 bg-white text-purple-950', list: revisionList },
-            { id: 'pending', title: '未繳交', icon: '❌', colorText: 'text-rose-950', bgClass: 'bg-rose-50/70 border-rose-300', badgeClass: 'bg-rose-600 text-white', chipBorder: 'border-rose-300 hover:border-rose-500 bg-white text-rose-950', list: pendingList }
+            { id: 'late', title: '遲交已補', icon: '⏰', colorText: 'text-amber-950', bgClass: 'bg-amber-50/70 border-amber-300', badgeClass: 'bg-amber-600 text-white', chipBorder: 'border-amber-300 hover:border-amber-500 bg-white text-amber-950', list: lateList },
+            { id: 'submitted', title: '準時已繳交', icon: '✅', colorText: 'text-emerald-950', bgClass: 'bg-emerald-50/70 border-emerald-300', badgeClass: 'bg-emerald-600 text-white', chipBorder: 'border-emerald-300 hover:border-emerald-500 bg-white text-emerald-950', list: submittedList }
           ];
 
           var colsHtml = columns.map(function(col) {
