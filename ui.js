@@ -21523,8 +21523,8 @@ function renderFairyWhiteboard() {
   const isPopActive = Boolean(wb.autoPopup && wb.popupPushId && String(wb.content || '').trim());
   if (btnPush) {
     btnPush.innerHTML = isPopActive
-      ? '<span>📢 重新廣播更新</span>'
-      : '<span>📢 廣播大白板</span>';
+      ? '<span>📡 更新大屏推送</span>'
+      : '<span>📡 推送大屏</span>';
   }
   if (btnStop) {
     btnStop.classList.toggle("hidden", !isPopActive);
@@ -21533,6 +21533,18 @@ function renderFairyWhiteboard() {
   if (typeof renderFairyWhiteboardPresets === 'function') {
     renderFairyWhiteboardPresets();
   }
+}
+
+function refreshNavBoardBroadcastLiveDot() {
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const navGroupDot = document.getElementById("navBoardBroadcastLiveDot");
+  const navBcDot = document.getElementById("navBroadcastLiveDot");
+  const wb = (store && typeof store.getFairyWhiteboardConfig === 'function') ? store.getFairyWhiteboardConfig() : null;
+  const bc = (store && typeof store.getLiveBroadcast === 'function') ? store.getLiveBroadcast() : null;
+  const wbActive = Boolean(wb && wb.autoPopup && wb.popupPushId && String(wb.content || '').trim());
+  const bcActive = Boolean(bc && bc.active && bc.id && bc.message && String(bc.message).trim());
+  if (navBcDot) navBcDot.classList.toggle("hidden", !bcActive);
+  if (navGroupDot) navGroupDot.classList.toggle("hidden", !(wbActive || bcActive));
 }
 
 // ===================================================================
@@ -21677,10 +21689,9 @@ function stopFairyWhiteboardPopupFromUI() {
   }
   updateFairyWbSpeakButtonUI(false);
   _lastShownFairyWbPopupId = '';
-  const navGroupDot = document.getElementById("navBoardBroadcastLiveDot");
-  if (navGroupDot) navGroupDot.classList.add("hidden");
+  refreshNavBoardBroadcastLiveDot();
   renderFairyWhiteboard();
-  showToast("🔕 已收回大白板廣播，各裝置視窗將同步關閉。", "🧚‍♀️");
+  showToast("🔕 已收回大白板推送，各裝置視窗將同步關閉。", "🧚‍♀️");
 }
 
 function showFairyWhiteboardAutoPopup({ forceShow = false, playAudio = true } = {}) {
@@ -21836,11 +21847,8 @@ function checkAndDisplayFairyWhiteboardPopup({ fromSync = false } = {}) {
 
   renderFairyWhiteboardPinnedBanner();
 
-  // 更新導航列「白板廣播」紅點（白板廣播進行中即時提示）
-  const navGroupDot = document.getElementById("navBoardBroadcastLiveDot");
-  if (navGroupDot) {
-    navGroupDot.classList.toggle("hidden", !isActive);
-  }
+  // 更新導航列「白板廣播」紅點（與仙女廣播共用指示燈，互不覆寫）
+  refreshNavBoardBroadcastLiveDot();
 
   if (!isActive) {
     clearFairyWbPopupCountdown();
@@ -22044,10 +22052,9 @@ function openFairyWhiteboardModal() {
   _fairyWhiteboardPresentMode = false;
   _fairyWhiteboardHasUnsavedChanges = false;
   modal.classList.remove("hidden", "fairy-present-mode");
-  // 每次開啟預設收合樣式、快捷與廣播設定抽屜，讓宣布事項區第一眼就寬敞滿版
+  // 每次開啟預設收合樣式與快捷抽屜，讓宣布事項區第一眼就寬敞滿版
   toggleFairyWbDrawer('style', false);
   toggleFairyWbDrawer('presets', false);
-  toggleFairyWbDrawer('broadcast', Boolean(options && options.openBroadcastDrawer));
   const floating = document.getElementById("fairyPresentFloatingControls");
   if (floating) floating.classList.add("hidden");
   renderFairyWhiteboard();
@@ -22442,6 +22449,93 @@ function renderBroadcastComposeStatusAndHistory() {
   }
 }
 
+// ★ v148：仙女廣播字體大小與字色調整引擎（比照仙女大白板，支援即時預覽、滿版跳出與跨裝置同步） ★
+let broadcastComposeFontSize = 56;
+let broadcastComposeTextColor = '#0f172a';
+
+function normalizeBroadcastFontSize(val) {
+  return Math.min(120, Math.max(24, parseInt(val, 10) || 56));
+}
+
+function normalizeBroadcastTextColor(val) {
+  return (typeof val === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(val.trim())) ? val.trim() : '#0f172a';
+}
+
+function applyBroadcastStyleToComposer() {
+  const size = normalizeBroadcastFontSize(broadcastComposeFontSize);
+  const color = normalizeBroadcastTextColor(broadcastComposeTextColor);
+  broadcastComposeFontSize = size;
+  broadcastComposeTextColor = color;
+
+  const labelEl = document.getElementById("broadcastFontSizeLabel");
+  const rangeEl = document.getElementById("broadcastFontSizeRange");
+  const pickerEl = document.getElementById("broadcastColorPicker");
+  const msgEl = document.getElementById("broadcastMessageInput");
+
+  if (labelEl) labelEl.textContent = `${size}px`;
+  if (rangeEl) rangeEl.value = String(size);
+  if (pickerEl) pickerEl.value = color;
+  if (msgEl) {
+    msgEl.style.color = color;
+    const previewPx = Math.round(14 + ((size - 24) / (120 - 24)) * 16);
+    msgEl.style.fontSize = `${previewPx}px`;
+  }
+
+  document.querySelectorAll('#broadcastStyleToolbar [data-bc-color]').forEach(btn => {
+    const c = (btn.getAttribute('data-bc-color') || '').toLowerCase();
+    btn.classList.toggle('active-bc-color', c === color.toLowerCase());
+  });
+  document.querySelectorAll('#broadcastStyleToolbar [data-bc-size]').forEach(btn => {
+    const s = parseInt(btn.getAttribute('data-bc-size'), 10);
+    btn.classList.toggle('active-bc-size', s === size);
+  });
+}
+
+function applyBroadcastStyleToPopup(bc) {
+  const size = normalizeBroadcastFontSize(bc && bc.fontSize !== undefined ? bc.fontSize : broadcastComposeFontSize);
+  const color = normalizeBroadcastTextColor(bc && bc.textColor ? bc.textColor : broadcastComposeTextColor);
+  const msgEl = document.getElementById("liveBroadcastPopupMessage");
+  const labelEl = document.getElementById("liveBroadcastPopupFontLabel");
+  if (msgEl) {
+    msgEl.style.fontSize = `${size}px`;
+    msgEl.style.color = color;
+  }
+  if (labelEl) labelEl.textContent = `${size}px`;
+  document.querySelectorAll('#liveBroadcastPopupModal [data-bc-popup-color]').forEach(btn => {
+    const c = (btn.getAttribute('data-bc-popup-color') || '').toLowerCase();
+    btn.classList.toggle('active-bc-color', c === color.toLowerCase());
+  });
+}
+
+function setBroadcastFontSize(sizePx, { updateLive = false } = {}) {
+  broadcastComposeFontSize = normalizeBroadcastFontSize(sizePx);
+  applyBroadcastStyleToComposer();
+  if (updateLive) {
+    const store = window.KingdomApp && window.KingdomApp.store;
+    const bc = (store && typeof store.updateLiveBroadcastStyle === 'function')
+      ? store.updateLiveBroadcastStyle({ fontSize: broadcastComposeFontSize })
+      : { fontSize: broadcastComposeFontSize, textColor: broadcastComposeTextColor };
+    applyBroadcastStyleToPopup(bc);
+  }
+}
+
+function adjustBroadcastFontSize(delta, options = {}) {
+  const next = normalizeBroadcastFontSize(broadcastComposeFontSize + (parseInt(delta, 10) || 0));
+  setBroadcastFontSize(next, options);
+}
+
+function setBroadcastTextColor(colorHex, { updateLive = false } = {}) {
+  broadcastComposeTextColor = normalizeBroadcastTextColor(colorHex);
+  applyBroadcastStyleToComposer();
+  if (updateLive) {
+    const store = window.KingdomApp && window.KingdomApp.store;
+    const bc = (store && typeof store.updateLiveBroadcastStyle === 'function')
+      ? store.updateLiveBroadcastStyle({ textColor: broadcastComposeTextColor })
+      : { fontSize: broadcastComposeFontSize, textColor: broadcastComposeTextColor };
+    applyBroadcastStyleToPopup(bc);
+  }
+}
+
 function refillBroadcastFromHistory(idx) {
   const store = window.KingdomApp && window.KingdomApp.store;
   if (!store || typeof store.getLiveBroadcast !== 'function') return;
@@ -22456,6 +22550,9 @@ function refillBroadcastFromHistory(idx) {
   const itemUnlim = isBroadcastUnlimited(item);
   if (durationEl) durationEl.value = itemUnlim ? '0' : String(item.durationSeconds || 90);
   if (unlimitedEl) unlimitedEl.checked = itemUnlim;
+  if (item.fontSize !== undefined) broadcastComposeFontSize = normalizeBroadcastFontSize(item.fontSize);
+  if (item.textColor) broadcastComposeTextColor = normalizeBroadcastTextColor(item.textColor);
+  applyBroadcastStyleToComposer();
   if (msgEl) {
     msgEl.value = item.message || '';
     msgEl.focus();
@@ -22496,6 +22593,9 @@ function openBroadcastComposeModal() {
   if (unlimitedEl) unlimitedEl.checked = isUnlim;
   if (soundEl && bc) soundEl.checked = bc.playSound !== false;
   if (autoSpeakEl) autoSpeakEl.checked = bc ? (bc.autoSpeak !== false) : true;
+  broadcastComposeFontSize = normalizeBroadcastFontSize(bc && bc.fontSize !== undefined ? bc.fontSize : 56);
+  broadcastComposeTextColor = normalizeBroadcastTextColor(bc && bc.textColor ? bc.textColor : '#0f172a');
+  applyBroadcastStyleToComposer();
 
   renderBroadcastComposeStatusAndHistory();
   if (typeof renderBroadcastPresets === 'function') {
@@ -22637,7 +22737,17 @@ function submitLiveBroadcast() {
   const playSound = soundEl ? Boolean(soundEl.checked) : true;
   const autoSpeak = autoSpeakEl ? Boolean(autoSpeakEl.checked) : true;
 
-  const sentBc = store.sendLiveBroadcast({ title, message, sender, playSound, autoSpeak, durationSeconds, unlimited });
+  const sentBc = store.sendLiveBroadcast({
+    title,
+    message,
+    sender,
+    playSound,
+    autoSpeak,
+    durationSeconds,
+    unlimited,
+    fontSize: broadcastComposeFontSize,
+    textColor: broadcastComposeTextColor
+  });
   if (!sentBc) return;
 
   // ★ v141：清除舊的發送端阻擋與已讀標記，讓按下廣播後「本機與所有裝置」立即在整個螢幕滿版跳出（全螢幕／非全螢幕皆適用）！
@@ -22650,8 +22760,8 @@ function submitLiveBroadcast() {
   if (msgEl) msgEl.value = '';
   renderBroadcastComposeStatusAndHistory();
   closeBroadcastComposeModal();
-  checkAndDisplayLiveBroadcast({ fromSync: false });
   showLiveBroadcastPopup({ forceShow: true, playAudio: playSound });
+  checkAndDisplayLiveBroadcast({ fromSync: false });
 
   const durToastText = unlimited ? '♾️ 無時間限制（將持續顯示直到手動關閉）' : `維持 ${durationSeconds} 秒（學生收到可隨時關閉）`;
   showToast(`🧚‍♀️ 仙女廣播已滿版跳出並同步推播！${durToastText}`);
@@ -22697,6 +22807,9 @@ function showLiveBroadcastPopup({ forceShow = false, playAudio = true } = {}) {
   if (titleEl) titleEl.textContent = displayTitle;
   if (metaEl) metaEl.textContent = `${bc.sender || '🧚‍♀️ 導師'} • 傳送時間 ${formatBroadcastClockTime(bc.createdAt || bc.updatedAt)}`;
   if (msgEl) msgEl.textContent = bc.message;
+  broadcastComposeFontSize = normalizeBroadcastFontSize(bc.fontSize !== undefined ? bc.fontSize : 56);
+  broadcastComposeTextColor = normalizeBroadcastTextColor(bc.textColor || '#0f172a');
+  applyBroadcastStyleToPopup(bc);
 
   const wasHidden = modal.classList.contains("hidden");
   const isNewBroadcast = lastPopupShownBroadcastId !== bc.id;
@@ -22903,8 +23016,7 @@ function checkAndDisplayLiveBroadcast({ fromSync = false } = {}) {
   const popup = document.getElementById("liveBroadcastPopupModal");
 
   const isActive = Boolean(bc && bc.active && bc.id && bc.message && bc.message.trim());
-  if (navDot) navDot.classList.toggle("hidden", !isActive);
-  if (navGroupDot) navGroupDot.classList.toggle("hidden", !isActive);
+  refreshNavBoardBroadcastLiveDot();
 
   if (!isActive) {
     clearLiveBroadcastCountdown();
@@ -22957,6 +23069,11 @@ function checkAndDisplayLiveBroadcast({ fromSync = false } = {}) {
 if (typeof window !== 'undefined') {
   window.syncBroadcastUnlimitedOption = syncBroadcastUnlimitedOption;
   window.isBroadcastUnlimited = isBroadcastUnlimited;
+  window.setBroadcastFontSize = setBroadcastFontSize;
+  window.adjustBroadcastFontSize = adjustBroadcastFontSize;
+  window.setBroadcastTextColor = setBroadcastTextColor;
+  window.applyBroadcastStyleToComposer = applyBroadcastStyleToComposer;
+  window.applyBroadcastStyleToPopup = applyBroadcastStyleToPopup;
   window.pickGentleFairyVoice = pickGentleFairyVoice;
   window.getGentleFairySpeechConfig = getGentleFairySpeechConfig;
   window.formatGentleFairySpeechText = formatGentleFairySpeechText;

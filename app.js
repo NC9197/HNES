@@ -1962,6 +1962,10 @@ class KingdomStore {
     const normBcDuration = isUnlimitedBc ? 0 : Math.min(600, Math.max(15, parseInt(chosenBc.durationSeconds, 10) || 90));
     const normCreatedAt = Number(chosenBc.createdAt) || 0;
     const normExpiresAt = isUnlimitedBc ? 0 : (Number(chosenBc.expiresAt) || (normCreatedAt ? (normCreatedAt + normBcDuration * 1000) : 0));
+    const normBcFontSize = Math.min(120, Math.max(24, parseInt(chosenBc.fontSize, 10) || 56));
+    const normBcTextColor = (typeof chosenBc.textColor === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(chosenBc.textColor.trim()))
+      ? chosenBc.textColor.trim()
+      : '#0f172a';
     parsed.liveBroadcast = {
       id: String(chosenBc.id || ''),
       active: Boolean(chosenBc.active && String(chosenBc.message || '').trim().length > 0),
@@ -1972,6 +1976,8 @@ class KingdomStore {
       autoSpeak: chosenBc.autoSpeak !== false,
       unlimited: isUnlimitedBc,
       durationSeconds: normBcDuration,
+      fontSize: normBcFontSize,
+      textColor: normBcTextColor,
       createdAt: normCreatedAt,
       expiresAt: normExpiresAt,
       updatedAt: Number(chosenBc.updatedAt) || 0,
@@ -4688,7 +4694,7 @@ class KingdomStore {
     return this.data.quickPointDeltaPresets;
   }
 
-  // ★ v111/v113/v141：仙女廣播系統 (跨裝置即時全螢幕跳出訊息通知，支援 90 秒倒數與無時間限制直到手動關閉) ★
+  // ★ v111/v113/v141/v148：仙女廣播系統 (獨立廣播功能，支援滿版跳出、無時間限制／倒數、可愛溫柔語音，以及比照大白板之字體大小與字色調整) ★
   getLiveBroadcast() {
     if (!this.data.liveBroadcast || typeof this.data.liveBroadcast !== 'object') {
       this.data.liveBroadcast = {
@@ -4701,6 +4707,8 @@ class KingdomStore {
         autoSpeak: true,
         unlimited: false,
         durationSeconds: 90,
+        fontSize: 56,
+        textColor: '#0f172a',
         createdAt: 0,
         expiresAt: 0,
         updatedAt: 0,
@@ -4719,10 +4727,14 @@ class KingdomStore {
     if (!this.data.liveBroadcast.title || this.data.liveBroadcast.title === '📢 導師即時廣播') {
       this.data.liveBroadcast.title = '仙女廣播：';
     }
+    this.data.liveBroadcast.fontSize = Math.min(120, Math.max(24, parseInt(this.data.liveBroadcast.fontSize, 10) || 56));
+    if (typeof this.data.liveBroadcast.textColor !== 'string' || !/^#[0-9a-fA-F]{3,8}$/.test(this.data.liveBroadcast.textColor.trim())) {
+      this.data.liveBroadcast.textColor = '#0f172a';
+    }
     return this.data.liveBroadcast;
   }
 
-  sendLiveBroadcast({ title = '仙女廣播：', message = '', sender = '🧚‍♀️ 導師', playSound = true, autoSpeak = true, durationSeconds = 90, unlimited = false } = {}) {
+  sendLiveBroadcast({ title = '仙女廣播：', message = '', sender = '🧚‍♀️ 導師', playSound = true, autoSpeak = true, durationSeconds = 90, unlimited = false, fontSize = 56, textColor = '#0f172a' } = {}) {
     const cleanMsg = String(message || '').trim();
     if (!cleanMsg) return null;
     const syncedNow = (typeof this.getSyncedNow === 'function') ? this.getSyncedNow() : Date.now();
@@ -4734,8 +4746,21 @@ class KingdomStore {
     const isUnlimited = Boolean(unlimited) || durationSeconds === 0 || durationSeconds === '0';
     const cleanDuration = isUnlimited ? 0 : Math.min(600, Math.max(15, parseInt(durationSeconds, 10) || 90));
     const expiresAt = isUnlimited ? 0 : (syncedNow + cleanDuration * 1000);
+    const cleanFontSize = Math.min(120, Math.max(24, parseInt(fontSize, 10) || prev.fontSize || 56));
+    const cleanTextColor = (typeof textColor === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(textColor.trim()))
+      ? textColor.trim()
+      : (prev.textColor || '#0f172a');
 
-    const historyEntry = { id: bcId, title: cleanTitle, message: cleanMsg, durationSeconds: cleanDuration, unlimited: isUnlimited, createdAt: syncedNow };
+    const historyEntry = {
+      id: bcId,
+      title: cleanTitle,
+      message: cleanMsg,
+      durationSeconds: cleanDuration,
+      unlimited: isUnlimited,
+      fontSize: cleanFontSize,
+      textColor: cleanTextColor,
+      createdAt: syncedNow
+    };
     const nextHistory = [historyEntry, ...prevHistory.filter(h => h && h.message !== cleanMsg)].slice(0, 6);
 
     const nextBc = {
@@ -4748,6 +4773,8 @@ class KingdomStore {
       autoSpeak: autoSpeak !== false,
       unlimited: isUnlimited,
       durationSeconds: cleanDuration,
+      fontSize: cleanFontSize,
+      textColor: cleanTextColor,
       createdAt: syncedNow,
       expiresAt: expiresAt,
       updatedAt: syncedNow,
@@ -4769,6 +4796,8 @@ class KingdomStore {
       autoSpeak: nextBc.autoSpeak,
       unlimited: nextBc.unlimited,
       durationSeconds: nextBc.durationSeconds,
+      fontSize: nextBc.fontSize,
+      textColor: nextBc.textColor,
       createdAt: nextBc.createdAt,
       expiresAt: nextBc.expiresAt,
       updatedAt: nextBc.updatedAt
@@ -4779,6 +4808,22 @@ class KingdomStore {
       window.KingdomApp.cloudSync.push({ silent: true, force: true });
     }
     return nextBc;
+  }
+
+  updateLiveBroadcastStyle({ fontSize, textColor } = {}) {
+    const cur = this.getLiveBroadcast();
+    if (fontSize !== undefined) {
+      cur.fontSize = Math.min(120, Math.max(24, parseInt(fontSize, 10) || cur.fontSize || 56));
+    }
+    if (typeof textColor === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(textColor.trim())) {
+      cur.textColor = textColor.trim();
+    }
+    if (this.data.fairyWhiteboard && this.data.fairyWhiteboard.liveBroadcast && typeof this.data.fairyWhiteboard.liveBroadcast === 'object') {
+      this.data.fairyWhiteboard.liveBroadcast.fontSize = cur.fontSize;
+      this.data.fairyWhiteboard.liveBroadcast.textColor = cur.textColor;
+    }
+    this.save('更新仙女廣播字體樣式');
+    return cur;
   }
 
   stopLiveBroadcast() {
@@ -4800,8 +4845,11 @@ class KingdomStore {
         message: nextBc.message,
         sender: nextBc.sender,
         playSound: nextBc.playSound,
+        autoSpeak: nextBc.autoSpeak !== false,
         unlimited: isUnlim,
         durationSeconds: nextBc.durationSeconds,
+        fontSize: nextBc.fontSize || 56,
+        textColor: nextBc.textColor || '#0f172a',
         createdAt: nextBc.createdAt,
         expiresAt: nextBc.expiresAt || 0,
         updatedAt: syncedNow

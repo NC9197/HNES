@@ -3459,6 +3459,18 @@ body.is-page-fullscreen #morningBoardView .contact-vdate-weekday {
   letter-spacing: 0.04em;
 }
 
+#broadcastStyleToolbar [data-bc-color].active-bc-color,
+#liveBroadcastPopupModal [data-bc-popup-color].active-bc-color {
+  transform: scale(1.18);
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #e11d48;
+}
+
+#broadcastStyleToolbar [data-bc-size].active-bc-size {
+  background-color: #e11d48;
+  color: #ffffff;
+  border-color: #be123c;
+}
+
 #broadcastComposeModal:not(.hidden),
 body.is-page-fullscreen #broadcastComposeModal:not(.hidden),
 :fullscreen #broadcastComposeModal:not(.hidden) {
