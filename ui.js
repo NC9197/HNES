@@ -4477,19 +4477,25 @@ function confirmHwReflectionModal(shouldAddCards) {
     ctx.onCommitHomework();
   }
 
-  // 2. 依導師勾選名單手動新增「導師確認型」自省卡（補交作業絕不自動刪除）
+  // 2. 依導師勾選名單原子批次新增「導師確認型」自省卡（v150：skipSave 收集後一次存檔＋單線序列化推送，絕不並發互蓋漏傳！）
   let addedCardCount = 0;
   selectedIds.forEach(sId => {
     store.addReflectionCard(sId, `作業未交（${hwLabel}）`, {
       hwId: String(hw.id),
       hwDate: hwDate,
-      teacherConfirmed: true
+      teacherConfirmed: true,
+      skipSave: true
     });
     addedCardCount++;
   });
 
-  if (addedCardCount > 0 && window.KingdomApp && window.KingdomApp.cloudSync && typeof window.KingdomApp.cloudSync.push === 'function') {
-    window.KingdomApp.cloudSync.push({ silent: true, force: true });
+  if (addedCardCount > 0) {
+    store.save(`作業未交發派自省卡 (${hwLabel} × ${addedCardCount}人)`);
+    if (typeof store._triggerBehaviorCardsCloudPush === 'function') {
+      store._triggerBehaviorCardsCloudPush();
+    } else if (window.KingdomApp && window.KingdomApp.cloudSync && typeof window.KingdomApp.cloudSync.push === 'function') {
+      window.KingdomApp.cloudSync.push({ silent: true, force: false });
+    }
   }
 
   closeHwReflectionConfirmModal();
@@ -4597,9 +4603,6 @@ function issueHomeworkReflectionCardDirect(hwId, studentId) {
     hwDate: hwDate,
     teacherConfirmed: true
   });
-  if (window.KingdomApp.cloudSync && typeof window.KingdomApp.cloudSync.push === 'function') {
-    window.KingdomApp.cloudSync.push({ silent: true, force: true });
-  }
   if (window.KingdomApp.sound && window.KingdomApp.sound.playCoin) window.KingdomApp.sound.playCoin();
   renderHomeworkSummaryBoard();
   renderTrafficView();
@@ -8908,7 +8911,9 @@ function undoQuickRemoveTrafficCard(cardType, undoId) {
 
   if (cardType === 'service') {
     if (!Array.isArray(b.serviceReasons)) b.serviceReasons = [];
-    b.serviceReasons.push(entry.removedObj || { text: entry.label || '愛班服務', date: window.KingdomApp.getTodayDateString(), time: entry.time });
+    const srvObj = entry.removedObj || { id: 'srv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), text: entry.label || '愛班服務', date: window.KingdomApp.getTodayDateString(), time: entry.time };
+    if (srvObj.id && b.deletedCardIds && typeof b.deletedCardIds === 'object') delete b.deletedCardIds[String(srvObj.id)];
+    b.serviceReasons.push(srvObj);
     b.serviceCount = b.serviceReasons.length;
     b.serviceCard = true;
     b.serviceReason = b.serviceReasons.map(r => r.text).join('、');
@@ -8918,7 +8923,8 @@ function undoQuickRemoveTrafficCard(cardType, undoId) {
   } else if (cardType === 'reflection') {
     if (!Array.isArray(b.reflectionReasons)) b.reflectionReasons = [];
     if (!b.dismissedHwCards || typeof b.dismissedHwCards !== 'object') b.dismissedHwCards = {};
-    const rec = entry.removedObj || { text: entry.label || '座位自省', isAutoHw: false, date: window.KingdomApp.getTodayDateString(), time: entry.time };
+    const rec = entry.removedObj || { id: 'ref_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), text: entry.label || '座位自省', isAutoHw: false, date: window.KingdomApp.getTodayDateString(), time: entry.time };
+    if (rec.id && b.deletedCardIds && typeof b.deletedCardIds === 'object') delete b.deletedCardIds[String(rec.id)];
     if (rec.isAutoHw && rec.hwId) {
       delete b.dismissedHwCards[String(rec.hwId)];
     }
@@ -17898,13 +17904,30 @@ function mergeDatasets(base, incoming, opts) {
       bcInWins = fieldIncomingWins('behaviorCards') && !(bBcUpd > 0 && iBcUpd > 0 && bBcUpd > iBcUpd);
     }
 
-    var manualRefSource = bcInWins ? (iC.reflectionReasons || []) : (bC.reflectionReasons || []);
-    var combinedRef = manualRefSource.filter(function(r) { return r && r.text; });
     var mergedDismissed = Object.assign({}, bC.dismissedHwCards || {}, iC.dismissedHwCards || {});
     var mergedDismissedLate = Object.assign({}, bC.dismissedLateDates || {}, iC.dismissedLateDates || {});
+    var mergedDeletedCards = Object.assign({}, bC.deletedCardIds || {}, iC.deletedCardIds || {});
 
-    var srvSource = bcInWins ? (iC.serviceReasons || []) : (bC.serviceReasons || []);
-    var combinedSrv = srvSource.filter(function(s) { return s && s.text; });
+    function mergeReasonById(prim, sec) {
+      var pClean = (Array.isArray(prim) ? prim : []).filter(function(x) { return x && x.text; });
+      var sClean = (Array.isArray(sec) ? sec : []).filter(function(x) { return x && x.text; });
+      var allHaveIds = pClean.every(function(x) { return Boolean(x.id); }) && sClean.every(function(x) { return Boolean(x.id); });
+      if (isForceOverwrite || !allHaveIds) {
+        return pClean.filter(function(x) { return !(x.id && mergedDeletedCards[String(x.id)]); });
+      }
+      var seen = {};
+      var out = [];
+      pClean.concat(sClean).forEach(function(x) {
+        var cid = String(x.id);
+        if (mergedDeletedCards[cid] || seen[cid]) return;
+        seen[cid] = true;
+        out.push(x);
+      });
+      return out;
+    }
+
+    var combinedRef = mergeReasonById(bcInWins ? (iC.reflectionReasons || []) : (bC.reflectionReasons || []), bcInWins ? (bC.reflectionReasons || []) : (iC.reflectionReasons || []));
+    var combinedSrv = mergeReasonById(bcInWins ? (iC.serviceReasons || []) : (bC.serviceReasons || []), bcInWins ? (bC.serviceReasons || []) : (iC.serviceReasons || []));
 
     var baseObj = bcInWins ? iC : bC;
     var pendingCount = combinedSlips.filter(function(s) { return s.status === 'pending'; }).length;
@@ -17912,6 +17935,7 @@ function mergeDatasets(base, incoming, opts) {
       updatedAt: Math.max(bBcUpd, iBcUpd),
       dismissedHwCards: mergedDismissed,
       dismissedLateDates: mergedDismissedLate,
+      deletedCardIds: mergedDeletedCards,
       reminderSlips: combinedSlips, reminderCount: pendingCount,
       reflectionReasons: combinedRef, reflectionCount: combinedRef.length, reflectionCard: combinedRef.length > 0,
       reflectionReason: combinedRef.map(function(r) { return r.text; }).join('、'),

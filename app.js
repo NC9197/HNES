@@ -1668,14 +1668,49 @@ class KingdomStore {
         bcRemoteWins = Boolean(remoteIsAuthoritative || isRemoteNewer);
       }
 
-      const primaryRef = (bcRemoteWins ? (r.reflectionReasons || []) : (l.reflectionReasons || [])).filter(item => item && item.text);
-      const refReasons = [...primaryRef];
       const mergedDismissedHw = Object.assign({}, l.dismissedHwCards || {}, r.dismissedHwCards || {});
       const mergedDismissedLate = Object.assign({}, l.dismissedLateDates || {}, r.dismissedLateDates || {});
+      const mergedDeletedCards = Object.assign({}, l.deletedCardIds || {}, r.deletedCardIds || {});
+      // 控制墓碑容量（保留最新 120 筆）避免膨脹
+      const delKeys = Object.keys(mergedDeletedCards);
+      if (delKeys.length > 120) {
+        delKeys.sort((a, b) => (Number(mergedDeletedCards[b]) || 0) - (Number(mergedDeletedCards[a]) || 0));
+        delKeys.slice(120).forEach(k => { delete mergedDeletedCards[k]; });
+      }
 
-      // 合併愛班卡 (依該生最新端為主，絕不因他生操作而誤洗)
-      const primarySrv = (bcRemoteWins ? (r.serviceReasons || []) : (l.serviceReasons || [])).filter(item => item && item.text);
-      const srvReasons = [...primarySrv];
+      // ★ v150：自省卡與愛班卡改採「依卡片 ID 聯集融合 ＋ 明確移除墓碑 deletedCardIds」雙向無損合併！★
+      // 任何裝置針對作業未交或課堂常規發出的自省卡／愛班卡絕不會被另一台裝置的空白或舊時間戳覆蓋洗掉；
+      // 唯有經導師明確移除／特赦寫入 deletedCardIds 的卡片，才會跨裝置同步核銷且不復活！
+      const mergeReasonCardsById = (primaryList, secondaryList, deletedMap, fallbackPrimaryOnly) => {
+        const cleanPrimary = (Array.isArray(primaryList) ? primaryList : []).filter(item => item && item.text);
+        const cleanSecondary = (Array.isArray(secondaryList) ? secondaryList : []).filter(item => item && item.text);
+        const hasIds = cleanPrimary.every(item => item.id) && cleanSecondary.every(item => item.id);
+        if (fallbackPrimaryOnly || !hasIds) {
+          return cleanPrimary.filter(item => !(item.id && deletedMap[String(item.id)]));
+        }
+        const byId = new Map();
+        const pushCard = (item) => {
+          const cid = String(item.id);
+          if (deletedMap[cid]) return;
+          if (!byId.has(cid)) byId.set(cid, item);
+        };
+        cleanPrimary.forEach(pushCard);
+        cleanSecondary.forEach(pushCard);
+        return Array.from(byId.values());
+      };
+
+      const refReasons = mergeReasonCardsById(
+        bcRemoteWins ? (r.reflectionReasons || []) : (l.reflectionReasons || []),
+        bcRemoteWins ? (l.reflectionReasons || []) : (r.reflectionReasons || []),
+        mergedDeletedCards,
+        Boolean(forceRemoteWin)
+      );
+      const srvReasons = mergeReasonCardsById(
+        bcRemoteWins ? (r.serviceReasons || []) : (l.serviceReasons || []),
+        bcRemoteWins ? (l.serviceReasons || []) : (r.serviceReasons || []),
+        mergedDeletedCards,
+        Boolean(forceRemoteWin)
+      );
 
       const primary = bcRemoteWins ? r : l;
       mergedBehaviorCards[id] = {
@@ -1683,6 +1718,7 @@ class KingdomStore {
         updatedAt: Math.max(lBcUpd, rBcUpd),
         dismissedHwCards: mergedDismissedHw,
         dismissedLateDates: mergedDismissedLate,
+        deletedCardIds: mergedDeletedCards,
         reminderSlips: mergedSlips,
         reminderCount: mergedSlips.filter(s => s && s.status === 'pending').length,
         reflectionReasons: refReasons,
@@ -1779,6 +1815,9 @@ class KingdomStore {
       contactBookHistory: mergedCbHistory,
       pointLogs: mergedPointLogs,
       announcements: mergedAnnouncements,
+      rewardCards: ((protectLocalUnsynced && localDiff.changedFields.includes('rewardCards')) || !remoteFieldWinsByTs('rewardCards'))
+        ? (Array.isArray(local.rewardCards) ? local.rewardCards : (remote.rewardCards || DEFAULT_REWARD_CARDS))
+        : (Array.isArray(remote.rewardCards) ? remote.rewardCards : (local.rewardCards || DEFAULT_REWARD_CARDS)),
       rewardRedemptions: mergedRedemptions,
       behaviorCards: mergedBehaviorCards,
       homeworkPresets: mergedHwPresets,
@@ -2146,7 +2185,7 @@ class KingdomStore {
     if (!parsed.behaviorCards || typeof parsed.behaviorCards !== 'object' || Array.isArray(parsed.behaviorCards)) {
       parsed.behaviorCards = {};
     } else {
-      // ★ v143：完整保留並正規化所有學生之自省卡、愛班卡、提醒單與更新時間戳，絕不於雲端拉取時誤清空！★
+      // ★ v143/v150：完整保留並正規化所有學生之自省卡、愛班卡、提醒單、唯一卡片 ID 與移除墓碑 deletedCardIds，絕不於雲端拉取時誤清空！★
       Object.keys(parsed.behaviorCards).forEach(stKey => {
         const entry = parsed.behaviorCards[stKey];
         if (!entry || typeof entry !== 'object') {
@@ -2158,6 +2197,21 @@ class KingdomStore {
         if (!Array.isArray(entry.reminderSlips)) entry.reminderSlips = [];
         if (!entry.dismissedHwCards || typeof entry.dismissedHwCards !== 'object') entry.dismissedHwCards = {};
         if (!entry.dismissedLateDates || typeof entry.dismissedLateDates !== 'object') entry.dismissedLateDates = {};
+        if (!entry.deletedCardIds || typeof entry.deletedCardIds !== 'object') entry.deletedCardIds = {};
+        entry.reflectionReasons = entry.reflectionReasons.filter(r => r && r.text).map((r, idx) => {
+          if (!r.id) {
+            const sig = `${stKey}_${r.hwId || ''}_${r.date || ''}_${r.time || ''}_${String(r.text).slice(0, 12)}_${idx}`;
+            r.id = `ref_legacy_${sig}`;
+          }
+          return r;
+        });
+        entry.serviceReasons = entry.serviceReasons.filter(s => s && s.text).map((s, idx) => {
+          if (!s.id) {
+            const sig = `${stKey}_${s.date || ''}_${s.time || ''}_${String(s.text).slice(0, 12)}_${idx}`;
+            s.id = `srv_legacy_${sig}`;
+          }
+          return s;
+        });
         entry.reflectionCount = entry.reflectionReasons.length;
         entry.reflectionCard = entry.reflectionCount > 0;
         entry.reflectionReason = entry.reflectionReasons.map(r => (r && r.text) ? r.text : '').filter(Boolean).join('、');
@@ -5168,7 +5222,8 @@ class KingdomStore {
       category: category || "item"
     };
     this.data.rewardCards.push(newCard);
-    this.save();
+    this.save('新增獎勵卡牌');
+    this._triggerBehaviorCardsCloudPush();
     return newCard;
   }
 
@@ -5181,13 +5236,15 @@ class KingdomStore {
     if (icon) card.icon = icon;
     if (desc !== undefined) card.desc = desc.trim();
     if (category) card.category = category;
-    this.save();
+    this.save('更新獎勵卡牌');
+    this._triggerBehaviorCardsCloudPush();
   }
 
   deleteRewardCard(cardId) {
     if (!this.data.rewardCards) return;
     this.data.rewardCards = this.data.rewardCards.filter(c => c.id !== cardId);
-    this.save();
+    this.save('刪除獎勵卡牌');
+    this._triggerBehaviorCardsCloudPush();
   }
 
   redeemCard(studentId, cardId) {
@@ -5247,7 +5304,8 @@ class KingdomStore {
       cardCost: card.cost
     });
 
-    this.save();
+    this.save('兌換特權卡牌');
+    this._triggerBehaviorCardsCloudPush();
     return {
       success: true,
       studentName: student.name,
@@ -5336,6 +5394,7 @@ class KingdomStore {
         }))
       });
       this.save('小小兵批次兌換特權卡牌');
+      this._triggerBehaviorCardsCloudPush();
     }
 
     return {
@@ -5386,7 +5445,8 @@ class KingdomStore {
     });
 
     this.syncStudentCards(student);
-    this.save();
+    this.save('使用特權卡牌');
+    this._triggerBehaviorCardsCloudPush();
     return {
       success: true,
       studentName: student.name,
@@ -5407,7 +5467,8 @@ class KingdomStore {
         delete rec.usedAt;
       }
       this.syncAllStudentsCards();
-      this.save();
+      this.save('切換特權卡核銷狀態');
+      this._triggerBehaviorCardsCloudPush();
     }
   }
 
@@ -5491,7 +5552,8 @@ class KingdomStore {
       });
     }
 
-    this.save();
+    this.save('撤銷特權卡牌兌換');
+    this._triggerBehaviorCardsCloudPush();
     return {
       success: true,
       studentName: student ? student.name : '',
@@ -5524,15 +5586,34 @@ class KingdomStore {
     return Array.isArray(b.reminderSlips) ? b.reminderSlips : [];
   }
 
-  // ★ v143：確保每次新增／移除／特赦自省卡、愛班卡或提醒單時，立即蓋上該生獨立伺服器時間戳並即時推送雲端！★
+  _resolveBehaviorCardStudentId(studentId) {
+    if (studentId === undefined || studentId === null) return studentId;
+    const st = (this.data.students || []).find(s => s && (String(s.id) === String(studentId) || String(s.seatNo) === String(studentId)));
+    return st ? st.id : studentId;
+  }
+
+  _recordDeletedBehaviorCard(b, cardObj) {
+    if (!b || !cardObj || !cardObj.id) return;
+    if (!b.deletedCardIds || typeof b.deletedCardIds !== 'object') b.deletedCardIds = {};
+    const nowTs = (typeof this.getSyncedNow === 'function') ? this.getSyncedNow() : Date.now();
+    b.deletedCardIds[String(cardObj.id)] = nowTs;
+    const keys = Object.keys(b.deletedCardIds);
+    if (keys.length > 120) {
+      keys.sort((a, c) => (Number(b.deletedCardIds[c]) || 0) - (Number(b.deletedCardIds[a]) || 0));
+      keys.slice(120).forEach(k => { delete b.deletedCardIds[k]; });
+    }
+  }
+
+  // ★ v143/v150：確保每次新增／移除／特赦自省卡、愛班卡或提醒單時，立即蓋上該生獨立伺服器時間戳並即時推送雲端！★
   _touchBehaviorCardTimestamp(studentId) {
     const nowTs = (typeof this.getSyncedNow === 'function') ? this.getSyncedNow() : Date.now();
     if (!this.data.fieldTimestamps || typeof this.data.fieldTimestamps !== 'object') {
       this.data.fieldTimestamps = {};
     }
     this.data.fieldTimestamps.behaviorCards = nowTs;
-    if (studentId !== undefined && studentId !== null && this.data.behaviorCards && this.data.behaviorCards[studentId]) {
-      this.data.behaviorCards[studentId].updatedAt = nowTs;
+    const canonId = this._resolveBehaviorCardStudentId(studentId);
+    if (canonId !== undefined && canonId !== null && this.data.behaviorCards && this.data.behaviorCards[canonId]) {
+      this.data.behaviorCards[canonId].updatedAt = nowTs;
     }
     return nowTs;
   }
@@ -5680,14 +5761,16 @@ class KingdomStore {
   }
 
   addReflectionCard(studentId, reason = "", extraMeta = null) {
+    const canonId = this._resolveBehaviorCardStudentId(studentId);
     if (!this.data.behaviorCards) this.data.behaviorCards = {};
-    if (!this.data.behaviorCards[studentId]) {
-      this.data.behaviorCards[studentId] = { reflectionCount: 0, serviceCount: 0, reflectionReasons: [], serviceReasons: [], dismissedHwCards: {}, dismissedLateDates: {} };
+    if (!this.data.behaviorCards[canonId]) {
+      this.data.behaviorCards[canonId] = { reflectionCount: 0, serviceCount: 0, reflectionReasons: [], serviceReasons: [], dismissedHwCards: {}, dismissedLateDates: {}, deletedCardIds: {} };
     }
-    const b = this.data.behaviorCards[studentId];
+    const b = this.data.behaviorCards[canonId];
     if (!Array.isArray(b.reflectionReasons)) b.reflectionReasons = [];
+    if (!b.deletedCardIds || typeof b.deletedCardIds !== 'object') b.deletedCardIds = {};
     const entry = {
-      id: 'ref_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      id: 'ref_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
       text: reason || "課堂座位自省",
       isAutoHw: false,
       teacherConfirmed: true,
@@ -5702,7 +5785,7 @@ class KingdomStore {
     b.reflectionCount = b.reflectionReasons.length;
     b.reflectionCard = true;
     b.reflectionReason = b.reflectionReasons.map(r => r.text).join('、');
-    this._touchBehaviorCardTimestamp(studentId);
+    this._touchBehaviorCardTimestamp(canonId);
     if (!(extraMeta && extraMeta.skipSave)) {
       this.save('新增自省卡');
       this._triggerBehaviorCardsCloudPush();
@@ -5712,12 +5795,14 @@ class KingdomStore {
 
   // 導師手動移除自省卡一張（由最新一筆移除）
   removeReflectionCardOne(studentId) {
-    if (!this.data.behaviorCards || !this.data.behaviorCards[studentId]) return 0;
-    const b = this.data.behaviorCards[studentId];
+    const canonId = this._resolveBehaviorCardStudentId(studentId);
+    if (!this.data.behaviorCards || !this.data.behaviorCards[canonId]) return 0;
+    const b = this.data.behaviorCards[canonId];
     if (!Array.isArray(b.reflectionReasons)) b.reflectionReasons = [];
     if (!b.dismissedHwCards || typeof b.dismissedHwCards !== 'object') b.dismissedHwCards = {};
     if (b.reflectionReasons.length > 0) {
       const removed = b.reflectionReasons.pop();
+      this._recordDeletedBehaviorCard(b, removed);
       if (removed && removed.isAutoHw && removed.hwId) {
         b.dismissedHwCards[String(removed.hwId)] = true;
       }
@@ -5725,7 +5810,7 @@ class KingdomStore {
     b.reflectionCount = b.reflectionReasons.length;
     b.reflectionCard = b.reflectionCount > 0;
     b.reflectionReason = b.reflectionReasons.map(r => r.text).join('、');
-    this._touchBehaviorCardTimestamp(studentId);
+    this._touchBehaviorCardTimestamp(canonId);
     this.save('移除自省卡');
     this._triggerBehaviorCardsCloudPush();
     return b.reflectionCount;
@@ -5733,12 +5818,14 @@ class KingdomStore {
 
   // 導師手動指定索引移除特定自省卡
   removeReflectionReasonByIndex(studentId, index) {
-    if (!this.data.behaviorCards || !this.data.behaviorCards[studentId]) return 0;
-    const b = this.data.behaviorCards[studentId];
+    const canonId = this._resolveBehaviorCardStudentId(studentId);
+    if (!this.data.behaviorCards || !this.data.behaviorCards[canonId]) return 0;
+    const b = this.data.behaviorCards[canonId];
     if (!Array.isArray(b.reflectionReasons)) b.reflectionReasons = [];
     if (!b.dismissedHwCards || typeof b.dismissedHwCards !== 'object') b.dismissedHwCards = {};
     if (index >= 0 && index < b.reflectionReasons.length) {
       const [removed] = b.reflectionReasons.splice(index, 1);
+      this._recordDeletedBehaviorCard(b, removed);
       if (removed && removed.isAutoHw && removed.hwId) {
         b.dismissedHwCards[String(removed.hwId)] = true;
       }
@@ -5746,23 +5833,25 @@ class KingdomStore {
     b.reflectionCount = b.reflectionReasons.length;
     b.reflectionCard = b.reflectionCount > 0;
     b.reflectionReason = b.reflectionReasons.map(r => r.text).join('、');
-    this._touchBehaviorCardTimestamp(studentId);
+    this._touchBehaviorCardTimestamp(canonId);
     this.save('核銷自省卡');
     this._triggerBehaviorCardsCloudPush();
     return b.reflectionCount;
   }
 
   addServiceCard(studentId, reason = "遲到", options = {}) {
+    const canonId = this._resolveBehaviorCardStudentId(studentId);
     if (!this.data.behaviorCards) this.data.behaviorCards = {};
-    if (!this.data.behaviorCards[studentId]) {
-      this.data.behaviorCards[studentId] = { reflectionCount: 0, serviceCount: 0, reflectionReasons: [], serviceReasons: [], dismissedHwCards: {}, dismissedLateDates: {} };
+    if (!this.data.behaviorCards[canonId]) {
+      this.data.behaviorCards[canonId] = { reflectionCount: 0, serviceCount: 0, reflectionReasons: [], serviceReasons: [], dismissedHwCards: {}, dismissedLateDates: {}, deletedCardIds: {} };
     }
-    const b = this.data.behaviorCards[studentId];
+    const b = this.data.behaviorCards[canonId];
     if (!Array.isArray(b.serviceReasons)) b.serviceReasons = [];
+    if (!b.deletedCardIds || typeof b.deletedCardIds !== 'object') b.deletedCardIds = {};
     const todayStr = (options && options.date) || getTodayDateString();
     const isAutoLate = Boolean(options && options.isAutoLate);
     b.serviceReasons.push({
-      id: 'srv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      id: 'srv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
       text: reason || "遲到",
       date: todayStr,
       time: new Date().toTimeString().slice(0, 5),
@@ -5771,7 +5860,7 @@ class KingdomStore {
     b.serviceCount = b.serviceReasons.length;
     b.serviceCard = true;
     b.serviceReason = b.serviceReasons.map(r => r.text).join('、');
-    this._touchBehaviorCardTimestamp(studentId);
+    this._touchBehaviorCardTimestamp(canonId);
     if (!(options && options.skipSave)) {
       this.save('新增愛班卡');
       this._triggerBehaviorCardsCloudPush();
@@ -5801,7 +5890,11 @@ class KingdomStore {
       if (!r) return false;
       const isLateCard = Boolean(r.isAutoLate || String(r.text || '').includes('遲到'));
       const sameDate = !r.date || r.date === targetDate;
-      return !(isLateCard && sameDate);
+      if (isLateCard && sameDate) {
+        this._recordDeletedBehaviorCard(b, r);
+        return false;
+      }
+      return true;
     });
 
     const removed = b.serviceReasons.length < beforeLen;
@@ -5913,12 +6006,14 @@ class KingdomStore {
 
   // 導師手動移除愛班卡一張（由最新一筆移除）
   removeServiceCardOne(studentId) {
-    if (!this.data.behaviorCards || !this.data.behaviorCards[studentId]) return 0;
-    const b = this.data.behaviorCards[studentId];
+    const canonId = this._resolveBehaviorCardStudentId(studentId);
+    if (!this.data.behaviorCards || !this.data.behaviorCards[canonId]) return 0;
+    const b = this.data.behaviorCards[canonId];
     if (!Array.isArray(b.serviceReasons)) b.serviceReasons = [];
     if (!b.dismissedLateDates || typeof b.dismissedLateDates !== 'object') b.dismissedLateDates = {};
     if (b.serviceReasons.length > 0) {
       const removed = b.serviceReasons.pop();
+      this._recordDeletedBehaviorCard(b, removed);
       if (removed && removed.date && (removed.isAutoLate || String(removed.text || '').includes('遲到'))) {
         b.dismissedLateDates[removed.date] = true;
       }
@@ -5926,7 +6021,7 @@ class KingdomStore {
     b.serviceCount = b.serviceReasons.length;
     b.serviceCard = b.serviceCount > 0;
     b.serviceReason = b.serviceReasons.map(r => r.text).join('、');
-    this._touchBehaviorCardTimestamp(studentId);
+    this._touchBehaviorCardTimestamp(canonId);
     this.save('移除愛班卡');
     this._triggerBehaviorCardsCloudPush();
     return b.serviceCount;
@@ -5934,12 +6029,14 @@ class KingdomStore {
 
   // 導師手動指定索引移除特定愛班卡
   removeServiceReasonByIndex(studentId, index) {
-    if (!this.data.behaviorCards || !this.data.behaviorCards[studentId]) return 0;
-    const b = this.data.behaviorCards[studentId];
+    const canonId = this._resolveBehaviorCardStudentId(studentId);
+    if (!this.data.behaviorCards || !this.data.behaviorCards[canonId]) return 0;
+    const b = this.data.behaviorCards[canonId];
     if (!Array.isArray(b.serviceReasons)) b.serviceReasons = [];
     if (!b.dismissedLateDates || typeof b.dismissedLateDates !== 'object') b.dismissedLateDates = {};
     if (index >= 0 && index < b.serviceReasons.length) {
       const [removed] = b.serviceReasons.splice(index, 1);
+      this._recordDeletedBehaviorCard(b, removed);
       if (removed && removed.date && (removed.isAutoLate || String(removed.text || '').includes('遲到'))) {
         b.dismissedLateDates[removed.date] = true;
       }
@@ -5947,19 +6044,21 @@ class KingdomStore {
     b.serviceCount = b.serviceReasons.length;
     b.serviceCard = b.serviceCount > 0;
     b.serviceReason = b.serviceReasons.map(r => r.text).join('、');
-    this._touchBehaviorCardTimestamp(studentId);
+    this._touchBehaviorCardTimestamp(canonId);
     this.save('核銷愛班卡');
     this._triggerBehaviorCardsCloudPush();
     return b.serviceCount;
   }
 
   pardonStudent(studentId, type = "all") {
-    if (!this.data.behaviorCards || !this.data.behaviorCards[studentId]) return;
-    const b = this.data.behaviorCards[studentId];
+    const canonId = this._resolveBehaviorCardStudentId(studentId);
+    if (!this.data.behaviorCards || !this.data.behaviorCards[canonId]) return;
+    const b = this.data.behaviorCards[canonId];
     if (!b.dismissedHwCards || typeof b.dismissedHwCards !== 'object') b.dismissedHwCards = {};
     if (type === 'all' || type === 'reflection') {
       if (Array.isArray(b.reflectionReasons)) {
         b.reflectionReasons.forEach(r => {
+          this._recordDeletedBehaviorCard(b, r);
           if (r && r.isAutoHw && r.hwId) {
             b.dismissedHwCards[String(r.hwId)] = true;
           }
@@ -5974,6 +6073,7 @@ class KingdomStore {
       if (!b.dismissedLateDates || typeof b.dismissedLateDates !== 'object') b.dismissedLateDates = {};
       if (Array.isArray(b.serviceReasons)) {
         b.serviceReasons.forEach(r => {
+          this._recordDeletedBehaviorCard(b, r);
           if (r && r.date && (r.isAutoLate || String(r.text || '').includes('遲到'))) {
             b.dismissedLateDates[r.date] = true;
           }
@@ -5990,7 +6090,7 @@ class KingdomStore {
       }
       b.reminderCount = 0;
     }
-    this._touchBehaviorCardTimestamp(studentId);
+    this._touchBehaviorCardTimestamp(canonId);
     this.save('特赦行為卡牌');
     this._triggerBehaviorCardsCloudPush();
   }
@@ -6003,6 +6103,7 @@ class KingdomStore {
       if (type === 'all' || type === 'reflection') {
         if (Array.isArray(b.reflectionReasons)) {
           b.reflectionReasons.forEach(r => {
+            this._recordDeletedBehaviorCard(b, r);
             if (r && r.isAutoHw && r.hwId) {
               b.dismissedHwCards[String(r.hwId)] = true;
             }
@@ -6017,6 +6118,7 @@ class KingdomStore {
         if (!b.dismissedLateDates || typeof b.dismissedLateDates !== 'object') b.dismissedLateDates = {};
         if (Array.isArray(b.serviceReasons)) {
           b.serviceReasons.forEach(r => {
+            this._recordDeletedBehaviorCard(b, r);
             if (r && r.date && (r.isAutoLate || String(r.text || '').includes('遲到'))) {
               b.dismissedLateDates[r.date] = true;
             }
@@ -7994,11 +8096,28 @@ class KingdomCloudSync {
   async push({ silent = false, force = false, forceOverwrite = false } = {}) {
     if (!this.config.enabled) return { success: false, message: '雲端同步未啟用' };
 
+    // ★ v150 核心修復：單線序列化推送佇列（Single-Flight Push Queue）★
+    // 徹底杜絕「標記作業未交 ➔ 隨即發派自省卡」或批次派卡時，多筆並發 POST 同時衝向 GAS 互相覆蓋，
+    // 並確保進行中之推送完成後自動接續推送最新本機異動（絕不漏推任何一張自省卡／愛班卡／獎勵卡）！
+    if (this.pushTimeout) {
+      clearTimeout(this.pushTimeout);
+      this.pushTimeout = null;
+    }
+    if (this._isPushing) {
+      const prevQ = this._queuedPushOptions || { silent: true, force: false, forceOverwrite: false };
+      this._queuedPushOptions = {
+        silent: Boolean(prevQ.silent && silent),
+        force: Boolean(prevQ.force || force),
+        forceOverwrite: Boolean(prevQ.forceOverwrite || forceOverwrite)
+      };
+      return { success: true, queued: true };
+    }
+
     // 終極防覆蓋鎖 (v62/v76)：先做三方差異比對 (3-Way Diff)，若本機與上次雲端快照完全沒有任何實質變動，
     // 除非導師明確點擊「強制覆蓋雲端 (forceOverwrite:true)」，一律略過推送並清除假髒標記，絕不把舊快取推去蓋掉另一台裝置！
     const localDiff = (this.store && typeof this.store.computeLocalDiff === 'function')
       ? this.store.computeLocalDiff()
-      : { hasBaseline: false, hasAnyChange: Boolean(this.store && this.store.hasUnsyncedLocalEdits), changedFields: [], studentSeatNos: [], attendanceCells: [], homeworkCells: [], homeworkChangedIds: [], contactDates: [] };
+      : { hasBaseline: false, hasAnyChange: Boolean(this.store && this.store.hasUnsyncedLocalEdits), changedFields: [], studentSeatNos: [], attendanceCells: [], homeworkCells: [], homeworkChangedIds: [], contactDates: [], behaviorCardIds: [] };
 
     if (this.store && !this.store.hasUnsyncedLocalEdits && !force && !forceOverwrite) {
       return { success: true, skipped: true, reason: 'no_unsynced_local_edits' };
@@ -8010,116 +8129,119 @@ class KingdomCloudSync {
       return { success: true, skipped: true, reason: 'no_actual_diff' };
     }
 
-    // 關鍵防舊覆蓋新保護 (v76)：若裝置剛開機/喚醒且尚未完成首次雲端對齊，除非明確 forceOverwrite，推送前必先拉取融合雲端最新！
-    if (!this.hasCompletedInitialPull && !forceOverwrite) {
-      await this.pull({ silent: true, bypassGrace: true });
-    }
-
-    const editSeqAtStart = (this.store && this.store.localEditSeq) || 0;
     this._isPushing = true;
-    this.syncStatus = 'syncing';
-    this.notify();
-
-    const account = this.config.googleAccount || 'xining502@gmail.com';
-
-    // 🔥 核心突破 (v63/v76)：推送前最新基準預檢 (Pre-Push Fresh-Base Barrier)
-    // 若距離上次與 Google 雲端聯絡超過 1.2 秒或尚未取得基準版號，先發送 35B 極輕量探針檢查雲端版號：
-    // 若另一台裝置已寫入新版本，立刻執行標準 3-Way 無損融合，並將基準快照 _lastSyncedSnapshot 同步推進至雲端最新 normPre，
-    // 重新算出「100% 純粹屬於本機的變更欄位清單」再帶著最新 baseCloudRev 推送，徹底消滅任何舊覆蓋新！
-    let effectiveDiff = localDiff;
-    if (this.config.googleScriptUrl && !forceOverwrite && ((Date.now() - (this._lastSuccessfulPullTime || 0) > 1200) || !(this._lastSyncedCloudRev > 0))) {
-      try {
-        const preStart = Date.now();
-        const preSep = this.config.googleScriptUrl.includes('?') ? '&' : '?';
-        const preSince = this._lastSyncedCloudRev > 0 ? `&sinceRev=${this._lastSyncedCloudRev}` : '';
-        const preUrl = `${this.config.googleScriptUrl}${preSep}account=${encodeURIComponent(account)}&action=pull${preSince}&_t=${Date.now()}`;
-        const preCtrl = new AbortController();
-        const preTmr = setTimeout(() => preCtrl.abort(), 6500);
-        const preRes = await fetch(preUrl, { method: 'GET', signal: preCtrl.signal });
-        clearTimeout(preTmr);
-        const preRtt = Date.now() - preStart;
-        if (preRes.ok) {
-          const preJson = await preRes.json();
-          if (preJson && (preJson.serverTime || preJson.timestamp) && this.store && typeof this.store.calibrateServerClock === 'function') {
-            this.store.calibrateServerClock(preJson.serverTime || preJson.timestamp, preRtt);
-          }
-          if (preJson && preJson.unchanged === true) {
-            this._lastSuccessfulPullTime = Date.now();
-            this.hasCompletedInitialPull = true;
-          } else if (preJson && preJson.students && Array.isArray(preJson.students)) {
-            const normPre = this.store.normalizeData(preJson);
-            const preRev = Number(normPre && normPre.cloudRevision) || 0;
-            const preTime = Number(normPre && normPre.lastModified) || 0;
-            if (normPre && (preRev > (this._lastSyncedCloudRev || 0) || preTime > (this._lastSyncedRemoteTime || 0) || !(this._lastSyncedCloudRev > 0))) {
-              // 3-Way 非破壞性融合：保留本機修改 ＋ 吸收他端最新修改
-              this.store.data = this.store.mergeRemoteData(normPre, { forceRemoteWin: false, remoteIsAuthoritative: false });
-              if (preRev > 0) {
-                this._lastSyncedCloudRev = preRev;
-                this.store.data.cloudRevision = preRev;
-              }
-              if (preTime > 0) this._lastSyncedRemoteTime = preTime;
-              // v76 關鍵修復：將 3-Way 基準快照推進到雲端最新 normPre，使重算的 effectiveDiff 100% 只包含本機修改，絕不混入他端欄位！
-              if (typeof this.store.captureSyncedSnapshot === 'function') {
-                this.store.captureSyncedSnapshot(normPre);
-              }
-              this.store.saveInternal({ updateTimestamp: false, triggerPush: false });
-              if (typeof this.store.computeLocalDiff === 'function') {
-                effectiveDiff = this.store.computeLocalDiff();
-              }
-            }
-            this._lastSuccessfulPullTime = Date.now();
-            this.hasCompletedInitialPull = true;
-          }
-        }
-      } catch (_) {
-        // 預檢逾時不阻斷正常推送，仍由雲端 GAS 3-Way + 時間戳裁判保護
-      }
-    }
-
-    // 預檢融合後若發現本機變更已被雲端更新版涵蓋（effectiveDiff 變空），且非明確強制覆蓋，直接安全結束不浪費配額、不覆蓋他端！
-    if (!forceOverwrite && effectiveDiff.hasBaseline && !effectiveDiff.hasAnyChange) {
-      if (this.store && typeof this.store.clearLocalEditsDirty === 'function') {
-        this.store.clearLocalEditsDirty(editSeqAtStart);
-      }
-      this._isPushing = false;
-      this.syncStatus = 'success';
-      this.lastSyncTime = new Date();
-      this.lastError = null;
-      this.notify();
-      return { success: true, skipped: true, reason: 'merged_already_up_to_date' };
-    }
-
-    // 確保每筆推送皆附帶最新裝置/分頁來源、已對齊之基底版號與「精細 3-Way 變更欄位清單」，讓雲端只套用有改動的格子、絕不互相覆蓋！
-    // v71/v76 修復：只有明確 forceOverwrite:true（導師手動點擊強制覆蓋雲端或空庫初始化）才允許 forceFullOverwrite:true！
-    const isForceFull = Boolean(forceOverwrite && (!effectiveDiff.changedFields || effectiveDiff.changedFields.length === 0));
-    if (this.store && this.store.data) {
-      this.store.data.syncMeta = {
-        deviceId: this.store.deviceId || 'unknown',
-        tabId: this.store.tabSessionId || '',
-        editedAt: this.store.data.lastModified || (typeof this.store.getSyncedNow === 'function' ? this.store.getSyncedNow() : Date.now()),
-        baseCloudRev: this._lastSyncedCloudRev || Number(this.store.data.cloudRevision) || 0,
-        forceFullOverwrite: isForceFull,
-        changedFields: isForceFull ? ['students', 'attendance', 'homework', 'contactBook', 'contactBookHistory', 'pointLogs', 'behaviorCards', 'seatingChart', 'announcements'] : (effectiveDiff.changedFields || []),
-        studentSeatNos: effectiveDiff.studentSeatNos || [],
-        attendanceCells: effectiveDiff.attendanceCells || [],
-        homeworkCells: effectiveDiff.homeworkCells || [],
-        homeworkChangedIds: effectiveDiff.homeworkChangedIds || [],
-        contactDates: effectiveDiff.contactDates || [],
-        behaviorCardIds: effectiveDiff.behaviorCardIds || []
-      };
-    }
-
-    let pushedToLocal = false;
-    let pushedToCloud = false;
-    let usedNoCorsFallback = false;
-    let hadConcurrentMerge = false;
-    let pushError = null;
-    const slimData = this.buildSyncPayload();
-    const payload = JSON.stringify(slimData);
-    const isLocal = isLocalHostOrLAN(typeof window !== 'undefined' ? window.location.hostname : '');
-    const cloudPushRequired = Boolean(this.config.googleScriptUrl);
-
+    let editSeqAtSend = (this.store && this.store.localEditSeq) || 0;
     try {
+      // 關鍵防舊覆蓋新保護 (v76)：若裝置剛開機/喚醒且尚未完成首次雲端對齊，除非明確 forceOverwrite，推送前必先拉取融合雲端最新！
+      if (!this.hasCompletedInitialPull && !forceOverwrite) {
+        await this.pull({ silent: true, bypassGrace: true });
+      }
+
+      this.syncStatus = 'syncing';
+      this.notify();
+
+      const account = this.config.googleAccount || 'xining502@gmail.com';
+
+      // 🔥 核心突破 (v63/v76)：推送前最新基準預檢 (Pre-Push Fresh-Base Barrier)
+      let effectiveDiff = (this.store && typeof this.store.computeLocalDiff === 'function')
+        ? this.store.computeLocalDiff()
+        : localDiff;
+      if (this.config.googleScriptUrl && !forceOverwrite && ((Date.now() - (this._lastSuccessfulPullTime || 0) > 1200) || !(this._lastSyncedCloudRev > 0))) {
+        try {
+          const preStart = Date.now();
+          const preSep = this.config.googleScriptUrl.includes('?') ? '&' : '?';
+          const preSince = this._lastSyncedCloudRev > 0 ? `&sinceRev=${this._lastSyncedCloudRev}` : '';
+          const preUrl = `${this.config.googleScriptUrl}${preSep}account=${encodeURIComponent(account)}&action=pull${preSince}&_t=${Date.now()}`;
+          const preCtrl = new AbortController();
+          const preTmr = setTimeout(() => preCtrl.abort(), 6500);
+          const preRes = await fetch(preUrl, { method: 'GET', signal: preCtrl.signal });
+          clearTimeout(preTmr);
+          const preRtt = Date.now() - preStart;
+          if (preRes.ok) {
+            const preJson = await preRes.json();
+            if (preJson && (preJson.serverTime || preJson.timestamp) && this.store && typeof this.store.calibrateServerClock === 'function') {
+              this.store.calibrateServerClock(preJson.serverTime || preJson.timestamp, preRtt);
+            }
+            if (preJson && preJson.unchanged === true) {
+              this._lastSuccessfulPullTime = Date.now();
+              this.hasCompletedInitialPull = true;
+            } else if (preJson && preJson.students && Array.isArray(preJson.students)) {
+              const normPre = this.store.normalizeData(preJson);
+              const preRev = Number(normPre && normPre.cloudRevision) || 0;
+              const preTime = Number(normPre && normPre.lastModified) || 0;
+              if (normPre && (preRev > (this._lastSyncedCloudRev || 0) || preTime > (this._lastSyncedRemoteTime || 0) || !(this._lastSyncedCloudRev > 0))) {
+                // 3-Way 非破壞性融合：保留本機修改 ＋ 吸收他端最新修改
+                this.store.data = this.store.mergeRemoteData(normPre, { forceRemoteWin: false, remoteIsAuthoritative: false });
+                if (preRev > 0) {
+                  this._lastSyncedCloudRev = preRev;
+                  this.store.data.cloudRevision = preRev;
+                }
+                if (preTime > 0) this._lastSyncedRemoteTime = preTime;
+                if (typeof this.store.captureSyncedSnapshot === 'function') {
+                  this.store.captureSyncedSnapshot(normPre);
+                }
+                this.store.saveInternal({ updateTimestamp: false, triggerPush: false });
+                if (typeof this.store.computeLocalDiff === 'function') {
+                  effectiveDiff = this.store.computeLocalDiff();
+                }
+              }
+              this._lastSuccessfulPullTime = Date.now();
+              this.hasCompletedInitialPull = true;
+            }
+          }
+        } catch (_) {
+          // 預檢逾時不阻斷正常推送，仍由雲端 GAS 3-Way + 時間戳裁判保護
+        }
+      }
+
+      // 重新精準擷取「即將送出瞬間」之 editSeqAtSend 與 effectiveDiff，防範預檢期間老師又新增了自省卡
+      editSeqAtSend = (this.store && this.store.localEditSeq) || 0;
+      if (this.store && typeof this.store.computeLocalDiff === 'function') {
+        effectiveDiff = this.store.computeLocalDiff();
+      }
+
+      // 預檢融合後若發現本機變更已被雲端更新版涵蓋（effectiveDiff 變空），且非明確強制覆蓋，直接安全結束不浪費配額、不覆蓋他端！
+      if (!forceOverwrite && effectiveDiff.hasBaseline && !effectiveDiff.hasAnyChange) {
+        if (this.store && typeof this.store.clearLocalEditsDirty === 'function') {
+          this.store.clearLocalEditsDirty(editSeqAtSend);
+        }
+        this.syncStatus = 'success';
+        this.lastSyncTime = new Date();
+        this.lastError = null;
+        this.notify();
+        return { success: true, skipped: true, reason: 'merged_already_up_to_date' };
+      }
+
+      const isForceFull = Boolean(forceOverwrite && (!effectiveDiff.changedFields || effectiveDiff.changedFields.length === 0));
+      if (this.store && this.store.data) {
+        this.store.data.syncMeta = {
+          deviceId: this.store.deviceId || 'unknown',
+          tabId: this.store.tabSessionId || '',
+          editedAt: this.store.data.lastModified || (typeof this.store.getSyncedNow === 'function' ? this.store.getSyncedNow() : Date.now()),
+          baseCloudRev: this._lastSyncedCloudRev || Number(this.store.data.cloudRevision) || 0,
+          forceFullOverwrite: isForceFull,
+          changedFields: isForceFull ? ['students', 'attendance', 'homework', 'contactBook', 'contactBookHistory', 'pointLogs', 'behaviorCards', 'rewardCards', 'rewardRedemptions', 'seatingChart', 'announcements'] : (effectiveDiff.changedFields || []),
+          studentSeatNos: effectiveDiff.studentSeatNos || [],
+          attendanceCells: effectiveDiff.attendanceCells || [],
+          homeworkCells: effectiveDiff.homeworkCells || [],
+          homeworkChangedIds: effectiveDiff.homeworkChangedIds || [],
+          contactDates: effectiveDiff.contactDates || [],
+          behaviorCardIds: effectiveDiff.behaviorCardIds || []
+        };
+      }
+
+      let pushedToLocal = false;
+      let pushedToCloud = false;
+      let usedNoCorsFallback = false;
+      let hadConcurrentMerge = false;
+      let pushError = null;
+      const slimData = this.buildSyncPayload();
+      // ★ v150 核彈級防漏推修復：嚴格備份「本次實際送出」的快照副本！
+      // 絕不可於推送回傳後拿當下 this.store.data 當基準快照，否則推送途中新增的自省卡／愛班卡會被誤認已同步而永久漏推！
+      const pushedDataSnapshot = JSON.parse(JSON.stringify(slimData));
+      const payload = JSON.stringify(slimData);
+      const isLocal = isLocalHostOrLAN(typeof window !== 'undefined' ? window.location.hostname : '');
+      const cloudPushRequired = Boolean(this.config.googleScriptUrl);
       // 1. 若運行於本機伺服器、區網或 file:// 模式，推送到 local /api/sync
       if (isLocal && !this.lanTemporarilyDisabled) {
         try {
@@ -8278,11 +8400,14 @@ class KingdomCloudSync {
       if (cloudConfirmed) {
         this._lastPushCompleteTime = Date.now();
         this._lastPushWasNoCors = usedNoCorsFallback;
+        const hadNewEditsDuringPush = Boolean(this.store && (this.store.localEditSeq || 0) !== editSeqAtSend);
         if (this.store && typeof this.store.clearLocalEditsDirty === 'function') {
-          this.store.clearLocalEditsDirty(editSeqAtStart);
+          this.store.clearLocalEditsDirty(editSeqAtSend);
         }
+        // ★ v150：僅記錄「本次實際已送達雲端」之 pushedDataSnapshot，絕不把推送途中新改的卡牌吞進基準快照！★
         if (this.store && typeof this.store.captureSyncedSnapshot === 'function' && !hadConcurrentMerge && !usedNoCorsFallback) {
-          this.store.captureSyncedSnapshot(this.store.data);
+          pushedDataSnapshot.cloudRevision = this._lastSyncedCloudRev || pushedDataSnapshot.cloudRevision || 0;
+          this.store.captureSyncedSnapshot(pushedDataSnapshot);
         }
         if (this.store && !usedNoCorsFallback) {
           this.store.saveInternal({ updateTimestamp: false, triggerPush: false });
@@ -8291,6 +8416,10 @@ class KingdomCloudSync {
         this.lastSyncTime = new Date();
         this.lastError = null;
         this.notify();
+        if (hadNewEditsDuringPush) {
+          const prevQ = this._queuedPushOptions || { silent: true, force: false, forceOverwrite: false };
+          this._queuedPushOptions = { silent: prevQ.silent, force: true, forceOverwrite: prevQ.forceOverwrite };
+        }
         if (hadConcurrentMerge) {
           // 雲端已成功合併雙方並發修改，400ms 後拉回完整融合結果對齊他端未衝突修改（bypassGrace 確保不被保護窗跳過）！
           setTimeout(() => { this.pull({ silent: true, force: false, bypassGrace: true }); }, 400);
@@ -8316,6 +8445,13 @@ class KingdomCloudSync {
       }
     } finally {
       this._isPushing = false;
+      const queuedOpts = this._queuedPushOptions;
+      this._queuedPushOptions = null;
+      if (queuedOpts) {
+        setTimeout(() => {
+          try { this.push(queuedOpts); } catch (_) {}
+        }, 30);
+      }
     }
   }
 
@@ -8625,11 +8761,15 @@ class KingdomCloudSync {
             };
             if (isElVisible('morningBoardView') && typeof renderMorningBoard === 'function') renderMorningBoard();
             if (isElVisible('trafficView') && typeof renderTrafficView === 'function') renderTrafficView();
+            if (isElVisible('trafficDetailModal') && typeof activeTrafficStudentId !== 'undefined' && activeTrafficStudentId && typeof openTrafficDetailModal === 'function') {
+              openTrafficDetailModal(activeTrafficStudentId);
+            }
             if (isElVisible('seatingView') && typeof renderSeatingChart === 'function') renderSeatingChart();
             if (isElVisible('teacherView')) {
               if (typeof renderCurrentTeacherTab === 'function') renderCurrentTeacherTab();
               if (typeof renderHomeworkSummaryBoard === 'function') renderHomeworkSummaryBoard();
               if (typeof renderPointsView === 'function') renderPointsView();
+              if (typeof renderRewardCards === 'function') renderRewardCards();
               if (typeof renderRosterView === 'function') renderRosterView();
             }
             if (isElVisible('contactProjectionModal') && typeof renderContactProjectionView === 'function') renderContactProjectionView();
@@ -8641,8 +8781,8 @@ class KingdomCloudSync {
           }
           // 徹底移除背景自動同步時彈出的右下角 Toast，保持大螢幕與操作介面極致純淨，不再干擾導師
           isUpdated = true;
-          // 僅當本機確實有未上傳的近期作業手動編輯時才排程推送，絕不把舊快取推去覆蓋他端
-          if (this.store.hasUnsyncedLocalEdits && this.store.lastLocalHomeworkEditTime && (Date.now() - this.store.lastLocalHomeworkEditTime < 3500)) {
+          // ★ v150：拉取融合後若本機仍有尚未上傳之編輯（如作業未交自省卡／愛班卡／獎勵卡），自動排程補推確保跨裝置同步！★
+          if (this.store.hasUnsyncedLocalEdits) {
             this.schedulePush();
           }
         }
@@ -8762,7 +8902,10 @@ class KingdomCloudSync {
       }
     }
 
-    // 4.5. 特權獎勵卡兌換與核銷/撤銷比對 (支援多裝置使用卡牌、撤銷換卡即時秒級連動)
+    // 4.5. 特權獎勵卡品項與兌換/核銷/撤銷比對 (支援多裝置新增修改卡牌、使用卡牌、撤銷換卡即時秒級連動)
+    if (Array.isArray(remote.rewardCards) && Array.isArray(local.rewardCards)) {
+      if (JSON.stringify(remote.rewardCards) !== JSON.stringify(local.rewardCards)) return true;
+    }
     const rRed = remote.rewardRedemptions || [];
     const lRed = local.rewardRedemptions || [];
     if (rRed.length !== lRed.length) return true;

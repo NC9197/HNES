@@ -704,13 +704,30 @@ function mergeDatasets(base, incoming, opts) {
       bcInWins = fieldIncomingWins('behaviorCards') && !(bBcUpd > 0 && iBcUpd > 0 && bBcUpd > iBcUpd);
     }
 
-    var manualRefSource = bcInWins ? (iC.reflectionReasons || []) : (bC.reflectionReasons || []);
-    var combinedRef = manualRefSource.filter(function(r) { return r && r.text; });
     var mergedDismissed = Object.assign({}, bC.dismissedHwCards || {}, iC.dismissedHwCards || {});
     var mergedDismissedLate = Object.assign({}, bC.dismissedLateDates || {}, iC.dismissedLateDates || {});
+    var mergedDeletedCards = Object.assign({}, bC.deletedCardIds || {}, iC.deletedCardIds || {});
 
-    var srvSource = bcInWins ? (iC.serviceReasons || []) : (bC.serviceReasons || []);
-    var combinedSrv = srvSource.filter(function(s) { return s && s.text; });
+    function mergeReasonById(prim, sec) {
+      var pClean = (Array.isArray(prim) ? prim : []).filter(function(x) { return x && x.text; });
+      var sClean = (Array.isArray(sec) ? sec : []).filter(function(x) { return x && x.text; });
+      var allHaveIds = pClean.every(function(x) { return Boolean(x.id); }) && sClean.every(function(x) { return Boolean(x.id); });
+      if (isForceOverwrite || !allHaveIds) {
+        return pClean.filter(function(x) { return !(x.id && mergedDeletedCards[String(x.id)]); });
+      }
+      var seen = {};
+      var out = [];
+      pClean.concat(sClean).forEach(function(x) {
+        var cid = String(x.id);
+        if (mergedDeletedCards[cid] || seen[cid]) return;
+        seen[cid] = true;
+        out.push(x);
+      });
+      return out;
+    }
+
+    var combinedRef = mergeReasonById(bcInWins ? (iC.reflectionReasons || []) : (bC.reflectionReasons || []), bcInWins ? (bC.reflectionReasons || []) : (iC.reflectionReasons || []));
+    var combinedSrv = mergeReasonById(bcInWins ? (iC.serviceReasons || []) : (bC.serviceReasons || []), bcInWins ? (bC.serviceReasons || []) : (iC.serviceReasons || []));
 
     var baseObj = bcInWins ? iC : bC;
     var pendingCount = combinedSlips.filter(function(s) { return s.status === 'pending'; }).length;
@@ -718,6 +735,7 @@ function mergeDatasets(base, incoming, opts) {
       updatedAt: Math.max(bBcUpd, iBcUpd),
       dismissedHwCards: mergedDismissed,
       dismissedLateDates: mergedDismissedLate,
+      deletedCardIds: mergedDeletedCards,
       reminderSlips: combinedSlips, reminderCount: pendingCount,
       reflectionReasons: combinedRef, reflectionCount: combinedRef.length, reflectionCard: combinedRef.length > 0,
       reflectionReason: combinedRef.map(function(r) { return r.text; }).join('、'),
