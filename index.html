@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261210_v150">
+  <link rel="stylesheet" href="styles.css?v=20261210_v151">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v147 (聯絡簿精簡為 9~10 字高度・大幅增加下方重要事項與打卡欄位空間)">v150</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v147 (聯絡簿精簡為 9~10 字高度・大幅增加下方重要事項與打卡欄位空間)">v151</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -700,7 +700,9 @@
         <div class="bg-white/95 border-2 border-emerald-300 rounded-2xl px-3 py-1.5 shadow-xs space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-1.5 text-xs font-black">
-              <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-400">🏞️ <strong id="trafficParkGreenCount">0</strong></span>
+              <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-900 border-2 border-rose-500" title="紅燈（作業未繳交，無法下課）">🔴 紅燈 <strong id="trafficParkRedCount">0</strong></span>
+              <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-950 border border-amber-400" title="黃燈（待訂正／提醒單／愛班卡／自省卡，無法下課）">🟡 黃燈 <strong id="trafficParkYellowCount">0</strong></span>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-400" title="綠燈（草地自由放風，准許下課）">🏞️ <strong id="trafficParkGreenCount">0</strong></span>
               <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-950 border border-amber-400">①🏡 <strong id="trafficParkStationCount">0</strong></span>
               <span class="px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-950 border border-yellow-400">②📝 <strong id="trafficParkReminderCount">0</strong></span>
               <span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-950 border border-orange-400">③🧹 <strong id="trafficParkServiceCount">0</strong></span>
@@ -6306,8 +6308,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261210_v150"></script>
-  <script src="ui.js?v=20261210_v150"></script>
+  <script src="app.js?v=20261210_v151"></script>
+  <script src="ui.js?v=20261210_v151"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {
@@ -7055,6 +7057,9 @@
           if (typeof renderHomeworkSummaryBoard === 'function') {
             renderHomeworkSummaryBoard();
           }
+          if (typeof renderTrafficView === 'function') {
+            renderTrafficView();
+          }
           if (typeof renderHomeworkSettlementTable === 'function') {
             renderHomeworkSettlementTable();
           }
@@ -7479,8 +7484,12 @@
         if (!hwId) return;
         if (!window.openHomeworkDrawerIds) window.openHomeworkDrawerIds = new Set();
         var allHwList = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.data && window.KingdomApp.store.data.homework) || [];
-        var fDate = (typeof currentHwFilterDate !== 'undefined') ? currentHwFilterDate : (window.KingdomApp && window.KingdomApp.getTodayDateString ? window.KingdomApp.getTodayDateString() : new Date().toISOString().slice(0, 10));
-        var dayHomeworkList = allHwList.filter(function(h) { return h.date === fDate || h.dueDate === fDate; });
+        var students = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.data && window.KingdomApp.store.data.students) || [];
+        var todayStr = (window.KingdomApp && window.KingdomApp.getTodayDateString) ? window.KingdomApp.getTodayDateString() : new Date().toISOString().slice(0, 10);
+        var fDate = (typeof currentHwFilterDate !== 'undefined') ? currentHwFilterDate : todayStr;
+        var dayHomeworkList = (typeof window.getDisplayedHomeworkListForBoard === 'function')
+          ? window.getDisplayedHomeworkListForBoard(allHwList, students, fDate, todayStr)
+          : allHwList.filter(function(h) { return h.date === fDate || h.dueDate === fDate; });
 
         if (hwId === 'ALL') {
           dayHomeworkList.forEach(function(h) { window.openHomeworkDrawerIds.add(String(h.id)); });
@@ -8428,7 +8437,7 @@
             }
           }
 
-          // 座位表手動更動終極保護鎖 (即使只貼上 index.html，也確保背景雲端同步絕不覆蓋老師手動排好的座位表！)
+          // 座位表手動更動保護鎖 (v151：背景同步絕不覆蓋自訂座位表，但尊重明確強制拉取與較新遠端座位更新)
           var storeObj = window.KingdomApp && window.KingdomApp.store;
           if (storeObj && typeof storeObj.mergeRemoteData === 'function' && !storeObj._seatingManualLockPatched) {
             storeObj._seatingManualLockPatched = true;
@@ -8438,8 +8447,10 @@
               var prevLayout = (this.data && this.data.seatingLayout) ? Object.assign({}, this.data.seatingLayout) : null;
               var prevTime = (this.data && this.data.seatingUpdatedAt) || 0;
               var prevIsCustom = prevChart && typeof this.isDefaultSeatingChart === 'function' && !this.isDefaultSeatingChart(prevChart);
+              var remoteSeatTime = Number(remoteData && remoteData.seatingUpdatedAt) || 0;
+              var allowRemoteSeat = Boolean((opts && opts.forceRemoteWin) || (remoteSeatTime > prevTime && remoteData && Array.isArray(remoteData.seatingChart) && !this.isDefaultSeatingChart(remoteData.seatingChart)));
               var merged = _origMergeRemote(remoteData, opts);
-              if (prevIsCustom && merged) {
+              if (prevIsCustom && merged && !allowRemoteSeat) {
                 merged.seatingChart = prevChart;
                 if (prevLayout) merged.seatingLayout = prevLayout;
                 merged.seatingUpdatedAt = prevTime;
@@ -8448,14 +8459,14 @@
             };
           }
 
-          // 防舊覆蓋雙向同步守護 (v59)：本機沒有手動編輯時絕不亂推覆蓋手機最新操作，並讓背景巡查尊重推送保護窗
+          // 防舊覆蓋雙向同步守護 (v59/v151：本機沒有手動編輯時絕不亂推，且放行 forceOverwrite 與序列化佇列)
           if (sync && storeObj && !sync._antiOverwriteGuardPatched) {
             sync._antiOverwriteGuardPatched = true;
             var _origSyncPush = typeof sync.push === 'function' ? sync.push.bind(sync) : null;
             if (_origSyncPush) {
               sync.push = function(opts) {
                 var o = opts || {};
-                if (!storeObj.hasUnsyncedLocalEdits && !o.force) {
+                if (!storeObj.hasUnsyncedLocalEdits && !o.force && !o.forceOverwrite) {
                   return Promise.resolve({ success: true, skipped: true, reason: 'no_unsynced_local_edits' });
                 }
                 return _origSyncPush(o);

@@ -5565,24 +5565,36 @@ class KingdomStore {
   }
 
   // --- 行為卡牌累計與特赦管理 (座位自省卡、愛班服務卡、常規提醒單) ---
+  _getStudentBehaviorCardEntry(studentId) {
+    if (!this.data.behaviorCards || studentId === undefined || studentId === null) return {};
+    const canonId = this._resolveBehaviorCardStudentId(studentId);
+    if (this.data.behaviorCards[canonId]) return this.data.behaviorCards[canonId];
+    if (this.data.behaviorCards[studentId]) return this.data.behaviorCards[studentId];
+    const st = (this.data.students || []).find(s => s && (String(s.id) === String(studentId) || String(s.seatNo) === String(studentId)));
+    if (st && this.data.behaviorCards[st.seatNo]) return this.data.behaviorCards[st.seatNo];
+    return {};
+  }
+
   getReflectionCount(studentId) {
-    const b = (this.data.behaviorCards && (this.data.behaviorCards[studentId])) || {};
+    const b = this._getStudentBehaviorCardEntry(studentId);
+    if (Array.isArray(b.reflectionReasons)) return b.reflectionReasons.filter(r => r && r.text).length;
     return b.reflectionCount !== undefined ? b.reflectionCount : (b.reflectionCard ? 1 : 0);
   }
 
   getServiceCount(studentId) {
-    const b = (this.data.behaviorCards && (this.data.behaviorCards[studentId])) || {};
+    const b = this._getStudentBehaviorCardEntry(studentId);
+    if (Array.isArray(b.serviceReasons)) return b.serviceReasons.filter(r => r && r.text).length;
     return b.serviceCount !== undefined ? b.serviceCount : (b.serviceCard ? 1 : 0);
   }
 
   getReminderSlipCount(studentId) {
-    const b = (this.data.behaviorCards && (this.data.behaviorCards[studentId])) || {};
+    const b = this._getStudentBehaviorCardEntry(studentId);
     if (!Array.isArray(b.reminderSlips)) return 0;
     return b.reminderSlips.filter(s => s && s.status === 'pending').length;
   }
 
   getStudentReminderSlips(studentId) {
-    const b = (this.data.behaviorCards && (this.data.behaviorCards[studentId])) || {};
+    const b = this._getStudentBehaviorCardEntry(studentId);
     return Array.isArray(b.reminderSlips) ? b.reminderSlips : [];
   }
 
@@ -6218,24 +6230,57 @@ class KingdomStore {
     const hasReminder = reminderCount > 0;
     const reminderReason = pendingSlips.map(s => `${s.content || s.reason}*${s.targetCount}次`).join('、');
 
-    // 3. 檢查今日各項作業繳交情形 (支援 submitted, late, revision, pending；若作業當日學生請假則豁免不計入未交；排除未來時間作業)
+    // 3. 檢查各項作業繳交情形 (v151：支援字串／物件狀態與雙鍵對齊；凡未繳交即使無自省卡也一律亮 🔴 紅燈！)
     const missingList = [];
     const revisionList = [];
     const lateList = [];
 
-    (this.data.homework || []).forEach(hw => {
-      // 依使用者指示：下課紅綠燈的統計不包含未來時間的作業，有時老師會提前進行編輯！
-      const isFuture = (hw.dueDate && hw.dueDate > today) || (!hw.dueDate && hw.date && hw.date > today);
-      if (isFuture) return;
+    const readHwStatusForStudent = (hw) => {
+      if (!hw || !hw.records || typeof hw.records !== 'object') return 'submitted';
+      const extract = (v) => {
+        if (v === undefined || v === null) return null;
+        if (typeof v === 'string') return v;
+        if (typeof v === 'object' && typeof v.status === 'string') return v.status;
+        return null;
+      };
+      const byId = extract(hw.records[sId]);
+      const byIdStr = extract(hw.records[String(sId)]);
+      const bySeat = (seatNo !== undefined && seatNo !== null && String(seatNo) !== String(sId)) ? extract(hw.records[seatNo]) : null;
+      const bySeatStr = (seatNo !== undefined && seatNo !== null && String(seatNo) !== String(sId)) ? extract(hw.records[String(seatNo)]) : null;
+      const candidates = [byId, byIdStr, bySeat, bySeatStr].filter(Boolean);
+      if (candidates.length === 0) {
+        const defaultRec = (hw.records && (hw.records[sId] !== undefined ? hw.records[sId] : hw.records[seatNo])) || 'submitted';
+        return typeof defaultRec === 'string' ? defaultRec : 'submitted';
+      }
+      // 若同生 id 與 seatNo 雙鍵並存且任一鍵被明確標記為 pending/missing/revision，以待處理狀態為準防舊預設遮蔽
+      if (candidates.includes('pending')) return 'pending';
+      if (candidates.includes('missing')) return 'missing';
+      if (candidates.includes('revision')) return 'revision';
+      return candidates[0];
+    };
 
-      const rec = (hw.records && (hw.records[sId] !== undefined ? hw.records[sId] : hw.records[seatNo])) || 'submitted';
+    (this.data.homework || []).forEach(hw => {
+      if (!hw) return;
+      // 依使用者指示：下課紅綠燈的統計排除尚未點收之未來時間作業；
+      // 但若導師已開始點收（有人已交）並明確將該生標記為「未交 (pending)」或「需訂正 (revision)」，即使日期為下個上課日仍須如實亮紅燈／黃燈！
+      const isFuture = (hw.dueDate && hw.dueDate > today) || (!hw.dueDate && hw.date && hw.date > today);
+      const rec = readHwStatusForStudent(hw);
+      if (isFuture) {
+        const hasExplicitGrading = Boolean(hw._defaultSubmittedMigratedV114 || Object.values(hw.records || {}).some(v => {
+          const stVal = typeof v === 'string' ? v : (v && v.status);
+          return stVal === 'submitted' || stVal === 'excellent' || stVal === 'late' || stVal === 'revision';
+        }));
+        if (!hasExplicitGrading) return;
+        if (rec !== 'pending' && rec !== 'missing' && rec !== 'revision') return;
+      }
+
       if (rec === 'pending' || rec === 'missing') {
         const hwDate = hw.dueDate || hw.date || today;
         const isOnLeave = this.isStudentOnLeaveOnDate(student, hwDate) ||
                           this.isStudentOnLeaveOnDate(student, hw.date) ||
                           this.isStudentOnLeaveOnDate(student, hw.dueDate);
-        // ★ v116：作業已全面預設為「準時已繳交」，凡導師明確標記為「未交」者，僅豁免「已請假」學生；
-        // 不再因學生尚未打卡（例如晨間到校前或忘記打卡）而被下課紅綠燈隱藏！ ★
+        // ★ v116/v151：作業已全面預設為「準時已繳交」，凡導師明確標記為「未交」者（無論是否派自省卡），僅豁免「已請假」學生，
+        // 不再因學生尚未打卡（例如晨間到校前或忘記打卡）而被下課紅綠燈隱藏！一律列為 🔴 紅燈！ ★
         if (!isOnLeave) {
           missingList.push(hw);
         }

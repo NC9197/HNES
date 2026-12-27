@@ -4496,6 +4496,11 @@ function confirmHwReflectionModal(shouldAddCards) {
     } else if (window.KingdomApp && window.KingdomApp.cloudSync && typeof window.KingdomApp.cloudSync.push === 'function') {
       window.KingdomApp.cloudSync.push({ silent: true, force: false });
     }
+  } else if (typeof ctx.onCommitHomework === 'function') {
+    // ★ v151：即使未發派自省卡，標記作業未交後亦立即觸發序列化推送，讓各裝置下課紅綠燈秒速同步亮起 🔴 紅燈！
+    if (typeof store._triggerBehaviorCardsCloudPush === 'function') {
+      store._triggerBehaviorCardsCloudPush();
+    }
   }
 
   closeHwReflectionConfirmModal();
@@ -4877,17 +4882,25 @@ function applyStudentHomeworkStatusCommitted(hwId, studentId, targetStatus) {
   if (window.hwOpenChipDrawers) {
     window.hwOpenChipDrawers.delete(`${hwId}_${studentId}`);
   }
-  const hw = window.KingdomApp.store.data.homework.find(h => h.id == hwId);
+  const store = window.KingdomApp && window.KingdomApp.store;
+  const hw = store && store.data && (store.data.homework || []).find(h => h.id == hwId);
   if (!hw) return;
   if (!hw.records) hw.records = {};
 
-  hw.records[studentId] = targetStatus;
-  window.KingdomApp.store.lastLocalHomeworkEditTime = Date.now();
+  // ★ v151：統一寫入學生標準主鍵 st.id 並清除舊的 seatNo 殘留重複鍵，杜絕雙鍵狀態打架導致未交被誤判為已交！
+  const st = (store.data.students || []).find(s => s && (String(s.id) === String(studentId) || String(s.seatNo) === String(studentId)));
+  const canonId = st ? st.id : studentId;
+  hw.records[canonId] = targetStatus;
+  if (st && st.seatNo !== undefined && st.seatNo !== null && String(st.seatNo) !== String(canonId)) {
+    delete hw.records[st.seatNo];
+    delete hw.records[String(st.seatNo)];
+  }
+  store.lastLocalHomeworkEditTime = Date.now();
 
   // v110：徹底停用自動新增與補交自動刪除自省卡！只做計數安全對齊，絕不自動增刪自省卡
-  window.KingdomApp.store.syncHomeworkReflectionCards(studentId);
+  store.syncHomeworkReflectionCards(canonId);
 
-  window.KingdomApp.store.save();
+  store.save();
   window.KingdomApp.sound.playCoin();
   renderHomeworkSummaryBoard();
   renderTrafficView();         // 即時連動下課紅綠燈！
@@ -8495,8 +8508,12 @@ function renderTrafficParkMode(evaluatedList) {
   );
   _hasInitializedTrafficStationTrack = true;
 
-  // 更新頂部 5 區人數計數器與 4 角落人數徽章
+  // 更新頂部 紅/黃/綠燈與 5 區人數計數器及 4 角落人數徽章
   const setTxt = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+  const parkRedCount = list.filter(it => it && it.light === 'red').length;
+  const parkYellowCount = list.filter(it => it && it.light === 'yellow').length;
+  setTxt('trafficParkRedCount', String(parkRedCount));
+  setTxt('trafficParkYellowCount', String(parkYellowCount));
   setTxt('trafficParkGreenCount', String(greenItems.length));
   setTxt('trafficParkStationCount', String(stationItems.length));
   setTxt('trafficParkReminderCount', String(reminderItems.length));
@@ -9989,9 +10006,18 @@ function openTrafficDetailModal(studentId) {
   const visibleHws = (window.KingdomApp.store.data.homework || []).filter(hw => {
     if (!hw) return false;
     const isFutureHw = (hw.dueDate && hw.dueDate > modalTodayStr) || (!hw.dueDate && hw.date && hw.date > modalTodayStr);
-    return !isFutureHw;
+    if (!isFutureHw) return true;
+    // v151：若未來日期作業已被導師明確點記為缺交或需訂正，同步顯示於通行詳情以利即時補交消紅燈
+    const rawRec = hw.records && (hw.records[st.id] !== undefined ? hw.records[st.id] : hw.records[st.seatNo]);
+    const stVal = typeof rawRec === 'string' ? rawRec : (rawRec && rawRec.status);
+    const hasExplicitGrading = Boolean(hw._defaultSubmittedMigratedV114 || Object.values(hw.records || {}).some(v => {
+      const sv = typeof v === 'string' ? v : (v && v.status);
+      return sv === 'submitted' || sv === 'excellent' || sv === 'late' || sv === 'revision';
+    }));
+    return hasExplicitGrading && (stVal === 'pending' || stVal === 'missing' || stVal === 'revision');
   }).map(hw => {
-    const rec = (hw.records && (hw.records[st.id] !== undefined ? hw.records[st.id] : hw.records[st.seatNo])) || 'submitted';
+    const rawRec = hw.records && (hw.records[st.id] !== undefined ? hw.records[st.id] : hw.records[st.seatNo]);
+    const rec = (typeof rawRec === 'string' ? rawRec : (rawRec && rawRec.status)) || 'submitted';
     const priority = (rec === 'pending' || rec === 'missing') ? 0 : ((rec === 'revision') ? 1 : 2);
     return { hw, rec, priority };
   }).sort((a, b) => a.priority - b.priority);
@@ -10072,7 +10098,9 @@ function openTrafficDetailModal(studentId) {
   const detailZoneKey = (typeof getStudentMonopolyZone === 'function') ? getStudentMonopolyZone(status) : (status.light === 'green' ? 'grass' : 'station');
   const detailZoneBadges = {
     grass:      `<span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-400">🏞️ 草地自由放風中</span>`,
-    station:    `<span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-950 border border-amber-400">① 🏡 任務加油站努力中</span>`,
+    station:    status.light === 'red'
+      ? `<span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-rose-100 text-rose-900 border-2 border-rose-500">🔴 ① 🏡 任務加油站（作業未交・紅燈）</span>`
+      : `<span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-950 border border-amber-400">🟡 ① 🏡 任務加油站努力中</span>`,
     reminder:   `<span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-950 border border-yellow-400">② 📝 提醒小棧書寫中</span>`,
     service:    `<span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-orange-100 text-orange-950 border border-orange-400">③ 🧹 愛班服務站打掃中</span>`,
     reflection: `<span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-rose-100 text-rose-950 border border-rose-400">④ 🪑 靜心自省屋充電中</span>`,
