@@ -5265,3 +5265,86 @@ body.is-page-fullscreen #morningBoardView #contactHomeworkList3Days .contact-hw-
   font-size: clamp(1.65rem, 3.25vh, 2.85rem) !important;
   line-height: 1.25 !important;
 }
+
+/* ============================================================================
+   ★ v158：仙女廣播雙顯現模式（📺 全螢幕跳出 vs 📌 可拖曳懸浮顯示，不遮擋後方畫面） ★
+   ============================================================================ */
+#liveBroadcastPopupModal.is-floating-mode:not(.hidden),
+body.is-page-fullscreen #liveBroadcastPopupModal.is-floating-mode:not(.hidden),
+:fullscreen #liveBroadcastPopupModal.is-floating-mode:not(.hidden),
+:-webkit-full-screen #liveBroadcastPopupModal.is-floating-mode:not(.hidden) {
+  position: fixed !important;
+  inset: auto !important;
+  top: 84px !important;
+  right: 20px !important;
+  left: auto !important;
+  bottom: auto !important;
+  width: min(560px, calc(100vw - 24px)) !important;
+  height: auto !important;
+  max-width: calc(100vw - 24px) !important;
+  max-height: 68vh !important;
+  padding: 0 !important;
+  background: transparent !important;
+  display: block !important;
+  z-index: 2147483647 !important;
+  pointer-events: auto !important;
+  box-shadow: none !important;
+}
+#liveBroadcastPopupModal.is-floating-mode.has-custom-pos:not(.hidden),
+body.is-page-fullscreen #liveBroadcastPopupModal.is-floating-mode.has-custom-pos:not(.hidden),
+:fullscreen #liveBroadcastPopupModal.is-floating-mode.has-custom-pos:not(.hidden) {
+  top: var(--bc-float-top, 84px) !important;
+  left: var(--bc-float-left, 20px) !important;
+  right: auto !important;
+}
+#liveBroadcastPopupModal.is-floating-mode .live-broadcast-popup-card {
+  width: 100% !important;
+  height: auto !important;
+  max-width: 100% !important;
+  max-height: 68vh !important;
+  border-width: 4px !important;
+  border-radius: 1.35rem !important;
+  box-shadow: 0 20px 55px rgba(225, 29, 72, 0.38), 0 0 0 4px rgba(251, 191, 36, 0.45) !important;
+}
+#liveBroadcastPopupModal.is-floating-mode #liveBroadcastPopupHeader {
+  padding: 0.6rem 0.9rem !important;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+#liveBroadcastPopupModal.is-floating-mode #liveBroadcastPopupHeader:active {
+  cursor: grabbing;
+}
+#liveBroadcastPopupModal.is-floating-mode .bc-popup-fairy-icon {
+  font-size: 1.75rem !important;
+}
+#liveBroadcastPopupModal.is-floating-mode #liveBroadcastPopupTitle {
+  font-size: 1.15rem !important;
+  margin-top: 0.1rem !important;
+}
+#liveBroadcastPopupModal.is-floating-mode #liveBroadcastPopupMeta {
+  font-size: 0.72rem !important;
+}
+#liveBroadcastPopupModal.is-floating-mode #liveBroadcastCountdownBadge {
+  font-size: 0.75rem !important;
+  padding: 0.1rem 0.5rem !important;
+}
+#liveBroadcastPopupModal.is-floating-mode .bc-popup-body {
+  padding: 1rem 1.25rem !important;
+  min-height: 92px;
+  max-height: 40vh;
+}
+#liveBroadcastPopupModal.is-floating-mode .bc-popup-footer {
+  padding: 0.55rem 0.85rem !important;
+  gap: 0.4rem !important;
+}
+#liveBroadcastPopupModal.is-floating-mode #btnSpeakLiveBroadcast,
+#liveBroadcastPopupModal.is-floating-mode #btnStopLiveBroadcastPopup,
+#liveBroadcastPopupModal.is-floating-mode #btnDismissLiveBroadcast {
+  padding: 0.4rem 0.75rem !important;
+  font-size: 0.8rem !important;
+  border-radius: 0.75rem !important;
+}
+#liveBroadcastPopupModal.is-floating-mode.is-dragging .live-broadcast-popup-card {
+  box-shadow: 0 28px 70px rgba(225, 29, 72, 0.52), 0 0 0 5px rgba(251, 191, 36, 0.7) !important;
+}

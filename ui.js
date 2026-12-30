@@ -22788,9 +22788,16 @@ function renderBroadcastComposeStatusAndHistory() {
   }
 }
 
-// ★ v148：仙女廣播字體大小與字色調整引擎（比照仙女大白板，支援即時預覽、滿版跳出與跨裝置同步） ★
+// ★ v148/v158：仙女廣播字體大小、字色與顯現模式（📺 全螢幕跳出／📌 懸浮顯示）調整引擎 ★
 let broadcastComposeFontSize = 56;
 let broadcastComposeTextColor = '#0f172a';
+let broadcastComposeDisplayMode = 'fullscreen';
+let liveBroadcastFloatingDragBound = false;
+const LIVE_BROADCAST_FLOAT_POS_KEY = 'xining_live_broadcast_float_pos';
+
+function normalizeBroadcastDisplayMode(val) {
+  return (val === 'floating') ? 'floating' : 'fullscreen';
+}
 
 function normalizeBroadcastFontSize(val) {
   return Math.min(120, Math.max(24, parseInt(val, 10) || 56));
@@ -22798,6 +22805,124 @@ function normalizeBroadcastFontSize(val) {
 
 function normalizeBroadcastTextColor(val) {
   return (typeof val === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(val.trim())) ? val.trim() : '#0f172a';
+}
+
+function applyBroadcastDisplayModeToComposer() {
+  const mode = normalizeBroadcastDisplayMode(broadcastComposeDisplayMode);
+  broadcastComposeDisplayMode = mode;
+  const btnFull = document.getElementById("btnBroadcastModeFullscreen");
+  const btnFloat = document.getElementById("btnBroadcastModeFloating");
+  const activeCls = "px-3 py-2 rounded-xl border-2 border-rose-500 bg-rose-600 text-white font-black text-xs sm:text-sm shadow-xs transition flex items-center justify-center space-x-1.5 cursor-pointer";
+  const inactiveCls = "px-3 py-2 rounded-xl border-2 border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 font-black text-xs sm:text-sm transition flex items-center justify-center space-x-1.5 cursor-pointer";
+  if (btnFull) btnFull.className = (mode === 'fullscreen') ? activeCls : inactiveCls;
+  if (btnFloat) btnFloat.className = (mode === 'floating') ? activeCls : inactiveCls;
+}
+
+function bindLiveBroadcastFloatingDrag() {
+  if (liveBroadcastFloatingDragBound) return;
+  const modal = document.getElementById("liveBroadcastPopupModal");
+  const header = document.getElementById("liveBroadcastPopupHeader");
+  if (!modal || !header) return;
+  liveBroadcastFloatingDragBound = true;
+
+  let dragging = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+  function onStart(clientX, clientY, target) {
+    if (!modal.classList.contains("is-floating-mode")) return;
+    if (target && target.closest && target.closest("button")) return;
+    dragging = true;
+    const rect = modal.getBoundingClientRect();
+    startX = clientX;
+    startY = clientY;
+    origLeft = rect.left;
+    origTop = rect.top;
+    modal.classList.add("has-custom-pos", "is-dragging");
+    modal.style.setProperty("--bc-float-left", `${origLeft}px`);
+    modal.style.setProperty("--bc-float-top", `${origTop}px`);
+  }
+
+  function onMove(clientX, clientY) {
+    if (!dragging) return;
+    const maxLeft = Math.max(8, window.innerWidth - modal.offsetWidth - 8);
+    const maxTop = Math.max(8, window.innerHeight - modal.offsetHeight - 8);
+    const nextLeft = Math.max(8, Math.min(maxLeft, origLeft + (clientX - startX)));
+    const nextTop = Math.max(8, Math.min(maxTop, origTop + (clientY - startY)));
+    modal.style.setProperty("--bc-float-left", `${nextLeft}px`);
+    modal.style.setProperty("--bc-float-top", `${nextTop}px`);
+  }
+
+  function onEnd() {
+    if (!dragging) return;
+    dragging = false;
+    modal.classList.remove("is-dragging");
+    try {
+      const l = parseFloat(modal.style.getPropertyValue("--bc-float-left")) || 20;
+      const t = parseFloat(modal.style.getPropertyValue("--bc-float-top")) || 84;
+      localStorage.setItem(LIVE_BROADCAST_FLOAT_POS_KEY, JSON.stringify({ left: l, top: t }));
+    } catch (_) {}
+  }
+
+  header.addEventListener("mousedown", (e) => onStart(e.clientX, e.clientY, e.target));
+  window.addEventListener("mousemove", (e) => { if (dragging) onMove(e.clientX, e.clientY); });
+  window.addEventListener("mouseup", onEnd);
+  header.addEventListener("touchstart", (e) => {
+    if (e.touches && e.touches[0]) onStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
+  }, { passive: true });
+  window.addEventListener("touchmove", (e) => {
+    if (dragging && e.touches && e.touches[0]) onMove(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: true });
+  window.addEventListener("touchend", onEnd);
+}
+
+function applyBroadcastDisplayModeToPopup(modeInput) {
+  const mode = normalizeBroadcastDisplayMode(modeInput);
+  const modal = document.getElementById("liveBroadcastPopupModal");
+  const toggleBtn = document.getElementById("btnToggleLiveBroadcastDisplayMode");
+  if (!modal) return;
+  const isFloating = (mode === 'floating');
+  modal.classList.toggle("is-floating-mode", isFloating);
+  modal.setAttribute("data-display-mode", mode);
+  if (isFloating) {
+    bindLiveBroadcastFloatingDrag();
+    try {
+      const raw = localStorage.getItem(LIVE_BROADCAST_FLOAT_POS_KEY);
+      if (raw) {
+        const pos = JSON.parse(raw);
+        if (pos && typeof pos.left === 'number' && typeof pos.top === 'number') {
+          const maxLeft = Math.max(8, window.innerWidth - 360);
+          const maxTop = Math.max(8, window.innerHeight - 160);
+          modal.classList.add("has-custom-pos");
+          modal.style.setProperty("--bc-float-left", `${Math.max(8, Math.min(maxLeft, pos.left))}px`);
+          modal.style.setProperty("--bc-float-top", `${Math.max(8, Math.min(maxTop, pos.top))}px`);
+        }
+      }
+    } catch (_) {}
+  } else {
+    modal.classList.remove("is-dragging");
+  }
+  if (toggleBtn) {
+    toggleBtn.textContent = isFloating ? "📺 放大全螢幕" : "📌 改為懸浮";
+  }
+}
+
+function setBroadcastDisplayMode(mode, { updateLive = false } = {}) {
+  broadcastComposeDisplayMode = normalizeBroadcastDisplayMode(mode);
+  applyBroadcastDisplayModeToComposer();
+  if (updateLive) {
+    const store = window.KingdomApp && window.KingdomApp.store;
+    const bc = (store && typeof store.updateLiveBroadcastStyle === 'function')
+      ? store.updateLiveBroadcastStyle({ displayMode: broadcastComposeDisplayMode })
+      : { displayMode: broadcastComposeDisplayMode, fontSize: broadcastComposeFontSize, textColor: broadcastComposeTextColor };
+    applyBroadcastDisplayModeToPopup(bc.displayMode);
+    applyBroadcastStyleToPopup(bc);
+  }
+}
+
+function toggleLiveBroadcastPopupDisplayMode() {
+  const modal = document.getElementById("liveBroadcastPopupModal");
+  const curMode = (modal && modal.classList.contains("is-floating-mode")) ? 'floating' : 'fullscreen';
+  const nextMode = (curMode === 'floating') ? 'fullscreen' : 'floating';
+  setBroadcastDisplayMode(nextMode, { updateLive: true });
 }
 
 function applyBroadcastStyleToComposer() {
@@ -22833,10 +22958,13 @@ function applyBroadcastStyleToComposer() {
 function applyBroadcastStyleToPopup(bc) {
   const size = normalizeBroadcastFontSize(bc && bc.fontSize !== undefined ? bc.fontSize : broadcastComposeFontSize);
   const color = normalizeBroadcastTextColor(bc && bc.textColor ? bc.textColor : broadcastComposeTextColor);
+  const modal = document.getElementById("liveBroadcastPopupModal");
+  const isFloating = Boolean(modal && modal.classList.contains("is-floating-mode"));
+  const effectiveSize = isFloating ? Math.min(54, Math.max(20, Math.round(size * 0.62))) : size;
   const msgEl = document.getElementById("liveBroadcastPopupMessage");
   const labelEl = document.getElementById("liveBroadcastPopupFontLabel");
   if (msgEl) {
-    msgEl.style.fontSize = `${size}px`;
+    msgEl.style.fontSize = `${effectiveSize}px`;
     msgEl.style.color = color;
   }
   if (labelEl) labelEl.textContent = `${size}px`;
@@ -22891,7 +23019,9 @@ function refillBroadcastFromHistory(idx) {
   if (unlimitedEl) unlimitedEl.checked = itemUnlim;
   if (item.fontSize !== undefined) broadcastComposeFontSize = normalizeBroadcastFontSize(item.fontSize);
   if (item.textColor) broadcastComposeTextColor = normalizeBroadcastTextColor(item.textColor);
+  broadcastComposeDisplayMode = normalizeBroadcastDisplayMode(item.displayMode);
   applyBroadcastStyleToComposer();
+  applyBroadcastDisplayModeToComposer();
   if (msgEl) {
     msgEl.value = item.message || '';
     msgEl.focus();
@@ -22934,7 +23064,9 @@ function openBroadcastComposeModal() {
   if (autoSpeakEl) autoSpeakEl.checked = bc ? (bc.autoSpeak !== false) : true;
   broadcastComposeFontSize = normalizeBroadcastFontSize(bc && bc.fontSize !== undefined ? bc.fontSize : 56);
   broadcastComposeTextColor = normalizeBroadcastTextColor(bc && bc.textColor ? bc.textColor : '#0f172a');
+  broadcastComposeDisplayMode = normalizeBroadcastDisplayMode(bc && bc.displayMode);
   applyBroadcastStyleToComposer();
+  applyBroadcastDisplayModeToComposer();
 
   renderBroadcastComposeStatusAndHistory();
   if (typeof renderBroadcastPresets === 'function') {
@@ -23084,12 +23216,13 @@ function submitLiveBroadcast() {
     autoSpeak,
     durationSeconds,
     unlimited,
+    displayMode: broadcastComposeDisplayMode,
     fontSize: broadcastComposeFontSize,
     textColor: broadcastComposeTextColor
   });
   if (!sentBc) return;
 
-  // ★ v141：清除舊的發送端阻擋與已讀標記，讓按下廣播後「本機與所有裝置」立即在整個螢幕滿版跳出（全螢幕／非全螢幕皆適用）！
+  // ★ v141/v158：清除舊的發送端阻擋與已讀標記，依所選模式（全螢幕跳出／懸浮顯示）立即呈現並同步推播！
   try {
     sessionStorage.removeItem(LIVE_BROADCAST_SENT_KEY);
     localStorage.removeItem(LIVE_BROADCAST_SENT_KEY);
@@ -23102,8 +23235,9 @@ function submitLiveBroadcast() {
   showLiveBroadcastPopup({ forceShow: true, playAudio: playSound });
   checkAndDisplayLiveBroadcast({ fromSync: false });
 
+  const modeToastText = (sentBc.displayMode === 'floating') ? '📌 懸浮視窗顯現' : '📺 全螢幕滿版跳出';
   const durToastText = unlimited ? '♾️ 無時間限制（將持續顯示直到手動關閉）' : `維持 ${durationSeconds} 秒（學生收到可隨時關閉）`;
-  showToast(`🧚‍♀️ 仙女廣播已滿版跳出並同步推播！${durToastText}`);
+  showToast(`🧚‍♀️ 仙女廣播已以【${modeToastText}】推播！${durToastText}`);
 }
 
 function stopLiveBroadcastFromUI() {
@@ -23148,6 +23282,8 @@ function showLiveBroadcastPopup({ forceShow = false, playAudio = true } = {}) {
   if (msgEl) msgEl.textContent = bc.message;
   broadcastComposeFontSize = normalizeBroadcastFontSize(bc.fontSize !== undefined ? bc.fontSize : 56);
   broadcastComposeTextColor = normalizeBroadcastTextColor(bc.textColor || '#0f172a');
+  broadcastComposeDisplayMode = normalizeBroadcastDisplayMode(bc.displayMode);
+  applyBroadcastDisplayModeToPopup(bc.displayMode);
   applyBroadcastStyleToPopup(bc);
 
   const wasHidden = modal.classList.contains("hidden");
@@ -23411,6 +23547,10 @@ if (typeof window !== 'undefined') {
   window.setBroadcastFontSize = setBroadcastFontSize;
   window.adjustBroadcastFontSize = adjustBroadcastFontSize;
   window.setBroadcastTextColor = setBroadcastTextColor;
+  window.setBroadcastDisplayMode = setBroadcastDisplayMode;
+  window.toggleLiveBroadcastPopupDisplayMode = toggleLiveBroadcastPopupDisplayMode;
+  window.applyBroadcastDisplayModeToComposer = applyBroadcastDisplayModeToComposer;
+  window.applyBroadcastDisplayModeToPopup = applyBroadcastDisplayModeToPopup;
   window.applyBroadcastStyleToComposer = applyBroadcastStyleToComposer;
   window.applyBroadcastStyleToPopup = applyBroadcastStyleToPopup;
   window.pickGentleFairyVoice = pickGentleFairyVoice;

@@ -4832,6 +4832,7 @@ class KingdomStore {
         autoSpeak: true,
         unlimited: false,
         durationSeconds: 90,
+        displayMode: 'fullscreen',
         fontSize: 56,
         textColor: '#0f172a',
         createdAt: 0,
@@ -4852,6 +4853,7 @@ class KingdomStore {
     if (!this.data.liveBroadcast.title || this.data.liveBroadcast.title === '📢 導師即時廣播') {
       this.data.liveBroadcast.title = '仙女廣播：';
     }
+    this.data.liveBroadcast.displayMode = (this.data.liveBroadcast.displayMode === 'floating') ? 'floating' : 'fullscreen';
     this.data.liveBroadcast.fontSize = Math.min(120, Math.max(24, parseInt(this.data.liveBroadcast.fontSize, 10) || 56));
     if (typeof this.data.liveBroadcast.textColor !== 'string' || !/^#[0-9a-fA-F]{3,8}$/.test(this.data.liveBroadcast.textColor.trim())) {
       this.data.liveBroadcast.textColor = '#0f172a';
@@ -4859,7 +4861,7 @@ class KingdomStore {
     return this.data.liveBroadcast;
   }
 
-  sendLiveBroadcast({ title = '仙女廣播：', message = '', sender = '🧚‍♀️ 導師', playSound = true, autoSpeak = true, durationSeconds = 90, unlimited = false, fontSize = 56, textColor = '#0f172a' } = {}) {
+  sendLiveBroadcast({ title = '仙女廣播：', message = '', sender = '🧚‍♀️ 導師', playSound = true, autoSpeak = true, durationSeconds = 90, unlimited = false, displayMode = 'fullscreen', fontSize = 56, textColor = '#0f172a' } = {}) {
     const cleanMsg = String(message || '').trim();
     if (!cleanMsg) return null;
     const syncedNow = (typeof this.getSyncedNow === 'function') ? this.getSyncedNow() : Date.now();
@@ -4871,6 +4873,7 @@ class KingdomStore {
     const isUnlimited = Boolean(unlimited) || durationSeconds === 0 || durationSeconds === '0';
     const cleanDuration = isUnlimited ? 0 : Math.min(600, Math.max(15, parseInt(durationSeconds, 10) || 90));
     const expiresAt = isUnlimited ? 0 : (syncedNow + cleanDuration * 1000);
+    const cleanDisplayMode = (displayMode === 'floating') ? 'floating' : 'fullscreen';
     const cleanFontSize = Math.min(120, Math.max(24, parseInt(fontSize, 10) || prev.fontSize || 56));
     const cleanTextColor = (typeof textColor === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(textColor.trim()))
       ? textColor.trim()
@@ -4882,6 +4885,7 @@ class KingdomStore {
       message: cleanMsg,
       durationSeconds: cleanDuration,
       unlimited: isUnlimited,
+      displayMode: cleanDisplayMode,
       fontSize: cleanFontSize,
       textColor: cleanTextColor,
       createdAt: syncedNow
@@ -4898,6 +4902,7 @@ class KingdomStore {
       autoSpeak: autoSpeak !== false,
       unlimited: isUnlimited,
       durationSeconds: cleanDuration,
+      displayMode: cleanDisplayMode,
       fontSize: cleanFontSize,
       textColor: cleanTextColor,
       createdAt: syncedNow,
@@ -4921,6 +4926,7 @@ class KingdomStore {
       autoSpeak: nextBc.autoSpeak,
       unlimited: nextBc.unlimited,
       durationSeconds: nextBc.durationSeconds,
+      displayMode: nextBc.displayMode,
       fontSize: nextBc.fontSize,
       textColor: nextBc.textColor,
       createdAt: nextBc.createdAt,
@@ -4935,7 +4941,7 @@ class KingdomStore {
     return nextBc;
   }
 
-  updateLiveBroadcastStyle({ fontSize, textColor } = {}) {
+  updateLiveBroadcastStyle({ fontSize, textColor, displayMode } = {}) {
     const cur = this.getLiveBroadcast();
     if (fontSize !== undefined) {
       cur.fontSize = Math.min(120, Math.max(24, parseInt(fontSize, 10) || cur.fontSize || 56));
@@ -4943,11 +4949,15 @@ class KingdomStore {
     if (typeof textColor === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(textColor.trim())) {
       cur.textColor = textColor.trim();
     }
+    if (displayMode === 'fullscreen' || displayMode === 'floating') {
+      cur.displayMode = displayMode;
+    }
     if (this.data.fairyWhiteboard && this.data.fairyWhiteboard.liveBroadcast && typeof this.data.fairyWhiteboard.liveBroadcast === 'object') {
       this.data.fairyWhiteboard.liveBroadcast.fontSize = cur.fontSize;
       this.data.fairyWhiteboard.liveBroadcast.textColor = cur.textColor;
+      this.data.fairyWhiteboard.liveBroadcast.displayMode = cur.displayMode;
     }
-    this.save('更新仙女廣播字體樣式');
+    this.save('更新仙女廣播樣式');
     return cur;
   }
 

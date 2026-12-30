@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261210_v157">
+  <link rel="stylesheet" href="styles.css?v=20261210_v158">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v157 (仙女議政廳新增完整潔牙登記表分頁：9×3名冊、未潔牙看板與歷日統計總表)">v157</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v158 (仙女廣播支援選擇「全螢幕跳出」或「可拖曳懸浮顯示」)">v158</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -2820,6 +2820,25 @@
             </select>
           </div>
         </div>
+        <!-- ★ v158：廣播顯現方式選擇（📺 全螢幕跳出 vs 📌 懸浮顯示，跨裝置同步） ★ -->
+        <div id="broadcastDisplayModeGroup" class="bg-white/90 border-2 border-amber-300 rounded-2xl p-2.5 space-y-1.5 shadow-2xs">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-xs font-black text-amber-950">🖥️ 廣播顯現方式（學生螢幕呈現模式）：</span>
+            <span class="text-[11px] font-bold text-amber-800/80">廣播跳出後亦可隨時一鍵互切</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="btnBroadcastModeFullscreen" onclick="setBroadcastDisplayMode('fullscreen')" class="px-3 py-2 rounded-xl border-2 border-rose-500 bg-rose-600 text-white font-black text-xs sm:text-sm shadow-xs transition flex items-center justify-center space-x-1.5 cursor-pointer">
+              <span>📺</span>
+              <span>全螢幕跳出</span>
+              <span class="text-[10px] opacity-90 hidden sm:inline">（佔滿全頁最醒目）</span>
+            </button>
+            <button type="button" id="btnBroadcastModeFloating" onclick="setBroadcastDisplayMode('floating')" class="px-3 py-2 rounded-xl border-2 border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 font-black text-xs sm:text-sm transition flex items-center justify-center space-x-1.5 cursor-pointer">
+              <span>📌</span>
+              <span>懸浮顯示</span>
+              <span class="text-[10px] opacity-80 hidden sm:inline">（可拖曳不擋聯絡簿）</span>
+            </button>
+          </div>
+        </div>
         <!-- ★ v148：廣播字體大小與字色調整列（比照仙女大白板直覺調校，即時預覽並同步至大屏跳出） ★ -->
         <div id="broadcastStyleToolbar" class="bg-gradient-to-r from-pink-50 via-amber-50 to-rose-50 border-2 border-rose-200 rounded-2xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-2xs">
           <div class="flex flex-wrap items-center gap-2">
@@ -2891,39 +2910,44 @@
       </div>
     </div>
   </div>
-  <!-- MODAL (v111/v122/v141): 📢 滿版全螢幕高可見度廣播視窗（無論全螢幕或非全螢幕皆立即佔滿全頁跳出，支援無時間限制直到手動關閉） -->
-  <div id="liveBroadcastPopupModal" class="hidden fixed inset-0 z-[2147483647] bg-slate-950/85 flex items-center justify-center p-2 sm:p-4">
+  <!-- MODAL (v111/v122/v141/v158): 📢 仙女廣播視窗（支援「📺 全螢幕跳出」與「📌 可拖曳懸浮顯示」雙模式，跨裝置同步） -->
+  <div id="liveBroadcastPopupModal" class="hidden fixed inset-0 z-[2147483647] bg-slate-950/85 flex items-center justify-center p-2 sm:p-4" data-display-mode="fullscreen">
     <div class="live-broadcast-popup-card relative w-[97vw] max-w-[1720px] h-[94vh] rounded-3xl overflow-hidden shadow-2xl flex flex-col">
-      <!-- 頂部醒目廣播橫幅 -->
-      <div class="bg-gradient-to-r from-rose-600 via-orange-500 to-amber-500 px-5 sm:px-8 py-4 sm:py-5 text-white flex flex-wrap items-center justify-between gap-3 shrink-0">
-        <div class="flex items-center space-x-3 sm:space-x-4">
-          <span class="text-4xl sm:text-5xl animate-bounce drop-shadow">🧚‍♀️</span>
-          <div>
+      <!-- 頂部醒目廣播橫幅（懸浮模式時為拖曳手把） -->
+      <div id="liveBroadcastPopupHeader" class="bg-gradient-to-r from-rose-600 via-orange-500 to-amber-500 px-5 sm:px-8 py-4 sm:py-5 text-white flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center space-x-3 sm:space-x-4 min-w-0">
+          <span class="bc-popup-fairy-icon text-4xl sm:text-5xl animate-bounce drop-shadow shrink-0">🧚‍♀️</span>
+          <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2">
               <span class="px-3 py-0.5 rounded-full bg-white text-rose-700 text-xs sm:text-sm font-black shadow-2xs">📢 仙女廣播：</span>
               <span id="liveBroadcastPopupMeta" class="text-xs sm:text-base font-black text-amber-100">🧚‍♀️ 導師 • 剛剛</span>
               <span id="liveBroadcastCountdownBadge" class="px-3 py-0.5 rounded-full bg-rose-950/80 text-amber-200 border border-amber-300/80 font-digital text-xs sm:text-base font-black shadow-2xs" title="廣播維持時間（無時間限制時將持續顯示直到手動關閉）">⏳ 剩餘 01:30</span>
             </div>
-            <h2 id="liveBroadcastPopupTitle" class="text-2xl sm:text-4xl font-black tracking-wide drop-shadow-sm mt-1">
+            <h2 id="liveBroadcastPopupTitle" class="text-2xl sm:text-4xl font-black tracking-wide drop-shadow-sm mt-1 truncate">
               仙女廣播：
             </h2>
           </div>
         </div>
-        <button type="button" onclick="dismissLiveBroadcastPopup()" class="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white/20 hover:bg-white/35 text-white font-black text-2xl flex items-center justify-center transition shrink-0 cursor-pointer" title="收到訊息！關閉廣播視窗">
-          ✕
-        </button>
+        <div class="flex items-center space-x-2 shrink-0">
+          <button type="button" id="btnToggleLiveBroadcastDisplayMode" onclick="toggleLiveBroadcastPopupDisplayMode()" class="px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/35 text-white border border-white/40 font-black text-xs sm:text-sm transition cursor-pointer" title="在全螢幕跳出與可拖曳懸浮視窗之間切換">
+            📌 改為懸浮
+          </button>
+          <button type="button" onclick="dismissLiveBroadcastPopup()" class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/20 hover:bg-white/35 text-white font-black text-xl sm:text-2xl flex items-center justify-center transition shrink-0 cursor-pointer" title="收到訊息！關閉廣播視窗">
+            ✕
+          </button>
+        </div>
       </div>
       <!-- 維持時間視覺進度條 -->
       <div class="w-full h-2.5 bg-amber-200/80 overflow-hidden shrink-0">
         <div id="liveBroadcastProgressBar" class="h-full bg-gradient-to-r from-rose-500 via-amber-400 to-emerald-400 transition-all duration-500" style="width: 100%;"></div>
       </div>
       <!-- 中央滿版特大字廣播內容區（全班後排學生也能一眼看清） -->
-      <div class="flex-1 min-h-0 bg-gradient-to-b from-amber-50 via-white to-rose-50 px-6 sm:px-14 py-8 sm:py-12 overflow-y-auto flex items-center justify-center">
+      <div class="bc-popup-body flex-1 min-h-0 bg-gradient-to-b from-amber-50 via-white to-rose-50 px-6 sm:px-14 py-8 sm:py-12 overflow-y-auto flex items-center justify-center">
         <div id="liveBroadcastPopupMessage" class="live-broadcast-message-text text-center font-black text-slate-900 whitespace-pre-wrap break-words w-full max-w-[1520px]">
         </div>
       </div>
       <!-- 底部操作列（含現場即時微調廣播字級與字色） -->
-      <div class="bg-amber-100/95 border-t-2 border-amber-300 px-5 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
+      <div class="bc-popup-footer bg-amber-100/95 border-t-2 border-amber-300 px-5 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" id="btnSpeakLiveBroadcast" onclick="speakLiveBroadcastMessage()" class="px-4 py-2.5 rounded-xl bg-white hover:bg-amber-50 text-amber-950 border-2 border-amber-400 font-black text-sm sm:text-base shadow-xs transition active:scale-95 flex items-center space-x-1.5 cursor-pointer" title="使用可愛溫柔的仙女語音朗讀廣播內容（朗讀中再點一下可停止）">
             <span id="btnSpeakLiveBroadcastIcon">🧚‍♀️</span>
@@ -2941,7 +2965,7 @@
             <button type="button" onclick="setBroadcastTextColor('#6b21a8', { updateLive: true })" data-bc-popup-color="#6b21a8" class="w-5 h-5 rounded-full border-2 border-white shadow ring-1 ring-slate-300 hover:scale-110 transition cursor-pointer" style="background:#6b21a8;" title="魔法星紫"></button>
             <button type="button" onclick="setBroadcastTextColor('#065f46', { updateLive: true })" data-bc-popup-color="#065f46" class="w-5 h-5 rounded-full border-2 border-white shadow ring-1 ring-slate-300 hover:scale-110 transition cursor-pointer" style="background:#065f46;" title="森林深綠"></button>
           </div>
-          <button type="button" onclick="stopLiveBroadcastFromUI()" class="px-3.5 py-2.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-300 font-black text-sm sm:text-base transition active:scale-95 cursor-pointer" title="導師專用：結束並收回所有裝置上的此則廣播">
+          <button type="button" id="btnStopLiveBroadcastPopup" onclick="stopLiveBroadcastFromUI()" class="px-3.5 py-2.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-300 font-black text-sm sm:text-base transition active:scale-95 cursor-pointer" title="導師專用：結束並收回所有裝置上的此則廣播">
             🔕 結束廣播
           </button>
         </div>
@@ -6397,8 +6421,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261210_v157"></script>
-  <script src="ui.js?v=20261210_v157"></script>
+  <script src="app.js?v=20261210_v158"></script>
+  <script src="ui.js?v=20261210_v158"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {
