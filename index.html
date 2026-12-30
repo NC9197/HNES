@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261210_v155">
+  <link rel="stylesheet" href="styles.css?v=20261210_v157">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v155 (聯絡簿字體再放大加清：一般 2.48rem／全螢幕 4.25vh)">v155</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v157 (仙女議政廳新增完整潔牙登記表分頁：9×3名冊、未潔牙看板與歷日統計總表)">v157</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -110,7 +110,7 @@
             <span id="navGlobalClockDigits" class="font-digital tracking-wider text-xs sm:text-sm font-black">--:--</span>
           </button>
           <!-- 🦷 全站跨介面懸浮潔牙登記表開關 (v154：像懸浮大時鐘一樣，任何頁面皆可開啟／隱藏，並於中午12:00自動切換聯絡簿打卡區) -->
-          <button type="button" id="btnNavToothBrushing" onclick="toggleFloatingToothBrushing()" class="px-2.5 py-1.5 rounded-xl bg-sky-900 hover:bg-sky-800 border-2 border-sky-300 text-sky-100 font-black transition shadow-sm flex items-center space-x-1 text-xs whitespace-nowrap shrink-0 active:scale-95 cursor-pointer" title="開啟／隱藏跨介面懸浮潔牙登記表（過中午12:00亦會自動將聯絡簿打卡區切換為潔牙登記表）">
+          <button type="button" id="btnNavToothBrushing" onclick="toggleFloatingToothBrushing()" class="px-2.5 py-1.5 rounded-xl bg-sky-900 hover:bg-sky-800 border-2 border-sky-300 text-sky-100 font-black transition shadow-sm flex items-center space-x-1 text-xs whitespace-nowrap shrink-0 active:scale-95 cursor-pointer" title="開啟／隱藏跨介面懸浮潔牙登記表（12:00～13:30 自動將聯絡簿打卡區切換為潔牙登記表，13:30 後自動跳回出席打卡）">
             <span>🦷</span>
             <span class="whitespace-nowrap font-black">潔牙</span>
             <span id="navToothBrushingCount" class="font-mono text-[11px] bg-sky-950/70 text-sky-200 px-1.5 py-0.2 rounded-md border border-sky-400/50">0/27</span>
@@ -408,7 +408,7 @@
                     <span>⏱️ 小小兵晨檢打卡</span>
                     <span class="text-[10px] text-amber-800 font-bold">(6×4)</span>
                   </h3>
-                  <div class="inline-flex items-center bg-amber-200/80 p-0.5 rounded-lg border border-amber-400/80 text-[10px] font-black" title="中午 12:00 起自動切換為潔牙登記表，亦可手動隨時切換">
+                  <div class="inline-flex items-center bg-amber-200/80 p-0.5 rounded-lg border border-amber-400/80 text-[10px] font-black" title="中午 12:00～13:30 自動切換為潔牙登記表，13:30 後自動跳回出席打卡紀錄（亦可手動隨時切換）">
                     <button type="button" id="btnMorningPanelModeCheckIn" onclick="setMorningCheckInPanelMode('checkin')" class="px-1.5 py-0.5 rounded-md bg-amber-950 text-amber-200 transition cursor-pointer">🌅 打卡</button>
                     <button type="button" id="btnMorningPanelModeBrushing" onclick="setMorningCheckInPanelMode('brushing')" class="px-1.5 py-0.5 rounded-md text-amber-950 hover:bg-amber-300/70 transition cursor-pointer">🦷 潔牙</button>
                   </div>
@@ -546,7 +546,7 @@
               <div class="flex items-center justify-between bg-gradient-to-r from-amber-400 to-amber-500 p-2 px-3 rounded-xl border border-amber-600/40 text-amber-950 shadow-2xs">
                 <div class="flex items-center space-x-1.5">
                   <span id="morningCheckInPanelTitle3Days" class="text-xs font-black">⏰ 打卡</span>
-                  <div class="inline-flex items-center bg-amber-950/15 p-0.5 rounded-md text-[10px] font-black" title="中午 12:00 自動切換潔牙，亦可手動切換">
+                  <div class="inline-flex items-center bg-amber-950/15 p-0.5 rounded-md text-[10px] font-black" title="12:00～13:30 自動切換潔牙，13:30 後自動跳回打卡（亦可手動切換）">
                     <button type="button" id="btnMorningPanelModeCheckIn3Days" onclick="setMorningCheckInPanelMode('checkin')" class="px-1 py-0.2 rounded bg-amber-950 text-amber-200 cursor-pointer">打卡</button>
                     <button type="button" id="btnMorningPanelModeBrushing3Days" onclick="setMorningCheckInPanelMode('brushing')" class="px-1 py-0.2 rounded text-amber-950 cursor-pointer">潔牙</button>
                   </div>
@@ -1281,6 +1281,10 @@
           <i data-lucide="clipboard-check" class="w-4 h-4"></i>
           <span>皇室點名簿</span>
         </button>
+        <button onclick="switchTeacherTab('toothBrushing')" id="tabBtn-toothBrushing" class="px-4 py-2 rounded-xl transition flex items-center space-x-2 text-amber-950 hover:bg-amber-300/80 cursor-pointer">
+          <span>🦷</span>
+          <span>潔牙登記表</span>
+        </button>
         <button onclick="switchTeacherTab('homework')" id="tabBtn-homework" class="px-4 py-2 rounded-xl transition flex items-center space-x-2 text-amber-950 hover:bg-amber-300/80">
           <i data-lucide="scroll" class="w-4 h-4"></i>
           <span>作業總看板與奏章堂</span>
@@ -1426,6 +1430,107 @@
           <!-- 歷史紀錄表格容器 -->
           <div id="attendanceHistoryTableContainer" class="space-y-3">
             <!-- 動態渲染各日出席歷史清單 -->
+          </div>
+        </div>
+      </section>
+      <!-- ------------------------------------------------------------- -->
+      <!-- TAB 1.5 (v157): 🦷 潔牙登記表 (比照皇室點名簿：9×3 單屏名冊＋即時看板＋歷日統計總表) -->
+      <!-- ------------------------------------------------------------- -->
+      <section id="teacherTab-toothBrushing" class="hidden space-y-2.5">
+        <!-- 潔牙儀表板 (精簡單行高可視設計，與點名簿一致) -->
+        <div class="parchment-card p-3 sm:p-3.5 space-y-2.5">
+          <div class="pb-2 border-b border-amber-300 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center flex-wrap gap-2">
+                <h2 class="text-lg sm:text-xl font-black text-amber-950">🦷 潔牙登記表</h2>
+                <div class="flex items-center space-x-1 bg-white px-2 py-0.5 rounded-xl border-2 border-sky-300 shadow-2xs text-xs font-bold text-amber-950">
+                  <button type="button" onclick="adjustToothTabDate(-1)" class="w-6 h-6 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-950 font-black flex items-center justify-center cursor-pointer" title="前一上課日">◀</button>
+                  <input type="date" id="toothTabDatePicker" onchange="onToothTabDatePickerChange(this.value)" class="bg-transparent text-amber-950 font-bold text-xs px-1 py-0.5 focus:outline-none cursor-pointer">
+                  <button type="button" onclick="adjustToothTabDate(1)" class="w-6 h-6 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-950 font-black flex items-center justify-center cursor-pointer" title="下一上課日">▶</button>
+                  <button type="button" onclick="switchToothTabDateToToday()" class="px-2 py-0.5 rounded-lg bg-sky-200 hover:bg-sky-300 text-sky-950 text-xs font-black cursor-pointer">今日</button>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" onclick="toggleFloatingToothBrushing()" class="px-2.5 py-1 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-950 border-2 border-sky-300 text-xs font-black transition cursor-pointer" title="開啟或隱藏跨介面懸浮潔牙登記表">📌 懸浮潔牙表</button>
+                <button type="button" onclick="markAllToothBrushedInTab()" class="btn-royal-gold px-3 py-1 rounded-xl text-xs font-black flex items-center space-x-1 cursor-pointer">
+                  <span>✅ 一鍵全班已潔牙</span>
+                </button>
+                <button type="button" onclick="clearDayToothBrushingInTab()" class="px-2.5 py-1 rounded-xl bg-white hover:bg-rose-50 text-slate-700 hover:text-rose-800 border-2 border-slate-300 text-xs font-black transition cursor-pointer" title="重設本日潔牙紀錄為未潔牙">🔄 重設當日</button>
+              </div>
+            </div>
+          </div>
+          <!-- 統計數字卡片 (精簡 5 欄，比照點名簿) -->
+          <div class="grid grid-cols-5 gap-2">
+            <div class="bg-white py-1.5 px-2 rounded-xl border-2 border-amber-300 shadow-2xs flex items-center justify-center gap-2">
+              <span class="text-[11px] text-slate-500 font-bold">總人數</span>
+              <p id="statToothTotalStudents" class="text-lg sm:text-xl font-black text-slate-800 leading-none">27</p>
+            </div>
+            <div class="bg-emerald-50 py-1.5 px-2 rounded-xl border-2 border-emerald-300 shadow-2xs flex items-center justify-center gap-2">
+              <span class="text-[11px] text-emerald-700 font-bold">已潔牙</span>
+              <p id="statToothBrushedStudents" class="text-lg sm:text-xl font-black text-emerald-700 leading-none">0</p>
+            </div>
+            <div class="bg-amber-50 py-1.5 px-2 rounded-xl border-2 border-amber-300 shadow-2xs flex items-center justify-center gap-2">
+              <span class="text-[11px] text-amber-800 font-bold">忘帶</span>
+              <p id="statToothForgotStudents" class="text-lg sm:text-xl font-black text-amber-700 leading-none">0</p>
+            </div>
+            <div class="bg-purple-50 py-1.5 px-2 rounded-xl border-2 border-purple-300 shadow-2xs flex items-center justify-center gap-2">
+              <span class="text-[11px] text-purple-700 font-bold">請假</span>
+              <p id="statToothLeaveStudents" class="text-lg sm:text-xl font-black text-purple-700 leading-none">0</p>
+            </div>
+            <div class="bg-sky-100 py-1.5 px-2 rounded-xl border-2 border-sky-400 shadow-2xs flex items-center justify-center gap-2">
+              <span class="text-[11px] text-sky-900 font-bold">潔牙率</span>
+              <p id="statToothRate" class="text-lg sm:text-xl font-black text-sky-900 leading-none">0%</p>
+            </div>
+          </div>
+        </div>
+        <!-- 篩選列 ＋ 9×3 潔牙名冊標題與抽屜總開關 -->
+        <div class="flex items-center justify-between flex-wrap gap-2 text-xs">
+          <div class="flex items-center space-x-1.5 font-bold flex-wrap gap-1">
+            <span class="font-black text-amber-950 mr-1">🦷 潔牙名冊 (9×3)：</span>
+            <button type="button" onclick="filterToothBrushingStatus('all')" id="btnFilterTooth-all" class="px-2.5 py-1 rounded-lg bg-amber-950 text-amber-300 border border-amber-900 shadow-sm cursor-pointer">全部 (27)</button>
+            <button type="button" onclick="filterToothBrushingStatus('brushed')" id="btnFilterTooth-brushed" class="px-2.5 py-1 rounded-lg bg-white/80 text-emerald-700 border border-emerald-300 hover:bg-emerald-50 cursor-pointer">🟢 已潔牙</button>
+            <button type="button" onclick="filterToothBrushingStatus('forgot')" id="btnFilterTooth-forgot" class="px-2.5 py-1 rounded-lg bg-white/80 text-amber-800 border border-amber-300 hover:bg-amber-50 cursor-pointer">🟡 忘帶牙刷</button>
+            <button type="button" onclick="filterToothBrushingStatus('leave')" id="btnFilterTooth-leave" class="px-2.5 py-1 rounded-lg bg-white/80 text-purple-700 border border-purple-300 hover:bg-purple-50 cursor-pointer">🟣 請假</button>
+            <button type="button" onclick="filterToothBrushingStatus('uncheck')" id="btnFilterTooth-uncheck" class="px-2.5 py-1 rounded-lg bg-white/80 text-red-700 border border-red-300 hover:bg-red-50 cursor-pointer">🔴 未潔牙</button>
+          </div>
+          <div class="flex items-center space-x-2">
+            <span class="text-[11px] text-amber-800 hidden xl:inline">💡 與聯絡簿 12:00～13:30 潔牙區及懸浮潔牙表即時連動</span>
+            <button type="button" onclick="toggleAllToothBrushingDrawers()" class="px-2.5 py-1 rounded-xl bg-amber-200/90 hover:bg-amber-300 border border-amber-400 text-amber-950 font-black shadow-2xs flex items-center space-x-1 transition active:scale-95 cursor-pointer">
+              <span id="btnToggleAllToothText">📂 展開全班登記抽屜</span>
+            </button>
+          </div>
+        </div>
+        <!-- 27位小小兵潔牙名冊網格 (9×3 單屏免滾輪全覽版面) -->
+        <div id="toothBrushingRosterGrid" class="attendance-grid-9x3">
+          <!-- 動態由 renderToothBrushingTabView() 渲染 (9×3 排版) -->
+        </div>
+        <!-- 當日未潔牙／忘帶牙刷快速處理看板 -->
+        <div id="toothBrushingAlertBoard" class="transition-all duration-300">
+          <!-- 動態由 renderToothBrushingTabView() 渲染 -->
+        </div>
+        <!-- 📅 歷日全班潔牙歷史紀錄總簿 -->
+        <div class="parchment-card p-5 sm:p-6 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-amber-300">
+            <div>
+              <div class="flex items-center space-x-2">
+                <span class="text-xs font-black text-sky-900 bg-sky-100 px-2.5 py-0.5 rounded-full border border-sky-300 shadow-xs">
+                  📅 每日潔牙歷史紀錄簿
+                </span>
+                <span class="text-xs text-amber-900 font-bold hidden sm:inline">自動按日保存全班潔牙、忘帶牙刷與請假紀錄，點選任一日即可切換查看或補登</span>
+              </div>
+              <h3 class="text-xl sm:text-2xl font-black text-amber-950 flex items-center space-x-2 mt-1">
+                <span>🦷 歷日全班潔牙紀錄與統計總表</span>
+              </h3>
+            </div>
+            <div class="flex items-center flex-wrap gap-2">
+              <span id="toothHistoryDatesCountBadge" class="text-xs font-black bg-sky-100 text-sky-900 px-3 py-1.5 rounded-xl border border-sky-300">
+                已記錄 0 天潔牙紀錄
+              </span>
+            </div>
+          </div>
+          <!-- 歷日潔牙表格容器 -->
+          <div id="toothBrushingHistoryTableContainer" class="space-y-3">
+            <!-- 動態由 renderToothBrushingHistoryTable() 渲染 -->
           </div>
         </div>
       </section>
@@ -6292,8 +6397,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261210_v155"></script>
-  <script src="ui.js?v=20261210_v155"></script>
+  <script src="app.js?v=20261210_v157"></script>
+  <script src="ui.js?v=20261210_v157"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {
