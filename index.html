@@ -43,7 +43,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Custom Bright Golden Stylesheet -->
-  <link rel="stylesheet" href="styles.css?v=20261210_v151">
+  <link rel="stylesheet" href="styles.css?v=20261210_v155">
 </head>
 <body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-amber-950">
   <!-- 頂部明亮黃金導航列 (Bright Royal Golden Navbar) -->
@@ -57,7 +57,7 @@
         <div class="flex items-center space-x-2 shrink-0">
           <h1 class="text-xl sm:text-2xl font-black tracking-wide text-amber-950 drop-shadow-sm flex items-center space-x-1.5 whitespace-nowrap">
             <span>🏰 西寧小小兵王國</span>
-            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v147 (聯絡簿精簡為 9~10 字高度・大幅增加下方重要事項與打卡欄位空間)">v151</span>
+            <span id="systemVersionBadge" class="text-[10px] font-mono font-bold bg-amber-950 text-amber-300 px-1.5 py-0.5 rounded border border-amber-500/60 ml-1.5 shadow-2xs" title="系統版本號：v155 (聯絡簿字體再放大加清：一般 2.48rem／全螢幕 4.25vh)">v155</span>
           </h1>
           <span id="navTodayDate" class="hidden 2xl:inline-block text-xs text-amber-900/90 font-bold bg-amber-200/70 border border-amber-300/80 px-2.5 py-0.5 rounded-lg whitespace-nowrap"></span>
         </div>
@@ -108,6 +108,12 @@
           <button type="button" id="btnNavGlobalClock" onclick="toggleGlobalBigClock()" class="px-2.5 py-1.5 rounded-xl bg-amber-950 hover:bg-amber-900 border-2 border-amber-400 text-amber-300 font-black transition shadow-sm flex items-center space-x-1 text-xs whitespace-nowrap shrink-0 active:scale-95" title="開啟／關閉跨介面懸浮大時鐘（無論在哪個頁面或大螢幕投影皆可隨時顯示時間）">
             <span>🕒</span>
             <span id="navGlobalClockDigits" class="font-digital tracking-wider text-xs sm:text-sm font-black">--:--</span>
+          </button>
+          <!-- 🦷 全站跨介面懸浮潔牙登記表開關 (v154：像懸浮大時鐘一樣，任何頁面皆可開啟／隱藏，並於中午12:00自動切換聯絡簿打卡區) -->
+          <button type="button" id="btnNavToothBrushing" onclick="toggleFloatingToothBrushing()" class="px-2.5 py-1.5 rounded-xl bg-sky-900 hover:bg-sky-800 border-2 border-sky-300 text-sky-100 font-black transition shadow-sm flex items-center space-x-1 text-xs whitespace-nowrap shrink-0 active:scale-95 cursor-pointer" title="開啟／隱藏跨介面懸浮潔牙登記表（過中午12:00亦會自動將聯絡簿打卡區切換為潔牙登記表）">
+            <span>🦷</span>
+            <span class="whitespace-nowrap font-black">潔牙</span>
+            <span id="navToothBrushingCount" class="font-mono text-[11px] bg-sky-950/70 text-sky-200 px-1.5 py-0.2 rounded-md border border-sky-400/50">0/27</span>
           </button>
           <!-- 抽屜 1：🧰 課堂工具（整合：定時鬧鐘、倒數計時、安靜提醒） -->
           <button type="button" id="btnNavClassroomToolsDrawer" onclick="toggleNavDrawer('classroomTools', event)" aria-expanded="false" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-100/95 hover:bg-amber-200 border-2 border-amber-500 text-amber-950 font-black transition shadow-sm flex items-center space-x-1.5 text-xs whitespace-nowrap shrink-0 active:scale-95" title="展開課堂工具抽屜（定時鬧鐘、倒數計時、安靜提醒）">
@@ -214,6 +220,16 @@
         <div class="text-[11px] font-bold text-amber-800/80">音量守護者與班級安靜提醒</div>
       </div>
     </button>
+    <button type="button" id="btnNavDateCountdown" onclick="closeAllNavDrawers(); openDateCountdownModal();" class="w-full text-left px-3 py-2.5 rounded-xl bg-gradient-to-r from-indigo-50 via-sky-50 to-amber-50 hover:from-indigo-100 hover:to-amber-100 border border-indigo-300 text-indigo-950 transition flex items-center space-x-2.5 active:scale-[0.99] cursor-pointer" title="設定段考、校外教學、休業式等班級重要倒數日期，支援全螢幕與跨頁懸浮顯示">
+      <span class="text-xl shrink-0">🗓️</span>
+      <div class="min-w-0 flex-1">
+        <div class="font-black text-sm leading-tight flex items-center justify-between gap-1">
+          <span>倒數日期</span>
+          <span id="navDateCountdownMiniBadge" class="hidden text-[10px] font-black px-1.5 py-0.5 rounded-full bg-indigo-600 text-white shrink-0"></span>
+        </div>
+        <div id="navDateCountdownSubText" class="text-[11px] font-bold text-indigo-800/80 truncate">段考、活動重要日期倒數看板</div>
+      </div>
+    </button>
   </div>
   <!-- 抽屜面板 2：🧚‍♀️ 白板與廣播（仙女大白板、仙女廣播：） -->
   <div id="navBoardBroadcastDropdown" class="hidden no-print nav-drawer-panel fixed top-[4.85rem] z-[90] w-68 bg-white border-2 border-rose-400 rounded-2xl shadow-2xl p-2 space-y-1.5">
@@ -294,7 +310,7 @@
     </div>
     <!-- VIEW 0: 晨間朝會大螢幕模式 (v139 極簡清爽版：版面設定與格式收納於預設收合抽屜，移除多餘說明文字) -->
     <div id="morningBoardView" class="space-y-2.5">
-      <!-- 頂部精簡單行控制列：日期 ＋ 版面設定抽屜 ＋ 編輯作業 ＋ 大屏投影 -->
+      <!-- 頂部精簡單行控制列：日期 ＋ 版面設定抽屜 ＋ 編輯作業 (v153：移除聯絡簿大屏投影鈕，統一使用頂部全螢幕) -->
       <div class="morning-top-banner morning-control-banner bg-gradient-to-r from-amber-100 via-amber-200 to-yellow-100 border-2 border-amber-400 px-3.5 py-2 rounded-2xl shadow-sm space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-2">
@@ -314,9 +330,6 @@
             <button type="button" onclick="openEditContactModal()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-amber-100 text-amber-950 border-2 border-amber-400 font-black text-xs shadow-2xs flex items-center space-x-1 transition cursor-pointer">
               <i data-lucide="edit-3" class="w-3.5 h-3.5 text-amber-700"></i>
               <span>✏️ 編輯作業</span>
-            </button>
-            <button onclick="openContactProjectionModal()" class="btn-royal-gold px-3 py-1.5 rounded-xl text-xs font-black flex items-center space-x-1 shadow-sm transition cursor-pointer" title="開啟聯絡簿超大字大屏投影">
-              <span>🖥️ 大屏投影</span>
             </button>
           </div>
         </div>
@@ -388,15 +401,24 @@
                 </div>
               </div>
 
-              <!-- 打卡區標題與防代打卡／人數統計 -->
+              <!-- 打卡／潔牙登記區標題、12:00自動切換與人數統計 (v154) -->
               <div class="flex items-center justify-between pb-1 border-b border-amber-300/80 gap-1.5 flex-wrap">
-                <h3 class="text-sm font-black text-amber-950 flex items-center space-x-1">
-                  <span>⏱️ 小小兵晨檢打卡</span>
-                  <span class="text-[10px] text-amber-800 font-bold">(6×4)</span>
-                </h3>
+                <div class="flex items-center space-x-1.5 flex-wrap gap-y-1">
+                  <h3 id="morningCheckInPanelTitle" class="text-sm font-black text-amber-950 flex items-center space-x-1">
+                    <span>⏱️ 小小兵晨檢打卡</span>
+                    <span class="text-[10px] text-amber-800 font-bold">(6×4)</span>
+                  </h3>
+                  <div class="inline-flex items-center bg-amber-200/80 p-0.5 rounded-lg border border-amber-400/80 text-[10px] font-black" title="中午 12:00 起自動切換為潔牙登記表，亦可手動隨時切換">
+                    <button type="button" id="btnMorningPanelModeCheckIn" onclick="setMorningCheckInPanelMode('checkin')" class="px-1.5 py-0.5 rounded-md bg-amber-950 text-amber-200 transition cursor-pointer">🌅 打卡</button>
+                    <button type="button" id="btnMorningPanelModeBrushing" onclick="setMorningCheckInPanelMode('brushing')" class="px-1.5 py-0.5 rounded-md text-amber-950 hover:bg-amber-300/70 transition cursor-pointer">🦷 潔牙</button>
+                  </div>
+                </div>
                 <div class="flex items-center space-x-1.5">
                   <button type="button" id="btnCheckInGuardStatus" onclick="openCheckInGuardModal()" class="text-[10px] font-black px-2 py-0.5 rounded-full border shadow-2xs transition cursor-pointer bg-rose-100 text-rose-800 border-rose-300 hover:bg-rose-200" title="防家長提前代打卡保護設定與教室打卡機授權（需導師密碼）">
                     🔒 防代打卡
+                  </button>
+                  <button type="button" id="btnMorningBrushingFloat" onclick="toggleFloatingToothBrushing()" class="hidden text-[10px] font-black px-2 py-0.5 rounded-full border shadow-2xs transition cursor-pointer bg-sky-100 text-sky-900 border-sky-300 hover:bg-sky-200" title="彈出可拖曳跨介面懸浮潔牙登記表">
+                    📌 懸浮
                   </button>
                   <span id="morningCheckedCount" class="text-xs font-black text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full border border-emerald-300">
                     0 / 27 人
@@ -423,17 +445,17 @@
                 </button>
               </div>
 
-              <!-- 27 位小小兵座號打卡按鈕網格 (v82：6×4 格式 grid-cols-6，每排 6 號清楚好按，釋放右側大空間給重要提醒！) -->
+              <!-- 27 位小小兵座號打卡／潔牙按鈕網格 (v82/v154：6×4 格式 grid-cols-6，12:00 後自動切換潔牙登記表！) -->
               <div id="checkInGrid" class="grid grid-cols-6 gap-1.5">
                 <!-- 動態由 JavaScript 渲染 1 ~ 27 號按鈕 (6 欄 × 4 滿列 + 3) -->
               </div>
 
-              <!-- 紅綠燈圖例 -->
-              <div class="pt-1.5 border-t border-amber-200 flex items-center justify-between flex-wrap gap-1 text-[10px] sm:text-[11px] font-bold text-amber-900">
+              <!-- 紅綠燈圖例 (12:00 後自動同步切換為潔牙圖例) -->
+              <div id="morningCheckInLegend" class="pt-1.5 border-t border-amber-200 flex items-center justify-between flex-wrap gap-1 text-[10px] sm:text-[11px] font-bold text-amber-900">
                 <span class="text-emerald-700 font-black">🟢 準時</span>
                 <span class="text-amber-700 font-black">🟡 遲到</span>
-                <span class="text-rose-700 font-black">🔴 未到</span>
-                <span class="text-purple-700 font-black">🏖️ 請假</span>
+                <span class="text-red-700 font-black">🔴 未到</span>
+                <span class="text-purple-700 font-black">🟣 請假</span>
                 <span class="text-slate-500 hidden sm:inline">點擊座號打卡／更改</span>
               </div>
             </div>
@@ -523,9 +545,12 @@
             <div class="morning-checkin-col lg:col-span-4 flex flex-col justify-between space-y-2 bg-gradient-to-br from-amber-50 to-yellow-50/50 p-3 rounded-2xl border-2 border-amber-300 shadow-sm">
               <div class="flex items-center justify-between bg-gradient-to-r from-amber-400 to-amber-500 p-2 px-3 rounded-xl border border-amber-600/40 text-amber-950 shadow-2xs">
                 <div class="flex items-center space-x-1.5">
-                  <span class="text-base">⏰</span>
-                  <span class="text-xs font-black">朝會時鐘</span>
-                  <span id="morningClockBadge3Days" class="text-[10px] font-black bg-amber-950/15 text-amber-950 px-1.5 py-0.5 rounded-full">07:40 晨檢截止</span>
+                  <span id="morningCheckInPanelTitle3Days" class="text-xs font-black">⏰ 打卡</span>
+                  <div class="inline-flex items-center bg-amber-950/15 p-0.5 rounded-md text-[10px] font-black" title="中午 12:00 自動切換潔牙，亦可手動切換">
+                    <button type="button" id="btnMorningPanelModeCheckIn3Days" onclick="setMorningCheckInPanelMode('checkin')" class="px-1 py-0.2 rounded bg-amber-950 text-amber-200 cursor-pointer">打卡</button>
+                    <button type="button" id="btnMorningPanelModeBrushing3Days" onclick="setMorningCheckInPanelMode('brushing')" class="px-1 py-0.2 rounded text-amber-950 cursor-pointer">潔牙</button>
+                  </div>
+                  <span id="morningClockBadge3Days" class="hidden sm:inline text-[10px] font-black bg-amber-950/15 text-amber-950 px-1.5 py-0.5 rounded-full">07:40 晨檢截止</span>
                 </div>
                 <div id="morningClockDisplay3Days" class="font-digital text-xl sm:text-2xl font-black text-amber-950 tracking-wider">07:30:00</div>
                 <div class="flex items-center space-x-1.5 text-xs font-black">
@@ -533,15 +558,15 @@
                   <button type="button" onclick="location.reload(true)" class="p-0.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 shadow-2xs" title="強制重新整理"><i data-lucide="rotate-cw" class="w-3 h-3"></i></button>
                 </div>
               </div>
-              <!-- 27 位座號打卡按鈕 (6×4 格式 grid-cols-6) -->
+              <!-- 27 位座號打卡／潔牙按鈕 (6×4 格式 grid-cols-6) -->
               <div id="checkInGrid3Days" class="grid grid-cols-6 gap-1.5">
                 <!-- 由 renderMorningBoard() 動態渲染 -->
               </div>
-              <div class="flex items-center justify-between text-[10px] sm:text-[11px] font-bold text-amber-900 pt-1 border-t border-amber-200/80">
+              <div id="morningCheckInLegend3Days" class="flex items-center justify-between text-[10px] sm:text-[11px] font-bold text-amber-900 pt-1 border-t border-amber-200/80">
                 <span class="text-emerald-700 font-black">🟢 準時</span>
                 <span class="text-amber-700 font-black">🟡 遲到</span>
-                <span class="text-rose-700 font-black">🔴 未到</span>
-                <span class="text-purple-700 font-black">🏖️ 請假</span>
+                <span class="text-red-700 font-black">🔴 未到</span>
+                <span class="text-purple-700 font-black">🟣 請假</span>
                 <span class="text-slate-500 hidden sm:inline">免打勾・點擊即記錄</span>
               </div>
             </div>
@@ -1336,9 +1361,9 @@
               <span class="text-[11px] text-emerald-700 font-bold">實到</span>
               <p id="statPresentStudents" class="text-lg sm:text-xl font-black text-emerald-700 leading-none">24</p>
             </div>
-            <div class="bg-rose-50 py-1.5 px-2 rounded-xl border-2 border-rose-300 shadow-2xs flex items-center justify-center gap-2">
-              <span class="text-[11px] text-rose-700 font-bold">告假</span>
-              <p id="statLeaveStudents" class="text-lg sm:text-xl font-black text-rose-700 leading-none">2</p>
+            <div class="bg-purple-50 py-1.5 px-2 rounded-xl border-2 border-purple-300 shadow-2xs flex items-center justify-center gap-2">
+              <span class="text-[11px] text-purple-700 font-bold">告假</span>
+              <p id="statLeaveStudents" class="text-lg sm:text-xl font-black text-purple-700 leading-none">2</p>
             </div>
             <div class="bg-amber-50 py-1.5 px-2 rounded-xl border-2 border-amber-300 shadow-2xs flex items-center justify-center gap-2">
               <span class="text-[11px] text-amber-800 font-bold">遲到</span>
@@ -1356,9 +1381,9 @@
             <span class="font-black text-amber-950 mr-1">📋 簽到名冊 (9×3)：</span>
             <button onclick="filterAttendanceStatus('all')" id="btnFilterAtt-all" class="px-2.5 py-1 rounded-lg bg-amber-950 text-amber-300 border border-amber-900 shadow-sm">全部 (27)</button>
             <button onclick="filterAttendanceStatus('present')" id="btnFilterAtt-present" class="px-2.5 py-1 rounded-lg bg-white/80 text-slate-700 border border-amber-300 hover:bg-amber-100">🟢 出席</button>
-            <button onclick="filterAttendanceStatus('leave')" id="btnFilterAtt-leave" class="px-2.5 py-1 rounded-lg bg-white/80 text-rose-700 border border-rose-300 hover:bg-rose-50">🏖️ 請假</button>
+            <button onclick="filterAttendanceStatus('leave')" id="btnFilterAtt-leave" class="px-2.5 py-1 rounded-lg bg-white/80 text-purple-700 border border-purple-300 hover:bg-purple-50">🟣 請假</button>
             <button onclick="filterAttendanceStatus('late')" id="btnFilterAtt-late" class="px-2.5 py-1 rounded-lg bg-white/80 text-amber-800 border border-amber-300 hover:bg-amber-100">⏳ 遲到</button>
-            <button onclick="filterAttendanceStatus('uncheck')" id="btnFilterAtt-uncheck" class="px-2.5 py-1 rounded-lg bg-white/80 text-rose-800 border border-rose-300 hover:bg-rose-50">🔴 未打卡</button>
+            <button onclick="filterAttendanceStatus('uncheck')" id="btnFilterAtt-uncheck" class="px-2.5 py-1 rounded-lg bg-white/80 text-red-700 border border-red-300 hover:bg-red-50">🔴 未打卡</button>
           </div>
           <div class="flex items-center space-x-2">
             <span class="text-[11px] text-amber-800 hidden xl:inline">💡 第一行：座號＋姓名｜第二行：幹部職位＋出席時間</span>
@@ -3203,7 +3228,7 @@
         <div>
           <label class="block font-bold text-amber-950 mb-1.5">請假時段範圍：</label>
           <div class="grid grid-cols-2 gap-2 mb-2">
-            <button type="button" onclick="setLeaveScope('full_day')" id="btnScopeFullDay" class="py-2 px-3 rounded-lg border font-bold text-center bg-rose-600 text-white border-rose-700 shadow">
+            <button type="button" onclick="setLeaveScope('full_day')" id="btnScopeFullDay" class="py-2 px-3 rounded-lg border font-bold text-center bg-purple-600 text-white border-purple-700 shadow">
               整天 (全日請假)
             </button>
             <button type="button" onclick="setLeaveScope('periods')" id="btnScopePeriods" class="py-2 px-3 rounded-lg border font-bold text-center bg-white text-slate-700 border-amber-300">
@@ -3573,256 +3598,7 @@
       </div>
     </div>
   </div>
-  <!-- MODAL: 晨間朝會 ‧ 聯絡簿與小小兵晨檢打卡大屏全螢幕投影看板 (Contact Book & Check-In Projection) -->
-  <!-- MODAL: 晨間朝會 ‧ 聯絡簿與小小兵晨檢打卡大屏全螢幕投影看板 (Contact Book & Check-In Projection v85 零重疊全螢幕修復版) -->
-  <div id="contactProjectionModal" class="hidden fixed inset-0 z-[95] projection-overlay flex flex-col p-2 sm:p-3 text-white overflow-y-auto overflow-x-hidden">
-    <!-- 頂部導航列：sticky z-40 永久置頂，確保全螢幕、收合與關閉鍵絕對不被內容遮擋且隨點隨應！ -->
-    <div id="contactProjHeaderBar" class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-md px-3 py-1.5 rounded-2xl border border-amber-500/50 shadow-lg flex items-center justify-between flex-shrink-0 w-full max-w-[1800px] proj-max-wrap mx-auto gap-2 flex-wrap">
-      <div class="flex items-center space-x-2.5 shrink-0">
-        <span class="text-2xl sm:text-3xl">🌅</span>
-        <div class="flex items-center space-x-2 flex-wrap">
-          <h2 class="text-base sm:text-xl font-black text-amber-200 tracking-wide">
-            五年二班 每日聯絡簿大屏看板
-          </h2>
-          <span class="bg-amber-400 text-amber-950 text-[11px] px-2 py-0.5 rounded-full font-black shadow hidden md:inline">
-            聯絡簿抄寫 ＆ 6×4 到校打卡
-          </span>
-        </div>
-      </div>
-      <div class="flex items-center space-x-1.5 sm:space-x-2 shrink-0 relative z-50">
-        <!-- 即時打卡統計人數徽章 -->
-        <div class="bg-emerald-950/80 border border-emerald-400 px-2.5 py-1 rounded-xl flex items-center space-x-1.5 shadow-sm">
-          <span class="text-[11px] text-emerald-300 font-bold hidden sm:inline">到校：</span>
-          <span id="contactProjCheckedCount" class="font-mono text-xs sm:text-sm font-black text-emerald-300">0 / 27 人</span>
-        </div>
-        <!-- 鐘聲提醒 -->
-        <button type="button" onclick="playBroadcastChime()" class="px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs sm:text-sm shadow flex items-center space-x-1 cursor-pointer pointer-events-auto" title="響起鐘聲提醒全班專心">
-          <span>🔔 鐘聲</span>
-        </button>
-        <!-- 一鍵收合/展開控制列（讓大屏與全螢幕版面 95%+ 全給聯絡簿與打卡！） -->
-        <button type="button" id="btnToggleProjControlBar" onclick="toggleContactProjToolbar()" class="px-2.5 py-1.5 rounded-xl bg-amber-500/25 hover:bg-amber-500/40 text-amber-200 border border-amber-400/50 font-black text-xs sm:text-sm shadow flex items-center space-x-1 cursor-pointer pointer-events-auto" title="收合或展開模式切換工具列，最大化聯絡簿畫面">
-          <span>🔼 收合工具列</span>
-        </button>
-        <!-- 切換全螢幕 -->
-        <button type="button" id="btnContactProjFullscreen" onclick="toggleContactProjectionFullscreen()" class="px-3 py-1.5 rounded-xl bg-amber-500/30 hover:bg-amber-500/50 text-amber-100 border-2 border-amber-400 font-black text-xs sm:text-sm shadow flex items-center space-x-1 cursor-pointer relative z-50 pointer-events-auto transition hover:scale-105 active:scale-95" title="切換大屏投影全螢幕 (F11)">
-          <span>⛶ 全螢幕</span>
-        </button>
-        <!-- 關閉投影按鈕 -->
-        <button type="button" onclick="closeContactProjectionModal()" class="w-9 h-9 rounded-xl bg-rose-600/85 hover:bg-rose-600 text-white font-black text-base flex items-center justify-center shadow transition hover:scale-105 active:scale-95 cursor-pointer relative z-50 pointer-events-auto" title="結束投影 (Esc)">
-          ✕
-        </button>
-      </div>
-    </div>
-    <!-- 🖥️ 大屏控制工具列 (可一鍵收合，分兩行清晰排列：第一行「單日/雙日/三日模式」，第二行「橫式/直式排版」) -->
-    <div id="contactProjControlBar" class="relative z-30 flex flex-col gap-1.5 bg-slate-900/80 border border-amber-500/50 p-2 rounded-2xl shadow-lg w-full max-w-[1800px] proj-max-wrap mx-auto backdrop-blur-md flex-shrink-0 mt-1.5">
-      <!-- 第一行：單日模式、雙日模式、三日模式 ＋ 朝會日期標籤 -->
-      <div id="contactProjDaysRow" class="flex flex-wrap items-center justify-between gap-2 w-full">
-        <div class="flex items-center space-x-1.5 flex-wrap">
-          <span class="text-xs font-black text-amber-300 flex items-center space-x-1">
-            <span>🖥️ 顯示模式：</span>
-          </span>
-          <button type="button" id="btnProjMode1Day" onclick="setContactProjDaysMode('1day')" class="px-2.5 py-1 rounded-xl font-black text-xs sm:text-sm shadow-xs transition bg-white/95 text-amber-950 hover:bg-amber-100 border border-amber-300" title="單日超大字全版顯示">
-            📄 單日模式
-          </button>
-          <button type="button" id="btnProjMode2Days" onclick="setContactProjDaysMode('2days')" class="px-2.5 py-1 rounded-xl font-black text-xs sm:text-sm shadow-xs transition bg-amber-500 text-amber-950 border-2 border-amber-600" title="對照兩日份聯絡簿（各完整六行大字）">
-            📅 雙日模式
-          </button>
-          <button type="button" id="btnProjMode3Days" onclick="setContactProjDaysMode('3days')" class="px-2.5 py-1 rounded-xl font-black text-xs sm:text-sm shadow-xs transition bg-white/95 text-amber-950 hover:bg-amber-100 border border-amber-300" title="三欄並排顯示三日聯絡簿">
-            📅 三日模式
-          </button>
-        </div>
-        <!-- 朝會日期與格式標籤 -->
-        <div class="flex items-center space-x-2 shrink-0">
-          <span class="text-xs font-black text-amber-950 bg-amber-300 px-2.5 py-0.5 rounded-xl border border-amber-400 shadow-2xs">
-            📅 <span id="contactProjDateDisplay">載入中</span>
-          </span>
-          <span id="contactProjModeBadge" class="text-xs font-black text-amber-200 bg-amber-950/60 px-2.5 py-0.5 rounded-xl border border-amber-500/40 shadow-2xs hidden sm:inline">
-            雙日模式 ‧ 每天六行大字格式
-          </span>
-        </div>
-      </div>
-      <!-- 第二行：橫式、直式聯絡簿排版獨立一行 -->
-      <div id="contactProjFormatRow" class="flex items-center space-x-1.5 flex-wrap pt-1 border-t border-amber-500/30 w-full">
-        <span class="text-xs font-black text-amber-300">📐 排版格式：</span>
-        <button type="button" id="btnProjFormatHorizontal" onclick="setMorningContactFormat('horizontal')" class="px-2.5 py-0.5 rounded-xl font-bold text-xs shadow-2xs transition bg-white/95 text-amber-950 hover:bg-amber-100 border border-amber-300" title="橫向長條卡片模式">
-          📄 橫式卡片
-        </button>
-        <button type="button" id="btnProjFormatVerticalRtl" onclick="setMorningContactFormat('vertical-rtl')" class="px-2.5 py-0.5 rounded-xl font-black text-xs shadow-2xs transition bg-amber-500 text-amber-950 border-2 border-amber-600" title="配合學生真實聯絡簿格式（由右至左 1~6 直行，完全對照學生手邊聯絡簿）">
-          📜 直式 (右至左)
-        </button>
-        <button type="button" id="btnProjFormatVerticalLtr" onclick="setMorningContactFormat('vertical-ltr')" class="px-2.5 py-0.5 rounded-xl font-bold text-xs shadow-2xs transition bg-white/95 text-amber-950 hover:bg-amber-100 border border-amber-300" title="直式聯絡簿格式（由左至右 1~6 直行）">
-          📜 直式 (左至右)
-        </button>
-      </div>
-    </div>
-    <!-- 中央核心區：v85 穩固堆疊黃金配置（嚴禁 flex-1 min-h-0 壓縮溢位，絕不蓋到頂部全螢幕鍵與下方打卡區！） -->
-    <div id="contactProjMainGrid" class="relative z-10 flex flex-col gap-2 my-1.5 w-full max-w-[1800px] proj-max-wrap mx-auto flex-shrink-0">
-      <!-- ★ v86 大屏全寬上下兩欄容器 (雙天與單天模式：全螢幕鎖定 100vh 單屏免滾輪全覽) ★ -->
-      <div id="contactProj2DaysContainer" class="flex flex-col gap-2 w-full">
-        <!-- 【上欄 100% 全寬】：大屏 12 字特大字聯絡簿作業看板 (全螢幕自動填滿精準剩餘高度，零重疊免滾輪) -->
-        <div class="proj-contact-top-panel w-full contact-book-board p-2 sm:p-2.5 shadow-2xl">
-          <div id="contactProjHomeworkList" class="w-full">
-            <!-- 由 ui.js 動態渲染雙天或單天對照六行特大字看板 -->
-          </div>
-        </div>
-
-        <!-- 【下欄 12 欄並列】：緊密貼合聯絡簿正下方，左側 4 欄 6×4 打卡與時鐘，右側 8 欄加大版當日重要提醒＋佳句 -->
-        <div class="proj-bottom-grid w-full grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-stretch flex-shrink-0">
-          <!-- 下欄左側 (4 cols)：大屏即時時鐘 ＋ 6×4 晨檢打卡 -->
-          <div class="proj-checkin-col lg:col-span-4 bg-slate-900/85 border-2 border-amber-500/60 rounded-2xl p-2.5 space-y-1.5 shadow-xl backdrop-blur-md flex flex-col justify-between">
-            <div class="flex items-center justify-between bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-400 px-3 py-1 rounded-xl text-amber-950 font-black gap-2 flex-wrap">
-              <div class="flex items-center space-x-1.5 text-xs">
-                <span>⏰</span>
-                <span>朝會時鐘</span>
-                <span id="contactProjClockBadge" class="text-[10px] bg-amber-950/15 px-1.5 py-0.5 rounded-full">07:40 晨檢截止</span>
-              </div>
-              <div id="contactProjectionLiveClock" class="font-digital text-2xl sm:text-3xl font-black tracking-wider leading-none">07:30:00</div>
-            </div>
-            <div class="flex items-center justify-between text-[11px] font-bold text-amber-200/90 px-0.5">
-              <span id="contactProjClockDateText">📅 載入中...</span>
-              <div class="flex items-center space-x-1.5">
-                <span id="contactProjCountdownNotice" class="font-black text-amber-300">🔔 請盡速完成打卡</span>
-                <button type="button" id="btnProjCheckInGuardStatus" onclick="openCheckInGuardModal()" class="text-[10px] bg-amber-400/20 hover:bg-amber-400/35 text-amber-300 font-black px-2 py-0.5 rounded-full border border-amber-400/40 transition cursor-pointer" title="防家長提前代打卡保護設定與教室打卡機授權（需導師密碼）">
-                  🔒 防代打卡
-                </button>
-              </div>
-            </div>
-            <!-- 27 位座號打卡網格 (6×4 格式 grid-cols-6) -->
-            <div id="contactProjCheckInGrid" class="grid grid-cols-6 gap-1.5">
-              <!-- 由 ui.js 動態渲染 1 ~ 27 號 6×4 大按鈕 -->
-            </div>
-            <!-- 打卡狀態圖例說明 -->
-            <div class="pt-1 border-t border-slate-700/80 flex flex-wrap items-center justify-between gap-1 text-[11px] font-bold">
-              <span class="text-emerald-400 flex items-center space-x-1"><span>🟢</span><span>準時</span></span>
-              <span class="text-amber-300 flex items-center space-x-1"><span>🟡</span><span>遲到</span></span>
-              <span class="text-rose-400 flex items-center space-x-1"><span>🔴</span><span>未到</span></span>
-              <span class="text-purple-300 flex items-center space-x-1"><span>🏖️</span><span>請假</span></span>
-              <span class="text-slate-400 hidden sm:inline">6×4 即時觸控打卡</span>
-            </div>
-          </div>
-
-          <!-- 下欄右側 (8 cols)：🔔 早自修和重要提醒 ＋ 小小兵每週佳句 (v86：全螢幕同屏免滾輪大字顯示) -->
-          <div class="proj-reminder-col lg:col-span-8 bg-gradient-to-r from-amber-100 to-yellow-100 border-2 border-amber-400 p-3 sm:p-4 rounded-2xl space-y-2 shadow-md flex flex-col justify-between">
-            <div class="proj-reminder-top">
-              <div class="flex items-center justify-between pb-1.5 border-b border-amber-300/80 mb-1.5 gap-2 flex-wrap">
-                <div class="flex items-center space-x-2 text-amber-950 font-black text-lg sm:text-2xl lg:text-3xl flex-wrap gap-y-1">
-                  <span>🔔 早自修和重要提醒：</span>
-                  <div class="inline-flex items-center space-x-1 bg-white/90 border border-amber-400 rounded-xl px-2 py-0.5 text-xs sm:text-sm font-black shadow-2xs">
-                    <button type="button" onclick="adjustReminderViewDate(-1)" class="w-6 h-6 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 flex items-center justify-center" title="前一天">◀</button>
-                    <input type="date" id="projReminderViewDatePicker" onchange="setReminderViewDate(this.value)" class="bg-transparent text-amber-950 font-black text-xs sm:text-sm cursor-pointer focus:outline-none max-w-[130px]" title="選擇早自修提醒檢視日期">
-                    <span id="projReminderViewWeekdayBadge" class="text-xs text-amber-800 bg-amber-200/80 px-1.5 py-0.5 rounded-md hidden sm:inline"></span>
-                    <button type="button" onclick="adjustReminderViewDate(1)" class="w-6 h-6 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 flex items-center justify-center" title="後一天">▶</button>
-                    <button type="button" onclick="resetReminderViewDateToToday()" class="px-1.5 py-0.5 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 text-xs font-black" title="回到今日">今日</button>
-                  </div>
-                </div>
-                <button type="button" onclick="openEditRemindersModal()" class="px-2.5 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs sm:text-sm border border-amber-500 shadow-2xs flex items-center space-x-1 transition hover:scale-105 active:scale-95" title="編輯目前所選日期的早自修與重要提醒">
-                  <span>✏️ 編輯此日</span>
-                </button>
-              </div>
-              <ul id="contactProjReminderList" class="space-y-1.5 text-3xl sm:text-4xl lg:text-5xl font-black text-amber-900 list-none pl-0 max-h-[250px] overflow-y-auto pr-1">
-                <!-- 動態渲染當日提醒項目 (大屏特大字展示) -->
-              </ul>
-            </div>
-            <!-- 🧚‍♀️ 仙女有話說 (v90：大屏單雙日，有內容時才顯示，無則隱藏不佔空間) -->
-            <div id="contactProjFairyNoteBox" class="hidden bg-gradient-to-r from-pink-50 via-rose-50 to-amber-50 border-2 border-pink-300 px-3.5 py-2 rounded-xl shadow-2xs">
-              <div class="flex items-start space-x-2 text-2xl sm:text-3xl lg:text-4xl font-black leading-snug">
-                <span class="text-pink-700 shrink-0">仙女：</span>
-                <span id="contactProjFairyNoteText" class="text-rose-950 whitespace-pre-wrap break-words flex-1"></span>
-              </div>
-            </div>
-            <!-- 小小兵每週佳句 (v90：無預設佳句，有輸入才顯示於最下方) -->
-            <div id="contactProjQueenMottoBox" class="hidden bg-white/90 border-2 border-amber-300 px-3.5 py-2 rounded-xl text-center shadow-2xs">
-              <p id="contactProjQueenMotto" class="text-xl sm:text-2xl lg:text-3xl font-black text-amber-950 leading-snug"></p>
-            </div>
-          </div>
-        </div>
-      <!-- 關閉 contactProj2DaysContainer -->
-      </div>
-      <!-- ★ 大屏三天並排上下兩欄容器 (v86：全螢幕 100vh 單屏免滾輪全覽＋12字直式聯絡簿＋下方 6×4 打卡與當日重要提醒) ★ -->
-      <div id="contactProj3DaysContainer" class="hidden flex flex-col gap-2 w-full">
-        <!-- 【上欄】：三天並排 100% 全寬作業大屏看板 -->
-        <div class="proj-contact-top-panel contact-book-board p-2 sm:p-2.5 space-y-1 shadow-2xl w-full contact-3days-board">
-          <div class="proj-3days-banner flex items-center justify-between pb-1 border-b border-amber-300/80">
-            <span class="text-xs sm:text-sm font-black text-amber-900 flex items-center space-x-1.5">
-              <span>✍️ 聯絡簿三天作業抄寫項目 (三天並排 ‧ 每天六行特大字)</span>
-              <span class="text-[10px] text-amber-800 font-bold bg-amber-200/80 px-2 py-0.5 rounded-md">大屏全寬特大字・後排清晰</span>
-            </span>
-            <span class="text-[11px] font-bold text-amber-800 hidden sm:inline">
-              📜 照實體聯絡簿直行由右至左認真抄寫
-            </span>
-          </div>
-          <div id="contactProjHomeworkList3Days">
-            <!-- 由 ui.js 動態渲染三欄作業 -->
-          </div>
-        </div>
-        <!-- 【下欄】：左側 6×4 打卡 + 時鐘 (4 cols)，右側加大版早自修和重要提醒 + 佳句 (8 cols) -->
-        <div class="proj-bottom-grid w-full grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-stretch flex-shrink-0">
-          <!-- 左側打卡與時鐘 (4 cols) -->
-          <div class="proj-checkin-col lg:col-span-4 bg-slate-900/85 border-2 border-amber-500/60 rounded-2xl p-2.5 sm:p-3 space-y-2 shadow-xl backdrop-blur-md flex flex-col justify-between">
-            <div class="flex items-center justify-between bg-gradient-to-r from-amber-500 to-amber-600 p-2 rounded-xl text-amber-950 font-black">
-              <div class="flex items-center space-x-1.5 text-xs">
-                <span>⏰</span>
-                <span>朝會時鐘</span>
-                <span id="contactProjClockBadge3Days" class="text-[10px] bg-amber-950/15 px-1.5 py-0.5 rounded-full">07:40 晨檢截止</span>
-              </div>
-              <div id="contactProjClockDisplay3Days" class="font-digital text-xl sm:text-2xl font-black">07:30:00</div>
-              <div class="flex items-center space-x-1 text-xs">
-                <span id="contactProjCheckedCount3Days" class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full border border-emerald-300">0 / 27 人</span>
-              </div>
-            </div>
-            <!-- 6×4 打卡網格 -->
-            <div id="contactProjCheckInGrid3Days" class="grid grid-cols-6 gap-1.5">
-              <!-- 由 ui.js 動態渲染 27 位小小兵 -->
-            </div>
-            <div class="flex items-center justify-between text-[10px] sm:text-[11px] font-bold text-amber-200 pt-1 border-t border-slate-700/80">
-              <span class="text-emerald-400">🟢 準時</span>
-              <span class="text-amber-300">🟡 遲到</span>
-              <span class="text-rose-400">🔴 未到</span>
-              <span class="text-purple-300">🏖️ 請假</span>
-              <span class="text-slate-400 hidden sm:inline">6×4 即時觸控打卡</span>
-            </div>
-          </div>
-          <!-- 右側提醒與佳句 (8 cols) -->
-          <div class="proj-reminder-col lg:col-span-8 bg-gradient-to-r from-amber-100 to-yellow-100 border-2 border-amber-400 p-3 sm:p-4 rounded-2xl space-y-2 shadow-md flex flex-col justify-between">
-            <div class="proj-reminder-top">
-              <div class="flex items-center justify-between pb-1.5 border-b border-amber-300/80 mb-1.5 gap-2 flex-wrap">
-                <div class="flex items-center space-x-1.5 text-amber-950 font-black text-base sm:text-xl lg:text-2xl flex-wrap gap-y-1">
-                  <span>🔔 早自修和重要提醒：</span>
-                  <div class="inline-flex items-center space-x-1 bg-white/90 border border-amber-400 rounded-xl px-1.5 py-0.5 text-xs font-black shadow-2xs">
-                    <button type="button" onclick="adjustReminderViewDate(-1)" class="w-5 h-5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 flex items-center justify-center" title="前一天">◀</button>
-                    <input type="date" id="projReminderViewDatePicker3Days" onchange="setReminderViewDate(this.value)" class="bg-transparent text-amber-950 font-black text-xs cursor-pointer focus:outline-none max-w-[120px]" title="選擇早自修提醒檢視日期">
-                    <span id="projReminderViewWeekdayBadge3Days" class="text-[10px] text-amber-800 bg-amber-200/80 px-1 py-0.5 rounded-md hidden sm:inline"></span>
-                    <button type="button" onclick="adjustReminderViewDate(1)" class="w-5 h-5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 flex items-center justify-center" title="後一天">▶</button>
-                    <button type="button" onclick="resetReminderViewDateToToday()" class="px-1.5 py-0.5 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 text-[10px] font-black" title="回到今日">今日</button>
-                  </div>
-                </div>
-                <div class="flex items-center space-x-2">
-                  <button type="button" onclick="openEditRemindersModal()" class="px-2 py-0.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-amber-950 font-black text-xs border border-amber-500 shadow-2xs flex items-center space-x-1 transition hover:scale-105 active:scale-95" title="編輯目前所選日期的早自修與重要提醒">
-                    <span>✏️ 編輯此日</span>
-                  </button>
-                </div>
-              </div>
-              <ul id="contactProjReminderList3Days" class="space-y-1.5 text-3xl sm:text-4xl lg:text-5xl font-black text-amber-900 list-none pl-0 max-h-[245px] overflow-y-auto pr-1">
-                <!-- 動態渲染當日提醒 (大屏特大字展示) -->
-              </ul>
-            </div>
-            <!-- 🧚‍♀️ 仙女有話說 (v90：大屏三日，有內容時才顯示，無則隱藏不佔空間) -->
-            <div id="contactProjFairyNoteBox3Days" class="hidden bg-gradient-to-r from-pink-50 via-rose-50 to-amber-50 border-2 border-pink-300 px-3.5 py-2 rounded-xl shadow-2xs">
-              <div class="flex items-start space-x-2 text-2xl sm:text-3xl lg:text-4xl font-black leading-snug">
-                <span class="text-pink-700 shrink-0">仙女：</span>
-                <span id="contactProjFairyNoteText3Days" class="text-rose-950 whitespace-pre-wrap break-words flex-1"></span>
-              </div>
-            </div>
-            <!-- 小小兵每週佳句 (v90：無預設佳句，有輸入才顯示於最下方) -->
-            <div id="contactProjQueenMottoBox3Days" class="hidden bg-white/90 border-2 border-amber-300 px-3.5 py-2 rounded-xl text-center shadow-2xs">
-              <p id="contactProjQueenMotto3Days" class="text-xl sm:text-2xl lg:text-3xl font-black text-amber-950 leading-snug"></p>
-            </div>
-          </div>
-        </div>
-      </div>
-    <!-- 關閉 contactProjMainGrid -->
-    </div>
-  </div>
+  <!-- v153：已移除聯絡簿專屬大屏投影看板，聯絡簿統一使用頂部全螢幕功能 -->
   <!-- MODAL: 🍎 紅蘋果集點榜 ‧ 大屏全螢幕投影看板 (Points Leaderboard Big Screen Projection) -->
   <!-- 藍天白雲朝氣明亮背景・左右可愛小插圖・5*5+2 一屏全覽超大字體 -->
   <div id="pointsProjectionModal" class="hidden fixed inset-0 z-[99999] flex flex-col p-3 sm:p-5 text-slate-800 overflow-y-auto" style="position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; z-index: 99999 !important; background: linear-gradient(135deg, #38bdf8 0%, #7dd3fc 20%, #e0f2fe 40%, #fef08a 65%, #fde047 85%, #f59e0b 100%) !important;">
@@ -4441,12 +4217,12 @@
             <span>遲到覲見</span>
             <span class="text-[10px] opacity-80 font-normal">加愛班卡</span>
           </button>
-          <button type="button" onclick="changeMorningAttendanceStatus('leave')" class="p-3 rounded-xl bg-rose-500 hover:bg-rose-400 text-white shadow-xs flex flex-col items-center justify-center space-y-1 transition">
-            <span class="text-lg">🏖️</span>
+          <button type="button" onclick="changeMorningAttendanceStatus('leave')" class="p-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-white shadow-xs flex flex-col items-center justify-center space-y-1 transition">
+            <span class="text-lg">🟣</span>
             <span>告假在府</span>
             <span class="text-[10px] opacity-80 font-normal">請假休養</span>
           </button>
-          <button type="button" onclick="changeMorningAttendanceStatus('uncheck')" class="p-3 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 shadow-xs flex flex-col items-center justify-center space-y-1 transition">
+          <button type="button" onclick="changeMorningAttendanceStatus('uncheck')" class="p-3 rounded-xl bg-red-600 hover:bg-red-500 text-white shadow-xs flex flex-col items-center justify-center space-y-1 transition">
             <span class="text-lg">🔴</span>
             <span>清除打卡</span>
             <span class="text-[10px] opacity-80 font-normal">設為未到</span>
@@ -6195,6 +5971,214 @@
   </div>
 
   <!-- ====================================================================== -->
+  <!-- v154: 全站跨介面懸浮潔牙登記表 (比照懸浮大時鐘可拖曳、縮放、穿透全螢幕，版面與 6×4 打卡一致) -->
+  <!-- ====================================================================== -->
+  <div id="globalToothBrushingWidget" class="hidden global-tooth-brushing-widget tooth-widget-size-md" role="region" aria-label="懸浮潔牙登記表" data-widget-size="md">
+    <div id="globalToothBrushingHeader" class="global-tooth-header" title="按住拖曳可移動潔牙登記表至螢幕任何位置">
+      <div class="flex items-center space-x-1.5 min-w-0">
+        <span class="text-base">🦷</span>
+        <span class="text-xs sm:text-sm font-black text-sky-100 truncate tracking-wide">小小兵潔牙登記表</span>
+        <span id="floatingToothBrushingCount" class="font-mono text-[11px] font-black bg-emerald-500/25 text-emerald-200 border border-emerald-300/60 px-2 py-0.2 rounded-full shrink-0">0 / 27</span>
+      </div>
+      <div class="flex items-center space-x-1 shrink-0">
+        <button type="button" onclick="cycleFloatingToothBrushingSize(-1)" class="global-clock-ctrl-btn" title="縮小懸浮潔牙視窗">A-</button>
+        <button type="button" onclick="cycleFloatingToothBrushingSize(1)" class="global-clock-ctrl-btn" title="放大懸浮潔牙視窗">A+</button>
+        <button type="button" onclick="resetFloatingToothBrushingPosition()" class="global-clock-ctrl-btn" title="重設回預設位置">↺</button>
+        <button type="button" onclick="toggleFloatingToothBrushing(false)" class="global-clock-ctrl-btn global-clock-close-btn" title="隱藏懸浮潔牙登記表（可再點頂部🦷潔牙按鈕開啟）">✕</button>
+      </div>
+    </div>
+    <div class="p-2.5 sm:p-3 space-y-2 bg-gradient-to-br from-sky-50 via-white to-emerald-50/70 rounded-b-[1.05rem] text-slate-800">
+      <!-- 日期切換與快捷操作列 -->
+      <div class="flex items-center justify-between gap-1.5 flex-wrap">
+        <div class="inline-flex items-center space-x-1 bg-white border border-sky-300 rounded-lg px-1.5 py-0.5 text-[11px] font-black text-sky-950 shadow-2xs">
+          <button type="button" onclick="adjustToothBrushingDate(-1)" class="w-5 h-5 rounded bg-sky-100 hover:bg-sky-200 flex items-center justify-center cursor-pointer" title="前一天">◀</button>
+          <input type="date" id="floatingToothBrushingDatePicker" onchange="setToothBrushingActiveDate(this.value)" class="bg-transparent text-sky-950 font-black text-[11px] cursor-pointer focus:outline-none max-w-[108px]" title="切換潔牙登記日期">
+          <button type="button" onclick="adjustToothBrushingDate(1)" class="w-5 h-5 rounded bg-sky-100 hover:bg-sky-200 flex items-center justify-center cursor-pointer" title="後一天">▶</button>
+          <button type="button" onclick="resetToothBrushingDateToToday()" class="px-1.5 py-0.2 rounded bg-sky-200 hover:bg-sky-300 text-sky-950 text-[10px] font-black cursor-pointer">今日</button>
+        </div>
+        <div class="flex items-center space-x-1">
+          <button type="button" onclick="confirmMarkAllToothBrushed()" class="px-2 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-black shadow-2xs cursor-pointer transition" title="一鍵將未請假全班設為已潔牙">✅ 全班已潔牙</button>
+          <button type="button" onclick="confirmClearDayToothBrushing()" class="px-2 py-0.5 rounded-lg bg-slate-200 hover:bg-rose-100 text-slate-700 hover:text-rose-800 border border-slate-300 text-[10px] font-black cursor-pointer transition" title="清除當日潔牙登記">🔄 重設</button>
+        </div>
+      </div>
+      <!-- 與晨檢打卡完全相同之 6×4 座號網格 -->
+      <div id="floatingToothBrushingGrid" class="grid grid-cols-6 gap-1.5">
+        <!-- 由 renderFloatingToothBrushingWidget() 動態渲染 1~27+ 號 -->
+      </div>
+      <!-- 狀態圖例 -->
+      <div class="pt-1.5 border-t border-sky-200 flex items-center justify-between flex-wrap gap-1 text-[10px] sm:text-[11px] font-bold">
+        <span class="text-emerald-700 font-black">🟢 已潔牙</span>
+        <span class="text-amber-700 font-black">🟡 忘帶牙刷</span>
+        <span class="text-red-700 font-black">🔴 未潔牙</span>
+        <span class="text-purple-700 font-black">🟣 請假</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- v154: 潔牙狀態快速更改彈窗 (比照晨檢打卡快改視窗) -->
+  <!-- ====================================================================== -->
+  <div id="toothBrushingChangeModal" class="hidden fixed inset-0 z-[2147483645] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="parchment-card max-w-sm w-full p-5 sm:p-6 rounded-2xl shadow-2xl border-2 border-sky-400 space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-sky-300">
+        <div>
+          <span class="text-xs font-bold text-sky-800">🦷 潔牙登記狀態快速更改</span>
+          <h3 id="toothModalStudentTitle" class="text-lg font-black text-slate-900">01號 王小明</h3>
+        </div>
+        <button type="button" onclick="closeToothBrushingChangeModal()" class="w-8 h-8 rounded-full bg-white/80 hover:bg-rose-100 text-slate-700 hover:text-rose-700 flex items-center justify-center border border-sky-300 transition shadow-xs cursor-pointer">✕</button>
+      </div>
+      <div class="text-xs font-bold text-slate-700 bg-sky-50 p-2.5 rounded-xl border border-sky-200 flex items-center justify-between">
+        <span>目前潔牙狀態：</span>
+        <span id="toothModalCurrentStatus" class="font-black text-sm text-emerald-700">🟢 已潔牙</span>
+      </div>
+      <div class="grid grid-cols-2 gap-2 text-xs font-black">
+        <button type="button" onclick="changeToothBrushingStatusFromModal('brushed')" class="p-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs flex flex-col items-center justify-center space-y-1 transition cursor-pointer">
+          <span class="text-lg">🟢</span>
+          <span>已完成潔牙</span>
+          <span class="text-[10px] opacity-85 font-normal">記錄現在時間</span>
+        </button>
+        <button type="button" onclick="changeToothBrushingStatusFromModal('forgot')" class="p-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-amber-950 shadow-xs flex flex-col items-center justify-center space-y-1 transition cursor-pointer">
+          <span class="text-lg">🟡</span>
+          <span>忘帶潔牙用具</span>
+          <span class="text-[10px] opacity-85 font-normal">提醒明天記得帶</span>
+        </button>
+        <button type="button" onclick="changeToothBrushingStatusFromModal('leave')" class="p-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-white shadow-xs flex flex-col items-center justify-center space-y-1 transition cursor-pointer">
+          <span class="text-lg">🟣</span>
+          <span>今日請假</span>
+          <span class="text-[10px] opacity-85 font-normal">免計潔牙</span>
+        </button>
+        <button type="button" onclick="changeToothBrushingStatusFromModal('uncheck')" class="p-3 rounded-xl bg-red-600 hover:bg-red-500 text-white shadow-xs flex flex-col items-center justify-center space-y-1 transition cursor-pointer">
+          <span class="text-lg">🔴</span>
+          <span>清除紀錄</span>
+          <span class="text-[10px] opacity-85 font-normal">恢復未潔牙</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- v154: 課堂工具 ‧ 🗓️ 倒數日期管理與全螢幕看板彈窗 (#dateCountdownModal) -->
+  <!-- ====================================================================== -->
+  <div id="dateCountdownModal" class="hidden fixed inset-0 z-[72] bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="parchment-card max-w-2xl w-full p-5 sm:p-6 space-y-4 shadow-2xl border-2 border-indigo-400 my-auto max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-indigo-300/80 pb-3 gap-2 flex-wrap">
+        <div class="flex items-center space-x-2">
+          <span class="text-2xl">🗓️</span>
+          <div>
+            <h3 class="text-lg sm:text-xl font-black text-indigo-950 leading-tight">班級重要倒數日期</h3>
+            <p class="text-[11px] font-bold text-indigo-800/80">段考、校外教學、運動會、休業式自動天數倒數（雲端同步）</p>
+          </div>
+        </div>
+        <div class="flex items-center space-x-1.5">
+          <button type="button" id="btnToggleFloatingCountdown" onclick="toggleFloatingDateCountdown()" class="px-2.5 py-1 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-950 border border-indigo-400 text-xs font-black transition cursor-pointer" title="在所有頁面開啟／隱藏懸浮倒數卡">📌 懸浮顯示</button>
+          <button type="button" id="btnDateCountdownFullscreen" data-fullscreen-toggle="dateCountdownModal" onclick="toggleFullscreen(document.getElementById('dateCountdownModal'))" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 text-xs font-black flex items-center space-x-1 transition cursor-pointer" title="切換倒數日期全螢幕看板">
+            <span class="fs-icon">⛶</span>
+            <span class="fs-label">全螢幕</span>
+          </button>
+          <button type="button" onclick="closeDateCountdownModal()" class="w-8 h-8 rounded-xl bg-white hover:bg-rose-100 text-slate-700 hover:text-rose-700 border border-slate-300 font-black flex items-center justify-center transition cursor-pointer" title="關閉 (Esc)">✕</button>
+        </div>
+      </div>
+
+      <!-- 主角大字倒數焦點看板 -->
+      <div id="dateCountdownHeroCard" class="rounded-2xl p-5 sm:p-6 text-center border-2 border-indigo-300 bg-gradient-to-br from-indigo-600 via-sky-600 to-indigo-700 text-white shadow-lg space-y-2">
+        <!-- 由 renderDateCountdownUI() 動態渲染 -->
+      </div>
+
+      <!-- 新增／編輯倒數日期表單 -->
+      <form id="dateCountdownForm" onsubmit="submitDateCountdownForm(event)" class="bg-white/90 rounded-2xl border-2 border-indigo-200 p-3.5 sm:p-4 space-y-3">
+        <input type="hidden" id="dateCountdownEditId" value="">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <span id="dateCountdownFormTitle" class="text-xs sm:text-sm font-black text-indigo-950">➕ 新增重要倒數事件</span>
+          <div class="flex flex-wrap gap-1">
+            <button type="button" onclick="applyDateCountdownQuickPreset('📝','期中考','rose')" class="px-2 py-0.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-300 text-[11px] font-black cursor-pointer">📝 期中考</button>
+            <button type="button" onclick="applyDateCountdownQuickPreset('📚','期末考','rose')" class="px-2 py-0.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-300 text-[11px] font-black cursor-pointer">📚 期末考</button>
+            <button type="button" onclick="applyDateCountdownQuickPreset('🚌','校外教學','emerald')" class="px-2 py-0.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-[11px] font-black cursor-pointer">🚌 校外教學</button>
+            <button type="button" onclick="applyDateCountdownQuickPreset('🏃','運動會','amber')" class="px-2 py-0.5 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-black cursor-pointer">🏃 運動會</button>
+            <button type="button" onclick="applyDateCountdownQuickPreset('🎓','休業式','purple')" class="px-2 py-0.5 rounded-full bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-300 text-[11px] font-black cursor-pointer">🎓 休業式</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 text-xs">
+          <div class="sm:col-span-2">
+            <label class="block font-bold text-slate-700 mb-1">圖示</label>
+            <select id="dateCountdownIconInput" class="w-full px-2 py-2 rounded-xl border border-indigo-300 bg-white font-black text-center">
+              <option value="🎯">🎯</option>
+              <option value="📝">📝</option>
+              <option value="📚">📚</option>
+              <option value="🚌">🚌</option>
+              <option value="🏃">🏃</option>
+              <option value="🎓">🎓</option>
+              <option value="🎉">🎉</option>
+              <option value="🏆">🏆</option>
+              <option value="🌟">🌟</option>
+            </select>
+          </div>
+          <div class="sm:col-span-5">
+            <label class="block font-bold text-slate-700 mb-1">事件名稱 *</label>
+            <input type="text" id="dateCountdownTitleInput" required maxlength="30" placeholder="例：期末考、校外教學、休業式" class="w-full px-3 py-2 rounded-xl border border-indigo-300 bg-white font-black text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          </div>
+          <div class="sm:col-span-5">
+            <label class="block font-bold text-slate-700 mb-1">目標日期 *</label>
+            <input type="date" id="dateCountdownDateInput" required class="w-full px-3 py-2 rounded-xl border border-indigo-300 bg-white font-black text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-400 cursor-pointer">
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 text-xs items-end">
+          <div class="sm:col-span-4">
+            <label class="block font-bold text-slate-700 mb-1">主題色系</label>
+            <select id="dateCountdownColorInput" class="w-full px-2.5 py-2 rounded-xl border border-indigo-300 bg-white font-bold">
+              <option value="indigo">💙 皇家靛藍</option>
+              <option value="rose">❤️ 考前衝刺紅</option>
+              <option value="amber">💛 暖陽金黃</option>
+              <option value="emerald">💚 郊遊翡翠綠</option>
+              <option value="purple">💜 夢幻紫羅蘭</option>
+            </select>
+          </div>
+          <div class="sm:col-span-5">
+            <label class="block font-bold text-slate-700 mb-1">備註鼓勵語（選填）</label>
+            <input type="text" id="dateCountdownNoteInput" maxlength="60" placeholder="例：每天複習一單元，加油！" class="w-full px-3 py-2 rounded-xl border border-indigo-300 bg-white font-bold text-slate-800">
+          </div>
+          <div class="sm:col-span-3 flex items-center space-x-1.5">
+            <button type="submit" id="btnSubmitDateCountdown" class="flex-1 py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black shadow transition cursor-pointer">➕ 新增</button>
+            <button type="button" id="btnCancelDateCountdownEdit" onclick="resetDateCountdownForm()" class="hidden py-2 px-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-black cursor-pointer">取消</button>
+          </div>
+        </div>
+      </form>
+
+      <!-- 已建立之所有倒數日期清單 -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between text-xs font-black text-indigo-950">
+          <span>📋 已設定的倒數日期清單：</span>
+          <span id="dateCountdownTotalBadge" class="bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full">共 0 項</span>
+        </div>
+        <div id="dateCountdownListContainer" class="space-y-2 max-h-[30vh] overflow-y-auto pr-1">
+          <!-- 由 renderDateCountdownUI() 動態渲染 -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- v154: 全站跨介面懸浮倒數日期小卡 (#globalDateCountdownWidget，比照大時鐘可拖曳與穿透全螢幕) -->
+  <!-- ====================================================================== -->
+  <div id="globalDateCountdownWidget" class="hidden global-date-countdown-widget countdown-widget-size-md" role="region" aria-label="懸浮倒數日期" data-widget-size="md">
+    <div id="globalDateCountdownHeader" class="global-countdown-header" title="按住拖曳可移動倒數日期卡至螢幕任何位置">
+      <div class="flex items-center space-x-1.5 min-w-0">
+        <span id="floatingCountdownIcon" class="text-sm">🗓️</span>
+        <span id="floatingCountdownTitle" class="text-xs font-black text-indigo-100 truncate">重要倒數</span>
+      </div>
+      <div class="flex items-center space-x-1 shrink-0">
+        <button type="button" onclick="openDateCountdownModal()" class="global-clock-ctrl-btn" title="管理／切換倒數日期">⚙️</button>
+        <button type="button" onclick="cycleFloatingDateCountdownSize(-1)" class="global-clock-ctrl-btn" title="縮小字體">A-</button>
+        <button type="button" onclick="cycleFloatingDateCountdownSize(1)" class="global-clock-ctrl-btn" title="放大字體">A+</button>
+        <button type="button" onclick="toggleFloatingDateCountdown(false)" class="global-clock-ctrl-btn global-clock-close-btn" title="隱藏懸浮倒數日期">✕</button>
+      </div>
+    </div>
+    <div onclick="openDateCountdownModal()" class="px-4 py-2.5 text-center cursor-pointer space-y-0.5" title="點擊開啟倒數日期管理看板">
+      <div id="floatingCountdownDaysText" class="floating-countdown-days font-black leading-none">尚未設定</div>
+      <div id="floatingCountdownSubMeta" class="text-[11px] font-bold text-indigo-200/90 truncate">點擊新增倒數事件</div>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
   <!-- v125: 快捷加扣分「點選＋輸入號碼」批次套用彈窗 (比照作業點交介面) -->
   <!-- ====================================================================== -->
   <div id="presetBatchPointsModal" class="hidden fixed inset-0 z-[82] bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
@@ -6308,8 +6292,8 @@
     </div>
   </div>
   <!-- 核心資料邏輯與介面控制器 (加入版本號確保即時更新防快取) -->
-  <script src="app.js?v=20261210_v151"></script>
-  <script src="ui.js?v=20261210_v151"></script>
+  <script src="app.js?v=20261210_v155"></script>
+  <script src="ui.js?v=20261210_v155"></script>
   <!-- 導師指示：永久全域封鎖右下角任何同步、接收或自動更新通知 -->
   <script>
     (function() {
@@ -7344,7 +7328,7 @@
               : safeEscape(typeof window.formatContactPageNumbers === 'function' ? window.formatContactPageNumbers(text) : text);
             return '<div class="flex items-center space-x-2.5 py-2 px-3 rounded-xl bg-white/95 border-2 border-amber-300 shadow-2xs transition hover:border-amber-500 min-h-[3.2rem]">' +
               '<span class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-500 text-amber-950 flex items-center justify-center text-lg sm:text-xl font-black shrink-0 shadow-2xs border border-amber-500/40">' + slotIdx + '</span>' +
-              '<span class="' + textFit + ' font-black text-slate-900 tracking-wide leading-tight whitespace-nowrap overflow-hidden text-ellipsis flex-1">' + htmlText + '</span>' +
+              '<span class="contact-hw-text-horizontal ' + textFit + ' font-black text-slate-900 tracking-wide leading-tight whitespace-nowrap overflow-hidden text-ellipsis flex-1">' + htmlText + '</span>' +
               '</div>';
           } else {
             return '<div class="flex items-center space-x-2.5 py-2 px-3 rounded-xl bg-amber-50/50 border-2 border-dashed border-amber-200/80 min-h-[3.2rem]">' +

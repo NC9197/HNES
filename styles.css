@@ -126,18 +126,18 @@ body {
   transform: scale(0.96);
 }
 
-/* 未打卡/缺席狀態 (紅燈，高對比粉白底，紅邊框，醒目警示) */
+/* 未打卡/缺席狀態 (v152：預設鮮明紅色，待學生到校打卡後再轉為綠色準時或黃色遲到) */
 .seat-uncheck,
 .seat-absent {
-  background: #fff5f5;
-  border: 2px solid #f87171;
-  color: #b91c1c;
-  box-shadow: 0 2px 6px rgba(239, 68, 68, 0.15);
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  border: 2px solid #fca5a5;
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(220, 38, 38, 0.35);
 }
 .seat-uncheck:hover,
 .seat-absent:hover {
-  border-color: #ef4444;
-  background: #fee2e2;
+  border-color: #fecaca;
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
 }
 
 /* 準時在朝狀態 (清亮翡翠綠，高對比) */
@@ -156,12 +156,16 @@ body {
   box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
 }
 
-/* 告假請假狀態 (淡雅粉紅) */
+/* 告假請假狀態 (v152：優雅紫羅蘭色，與紅色未到／綠色準時／黃色遲到清楚區隔，不使用紅色) */
 .seat-leave {
-  background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
-  border: 2px solid #fda4af;
+  background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+  border: 2px solid #c4b5fd;
   color: #ffffff;
-  box-shadow: 0 4px 12px rgba(244, 63, 94, 0.35);
+  box-shadow: 0 4px 12px rgba(124, 58, 237, 0.35);
+}
+.seat-leave:hover {
+  background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
+  border-color: #ddd6fe;
 }
 
 /* 聯絡簿大螢幕黑板質地 (暖黃高對比白板卷軸) */
@@ -809,12 +813,12 @@ body {
   border-color: #f59e0b;
 }
 .att-roster-card.att-card-leave {
-  background: linear-gradient(180deg, #fff1f2 0%, #ffe4e6 100%);
-  border-color: #fb7185;
+  background: linear-gradient(180deg, #f5f3ff 0%, #ede9fe 100%);
+  border-color: #8b5cf6;
 }
 .att-roster-card.att-card-uncheck {
-  background: linear-gradient(180deg, #ffffff 0%, #fff7f7 100%);
-  border-color: #fca5a5;
+  background: linear-gradient(180deg, #fee2e2 0%, #fecaca 100%);
+  border-color: #ef4444;
 }
 .att-roster-card.att-card-holiday {
   background: linear-gradient(180deg, #eef2ff 0%, #e0e7ff 100%);
@@ -893,13 +897,13 @@ body {
   color: #ffffff;
 }
 .att-time-badge.is-leave {
-  background: #e11d48;
+  background: #7c3aed;
   color: #ffffff;
 }
 .att-time-badge.is-uncheck {
-  background: #fee2e2;
-  color: #b91c1c;
-  border: 1px solid #fca5a5;
+  background: #dc2626;
+  color: #ffffff;
+  border: 1px solid #b91c1c;
 }
 .att-time-badge.is-holiday {
   background: #4f46e5;
@@ -3647,6 +3651,107 @@ body.is-page-fullscreen .global-big-clock-widget:not(.hidden),
 .global-clock-size-xl .global-clock-digits { font-size: 5.35rem; }
 
 /* ============================================================================
+   ★ v154：全站跨介面懸浮潔牙登記表 (#globalToothBrushingWidget) 與懸浮倒數日期 (#globalDateCountdownWidget)
+   ============================================================================ */
+.global-tooth-brushing-widget {
+  position: fixed !important;
+  top: 96px;
+  left: 18px;
+  z-index: 2147483638 !important;
+  width: 390px;
+  max-width: calc(100vw - 20px);
+  background: #ffffff;
+  border: 2.5px solid #0284c7;
+  border-radius: 1.25rem;
+  box-shadow: 0 20px 48px rgba(2, 132, 199, 0.35), 0 0 0 3px rgba(56, 189, 248, 0.22);
+  user-select: none;
+  transition: box-shadow 0.2s ease, width 0.15s ease;
+}
+.global-tooth-brushing-widget.tooth-widget-size-sm { width: 325px; }
+.global-tooth-brushing-widget.tooth-widget-size-md { width: 395px; }
+.global-tooth-brushing-widget.tooth-widget-size-lg { width: 470px; }
+.global-tooth-brushing-widget.tooth-widget-size-lg .checkin-seat-btn { height: 2.9rem !important; }
+.global-tooth-brushing-widget.tooth-widget-size-lg .checkin-seat-btn span { font-size: 1.35rem !important; }
+
+.global-tooth-brushing-widget:not(.hidden),
+body.is-page-fullscreen .global-tooth-brushing-widget:not(.hidden),
+:fullscreen .global-tooth-brushing-widget:not(.hidden) {
+  position: fixed !important;
+  display: block !important;
+  z-index: 2147483638 !important;
+  pointer-events: auto !important;
+}
+.global-tooth-brushing-widget.is-dragging {
+  box-shadow: 0 26px 60px rgba(2, 132, 199, 0.5), 0 0 0 4px rgba(56, 189, 248, 0.55);
+  cursor: grabbing !important;
+}
+.global-tooth-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0.7rem;
+  background: linear-gradient(135deg, #0369a1 0%, #0284c7 60%, #0ea5e9 100%);
+  border-top-left-radius: 1.05rem;
+  border-top-right-radius: 1.05rem;
+  cursor: grab;
+  touch-action: none;
+}
+.global-tooth-header:active { cursor: grabbing; }
+
+.global-date-countdown-widget {
+  position: fixed !important;
+  top: 215px;
+  right: 18px;
+  z-index: 2147483639 !important;
+  min-width: 210px;
+  max-width: min(360px, calc(100vw - 20px));
+  background: linear-gradient(145deg, rgba(30, 27, 75, 0.96) 0%, rgba(49, 46, 129, 0.96) 55%, rgba(30, 58, 138, 0.97) 100%);
+  border: 2.5px solid #818cf8;
+  border-radius: 1.25rem;
+  box-shadow: 0 18px 44px rgba(30, 27, 75, 0.45), 0 0 0 3px rgba(129, 140, 248, 0.25);
+  color: #ffffff;
+  user-select: none;
+  touch-action: none;
+  transition: box-shadow 0.2s ease;
+}
+.global-date-countdown-widget:not(.hidden),
+body.is-page-fullscreen .global-date-countdown-widget:not(.hidden),
+:fullscreen .global-date-countdown-widget:not(.hidden) {
+  position: fixed !important;
+  display: block !important;
+  z-index: 2147483639 !important;
+  pointer-events: auto !important;
+}
+.global-countdown-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  padding: 0.35rem 0.65rem;
+  border-bottom: 1px solid rgba(165, 180, 252, 0.35);
+  background: rgba(129, 140, 248, 0.2);
+  border-top-left-radius: 1.05rem;
+  border-top-right-radius: 1.05rem;
+  cursor: grab;
+}
+.global-countdown-header:active { cursor: grabbing; }
+.global-date-countdown-widget.countdown-widget-size-sm .floating-countdown-days { font-size: 1.55rem; color: #fde047; }
+.global-date-countdown-widget.countdown-widget-size-md .floating-countdown-days { font-size: 2.25rem; color: #fde047; }
+.global-date-countdown-widget.countdown-widget-size-lg .floating-countdown-days { font-size: 3.15rem; color: #fde047; }
+
+#dateCountdownModal:fullscreen,
+#dateCountdownModal:-webkit-full-screen {
+  background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #1e3a8a 100%) !important;
+  padding: 2rem !important;
+  overflow-y: auto !important;
+}
+#dateCountdownModal:fullscreen > div {
+  max-width: 960px !important;
+  max-height: none !important;
+}
+
+/* ============================================================================
    ★ v125：藍天綠地動態漫步萌寵公園 & 6 大節日主題場景動畫 (.zoo-park-stage)
    ============================================================================ */
 .zoo-park-stage {
@@ -4764,11 +4869,16 @@ body.is-page-fullscreen #petEvolutionCinemaModal:not(.hidden),
 }
 
 .monopoly-pet-token.is-red .monopoly-pet-nameplate {
-  border-color: #f43f5e;
+  background: #ffe4e6;
+  border: 2px solid #e11d48;
+  color: #881337;
+  box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.28), 0 3px 8px rgba(190, 18, 60, 0.25);
 }
 
 .monopoly-pet-token.is-yellow .monopoly-pet-nameplate {
-  border-color: #f59e0b;
+  background: #fef3c7;
+  border: 2px solid #f59e0b;
+  color: #78350f;
 }
 
 .monopoly-pet-empty-whisper {
@@ -5068,4 +5178,90 @@ body.is-page-fullscreen #morningBoardView #contactFairyNoteBox > div,
 body.is-page-fullscreen #morningBoardView #contactFairyNoteBox3Days > div {
   font-size: clamp(1.35rem, 3.05vh, 2.85rem) !important;
   line-height: 1.2 !important;
+}
+
+/* ============================================================================
+   ★ v155：聯絡簿字體再稍稍放大加清（一般／全螢幕／單雙日／三日／直式與橫式同步優化，日期等大） ★
+   ============================================================================ */
+/* 1. 一般模式直式聯絡簿（單／雙日）：由 1.95~2.2rem 升級至 2.18~2.48rem，直欄微調留裕度不切字 */
+#morningBoardView .contact-vertical-board.has-side-date .contact-vertical-col,
+#morningBoardView .contact-vertical-board.has-side-date .contact-vertical-date-col {
+  height: 370px !important;
+  min-height: 370px !important;
+  max-height: 370px !important;
+}
+#morningBoardView .contact-vertical-board.has-side-date .contact-vertical-text,
+#morningBoardView .contact-vertical-board.has-side-date .contact-vdate-text {
+  font-size: 2.18rem !important;
+  line-height: 1.06 !important;
+  letter-spacing: 0.015em !important;
+}
+@media (min-width: 640px) {
+  #morningBoardView .contact-vertical-board.has-side-date .contact-vertical-col,
+  #morningBoardView .contact-vertical-board.has-side-date .contact-vertical-date-col {
+    height: 390px !important;
+    min-height: 390px !important;
+    max-height: 390px !important;
+  }
+  #morningBoardView .contact-vertical-board.has-side-date .contact-vertical-text,
+  #morningBoardView .contact-vertical-board.has-side-date .contact-vdate-text {
+    font-size: 2.32rem !important;
+  }
+}
+@media (min-width: 1024px) {
+  #morningBoardView .contact-vertical-board.has-side-date .contact-vertical-col,
+  #morningBoardView .contact-vertical-board.has-side-date .contact-vertical-date-col {
+    height: 410px !important;
+    min-height: 410px !important;
+    max-height: 410px !important;
+  }
+  #morningBoardView .contact-vertical-board.has-side-date .contact-vertical-text,
+  #morningBoardView .contact-vertical-board.has-side-date .contact-vdate-text {
+    font-size: 2.48rem !important;
+  }
+}
+
+/* 三日模式一般視圖直式字體與日期同步放大 */
+#morningBoardView .contact-3days-board .contact-vertical-board.has-side-date .contact-vertical-col,
+#morningBoardView .contact-3days-board .contact-vertical-board.has-side-date .contact-vertical-date-col {
+  height: 365px !important;
+  min-height: 365px !important;
+  max-height: 365px !important;
+}
+#morningBoardView .contact-3days-board .contact-vertical-board.has-side-date .contact-vertical-text,
+#morningBoardView .contact-3days-board .contact-vertical-board.has-side-date .contact-vdate-text {
+  font-size: 2.08rem !important;
+  line-height: 1.06 !important;
+}
+
+/* 2. 全螢幕模式直式聯絡簿：鎖定 100% 貼齊上欄並放大字體至 4.25vh（最高 3.75rem），後排極清晰 */
+body.is-page-fullscreen #morningBoardView .contact-vertical-board.has-side-date .contact-vertical-col,
+body.is-page-fullscreen #morningBoardView .contact-vertical-board.has-side-date .contact-vertical-date-col,
+body.is-page-fullscreen #morningBoardView .contact-3days-board .contact-vertical-board.has-side-date .contact-vertical-col,
+body.is-page-fullscreen #morningBoardView .contact-3days-board .contact-vertical-board.has-side-date .contact-vertical-date-col {
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+}
+body.is-page-fullscreen #morningBoardView .contact-vertical-board.has-side-date .contact-vertical-text,
+body.is-page-fullscreen #morningBoardView .contact-vertical-board.has-side-date .contact-vdate-text {
+  font-size: clamp(2.25rem, 4.65vh, 3.85rem) !important;
+  line-height: 1.04 !important;
+}
+body.is-page-fullscreen #morningBoardView .contact-3days-board .contact-vertical-board.has-side-date .contact-vertical-text,
+body.is-page-fullscreen #morningBoardView .contact-3days-board .contact-vertical-board.has-side-date .contact-vdate-text {
+  font-size: clamp(1.85rem, 4.05vh, 3.25rem) !important;
+  line-height: 1.04 !important;
+}
+
+/* 3. 橫式聯絡簿卡片字體同步微幅放大（一般與全螢幕） */
+#morningBoardView #contactHomeworkList .contact-hw-text-horizontal,
+#morningBoardView #contactHomeworkList3Days .contact-hw-text-horizontal {
+  font-size: clamp(1.55rem, 2.2vw, 2.25rem) !important;
+  line-height: 1.3 !important;
+}
+body.is-page-fullscreen #morningBoardView #contactHomeworkList .contact-hw-text-horizontal,
+body.is-page-fullscreen #morningBoardView #contactHomeworkList3Days .contact-hw-text-horizontal {
+  font-size: clamp(1.65rem, 3.25vh, 2.85rem) !important;
+  line-height: 1.25 !important;
 }

@@ -822,7 +822,7 @@ class KingdomStore {
     }
     const prev = this._lastSavedSnapshot;
     const STAMP_KEYS = [
-      'students', 'attendance', 'attendanceDayNotes', 'homework', 'deletedHomeworkIds',
+      'students', 'attendance', 'attendanceDayNotes', 'toothBrushing', 'dateCountdowns', 'homework', 'deletedHomeworkIds',
       'contactBook', 'contactBookHistory', 'pointLogs',
       'pointPresets', 'homeworkPresets', 'behaviorReasons',
       'alarmPresets', 'classAlarms', 'timerPresets', 'bellSchedule', 'reminderPresets', 'deletedReminderPresetIds', 'leaveReasonPresets', 'attendanceDayNotePresets', 'breakBellConfig', 'checkInGuard', 'fairyWhiteboard', 'liveBroadcast',
@@ -964,7 +964,7 @@ class KingdomStore {
     const base = this._lastSyncedSnapshot;
     const cur = this.data || {};
     const DIFF_KEYS = [
-      'students', 'attendance', 'attendanceDayNotes', 'homework', 'deletedHomeworkIds',
+      'students', 'attendance', 'attendanceDayNotes', 'toothBrushing', 'dateCountdowns', 'homework', 'deletedHomeworkIds',
       'contactBook', 'contactBookHistory', 'pointLogs',
       'pointPresets', 'homeworkPresets', 'behaviorReasons',
       'alarmPresets', 'classAlarms', 'timerPresets', 'bellSchedule', 'reminderPresets', 'deletedReminderPresetIds', 'leaveReasonPresets', 'attendanceDayNotePresets', 'breakBellConfig', 'checkInGuard', 'fairyWhiteboard', 'liveBroadcast',
@@ -1809,6 +1809,46 @@ class KingdomStore {
       attendanceDayNotes: ((protectLocalUnsynced && localDiff.changedFields.includes('attendanceDayNotes')) || !remoteFieldWinsByTs('attendanceDayNotes'))
         ? (local.attendanceDayNotes || remote.attendanceDayNotes || {})
         : (isRemoteNewer ? (remote.attendanceDayNotes || local.attendanceDayNotes || {}) : (local.attendanceDayNotes || remote.attendanceDayNotes || {})),
+      toothBrushing: (() => {
+        const localTb = (local.toothBrushing && typeof local.toothBrushing === 'object' && !Array.isArray(local.toothBrushing)) ? local.toothBrushing : {};
+        const remoteTopTb = (remote.toothBrushing && typeof remote.toothBrushing === 'object' && !Array.isArray(remote.toothBrushing)) ? remote.toothBrushing : {};
+        const remoteMirrorTb = (remote.fairyWhiteboard && remote.fairyWhiteboard._toothBrushingMirror && typeof remote.fairyWhiteboard._toothBrushingMirror === 'object') ? remote.fairyWhiteboard._toothBrushingMirror : {};
+        const mergedTb = {};
+        const allDates = new Set([...Object.keys(localTb), ...Object.keys(remoteTopTb), ...Object.keys(remoteMirrorTb)]);
+        const localProtected = Boolean(protectLocalUnsynced && localDiff.changedFields.includes('toothBrushing'));
+        allDates.forEach(dateKey => {
+          const lDay = (localTb[dateKey] && typeof localTb[dateKey] === 'object') ? localTb[dateKey] : {};
+          const rDay = Object.assign({},
+            (remoteMirrorTb[dateKey] && typeof remoteMirrorTb[dateKey] === 'object') ? remoteMirrorTb[dateKey] : {},
+            (remoteTopTb[dateKey] && typeof remoteTopTb[dateKey] === 'object') ? remoteTopTb[dateKey] : {}
+          );
+          const mergedDay = {};
+          const allKeys = new Set([...Object.keys(lDay), ...Object.keys(rDay)]);
+          allKeys.forEach(sk => {
+            const lr = lDay[sk];
+            const rr = rDay[sk];
+            if (lr && !rr) { mergedDay[sk] = lr; return; }
+            if (!lr && rr) { mergedDay[sk] = rr; return; }
+            const lTs = Number(lr && lr.updatedAt) || 0;
+            const rTs = Number(rr && rr.updatedAt) || 0;
+            if (rTs > lTs && !(localProtected && lTs >= rTs)) mergedDay[sk] = rr;
+            else if (lTs > rTs) mergedDay[sk] = lr;
+            else mergedDay[sk] = (localProtected || !remoteFieldWinsByTs('toothBrushing')) ? lr : rr;
+          });
+          if (Object.keys(mergedDay).length > 0) mergedTb[dateKey] = mergedDay;
+        });
+        return mergedTb;
+      })(),
+      dateCountdowns: (() => {
+        const localCd = Array.isArray(local.dateCountdowns) ? local.dateCountdowns : [];
+        const remoteTopCd = Array.isArray(remote.dateCountdowns) ? remote.dateCountdowns : null;
+        const remoteMirrorCd = (remote.fairyWhiteboard && Array.isArray(remote.fairyWhiteboard._dateCountdownsMirror)) ? remote.fairyWhiteboard._dateCountdownsMirror : null;
+        const remoteCd = (remoteTopCd && remoteTopCd.length > 0) ? remoteTopCd : (remoteMirrorCd || remoteTopCd || []);
+        if ((protectLocalUnsynced && localDiff.changedFields.includes('dateCountdowns')) || !remoteFieldWinsByTs('dateCountdowns')) {
+          return localCd.length > 0 ? localCd : remoteCd;
+        }
+        return remoteCd;
+      })(),
       homework: mergedHomework,
       deletedHomeworkIds: Array.from(mergedDeletedHwIds).slice(-200),
       contactBook: mergedContactBook,
@@ -2104,6 +2144,33 @@ class KingdomStore {
     // --- 簽到打卡純淨全手動模式 (絕不自動預設打卡，並自動跳過週末與國定假日，避免產生假 0% 出席紀錄) ---
     if (!parsed.attendanceDayNotes || typeof parsed.attendanceDayNotes !== 'object' || Array.isArray(parsed.attendanceDayNotes)) {
       parsed.attendanceDayNotes = {};
+    }
+    // ★ v154：潔牙登記表 (toothBrushing) 與倒數日期 (dateCountdowns) 正規化與舊版 GAS 鏡像相容 ★
+    if (!parsed.toothBrushing || typeof parsed.toothBrushing !== 'object' || Array.isArray(parsed.toothBrushing)) {
+      parsed.toothBrushing = {};
+    }
+    if (parsed.fairyWhiteboard && parsed.fairyWhiteboard._toothBrushingMirror && typeof parsed.fairyWhiteboard._toothBrushingMirror === 'object') {
+      Object.entries(parsed.fairyWhiteboard._toothBrushingMirror).forEach(([dKey, dObj]) => {
+        if (!dObj || typeof dObj !== 'object') return;
+        if (!parsed.toothBrushing[dKey]) parsed.toothBrushing[dKey] = {};
+        Object.entries(dObj).forEach(([sk, rec]) => {
+          const curRec = parsed.toothBrushing[dKey][sk];
+          if (!curRec || (Number(rec && rec.updatedAt) || 0) > (Number(curRec && curRec.updatedAt) || 0)) {
+            parsed.toothBrushing[dKey][sk] = rec;
+          }
+        });
+      });
+    }
+    if (!Array.isArray(parsed.dateCountdowns)) {
+      parsed.dateCountdowns = (parsed.fairyWhiteboard && Array.isArray(parsed.fairyWhiteboard._dateCountdownsMirror))
+        ? parsed.fairyWhiteboard._dateCountdownsMirror.slice()
+        : [];
+    } else if (parsed.dateCountdowns.length === 0 && parsed.fairyWhiteboard && Array.isArray(parsed.fairyWhiteboard._dateCountdownsMirror) && parsed.fairyWhiteboard._dateCountdownsMirror.length > 0) {
+      const ftCd = Number(parsed.fieldTimestamps && parsed.fieldTimestamps.dateCountdowns) || 0;
+      const mirrorTs = Number(parsed.fairyWhiteboard._dateCountdownsMirrorUpdatedAt) || 0;
+      if (mirrorTs > ftCd) {
+        parsed.dateCountdowns = parsed.fairyWhiteboard._dateCountdownsMirror.slice();
+      }
     }
     if (!parsed.attendance || typeof parsed.attendance !== 'object') {
       parsed.attendance = {};
@@ -2444,6 +2511,8 @@ class KingdomStore {
       students: JSON.parse(JSON.stringify(DEFAULT_STUDENTS_27)),
       attendance: {},
       attendanceDayNotes: {},
+      toothBrushing: {},
+      dateCountdowns: [],
       homework: [],
       deletedHomeworkIds: ['1', '2', '3'],
       homeworkPresets: initHwPresets,
@@ -2593,6 +2662,8 @@ class KingdomStore {
       contactBookHistory: {},
       attendance: {},
       attendanceDayNotes: {},
+      toothBrushing: {},
+      dateCountdowns: [],
       homework: [],
       deletedHomeworkIds: ['1', '2', '3'],
       pointLogs: [],
@@ -4914,6 +4985,256 @@ class KingdomStore {
       window.KingdomApp.cloudSync.push({ silent: true, force: true });
     }
     return nextBc;
+  }
+
+  // =========================================================================
+  // ★ v154：潔牙登記表 (toothBrushing) 與 倒數日期 (dateCountdowns) 核心存取引擎 ★
+  // =========================================================================
+  _syncToothBrushingMirror() {
+    if (!this.data) return;
+    if (!this.data.fairyWhiteboard || typeof this.data.fairyWhiteboard !== 'object') {
+      this.data.fairyWhiteboard = { title: '宣布事項', content: '', theme: 'pink', fontSize: 44, textAlign: 'center', textColor: '#4a2c2a', pinToTop: false, updatedAt: 0 };
+    }
+    const tb = (this.data.toothBrushing && typeof this.data.toothBrushing === 'object') ? this.data.toothBrushing : {};
+    const recentKeys = Object.keys(tb).sort().slice(-7);
+    const mirror = {};
+    recentKeys.forEach(dk => { mirror[dk] = tb[dk]; });
+    this.data.fairyWhiteboard._toothBrushingMirror = mirror;
+  }
+
+  _syncDateCountdownsMirror(nowTs) {
+    if (!this.data) return;
+    if (!this.data.fairyWhiteboard || typeof this.data.fairyWhiteboard !== 'object') {
+      this.data.fairyWhiteboard = { title: '宣布事項', content: '', theme: 'pink', fontSize: 44, textAlign: 'center', textColor: '#4a2c2a', pinToTop: false, updatedAt: 0 };
+    }
+    this.data.fairyWhiteboard._dateCountdownsMirror = Array.isArray(this.data.dateCountdowns) ? this.data.dateCountdowns.slice() : [];
+    this.data.fairyWhiteboard._dateCountdownsMirrorUpdatedAt = nowTs || Date.now();
+  }
+
+  getToothBrushingDay(dateStr) {
+    const dKey = dateStr || getTodayDateString();
+    if (!this.data.toothBrushing || typeof this.data.toothBrushing !== 'object') {
+      this.data.toothBrushing = {};
+    }
+    return this.data.toothBrushing[dKey] || {};
+  }
+
+  getStudentToothBrushingRecord(studentId, dateStr) {
+    const dKey = dateStr || getTodayDateString();
+    const st = (this.data.students || []).find(s => String(s.id) === String(studentId) || String(s.seatNo) === String(studentId));
+    const canonicalId = st ? st.id : studentId;
+    const seatNo = st ? st.seatNo : null;
+    const dayMap = this.getToothBrushingDay(dKey);
+    const explicitRec = dayMap[canonicalId] || (seatNo !== null ? dayMap[seatNo] : null) || null;
+    if (explicitRec && explicitRec.status) {
+      if (explicitRec.status === 'uncheck') return null;
+      return explicitRec;
+    }
+    // 若無明確潔牙紀錄但當日出缺席為「請假」，自動顯示為紫色請假！
+    const attDay = (this.data.attendance && this.data.attendance[dKey]) || {};
+    const attRec = attDay[canonicalId] || (seatNo !== null ? attDay[seatNo] : null) || null;
+    if (attRec && attRec.status === 'leave') {
+      return { status: 'leave', time: '', autoFromAttendance: true };
+    }
+    return null;
+  }
+
+  setStudentToothBrushingStatus(studentId, status, { dateStr = '', timeStr = '', saveQuietly = false } = {}) {
+    const dKey = dateStr || getTodayDateString();
+    const st = (this.data.students || []).find(s => String(s.id) === String(studentId) || String(s.seatNo) === String(studentId));
+    const canonicalId = st ? st.id : studentId;
+    const seatNo = st ? st.seatNo : null;
+    if (!this.data.toothBrushing || typeof this.data.toothBrushing !== 'object') {
+      this.data.toothBrushing = {};
+    }
+    if (!this.data.toothBrushing[dKey] || typeof this.data.toothBrushing[dKey] !== 'object') {
+      this.data.toothBrushing[dKey] = {};
+    }
+    const nowTs = (typeof this.getSyncedNow === 'function') ? this.getSyncedNow() : Date.now();
+    const now = new Date();
+    const hhmm = timeStr || `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const validStatus = ['brushed', 'forgot', 'leave', 'uncheck'].includes(status) ? status : 'uncheck';
+    this.data.toothBrushing[dKey][canonicalId] = {
+      status: validStatus,
+      time: (validStatus === 'brushed' || validStatus === 'forgot') ? hhmm : '',
+      updatedAt: nowTs
+    };
+    if (seatNo !== null && String(seatNo) !== String(canonicalId) && this.data.toothBrushing[dKey][seatNo] !== undefined) {
+      delete this.data.toothBrushing[dKey][seatNo];
+    }
+    this._syncToothBrushingMirror();
+    if (!saveQuietly) {
+      if (!this.data.fieldTimestamps || typeof this.data.fieldTimestamps !== 'object') this.data.fieldTimestamps = {};
+      this.data.fieldTimestamps.toothBrushing = nowTs;
+      this.save('更新潔牙登記');
+      if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync && typeof window.KingdomApp.cloudSync.push === 'function') {
+        window.KingdomApp.cloudSync.push({ silent: true, force: true });
+      }
+    }
+    return this.data.toothBrushing[dKey][canonicalId];
+  }
+
+  markAllToothBrushed(dateStr) {
+    const dKey = dateStr || getTodayDateString();
+    const now = new Date();
+    const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    (this.data.students || []).forEach(st => {
+      const cur = this.getStudentToothBrushingRecord(st.id, dKey);
+      if (cur && cur.status === 'leave') return;
+      this.setStudentToothBrushingStatus(st.id, 'brushed', { dateStr: dKey, timeStr: hhmm, saveQuietly: true });
+    });
+    const nowTs = (typeof this.getSyncedNow === 'function') ? this.getSyncedNow() : Date.now();
+    if (!this.data.fieldTimestamps || typeof this.data.fieldTimestamps !== 'object') this.data.fieldTimestamps = {};
+    this.data.fieldTimestamps.toothBrushing = nowTs;
+    this.save('一鍵全班已潔牙');
+    if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync && typeof window.KingdomApp.cloudSync.push === 'function') {
+      window.KingdomApp.cloudSync.push({ silent: true, force: true });
+    }
+  }
+
+  clearDayToothBrushing(dateStr) {
+    const dKey = dateStr || getTodayDateString();
+    (this.data.students || []).forEach(st => {
+      this.setStudentToothBrushingStatus(st.id, 'uncheck', { dateStr: dKey, saveQuietly: true });
+    });
+    const nowTs = (typeof this.getSyncedNow === 'function') ? this.getSyncedNow() : Date.now();
+    if (!this.data.fieldTimestamps || typeof this.data.fieldTimestamps !== 'object') this.data.fieldTimestamps = {};
+    this.data.fieldTimestamps.toothBrushing = nowTs;
+    this.save('重設當日潔牙登記');
+    if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync && typeof window.KingdomApp.cloudSync.push === 'function') {
+      window.KingdomApp.cloudSync.push({ silent: true, force: true });
+    }
+  }
+
+  getDateCountdowns() {
+    if (!Array.isArray(this.data.dateCountdowns)) this.data.dateCountdowns = [];
+    return this.data.dateCountdowns;
+  }
+
+  calculateDateCountdownInfo(targetDateStr, fromDateStr) {
+    const baseStr = fromDateStr || getTodayDateString();
+    const parseLocal = (s) => {
+      const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return null;
+      return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 0, 0, 0, 0);
+    };
+    const dFrom = parseLocal(baseStr);
+    const dTo = parseLocal(targetDateStr);
+    if (!dFrom || !dTo) {
+      return { valid: false, calendarDays: 0, schoolDays: 0, weekday: '', status: 'invalid' };
+    }
+    const diffMs = dTo.getTime() - dFrom.getTime();
+    const calendarDays = Math.round(diffMs / 86400000);
+    const weekDays = ['日', '一', '二', '三', '四', '五', '六'];
+    const weekday = weekDays[dTo.getDay()] || '';
+    let schoolDays = 0;
+    if (calendarDays > 0) {
+      const cursor = new Date(dFrom.getTime());
+      for (let i = 1; i <= calendarDays; i++) {
+        cursor.setDate(cursor.getDate() + 1);
+        const wd = cursor.getDay();
+        if (wd !== 0 && wd !== 6) schoolDays++;
+      }
+    }
+    const status = calendarDays > 0 ? 'upcoming' : (calendarDays === 0 ? 'today' : 'past');
+    return { valid: true, calendarDays, schoolDays, weekday, status };
+  }
+
+  getPrimaryDateCountdown() {
+    const list = this.getDateCountdowns();
+    if (list.length === 0) return null;
+    const pinned = list.find(item => item && item.pinned);
+    if (pinned) return pinned;
+    const today = getTodayDateString();
+    const upcoming = list
+      .filter(item => item && item.targetDate && item.targetDate >= today)
+      .sort((a, b) => String(a.targetDate).localeCompare(String(b.targetDate)));
+    if (upcoming.length > 0) return upcoming[0];
+    return list.slice().sort((a, b) => String(b.targetDate || '').localeCompare(String(a.targetDate || '')))[0];
+  }
+
+  addDateCountdown({ title, targetDate, icon = '🎯', color = 'indigo', pinned = false, note = '' } = {}) {
+    const cleanTitle = String(title || '').trim();
+    const cleanDate = String(targetDate || '').trim();
+    if (!cleanTitle || !/^\d{4}-\d{2}-\d{2}$/.test(cleanDate)) return null;
+    const list = this.getDateCountdowns();
+    const nowTs = (typeof this.getSyncedNow === 'function') ? this.getSyncedNow() : Date.now();
+    const shouldPin = Boolean(pinned) || list.length === 0;
+    if (shouldPin) {
+      list.forEach(item => { if (item) item.pinned = false; });
+    }
+    const item = {
+      id: `cd_${nowTs}_${Math.random().toString(36).slice(2, 6)}`,
+      title: cleanTitle,
+      targetDate: cleanDate,
+      icon: String(icon || '🎯').trim() || '🎯',
+      color: ['indigo', 'amber', 'rose', 'emerald', 'sky', 'purple'].includes(color) ? color : 'indigo',
+      pinned: shouldPin,
+      note: String(note || '').trim(),
+      createdAt: nowTs,
+      updatedAt: nowTs
+    };
+    list.push(item);
+    this._syncDateCountdownsMirror(nowTs);
+    if (!this.data.fieldTimestamps || typeof this.data.fieldTimestamps !== 'object') this.data.fieldTimestamps = {};
+    this.data.fieldTimestamps.dateCountdowns = nowTs;
+    this.save('新增倒數日期');
+    if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync && typeof window.KingdomApp.cloudSync.push === 'function') {
+      window.KingdomApp.cloudSync.push({ silent: true, force: true });
+    }
+    return item;
+  }
+
+  updateDateCountdown(id, patch = {}) {
+    const list = this.getDateCountdowns();
+    const idx = list.findIndex(item => item && String(item.id) === String(id));
+    if (idx < 0) return null;
+    const nowTs = (typeof this.getSyncedNow === 'function') ? this.getSyncedNow() : Date.now();
+    const cur = list[idx];
+    if (patch.pinned === true) {
+      list.forEach(item => { if (item) item.pinned = false; });
+    }
+    const next = Object.assign({}, cur, {
+      title: patch.title !== undefined ? (String(patch.title).trim() || cur.title) : cur.title,
+      targetDate: (patch.targetDate && /^\d{4}-\d{2}-\d{2}$/.test(String(patch.targetDate).trim())) ? String(patch.targetDate).trim() : cur.targetDate,
+      icon: patch.icon !== undefined ? (String(patch.icon).trim() || cur.icon || '🎯') : cur.icon,
+      color: (patch.color && ['indigo', 'amber', 'rose', 'emerald', 'sky', 'purple'].includes(patch.color)) ? patch.color : (cur.color || 'indigo'),
+      pinned: patch.pinned !== undefined ? Boolean(patch.pinned) : Boolean(cur.pinned),
+      note: patch.note !== undefined ? String(patch.note).trim() : (cur.note || ''),
+      updatedAt: nowTs
+    });
+    list[idx] = next;
+    this._syncDateCountdownsMirror(nowTs);
+    if (!this.data.fieldTimestamps || typeof this.data.fieldTimestamps !== 'object') this.data.fieldTimestamps = {};
+    this.data.fieldTimestamps.dateCountdowns = nowTs;
+    this.save('更新倒數日期');
+    if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync && typeof window.KingdomApp.cloudSync.push === 'function') {
+      window.KingdomApp.cloudSync.push({ silent: true, force: true });
+    }
+    return next;
+  }
+
+  pinDateCountdown(id) {
+    return this.updateDateCountdown(id, { pinned: true });
+  }
+
+  deleteDateCountdown(id) {
+    const list = this.getDateCountdowns();
+    const before = list.length;
+    this.data.dateCountdowns = list.filter(item => item && String(item.id) !== String(id));
+    if (this.data.dateCountdowns.length === before) return false;
+    if (this.data.dateCountdowns.length > 0 && !this.data.dateCountdowns.some(i => i && i.pinned)) {
+      this.data.dateCountdowns[0].pinned = true;
+    }
+    const nowTs = (typeof this.getSyncedNow === 'function') ? this.getSyncedNow() : Date.now();
+    this._syncDateCountdownsMirror(nowTs);
+    if (!this.data.fieldTimestamps || typeof this.data.fieldTimestamps !== 'object') this.data.fieldTimestamps = {};
+    this.data.fieldTimestamps.dateCountdowns = nowTs;
+    this.save('刪除倒數日期');
+    if (typeof window !== 'undefined' && window.KingdomApp && window.KingdomApp.cloudSync && typeof window.KingdomApp.cloudSync.push === 'function') {
+      window.KingdomApp.cloudSync.push({ silent: true, force: true });
+    }
+    return true;
   }
 
   // ★ v114：自動修正今日與未來日期（如 12/15）於舊版建立且尚未開始點收（全班 27 人皆為未繳交、0 人已交／遲交／訂正）之作業，全面改為預設「準時已繳交 (submitted)」 ★
@@ -8822,6 +9143,8 @@ class KingdomCloudSync {
             if (typeof renderFairyWhiteboard === 'function') renderFairyWhiteboard();
             if (typeof checkAndDisplayFairyWhiteboardPopup === 'function') checkAndDisplayFairyWhiteboardPopup({ fromSync: true });
             if (typeof checkAndDisplayLiveBroadcast === 'function') checkAndDisplayLiveBroadcast({ fromSync: true });
+            if (typeof renderFloatingToothBrushingWidget === 'function') renderFloatingToothBrushingWidget();
+            if (typeof renderDateCountdownUI === 'function') renderDateCountdownUI();
             if ((isElVisible('parentView') || isElVisible('parentDashboard')) && typeof renderParentPortal === 'function') renderParentPortal();
           }
           // 徹底移除背景自動同步時彈出的右下角 Toast，保持大螢幕與操作介面極致純淨，不再干擾導師

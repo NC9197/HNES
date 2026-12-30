@@ -473,6 +473,9 @@ document.addEventListener("DOMContentLoaded", () => {
   if (typeof initGlobalBigClock === 'function') {
     initGlobalBigClock();
   }
+  if (typeof initToothBrushingAndDateCountdownWidgets === 'function') {
+    initToothBrushingAndDateCountdownWidgets();
+  }
   renderAlarmPresets();
   if (typeof updateAlarmUI === 'function') {
     updateAlarmUI();
@@ -747,18 +750,26 @@ function startMorningClock() {
       const clockNotice = document.getElementById("morningCountdownNotice");
       if (clockNotice) {
         const lateThreshold = (window.KingdomApp && window.KingdomApp.store && window.KingdomApp.store.data && window.KingdomApp.store.data.lateThreshold) || "07:40";
-        const targetHtml = (timeHM < lateThreshold)
-          ? (() => {
-              const [thH, thM] = lateThreshold.split(':').map(Number);
-              const [curH, curM] = [Number(h), Number(m)];
-              const diffM = (thH * 60 + thM) - (curH * 60 + curM);
-              return `⏱️ 距晨檢截止剩 <b class="text-amber-950 font-black">${diffM}</b> 分鐘`;
-            })()
-          : `📖 早自習抄寫聯絡簿中`;
+        const isAfternoon = (typeof getMorningPanelAutoMode === 'function') ? (getMorningPanelAutoMode() === 'brushing') : (now.getHours() >= 12);
+        const targetHtml = isAfternoon
+          ? `🦷 午間潔牙時間（12:00 已自動切換潔牙表）`
+          : ((timeHM < lateThreshold)
+            ? (() => {
+                const [thH, thM] = lateThreshold.split(':').map(Number);
+                const [curH, curM] = [Number(h), Number(m)];
+                const diffM = (thH * 60 + thM) - (curH * 60 + curM);
+                return `⏱️ 距晨檢截止剩 <b class="text-amber-950 font-black">${diffM}</b> 分鐘`;
+              })()
+            : `📖 早自習抄寫聯絡簿中`);
         if (clockNotice._lastHtml !== targetHtml) {
           clockNotice._lastHtml = targetHtml;
           clockNotice.innerHTML = targetHtml;
         }
+      }
+
+      // ★ v154：中午 12:00 跨越瞬間自動將打卡區切換為潔牙登記表（未手動覆寫時自動切換） ★
+      if (typeof checkMorningCheckInAutoSwitchAtNoon === 'function') {
+        checkMorningCheckInAutoSwitchAtNoon();
       }
     }
 
@@ -1417,7 +1428,7 @@ function renderMorningContactDayColumn(colIndex, dateStr) {
           <span class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-500 text-amber-950 flex items-center justify-center text-lg sm:text-xl font-black shrink-0 shadow-2xs border border-amber-500/40">
             ${slotIdx}
           </span>
-          <span class="${textFit} font-black text-slate-900 tracking-wide leading-tight whitespace-nowrap overflow-hidden text-ellipsis flex-1">
+          <span class="contact-hw-text-horizontal ${textFit} font-black text-slate-900 tracking-wide leading-tight whitespace-nowrap overflow-hidden text-ellipsis flex-1">
             ${formatHorizontalContactHtml(text)}
           </span>
         </div>
@@ -1508,11 +1519,106 @@ function renderMorningBoard() {
   const attendanceData = window.KingdomApp.store.data.attendance[todayStr] || {};
   const lateThreshold = window.KingdomApp.store.data.lateThreshold || "07:40";
 
-  // 1. 渲染左側 30% 打卡座號網格 (無須打勾，僅記時間與紅綠燈標示：綠燈準時、黃燈遲到、紅燈缺席、粉色請假)
+  // 1. 渲染左側 30% 打卡／潔牙座號網格 (v152/v154：12:00 前為晨檢打卡，過 12:00 自動切換為潔牙登記表，相同 6×4 版面！)
   const checkInGrid = document.getElementById("checkInGrid");
+  const panelMode = (typeof getActiveMorningCheckInPanelMode === 'function')
+    ? getActiveMorningCheckInPanelMode()
+    : ((new Date().getHours() >= 12) ? 'brushing' : 'checkin');
+  const isBrushingMode = panelMode === 'brushing';
   let checkedCount = 0;
 
+  // 同步更新打卡／潔牙模式標題、切換膠囊、圖例與按鈕顯示
+  const panelTitleEl = document.getElementById("morningCheckInPanelTitle");
+  if (panelTitleEl) {
+    panelTitleEl.innerHTML = isBrushingMode
+      ? `<span>🦷 小小兵潔牙登記表</span><span class="text-[10px] text-sky-800 font-bold">(6×4)</span>`
+      : `<span>⏱️ 小小兵晨檢打卡</span><span class="text-[10px] text-amber-800 font-bold">(6×4)</span>`;
+  }
+  const panelTitle3El = document.getElementById("morningCheckInPanelTitle3Days");
+  if (panelTitle3El) {
+    panelTitle3El.textContent = isBrushingMode ? "🦷 潔牙" : "⏰ 打卡";
+  }
+  const btnModeCi = document.getElementById("btnMorningPanelModeCheckIn");
+  const btnModeBr = document.getElementById("btnMorningPanelModeBrushing");
+  if (btnModeCi && btnModeBr) {
+    btnModeCi.className = isBrushingMode
+      ? "px-1.5 py-0.5 rounded-md text-amber-950 hover:bg-amber-300/70 transition cursor-pointer"
+      : "px-1.5 py-0.5 rounded-md bg-amber-950 text-amber-200 transition cursor-pointer";
+    btnModeBr.className = isBrushingMode
+      ? "px-1.5 py-0.5 rounded-md bg-sky-700 text-white shadow-2xs transition cursor-pointer"
+      : "px-1.5 py-0.5 rounded-md text-amber-950 hover:bg-amber-300/70 transition cursor-pointer";
+  }
+  const btnModeCi3 = document.getElementById("btnMorningPanelModeCheckIn3Days");
+  const btnModeBr3 = document.getElementById("btnMorningPanelModeBrushing3Days");
+  if (btnModeCi3 && btnModeBr3) {
+    btnModeCi3.className = isBrushingMode
+      ? "px-1 py-0.2 rounded text-amber-950 cursor-pointer"
+      : "px-1 py-0.2 rounded bg-amber-950 text-amber-200 cursor-pointer";
+    btnModeBr3.className = isBrushingMode
+      ? "px-1 py-0.2 rounded bg-sky-700 text-white cursor-pointer"
+      : "px-1 py-0.2 rounded text-amber-950 cursor-pointer";
+  }
+  const guardBtnEl = document.getElementById("btnCheckInGuardStatus");
+  const guardNoticeEl = document.getElementById("checkInGuardNoticeBar");
+  const floatBrushBtnEl = document.getElementById("btnMorningBrushingFloat");
+  if (guardBtnEl) guardBtnEl.classList.toggle("hidden", isBrushingMode);
+  if (guardNoticeEl && isBrushingMode) guardNoticeEl.classList.add("hidden");
+  if (floatBrushBtnEl) floatBrushBtnEl.classList.toggle("hidden", !isBrushingMode);
+
+  const legendHtml = isBrushingMode
+    ? `<span class="text-emerald-700 font-black">🟢 已潔牙</span>
+       <span class="text-amber-700 font-black">🟡 忘帶牙刷</span>
+       <span class="text-red-700 font-black">🔴 未潔牙</span>
+       <span class="text-purple-700 font-black">🟣 請假</span>
+       <span class="text-slate-500 hidden sm:inline">點擊座號登記潔牙</span>`
+    : `<span class="text-emerald-700 font-black">🟢 準時</span>
+       <span class="text-amber-700 font-black">🟡 遲到</span>
+       <span class="text-red-700 font-black">🔴 未到</span>
+       <span class="text-purple-700 font-black">🟣 請假</span>
+       <span class="text-slate-500 hidden sm:inline">點擊座號打卡／更改</span>`;
+  const legendEl = document.getElementById("morningCheckInLegend");
+  if (legendEl) legendEl.innerHTML = legendHtml;
+  const legend3El = document.getElementById("morningCheckInLegend3Days");
+  if (legend3El) legend3El.innerHTML = legendHtml;
+
   const renderSeatBtn = (st, isCompact) => {
+    const hClass = isCompact ? "h-9 sm:h-10" : "h-9 sm:h-10";
+    const textClass = isCompact ? "text-base sm:text-lg font-black tracking-wider leading-none" : "text-base sm:text-lg font-black tracking-wider leading-none";
+    const roundedClass = "rounded-lg";
+
+    if (isBrushingMode) {
+      const tbRec = (window.KingdomApp && window.KingdomApp.store && typeof window.KingdomApp.store.getStudentToothBrushingRecord === 'function')
+        ? window.KingdomApp.store.getStudentToothBrushingRecord(st.id, todayStr)
+        : null;
+      let statusClass = "seat-uncheck";
+      let statusBadge = "🔴 未潔牙";
+      let timeText = "";
+      if (tbRec) {
+        if (tbRec.status === 'brushed') {
+          if (!isCompact) checkedCount++;
+          statusClass = "seat-present";
+          statusBadge = "🟢 已潔牙";
+          timeText = tbRec.time || "已潔牙";
+        } else if (tbRec.status === 'forgot') {
+          statusClass = "seat-late";
+          statusBadge = "🟡 忘帶牙刷";
+          timeText = tbRec.time || "忘帶";
+        } else if (tbRec.status === 'leave') {
+          statusClass = "seat-leave";
+          statusBadge = "🟣 請假";
+          timeText = "請假";
+        }
+      }
+      return `
+        <button type="button" onclick="handleToothBrushingSeatClick(${st.id}, ${st.seatNo}, '${todayStr}')"
+          class="checkin-seat-btn ${statusClass} ${hClass} w-full ${roundedClass} text-center flex items-center justify-center border-2 transition shadow-xs hover:scale-105 active:scale-95 cursor-pointer"
+          data-seat-no="${st.seatNo}" data-panel-mode="brushing"
+          title="${st.seatNo}號 ${st.name} | ${statusBadge} ${timeText ? '(' + timeText + ')' : ''}（點擊登記潔牙／更改狀態）">
+          <span class="font-mono ${textClass}">${String(st.seatNo).padStart(2, '0')}</span>
+        </button>
+      `;
+    }
+
     const rec = attendanceData[st.id] || attendanceData[st.seatNo] || null;
     let statusClass = "seat-uncheck";
     let statusBadge = "🔴 未到";
@@ -1531,19 +1637,15 @@ function renderMorningBoard() {
         timeText = rec.checkInTime || "遲到";
       } else if (rec.status === 'leave') {
         statusClass = "seat-leave";
-        statusBadge = "🏖️ 請假";
+        statusBadge = "🟣 請假";
         timeText = "告假";
       }
     }
 
-    // v82：晨檢打卡全面採 6×4 格式 (grid-cols-6)，每列 6 號大按鈕好點擊，釋放右側寬幅給重要提醒
-    const hClass = isCompact ? "h-9 sm:h-10" : "h-9 sm:h-10";
-    const textClass = isCompact ? "text-base sm:text-lg font-black tracking-wider leading-none" : "text-base sm:text-lg font-black tracking-wider leading-none";
-    const roundedClass = "rounded-lg";
-
     return `
       <button onclick="handleMorningSeatCheckIn(${st.id}, ${st.seatNo})" 
         class="checkin-seat-btn ${statusClass} ${hClass} w-full ${roundedClass} text-center flex items-center justify-center border-2 transition shadow-xs hover:scale-105 active:scale-95"
+        data-seat-no="${st.seatNo}" data-panel-mode="checkin"
         title="${st.seatNo}號 ${st.name} | ${statusBadge} ${timeText ? '(' + timeText + ')' : ''}（點擊打卡 / 更改狀態）">
         <span class="font-mono ${textClass}">${String(st.seatNo).padStart(2, '0')}</span>
       </button>
@@ -1554,7 +1656,7 @@ function renderMorningBoard() {
     checkInGrid.innerHTML = students.map(st => renderSeatBtn(st, false)).join('');
   }
 
-  // 同步渲染三天並排模式下欄專屬 3x9 打卡網格
+  // 同步渲染三天並排模式下欄專屬 3x9 打卡／潔牙網格
   const checkInGrid3Days = document.getElementById("checkInGrid3Days");
   if (checkInGrid3Days) {
     checkInGrid3Days.innerHTML = students.map(st => renderSeatBtn(st, true)).join('');
@@ -1567,7 +1669,7 @@ function renderMorningBoard() {
   const holidayBanner = document.getElementById("morningAttendanceHolidayBanner");
   const holidayBannerText = document.getElementById("morningAttendanceHolidayText");
   if (holidayBanner) {
-    if (todaySkipInfo && todaySkipInfo.skipped) {
+    if (!isBrushingMode && todaySkipInfo && todaySkipInfo.skipped) {
       holidayBanner.classList.remove("hidden");
       if (holidayBannerText) {
         holidayBannerText.textContent = `🏖️ 今日全班免打卡：${todaySkipInfo.reasonText || '假日放假'}`;
@@ -1577,19 +1679,16 @@ function renderMorningBoard() {
     }
   }
 
-  // 更新到校人數與截止時間徽章
+  // 更新到校／已潔牙人數與截止時間徽章
+  const countText = isBrushingMode
+    ? `已潔牙 ${checkedCount} / ${students.length}`
+    : ((todaySkipInfo && todaySkipInfo.skipped && checkedCount === 0) ? `🏖️ 免打卡` : `${checkedCount} / ${students.length} 人`);
   const countBadge = document.getElementById("morningCheckedCount");
-  if (countBadge) {
-    countBadge.textContent = (todaySkipInfo && todaySkipInfo.skipped && checkedCount === 0)
-      ? `🏖️ 免打卡`
-      : `${checkedCount} / ${students.length} 人`;
-  }
+  if (countBadge) countBadge.textContent = countText;
   const countBadge3Days = document.getElementById("morningCheckedCount3Days");
-  if (countBadge3Days) {
-    countBadge3Days.textContent = (todaySkipInfo && todaySkipInfo.skipped && checkedCount === 0)
-      ? `🏖️ 免打卡`
-      : `${checkedCount} / ${students.length} 人`;
-  }
+  if (countBadge3Days) countBadge3Days.textContent = countText;
+  if (typeof updateNavToothBrushingBadge === 'function') updateNavToothBrushingBadge();
+  if (typeof renderFloatingToothBrushingWidget === 'function') renderFloatingToothBrushingWidget();
   const badge3Days = document.getElementById("morningClockBadge3Days");
   if (badge3Days) {
     badge3Days.textContent = `${lateThreshold} 晨檢截止`;
@@ -1752,7 +1851,7 @@ function renderMorningBoard() {
                 <span class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-500 text-amber-950 flex items-center justify-center text-lg sm:text-xl font-black shrink-0 shadow-2xs border border-amber-500/40">
                   ${slotIdx}
                 </span>
-                <span class="${textFit} font-black text-slate-900 tracking-wide leading-tight whitespace-nowrap overflow-hidden text-ellipsis flex-1">
+                <span class="contact-hw-text-horizontal ${textFit} font-black text-slate-900 tracking-wide leading-tight whitespace-nowrap overflow-hidden text-ellipsis flex-1">
                   ${formatHorizontalContactHtml(text)}
                 </span>
               </div>
@@ -2144,8 +2243,8 @@ function openMorningCheckInChangeModal(studentId) {
       statusEl.className = "font-black text-sm text-amber-700";
       statusEl.textContent = `🟡 遲到覲見 (${rec.checkInTime || '遲到'})`;
     } else if (rec.status === 'leave') {
-      statusEl.className = "font-black text-sm text-rose-700";
-      statusEl.textContent = `🏖️ 告假在府 (${rec.leaveType || '事假'})`;
+      statusEl.className = "font-black text-sm text-purple-700";
+      statusEl.textContent = `🟣 告假在府 (${rec.leaveType || '事假'})`;
     } else {
       statusEl.className = "font-black text-sm text-rose-700";
       statusEl.textContent = "🔴 尚未打卡 (缺席)";
@@ -3434,8 +3533,8 @@ function renderAttendanceView() {
               `}
             </div>
 
-            <div class="bg-white/90 p-2 rounded-xl border border-rose-200">
-              <span class="font-black text-rose-800 block mb-1 text-[11px]">🏖️ 告假小小兵名單 (${leaveList.length}人)：</span>
+            <div class="bg-white/90 p-2 rounded-xl border border-purple-300">
+              <span class="font-black text-purple-800 block mb-1 text-[11px]">🟣 告假小小兵名單 (${leaveList.length}人)：</span>
               ${leaveList.length === 0 ? '<span class="text-slate-400 text-[11px]">今日無小小兵請假</span>' : `
                 <div class="max-h-20 overflow-y-auto space-y-1 pr-1">
                   ${leaveList.map(item => {
@@ -3446,10 +3545,10 @@ function renderAttendanceView() {
                       ? `第 ${rec.leavePeriods ? rec.leavePeriods.join(',') : ''} 節` 
                       : '整天';
                     return `
-                      <div class="flex items-center justify-between bg-rose-50 px-1.5 py-1 rounded-lg border border-rose-200 text-[11px]">
+                      <div class="flex items-center justify-between bg-purple-50 px-1.5 py-1 rounded-lg border border-purple-200 text-[11px]">
                         <span class="font-black text-slate-800">${String(st.seatNo).padStart(2, '0')}號 ${st.name}</span>
                         <div class="flex items-center space-x-1">
-                          <span class="bg-rose-200 text-rose-900 font-bold px-1.5 py-0.5 rounded text-[10px]">${typeMap[rec.leaveType] || '事假'} (${scopeDesc})</span>
+                          <span class="bg-purple-200 text-purple-900 font-bold px-1.5 py-0.5 rounded text-[10px]">${typeMap[rec.leaveType] || '事假'} (${scopeDesc})</span>
                           <button onclick="setStudentAttendance(${st.id}, 'present')" class="text-[10px] bg-emerald-600 text-white px-1.5 py-0.5 rounded font-bold hover:bg-emerald-700">
                             銷假
                           </button>
@@ -3572,15 +3671,15 @@ function renderAttendanceView() {
                 ✅出席
               </button>
               <button type="button" onclick="openLeaveModal(${st.id})" 
-                class="py-0.5 px-1 text-[10px] font-black rounded-md ${status === 'leave' ? 'bg-rose-600 text-white shadow' : 'bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-300'} transition text-center">
-                🏖️請假
+                class="py-0.5 px-1 text-[10px] font-black rounded-md ${status === 'leave' ? 'bg-purple-600 text-white shadow' : 'bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-300'} transition text-center">
+                🟣請假
               </button>
               <button type="button" onclick="setStudentAttendance(${st.id}, 'late')" 
                 class="py-0.5 px-1 text-[10px] font-black rounded-md ${status === 'late' ? 'bg-amber-600 text-white shadow' : 'bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300'} transition text-center">
                 ⏳遲到
               </button>
               <button type="button" onclick="setStudentAttendance(${st.id}, 'uncheck')" 
-                class="py-0.5 px-1 text-[10px] font-black rounded-md ${status === 'uncheck' ? 'bg-slate-700 text-white shadow' : 'bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-800 border border-slate-300'} transition text-center" title="重設為未打卡 (未到)">
+                class="py-0.5 px-1 text-[10px] font-black rounded-md ${status === 'uncheck' ? 'bg-red-600 text-white shadow' : 'bg-red-50 hover:bg-red-100 text-red-800 border border-red-300'} transition text-center" title="重設為未打卡 (未到)">
                 🔴未到
               </button>
             </div>
@@ -3788,9 +3887,9 @@ function renderAttendanceHistoryTable() {
                   ` : `
                     <div class="flex flex-col gap-0.5 items-center text-[11px]">
                       <span class="text-emerald-700 font-bold">🟢 到校: ${pCount}</span>
-                      ${uCount > 0 ? `<span class="text-rose-600 font-bold">🔴 未到: ${uCount}</span>` : ''}
+                      ${uCount > 0 ? `<span class="text-red-600 font-bold">🔴 未到: ${uCount}</span>` : ''}
                       ${lCount > 0 ? `<span class="text-amber-700 font-bold">⏰ 遲到: ${lCount}</span>` : ''}
-                      ${aCount > 0 ? `<span class="text-rose-700 font-bold">🏖️ 請假: ${aCount}</span>` : ''}
+                      ${aCount > 0 ? `<span class="text-purple-700 font-bold">🟣 請假: ${aCount}</span>` : ''}
                     </div>
                   `}
                 </td>
@@ -3812,9 +3911,9 @@ function renderAttendanceHistoryTable() {
                   ${leaveStudents.length > 0 ? `
                     <div class="flex flex-wrap gap-1">
                       ${leaveStudents.map(ls => `
-                        <span class="inline-flex items-center bg-rose-50 border border-rose-300 text-rose-900 px-2 py-0.5 rounded text-[11px] font-bold">
+                        <span class="inline-flex items-center bg-purple-50 border border-purple-300 text-purple-900 px-2 py-0.5 rounded text-[11px] font-bold">
                           <span>${escapeAttHtml(ls.name)}</span>
-                          <span class="ml-1 text-[10px] text-rose-700">${escapeAttHtml(ls.type)}${escapeAttHtml(ls.period)}</span>
+                          <span class="ml-1 text-[10px] text-purple-700">${escapeAttHtml(ls.type)}${escapeAttHtml(ls.period)}</span>
                         </span>
                       `).join('')}
                     </div>
@@ -4120,11 +4219,11 @@ function setLeaveScope(scope) {
   const periodBox = document.getElementById("periodSelectionBox");
 
   if (scope === 'full_day') {
-    btnFull.className = "py-2 px-3 rounded-lg border font-bold text-center bg-rose-600 text-white border-rose-700 shadow";
+    btnFull.className = "py-2 px-3 rounded-lg border font-bold text-center bg-purple-600 text-white border-purple-700 shadow";
     btnPeriods.className = "py-2 px-3 rounded-lg border font-bold text-center bg-white text-slate-700 border-amber-300";
     periodBox.classList.add("hidden");
   } else {
-    btnPeriods.className = "py-2 px-3 rounded-lg border font-bold text-center bg-rose-600 text-white border-rose-700 shadow";
+    btnPeriods.className = "py-2 px-3 rounded-lg border font-bold text-center bg-purple-600 text-white border-purple-700 shadow";
     btnFull.className = "py-2 px-3 rounded-lg border font-bold text-center bg-white text-slate-700 border-amber-300";
     periodBox.classList.remove("hidden");
     renderPeriodChips();
@@ -14116,7 +14215,7 @@ function renderContactProjectionView() {
 
   if (projCheckInGrid) {
     projCheckInGrid.innerHTML = students.map(st => {
-      const rec = attendanceData[st.id] || null;
+      const rec = attendanceData[st.id] || attendanceData[st.seatNo] || null;
       let statusClass = "seat-uncheck";
       let statusBadge = "🔴 未到";
       let timeText = "";
@@ -14134,7 +14233,7 @@ function renderContactProjectionView() {
           timeText = rec.checkInTime || "遲到";
         } else if (rec.status === 'leave') {
           statusClass = "seat-leave";
-          statusBadge = "🏖️ 請假";
+          statusBadge = "🟣 請假";
           timeText = "告假";
         }
       }
@@ -14250,7 +14349,7 @@ function renderContactProjectionView() {
     const projCheckInGrid3Days = document.getElementById("contactProjCheckInGrid3Days");
     if (projCheckInGrid3Days) {
       projCheckInGrid3Days.innerHTML = students.map(st => {
-        const rec = attendanceData[st.id] || null;
+        const rec = attendanceData[st.id] || attendanceData[st.seatNo] || null;
         let statusClass = "seat-uncheck";
         let statusBadge = "🔴 未到";
         let timeText = "";
@@ -14266,7 +14365,7 @@ function renderContactProjectionView() {
             timeText = rec.checkInTime || "遲到";
           } else if (rec.status === 'leave') {
             statusClass = "seat-leave";
-            statusBadge = "🏖️ 請假";
+            statusBadge = "🟣 請假";
             timeText = "告假";
           }
         }
@@ -15014,12 +15113,12 @@ function renderParentDashboardContent() {
     const scopeDesc = todayAtt.leaveScope === 'periods' 
       ? `請假節數：第 ${todayAtt.leavePeriods ? todayAtt.leavePeriods.join(', ') : ''} 節` 
       : '整天請假';
-    attendanceBox.className = "p-4 rounded-xl border-2 border-rose-300 bg-rose-50 flex items-center space-x-3";
+    attendanceBox.className = "p-4 rounded-xl border-2 border-purple-300 bg-purple-50 flex items-center space-x-3";
     attendanceBox.innerHTML = `
-      <div class="text-3xl">🏖️</div>
+      <div class="text-3xl">🟣</div>
       <div>
-        <h4 class="font-black text-rose-950 text-sm">今日告假 ‧ ${typeMap[todayAtt.leaveType] || '事假'}</h4>
-        <p class="text-xs text-rose-800 font-bold">${scopeDesc}</p>
+        <h4 class="font-black text-purple-950 text-sm">今日告假 ‧ ${typeMap[todayAtt.leaveType] || '事假'}</h4>
+        <p class="text-xs text-purple-800 font-bold">${scopeDesc}</p>
         ${todayAtt.note ? `<p class="text-xs text-slate-600 mt-0.5">事由：${todayAtt.note}</p>` : ''}
       </div>
     `;
@@ -18011,6 +18110,33 @@ function mergeDatasets(base, incoming, opts) {
     lateThreshold: fieldIncomingWins('lateThreshold') ? (incoming.lateThreshold || base.lateThreshold || "07:40") : (base.lateThreshold || incoming.lateThreshold || "07:40"),
     students: mergedStudents, attendance: mergedAttendance,
     attendanceDayNotes: fieldIncomingWins('attendanceDayNotes') ? (incoming.attendanceDayNotes || base.attendanceDayNotes || {}) : (base.attendanceDayNotes || incoming.attendanceDayNotes || {}),
+    toothBrushing: (function() {
+      var bTb = (base.toothBrushing && typeof base.toothBrushing === 'object') ? base.toothBrushing : {};
+      var iTb = (incoming.toothBrushing && typeof incoming.toothBrushing === 'object') ? incoming.toothBrushing : {};
+      var out = {};
+      var dates = {};
+      Object.keys(bTb).forEach(function(d){ dates[d] = true; });
+      Object.keys(iTb).forEach(function(d){ dates[d] = true; });
+      Object.keys(dates).forEach(function(d) {
+        var bd = (bTb[d] && typeof bTb[d] === 'object') ? bTb[d] : {};
+        var id = (iTb[d] && typeof iTb[d] === 'object') ? iTb[d] : {};
+        var dayOut = {};
+        var keys = {};
+        Object.keys(bd).forEach(function(k){ keys[k] = true; });
+        Object.keys(id).forEach(function(k){ keys[k] = true; });
+        Object.keys(keys).forEach(function(k) {
+          var br = bd[k]; var ir = id[k];
+          if (br && !ir) { dayOut[k] = br; return; }
+          if (!br && ir) { dayOut[k] = ir; return; }
+          var bTs = (br && Number(br.updatedAt)) || 0;
+          var iTs = (ir && Number(ir.updatedAt)) || 0;
+          dayOut[k] = (iTs > bTs || (fieldIncomingWins('toothBrushing') && iTs >= bTs)) ? ir : br;
+        });
+        out[d] = dayOut;
+      });
+      return out;
+    })(),
+    dateCountdowns: fieldIncomingWins('dateCountdowns') ? (Array.isArray(incoming.dateCountdowns) ? incoming.dateCountdowns : (base.dateCountdowns || [])) : (Array.isArray(base.dateCountdowns) ? base.dateCountdowns : (incoming.dateCountdowns || [])),
     leaveReasonPresets: fieldIncomingWins('leaveReasonPresets')
       ? (Array.isArray(incoming.leaveReasonPresets) ? incoming.leaveReasonPresets : (base.leaveReasonPresets || []))
       : (Array.isArray(base.leaveReasonPresets) ? base.leaveReasonPresets : (incoming.leaveReasonPresets || [])),
@@ -23408,7 +23534,7 @@ if (typeof window !== 'undefined') {
   // 即使在大屏聯絡簿投影、大屏座位表、動物園大屏、計時器或任意 Fullscreen API 全螢幕狀態下，
   // 都能 100% 穿透 Top Layer 跳出來覆蓋顯示，且不需退出大螢幕！
   // ===================================================================
-  const TOP_OVERLAY_MODAL_IDS = ['liveBroadcastPopupModal', 'broadcastComposeModal', 'fairyWhiteboardAutoPopupModal', 'globalBigClockWidget', 'alarmAlertOverlay', 'petEvolutionCinemaModal'];
+  const TOP_OVERLAY_MODAL_IDS = ['liveBroadcastPopupModal', 'broadcastComposeModal', 'fairyWhiteboardAutoPopupModal', 'globalBigClockWidget', 'globalToothBrushingWidget', 'toothBrushingChangeModal', 'globalDateCountdownWidget', 'alarmAlertOverlay', 'petEvolutionCinemaModal'];
 
   function getActiveFullscreenOverlayHost(modalEl, { forceBody = false } = {}) {
     if (forceBody || !document.body) return document.body;
@@ -23962,6 +24088,754 @@ if (typeof window !== 'undefined') {
   window.toggleCleanDrawer = toggleCleanDrawer;
   window.closeAllCleanDrawers = closeAllCleanDrawers;
 
+  // =========================================================================
+  // ★ v154：潔牙登記表（12:00 自動切換打卡區 ＋ 比照懸浮大時鐘之跨介面懸浮潔牙表）
+  //       ＆ 課堂工具「🗓️ 倒數日期」（看板管理 ＋ 全螢幕 ＋ 跨介面懸浮倒數卡）
+  // =========================================================================
+  const TOOTH_WIDGET_SIZES = ['sm', 'md', 'lg'];
+  const TOOTH_LS_VISIBLE = 'xining_global_tooth_brushing_visible';
+  const TOOTH_LS_SIZE = 'xining_global_tooth_brushing_size';
+  const TOOTH_LS_POS = 'xining_global_tooth_brushing_pos';
+  const COUNTDOWN_WIDGET_SIZES = ['sm', 'md', 'lg'];
+  const COUNTDOWN_LS_VISIBLE = 'xining_global_date_countdown_visible';
+  const COUNTDOWN_LS_SIZE = 'xining_global_date_countdown_size';
+  const COUNTDOWN_LS_POS = 'xining_global_date_countdown_pos';
+
+  let _morningPanelModeOverride = null; // null = 依中午 12:00 自動切換；'checkin' / 'brushing' = 手動指定
+  let _lastAutoPanelMode = null;
+  let _floatingToothDate = '';
+  let _activeToothModalStudentId = null;
+  let _activeToothModalDate = '';
+  let _toothDragBound = false;
+  let _countdownDragBound = false;
+
+  function _escapeV154Html(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function getMorningPanelAutoMode() {
+    const hour = (typeof window.__TEST_NOW_HOUR__ === 'number') ? window.__TEST_NOW_HOUR__ : (new Date()).getHours();
+    return hour >= 12 ? 'brushing' : 'checkin';
+  }
+
+  function getActiveMorningCheckInPanelMode() {
+    return _morningPanelModeOverride || getMorningPanelAutoMode();
+  }
+
+  function setMorningCheckInPanelMode(mode) {
+    if (mode === 'auto' || mode === null) {
+      _morningPanelModeOverride = null;
+    } else if (mode === 'checkin' || mode === 'brushing') {
+      _morningPanelModeOverride = mode;
+    }
+    if (typeof renderMorningBoard === 'function') renderMorningBoard();
+  }
+
+  function checkMorningCheckInAutoSwitchAtNoon() {
+    const autoNow = getMorningPanelAutoMode();
+    if (_lastAutoPanelMode === null) {
+      _lastAutoPanelMode = autoNow;
+      return;
+    }
+    if (autoNow !== _lastAutoPanelMode) {
+      _lastAutoPanelMode = autoNow;
+      _morningPanelModeOverride = null;
+      if (typeof renderMorningBoard === 'function') renderMorningBoard();
+      if (autoNow === 'brushing' && typeof showToast === 'function') {
+        showToast('🦷 已過中午 12:00，打卡區已自動切換為「潔牙登記表」！', '✨');
+      }
+    }
+  }
+
+  function getActiveToothBrushingDate() {
+    const today = (window.KingdomApp && window.KingdomApp.getTodayDateString) ? window.KingdomApp.getTodayDateString() : '';
+    if (!_floatingToothDate) _floatingToothDate = today;
+    return _floatingToothDate || today;
+  }
+
+  function updateNavToothBrushingBadge() {
+    const badge = document.getElementById('navToothBrushingCount');
+    const store = window.KingdomApp && window.KingdomApp.store;
+    if (!badge || !store) return;
+    const today = (window.KingdomApp && window.KingdomApp.getTodayDateString) ? window.KingdomApp.getTodayDateString() : '';
+    const students = (store.data && store.data.students) || [];
+    let brushed = 0;
+    students.forEach(st => {
+      const rec = typeof store.getStudentToothBrushingRecord === 'function'
+        ? store.getStudentToothBrushingRecord(st.id, today)
+        : null;
+      if (rec && rec.status === 'brushed') brushed++;
+    });
+    badge.textContent = `${brushed}/${students.length}`;
+  }
+
+  function renderFloatingToothBrushingWidget() {
+    const store = window.KingdomApp && window.KingdomApp.store;
+    if (!store || !store.data) return;
+    updateNavToothBrushingBadge();
+
+    const grid = document.getElementById('floatingToothBrushingGrid');
+    const dateInput = document.getElementById('floatingToothBrushingDatePicker');
+    const countEl = document.getElementById('floatingToothBrushingCount');
+    if (!grid) return;
+
+    const dKey = getActiveToothBrushingDate();
+    if (dateInput && dateInput.value !== dKey) dateInput.value = dKey;
+    const students = store.data.students || [];
+    let brushedCount = 0;
+
+    grid.innerHTML = students.map(st => {
+      const rec = typeof store.getStudentToothBrushingRecord === 'function'
+        ? store.getStudentToothBrushingRecord(st.id, dKey)
+        : null;
+      let statusClass = 'seat-uncheck';
+      let statusBadge = '🔴 未潔牙';
+      let timeText = '';
+      if (rec) {
+        if (rec.status === 'brushed') {
+          brushedCount++;
+          statusClass = 'seat-present';
+          statusBadge = '🟢 已潔牙';
+          timeText = rec.time || '已潔牙';
+        } else if (rec.status === 'forgot') {
+          statusClass = 'seat-late';
+          statusBadge = '🟡 忘帶牙刷';
+          timeText = rec.time || '忘帶';
+        } else if (rec.status === 'leave') {
+          statusClass = 'seat-leave';
+          statusBadge = '🟣 請假';
+          timeText = '請假';
+        }
+      }
+      return `
+        <button type="button" onclick="handleToothBrushingSeatClick(${st.id}, ${st.seatNo}, '${dKey}')"
+          class="checkin-seat-btn ${statusClass} h-9 sm:h-10 w-full rounded-lg text-center flex items-center justify-center border-2 transition shadow-xs hover:scale-105 active:scale-95 cursor-pointer"
+          data-seat-no="${st.seatNo}"
+          title="${st.seatNo}號 ${_escapeV154Html(st.name)} | ${statusBadge} ${timeText ? '(' + timeText + ')' : ''}（點擊登記潔牙／更改狀態）">
+          <span class="font-mono text-base sm:text-lg font-black tracking-wider leading-none">${String(st.seatNo).padStart(2, '0')}</span>
+        </button>
+      `;
+    }).join('');
+
+    if (countEl) {
+      countEl.textContent = `${brushedCount} / ${students.length}`;
+    }
+  }
+
+  function handleToothBrushingSeatClick(studentId, seatNo, dateStr) {
+    const store = window.KingdomApp && window.KingdomApp.store;
+    if (!store || typeof store.setStudentToothBrushingStatus !== 'function') return;
+    const dKey = dateStr || getActiveToothBrushingDate();
+    const student = (store.data.students || []).find(s => String(s.id) === String(studentId) || String(s.seatNo) === String(seatNo));
+    const canonicalId = student ? student.id : studentId;
+    const existing = store.getStudentToothBrushingRecord(canonicalId, dKey);
+
+    // 若尚未登記潔牙（預設紅色），點擊一次直接完成潔牙變綠色！免密碼！
+    if (!existing) {
+      store.setStudentToothBrushingStatus(canonicalId, 'brushed', { dateStr: dKey });
+      if (window.KingdomApp.sound && typeof window.KingdomApp.sound.playCoin === 'function') {
+        try { window.KingdomApp.sound.playCoin(); } catch (_) {}
+      }
+      if (typeof renderMorningBoard === 'function') renderMorningBoard();
+      renderFloatingToothBrushingWidget();
+      if (typeof showToast === 'function' && student) {
+        showToast(`🦷 ${String(student.seatNo).padStart(2, '0')}號 ${student.name} 已完成潔牙！`, '✨');
+      }
+      return;
+    }
+
+    // 若已有狀態（已潔牙／忘帶牙刷／請假），開啟快速更改狀態視窗
+    openToothBrushingChangeModal(canonicalId, dKey);
+  }
+
+  function openToothBrushingChangeModal(studentId, dateStr) {
+    const store = window.KingdomApp && window.KingdomApp.store;
+    if (!store) return;
+    const dKey = dateStr || getActiveToothBrushingDate();
+    const student = (store.data.students || []).find(s => String(s.id) === String(studentId) || String(s.seatNo) === String(studentId));
+    if (!student) return;
+    _activeToothModalStudentId = student.id;
+    _activeToothModalDate = dKey;
+
+    const rec = store.getStudentToothBrushingRecord(student.id, dKey);
+    const titleEl = document.getElementById('toothModalStudentTitle');
+    if (titleEl) titleEl.textContent = `🦷 ${String(student.seatNo).padStart(2, '0')}號 ${student.name} (${dKey})`;
+
+    const statusEl = document.getElementById('toothModalCurrentStatus');
+    if (statusEl) {
+      if (!rec) {
+        statusEl.className = 'font-black text-sm text-red-700';
+        statusEl.textContent = '🔴 尚未潔牙';
+      } else if (rec.status === 'brushed') {
+        statusEl.className = 'font-black text-sm text-emerald-700';
+        statusEl.textContent = `🟢 已完成潔牙${rec.time ? ' (' + rec.time + ')' : ''}`;
+      } else if (rec.status === 'forgot') {
+        statusEl.className = 'font-black text-sm text-amber-700';
+        statusEl.textContent = `🟡 忘帶潔牙用具${rec.time ? ' (' + rec.time + ')' : ''}`;
+      } else if (rec.status === 'leave') {
+        statusEl.className = 'font-black text-sm text-purple-700';
+        statusEl.textContent = '🟣 今日請假';
+      }
+    }
+
+    const modal = document.getElementById('toothBrushingChangeModal');
+    if (modal) {
+      modal.classList.remove('hidden');
+      mountOverlayAboveFullscreen(modal);
+    }
+  }
+
+  function closeToothBrushingChangeModal() {
+    const modal = document.getElementById('toothBrushingChangeModal');
+    if (modal) {
+      modal.classList.add('hidden');
+      restoreOverlayToBody(modal);
+    }
+    _activeToothModalStudentId = null;
+  }
+
+  function changeToothBrushingStatusFromModal(targetStatus) {
+    const store = window.KingdomApp && window.KingdomApp.store;
+    if (!store || !_activeToothModalStudentId) return;
+    const student = (store.data.students || []).find(s => String(s.id) === String(_activeToothModalStudentId));
+    const dKey = _activeToothModalDate || getActiveToothBrushingDate();
+    store.setStudentToothBrushingStatus(_activeToothModalStudentId, targetStatus, { dateStr: dKey });
+    closeToothBrushingChangeModal();
+    if (typeof renderMorningBoard === 'function') renderMorningBoard();
+    renderFloatingToothBrushingWidget();
+    if (typeof showToast === 'function' && student) {
+      const msgMap = {
+        brushed: `🟢 ${student.name} 已登記為：已完成潔牙！`,
+        forgot: `🟡 ${student.name} 已登記為：忘帶潔牙用具`,
+        leave: `🟣 ${student.name} 已登記為：今日請假`,
+        uncheck: `🔴 已清除 ${student.name} 的潔牙紀錄，恢復未潔牙`
+      };
+      showToast(msgMap[targetStatus] || '已更新潔牙狀態', '🦷');
+    }
+  }
+
+  function setToothBrushingActiveDate(dateStr) {
+    if (!dateStr) return;
+    _floatingToothDate = dateStr;
+    renderFloatingToothBrushingWidget();
+  }
+
+  function adjustToothBrushingDate(delta) {
+    const cur = getActiveToothBrushingDate();
+    const parts = cur.split('-').map(Number);
+    if (parts.length !== 3) return;
+    const d = new Date(parts[0], parts[1] - 1, parts[2] + (Number(delta) || 0));
+    const next = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    setToothBrushingActiveDate(next);
+  }
+
+  function resetToothBrushingDateToToday() {
+    const today = (window.KingdomApp && window.KingdomApp.getTodayDateString) ? window.KingdomApp.getTodayDateString() : '';
+    setToothBrushingActiveDate(today);
+  }
+
+  function confirmMarkAllToothBrushed() {
+    const store = window.KingdomApp && window.KingdomApp.store;
+    if (!store || typeof store.markAllToothBrushed !== 'function') return;
+    const dKey = getActiveToothBrushingDate();
+    store.markAllToothBrushed(dKey);
+    if (typeof renderMorningBoard === 'function') renderMorningBoard();
+    renderFloatingToothBrushingWidget();
+    if (typeof showToast === 'function') showToast(`🦷 ${dKey} 未請假全班已標記為「已完成潔牙」！`, '✨');
+  }
+
+  function confirmClearDayToothBrushing() {
+    const store = window.KingdomApp && window.KingdomApp.store;
+    if (!store || typeof store.clearDayToothBrushing !== 'function') return;
+    const dKey = getActiveToothBrushingDate();
+    if (typeof window.confirm === 'function' && !window.confirm(`確定要清除 ${dKey} 全班的潔牙登記紀錄，全部重設為未潔牙（紅色）嗎？`)) return;
+    store.clearDayToothBrushing(dKey);
+    if (typeof renderMorningBoard === 'function') renderMorningBoard();
+    renderFloatingToothBrushingWidget();
+    if (typeof showToast === 'function') showToast(`🔴 已重設 ${dKey} 潔牙登記表！`, '🦷');
+  }
+
+  function applyFloatingToothBrushingSize(sizeKey) {
+    const widget = document.getElementById('globalToothBrushingWidget');
+    if (!widget) return;
+    const valid = TOOTH_WIDGET_SIZES.includes(sizeKey) ? sizeKey : 'md';
+    TOOTH_WIDGET_SIZES.forEach(s => widget.classList.remove(`tooth-widget-size-${s}`));
+    widget.classList.add(`tooth-widget-size-${valid}`);
+    widget.setAttribute('data-widget-size', valid);
+    try { localStorage.setItem(TOOTH_LS_SIZE, valid); } catch (_) {}
+  }
+
+  function cycleFloatingToothBrushingSize(delta = 1) {
+    const widget = document.getElementById('globalToothBrushingWidget');
+    if (!widget) return;
+    const cur = widget.getAttribute('data-widget-size') || 'md';
+    const idx = Math.max(0, TOOTH_WIDGET_SIZES.indexOf(cur));
+    const nextIdx = Math.min(TOOTH_WIDGET_SIZES.length - 1, Math.max(0, idx + (delta >= 0 ? 1 : -1)));
+    applyFloatingToothBrushingSize(TOOTH_WIDGET_SIZES[nextIdx]);
+  }
+
+  function resetFloatingToothBrushingPosition() {
+    const widget = document.getElementById('globalToothBrushingWidget');
+    if (!widget) return;
+    widget.style.left = '18px';
+    widget.style.top = '96px';
+    widget.style.right = 'auto';
+    widget.style.bottom = '';
+    try { localStorage.removeItem(TOOTH_LS_POS); } catch (_) {}
+  }
+
+  function _bindGenericFloatingDrag(widgetId, headerId, lsKey) {
+    const widget = document.getElementById(widgetId);
+    const handle = document.getElementById(headerId);
+    if (!widget || !handle) return;
+    let dragging = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+    function onStart(clientX, clientY, target) {
+      if (target && target.closest && target.closest('button')) return;
+      dragging = true;
+      const rect = widget.getBoundingClientRect();
+      startX = clientX; startY = clientY;
+      origLeft = rect.left; origTop = rect.top;
+      widget.style.right = 'auto';
+      widget.style.left = `${origLeft}px`;
+      widget.style.top = `${origTop}px`;
+      widget.classList.add('is-dragging');
+    }
+    function onMove(clientX, clientY) {
+      if (!dragging) return;
+      const maxLeft = Math.max(8, window.innerWidth - widget.offsetWidth - 8);
+      const maxTop = Math.max(8, window.innerHeight - widget.offsetHeight - 8);
+      widget.style.left = `${Math.max(8, Math.min(maxLeft, origLeft + (clientX - startX)))}px`;
+      widget.style.top = `${Math.max(8, Math.min(maxTop, origTop + (clientY - startY)))}px`;
+    }
+    function onEnd() {
+      if (!dragging) return;
+      dragging = false;
+      widget.classList.remove('is-dragging');
+      try {
+        localStorage.setItem(lsKey, JSON.stringify({
+          left: parseFloat(widget.style.left) || 18,
+          top: parseFloat(widget.style.top) || 96
+        }));
+      } catch (_) {}
+    }
+
+    handle.addEventListener('mousedown', (e) => onStart(e.clientX, e.clientY, e.target));
+    window.addEventListener('mousemove', (e) => { if (dragging) onMove(e.clientX, e.clientY); });
+    window.addEventListener('mouseup', onEnd);
+    handle.addEventListener('touchstart', (e) => { if (e.touches && e.touches[0]) onStart(e.touches[0].clientX, e.touches[0].clientY, e.target); }, { passive: true });
+    window.addEventListener('touchmove', (e) => { if (dragging && e.touches && e.touches[0]) onMove(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+    window.addEventListener('touchend', onEnd);
+  }
+
+  function _restoreGenericFloatingPos(widgetId, lsKey) {
+    const widget = document.getElementById(widgetId);
+    if (!widget) return;
+    try {
+      const raw = localStorage.getItem(lsKey);
+      if (!raw) return;
+      const pos = JSON.parse(raw);
+      if (pos && typeof pos.left === 'number' && typeof pos.top === 'number') {
+        const maxLeft = Math.max(10, window.innerWidth - 220);
+        const maxTop = Math.max(10, window.innerHeight - 100);
+        widget.style.right = 'auto';
+        widget.style.left = `${Math.max(8, Math.min(maxLeft, pos.left))}px`;
+        widget.style.top = `${Math.max(8, Math.min(maxTop, pos.top))}px`;
+      }
+    } catch (_) {}
+  }
+
+  function toggleFloatingToothBrushing(forceState) {
+    const widget = document.getElementById('globalToothBrushingWidget');
+    const navBtn = document.getElementById('btnNavToothBrushing');
+    if (!widget) return;
+    const isVisible = !widget.classList.contains('hidden');
+    const nextVisible = (typeof forceState === 'boolean') ? forceState : !isVisible;
+    if (nextVisible) {
+      if (!_toothDragBound) {
+        _toothDragBound = true;
+        _bindGenericFloatingDrag('globalToothBrushingWidget', 'globalToothBrushingHeader', TOOTH_LS_POS);
+      }
+      renderFloatingToothBrushingWidget();
+      widget.classList.remove('hidden');
+      mountOverlayAboveFullscreen(widget);
+      if (navBtn) navBtn.classList.add('ring-2', 'ring-sky-300');
+      try { localStorage.setItem(TOOTH_LS_VISIBLE, '1'); } catch (_) {}
+    } else {
+      widget.classList.add('hidden');
+      restoreOverlayToBody(widget);
+      if (navBtn) navBtn.classList.remove('ring-2', 'ring-sky-300');
+      try { localStorage.setItem(TOOTH_LS_VISIBLE, '0'); } catch (_) {}
+    }
+  }
+
+  // =========================================================================
+  // ★ v154：課堂工具 ‧ 🗓️ 倒數日期控制器 (#dateCountdownModal & #globalDateCountdownWidget) ★
+  // =========================================================================
+  const COUNTDOWN_COLOR_THEMES = {
+    indigo: 'from-indigo-600 via-sky-600 to-indigo-700 border-indigo-300',
+    rose: 'from-rose-600 via-red-500 to-orange-500 border-rose-300',
+    amber: 'from-amber-500 via-orange-500 to-yellow-500 border-amber-300',
+    emerald: 'from-emerald-600 via-teal-600 to-emerald-700 border-emerald-300',
+    purple: 'from-purple-600 via-violet-600 to-fuchsia-600 border-purple-300',
+    sky: 'from-sky-600 via-cyan-600 to-blue-700 border-sky-300'
+  };
+
+  function openDateCountdownModal() {
+    const modal = document.getElementById('dateCountdownModal');
+    if (!modal) return;
+    renderDateCountdownUI();
+    modal.classList.remove('hidden');
+    if (typeof updateAllFullscreenButtons === 'function') updateAllFullscreenButtons();
+  }
+
+  function closeDateCountdownModal() {
+    const modal = document.getElementById('dateCountdownModal');
+    if (modal) modal.classList.add('hidden');
+    const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+    if (fsEl === modal && document.exitFullscreen) {
+      try { document.exitFullscreen(); } catch (_) {}
+    }
+  }
+
+  function applyDateCountdownQuickPreset(icon, title, color) {
+    const iconEl = document.getElementById('dateCountdownIconInput');
+    const titleEl = document.getElementById('dateCountdownTitleInput');
+    const colorEl = document.getElementById('dateCountdownColorInput');
+    const dateEl = document.getElementById('dateCountdownDateInput');
+    if (iconEl) iconEl.value = icon || '🎯';
+    if (titleEl) { titleEl.value = title || ''; titleEl.focus(); }
+    if (colorEl) colorEl.value = color || 'indigo';
+    if (dateEl && !dateEl.value) {
+      const d = new Date();
+      d.setDate(d.getDate() + 14);
+      dateEl.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+  }
+
+  function resetDateCountdownForm() {
+    const editEl = document.getElementById('dateCountdownEditId');
+    const formTitle = document.getElementById('dateCountdownFormTitle');
+    const titleEl = document.getElementById('dateCountdownTitleInput');
+    const dateEl = document.getElementById('dateCountdownDateInput');
+    const iconEl = document.getElementById('dateCountdownIconInput');
+    const colorEl = document.getElementById('dateCountdownColorInput');
+    const noteEl = document.getElementById('dateCountdownNoteInput');
+    const submitBtn = document.getElementById('btnSubmitDateCountdown');
+    const cancelBtn = document.getElementById('btnCancelDateCountdownEdit');
+    if (editEl) editEl.value = '';
+    if (formTitle) formTitle.textContent = '➕ 新增重要倒數事件';
+    if (titleEl) titleEl.value = '';
+    if (dateEl) dateEl.value = '';
+    if (iconEl) iconEl.value = '🎯';
+    if (colorEl) colorEl.value = 'indigo';
+    if (noteEl) noteEl.value = '';
+    if (submitBtn) submitBtn.textContent = '➕ 新增';
+    if (cancelBtn) cancelBtn.classList.add('hidden');
+  }
+
+  function submitDateCountdownForm(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    const store = window.KingdomApp && window.KingdomApp.store;
+    if (!store) return;
+    const editId = (document.getElementById('dateCountdownEditId') || {}).value || '';
+    const title = ((document.getElementById('dateCountdownTitleInput') || {}).value || '').trim();
+    const targetDate = ((document.getElementById('dateCountdownDateInput') || {}).value || '').trim();
+    const icon = (document.getElementById('dateCountdownIconInput') || {}).value || '🎯';
+    const color = (document.getElementById('dateCountdownColorInput') || {}).value || 'indigo';
+    const note = ((document.getElementById('dateCountdownNoteInput') || {}).value || '').trim();
+
+    if (!title || !targetDate) {
+      if (typeof showToast === 'function') showToast('⚠️ 請填寫事件名稱與目標日期！', '🗓️');
+      return;
+    }
+
+    if (editId) {
+      store.updateDateCountdown(editId, { title, targetDate, icon, color, note });
+      if (typeof showToast === 'function') showToast(`✅ 已更新倒數日期「${title}」！`, '🗓️');
+    } else {
+      store.addDateCountdown({ title, targetDate, icon, color, note, pinned: true });
+      if (typeof showToast === 'function') showToast(`🎯 已新增並釘選倒數日期「${title}」！`, '🗓️');
+    }
+    resetDateCountdownForm();
+    renderDateCountdownUI();
+  }
+
+  function editDateCountdownItem(id) {
+    const store = window.KingdomApp && window.KingdomApp.store;
+    if (!store) return;
+    const item = (store.getDateCountdowns() || []).find(i => i && String(i.id) === String(id));
+    if (!item) return;
+    const editEl = document.getElementById('dateCountdownEditId');
+    const formTitle = document.getElementById('dateCountdownFormTitle');
+    const titleEl = document.getElementById('dateCountdownTitleInput');
+    const dateEl = document.getElementById('dateCountdownDateInput');
+    const iconEl = document.getElementById('dateCountdownIconInput');
+    const colorEl = document.getElementById('dateCountdownColorInput');
+    const noteEl = document.getElementById('dateCountdownNoteInput');
+    const submitBtn = document.getElementById('btnSubmitDateCountdown');
+    const cancelBtn = document.getElementById('btnCancelDateCountdownEdit');
+    if (editEl) editEl.value = item.id;
+    if (formTitle) formTitle.textContent = `✏️ 編輯倒數事件：${item.title}`;
+    if (titleEl) titleEl.value = item.title;
+    if (dateEl) dateEl.value = item.targetDate;
+    if (iconEl) iconEl.value = item.icon || '🎯';
+    if (colorEl) colorEl.value = item.color || 'indigo';
+    if (noteEl) noteEl.value = item.note || '';
+    if (submitBtn) submitBtn.textContent = '💾 儲存';
+    if (cancelBtn) cancelBtn.classList.remove('hidden');
+  }
+
+  function pinDateCountdownItem(id) {
+    const store = window.KingdomApp && window.KingdomApp.store;
+    if (!store || typeof store.pinDateCountdown !== 'function') return;
+    store.pinDateCountdown(id);
+    renderDateCountdownUI();
+    if (typeof showToast === 'function') showToast('📌 已釘選為主倒數看板！', '🗓️');
+  }
+
+  function deleteDateCountdownItem(id) {
+    const store = window.KingdomApp && window.KingdomApp.store;
+    if (!store || typeof store.deleteDateCountdown !== 'function') return;
+    if (typeof window.confirm === 'function' && !window.confirm('確定要刪除此倒數日期事件嗎？')) return;
+    store.deleteDateCountdown(id);
+    renderDateCountdownUI();
+    if (typeof showToast === 'function') showToast('🗑️ 已刪除倒數日期事件', '🗓️');
+  }
+
+  function renderDateCountdownUI() {
+    const store = window.KingdomApp && window.KingdomApp.store;
+    if (!store || typeof store.getDateCountdowns !== 'function') return;
+    const list = store.getDateCountdowns().slice().sort((a, b) => {
+      if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1;
+      return String(a.targetDate || '').localeCompare(String(b.targetDate || ''));
+    });
+    const primary = store.getPrimaryDateCountdown();
+
+    // 1. 更新課堂工具抽屜內的小提示徽章
+    const miniBadge = document.getElementById('navDateCountdownMiniBadge');
+    const subText = document.getElementById('navDateCountdownSubText');
+    if (primary) {
+      const info = store.calculateDateCountdownInfo(primary.targetDate);
+      const shortNum = info.status === 'today' ? '就是今天!' : (info.status === 'upcoming' ? `剩 ${info.calendarDays} 天` : `已過 ${Math.abs(info.calendarDays)} 天`);
+      if (miniBadge) {
+        miniBadge.textContent = shortNum;
+        miniBadge.classList.remove('hidden');
+      }
+      if (subText) subText.textContent = `${primary.icon || '🎯'} ${primary.title} (${primary.targetDate})`;
+    } else {
+      if (miniBadge) miniBadge.classList.add('hidden');
+      if (subText) subText.textContent = '段考、活動重要日期倒數看板';
+    }
+
+    // 2. 更新彈窗主角倒數大看板
+    const heroEl = document.getElementById('dateCountdownHeroCard');
+    if (heroEl) {
+      if (!primary) {
+        heroEl.className = 'rounded-2xl p-6 text-center border-2 border-indigo-300 bg-gradient-to-br from-indigo-600 via-sky-600 to-indigo-700 text-white shadow-lg space-y-2';
+        heroEl.innerHTML = `
+          <div class="text-4xl">🗓️</div>
+          <div class="text-xl sm:text-2xl font-black">尚未設定倒數日期</div>
+          <p class="text-xs sm:text-sm font-bold text-indigo-100">請於下方點選快捷項目或輸入事件名稱與目標日期，立即開始倒數！</p>
+        `;
+      } else {
+        const info = store.calculateDateCountdownInfo(primary.targetDate);
+        const themeCls = COUNTDOWN_COLOR_THEMES[primary.color] || COUNTDOWN_COLOR_THEMES.indigo;
+        heroEl.className = `rounded-2xl p-5 sm:p-6 text-center border-2 bg-gradient-to-br ${themeCls} text-white shadow-lg space-y-2`;
+        const headlineHtml = info.status === 'today'
+          ? `<div class="text-4xl sm:text-6xl font-black text-yellow-200 drop-shadow">🎉 就是今天！</div>`
+          : (info.status === 'upcoming'
+            ? `<div class="flex items-baseline justify-center gap-2">
+                 <span class="text-lg sm:text-2xl font-black text-white/90">還有</span>
+                 <span class="text-6xl sm:text-7xl font-black font-mono text-yellow-200 drop-shadow tracking-tight">${info.calendarDays}</span>
+                 <span class="text-lg sm:text-2xl font-black text-white/90">天</span>
+               </div>`
+            : `<div class="text-3xl sm:text-5xl font-black text-white/90">已過 ${Math.abs(info.calendarDays)} 天</div>`);
+        heroEl.innerHTML = `
+          <div class="inline-flex items-center space-x-2 bg-white/20 backdrop-blur-xs px-3.5 py-1 rounded-full text-sm sm:text-lg font-black">
+            <span>${_escapeV154Html(primary.icon || '🎯')}</span>
+            <span>距離「${_escapeV154Html(primary.title)}」</span>
+          </div>
+          ${headlineHtml}
+          <div class="flex flex-wrap items-center justify-center gap-2 pt-1 text-xs sm:text-sm font-black">
+            <span class="bg-black/20 px-3 py-1 rounded-full">📅 ${_escapeV154Html(primary.targetDate)} (${_escapeV154Html(info.weekday)})</span>
+            ${info.status === 'upcoming' ? `<span class="bg-white/20 px-3 py-1 rounded-full">🏫 上課日剩 ${info.schoolDays} 天（不含週末）</span>` : ''}
+          </div>
+          ${primary.note ? `<p class="text-xs sm:text-sm font-bold text-yellow-100 pt-1">💬 ${_escapeV154Html(primary.note)}</p>` : ''}
+        `;
+      }
+    }
+
+    // 3. 更新已設定清單
+    const totalEl = document.getElementById('dateCountdownTotalBadge');
+    if (totalEl) totalEl.textContent = `共 ${list.length} 項`;
+    const listEl = document.getElementById('dateCountdownListContainer');
+    if (listEl) {
+      if (list.length === 0) {
+        listEl.innerHTML = `<div class="text-center py-4 text-xs font-bold text-slate-400 bg-white/70 rounded-xl border border-dashed border-indigo-200">目前尚無倒數事件</div>`;
+      } else {
+        listEl.innerHTML = list.map(item => {
+          const info = store.calculateDateCountdownInfo(item.targetDate);
+          const dayBadge = info.status === 'today'
+            ? `<span class="px-2.5 py-1 rounded-full bg-emerald-600 text-white text-xs font-black">🎉 今天</span>`
+            : (info.status === 'upcoming'
+              ? `<span class="px-2.5 py-1 rounded-full bg-indigo-600 text-white text-xs font-black font-mono">剩 ${info.calendarDays} 天</span>`
+              : `<span class="px-2.5 py-1 rounded-full bg-slate-400 text-white text-xs font-black">已過 ${Math.abs(info.calendarDays)} 天</span>`);
+          return `
+            <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border-2 ${item.pinned ? 'bg-indigo-50/95 border-indigo-400 shadow-xs' : 'bg-white/90 border-slate-200'}">
+              <div class="flex items-center space-x-2.5 min-w-0">
+                <span class="text-2xl shrink-0">${_escapeV154Html(item.icon || '🎯')}</span>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="font-black text-sm text-slate-900 truncate">${_escapeV154Html(item.title)}</span>
+                    ${item.pinned ? '<span class="text-[10px] font-black bg-amber-300 text-amber-950 px-1.5 py-0.2 rounded-full">📌 主倒數</span>' : ''}
+                  </div>
+                  <div class="text-[11px] font-bold text-slate-600">
+                    📅 ${_escapeV154Html(item.targetDate)} (${_escapeV154Html(info.weekday)})${info.status === 'upcoming' ? ` ‧ 上課日 ${info.schoolDays} 天` : ''}${item.note ? ` ‧ ${_escapeV154Html(item.note)}` : ''}
+                  </div>
+                </div>
+              </div>
+              <div class="flex items-center space-x-1 shrink-0">
+                ${dayBadge}
+                ${!item.pinned ? `<button type="button" onclick="pinDateCountdownItem('${_escapeV154Html(item.id)}')" class="p-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-black cursor-pointer" title="釘選為主倒數">📌</button>` : ''}
+                <button type="button" onclick="editDateCountdownItem('${_escapeV154Html(item.id)}')" class="p-1.5 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-900 text-xs font-black cursor-pointer" title="編輯">✏️</button>
+                <button type="button" onclick="deleteDateCountdownItem('${_escapeV154Html(item.id)}')" class="p-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-black cursor-pointer" title="刪除">🗑️</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    // 4. 更新懸浮倒數卡
+    const fIcon = document.getElementById('floatingCountdownIcon');
+    const fTitle = document.getElementById('floatingCountdownTitle');
+    const fDays = document.getElementById('floatingCountdownDaysText');
+    const fMeta = document.getElementById('floatingCountdownSubMeta');
+    if (primary) {
+      const info = store.calculateDateCountdownInfo(primary.targetDate);
+      if (fIcon) fIcon.textContent = primary.icon || '🎯';
+      if (fTitle) fTitle.textContent = primary.title;
+      if (fDays) {
+        fDays.textContent = info.status === 'today' ? '🎉 就是今天！' : (info.status === 'upcoming' ? `還有 ${info.calendarDays} 天` : `已過 ${Math.abs(info.calendarDays)} 天`);
+      }
+      if (fMeta) {
+        fMeta.textContent = `${primary.targetDate} (${info.weekday})${info.status === 'upcoming' ? ` ‧ 上課日 ${info.schoolDays} 天` : ''}`;
+      }
+    } else {
+      if (fIcon) fIcon.textContent = '🗓️';
+      if (fTitle) fTitle.textContent = '倒數日期';
+      if (fDays) fDays.textContent = '尚未設定';
+      if (fMeta) fMeta.textContent = '點擊新增倒數事件';
+    }
+  }
+
+  function applyFloatingDateCountdownSize(sizeKey) {
+    const widget = document.getElementById('globalDateCountdownWidget');
+    if (!widget) return;
+    const valid = COUNTDOWN_WIDGET_SIZES.includes(sizeKey) ? sizeKey : 'md';
+    COUNTDOWN_WIDGET_SIZES.forEach(s => widget.classList.remove(`countdown-widget-size-${s}`));
+    widget.classList.add(`countdown-widget-size-${valid}`);
+    widget.setAttribute('data-widget-size', valid);
+    try { localStorage.setItem(COUNTDOWN_LS_SIZE, valid); } catch (_) {}
+  }
+
+  function cycleFloatingDateCountdownSize(delta = 1) {
+    const widget = document.getElementById('globalDateCountdownWidget');
+    if (!widget) return;
+    const cur = widget.getAttribute('data-widget-size') || 'md';
+    const idx = Math.max(0, COUNTDOWN_WIDGET_SIZES.indexOf(cur));
+    const nextIdx = Math.min(COUNTDOWN_WIDGET_SIZES.length - 1, Math.max(0, idx + (delta >= 0 ? 1 : -1)));
+    applyFloatingDateCountdownSize(COUNTDOWN_WIDGET_SIZES[nextIdx]);
+  }
+
+  function toggleFloatingDateCountdown(forceState) {
+    const widget = document.getElementById('globalDateCountdownWidget');
+    const toggleBtn = document.getElementById('btnToggleFloatingCountdown');
+    if (!widget) return;
+    const isVisible = !widget.classList.contains('hidden');
+    const nextVisible = (typeof forceState === 'boolean') ? forceState : !isVisible;
+    if (nextVisible) {
+      if (!_countdownDragBound) {
+        _countdownDragBound = true;
+        _bindGenericFloatingDrag('globalDateCountdownWidget', 'globalDateCountdownHeader', COUNTDOWN_LS_POS);
+      }
+      renderDateCountdownUI();
+      widget.classList.remove('hidden');
+      mountOverlayAboveFullscreen(widget);
+      if (toggleBtn) toggleBtn.textContent = '📌 隱藏懸浮';
+      try { localStorage.setItem(COUNTDOWN_LS_VISIBLE, '1'); } catch (_) {}
+    } else {
+      widget.classList.add('hidden');
+      restoreOverlayToBody(widget);
+      if (toggleBtn) toggleBtn.textContent = '📌 懸浮顯示';
+      try { localStorage.setItem(COUNTDOWN_LS_VISIBLE, '0'); } catch (_) {}
+    }
+  }
+
+  function initToothBrushingAndDateCountdownWidgets() {
+    _lastAutoPanelMode = getMorningPanelAutoMode();
+    if (!_toothDragBound) {
+      _toothDragBound = true;
+      _bindGenericFloatingDrag('globalToothBrushingWidget', 'globalToothBrushingHeader', TOOTH_LS_POS);
+    }
+    if (!_countdownDragBound) {
+      _countdownDragBound = true;
+      _bindGenericFloatingDrag('globalDateCountdownWidget', 'globalDateCountdownHeader', COUNTDOWN_LS_POS);
+    }
+    renderFloatingToothBrushingWidget();
+    renderDateCountdownUI();
+    try {
+      const tbSize = localStorage.getItem(TOOTH_LS_SIZE);
+      if (tbSize) applyFloatingToothBrushingSize(tbSize);
+      _restoreGenericFloatingPos('globalToothBrushingWidget', TOOTH_LS_POS);
+      if (localStorage.getItem(TOOTH_LS_VISIBLE) === '1') toggleFloatingToothBrushing(true);
+
+      const cdSize = localStorage.getItem(COUNTDOWN_LS_SIZE);
+      if (cdSize) applyFloatingDateCountdownSize(cdSize);
+      _restoreGenericFloatingPos('globalDateCountdownWidget', COUNTDOWN_LS_POS);
+      if (localStorage.getItem(COUNTDOWN_LS_VISIBLE) === '1') toggleFloatingDateCountdown(true);
+    } catch (_) {}
+  }
+
+  // v154 全域函式匯出
+  window.getMorningPanelAutoMode = getMorningPanelAutoMode;
+  window.getActiveMorningCheckInPanelMode = getActiveMorningCheckInPanelMode;
+  window.setMorningCheckInPanelMode = setMorningCheckInPanelMode;
+  window.checkMorningCheckInAutoSwitchAtNoon = checkMorningCheckInAutoSwitchAtNoon;
+  window.updateNavToothBrushingBadge = updateNavToothBrushingBadge;
+  window.renderFloatingToothBrushingWidget = renderFloatingToothBrushingWidget;
+  window.handleToothBrushingSeatClick = handleToothBrushingSeatClick;
+  window.openToothBrushingChangeModal = openToothBrushingChangeModal;
+  window.closeToothBrushingChangeModal = closeToothBrushingChangeModal;
+  window.changeToothBrushingStatusFromModal = changeToothBrushingStatusFromModal;
+  window.setToothBrushingActiveDate = setToothBrushingActiveDate;
+  window.adjustToothBrushingDate = adjustToothBrushingDate;
+  window.resetToothBrushingDateToToday = resetToothBrushingDateToToday;
+  window.confirmMarkAllToothBrushed = confirmMarkAllToothBrushed;
+  window.confirmClearDayToothBrushing = confirmClearDayToothBrushing;
+  window.toggleFloatingToothBrushing = toggleFloatingToothBrushing;
+  window.cycleFloatingToothBrushingSize = cycleFloatingToothBrushingSize;
+  window.resetFloatingToothBrushingPosition = resetFloatingToothBrushingPosition;
+
+  window.openDateCountdownModal = openDateCountdownModal;
+  window.closeDateCountdownModal = closeDateCountdownModal;
+  window.applyDateCountdownQuickPreset = applyDateCountdownQuickPreset;
+  window.resetDateCountdownForm = resetDateCountdownForm;
+  window.submitDateCountdownForm = submitDateCountdownForm;
+  window.editDateCountdownItem = editDateCountdownItem;
+  window.pinDateCountdownItem = pinDateCountdownItem;
+  window.deleteDateCountdownItem = deleteDateCountdownItem;
+  window.renderDateCountdownUI = renderDateCountdownUI;
+  window.toggleFloatingDateCountdown = toggleFloatingDateCountdown;
+  window.cycleFloatingDateCountdownSize = cycleFloatingDateCountdownSize;
+  window.initToothBrushingAndDateCountdownWidgets = initToothBrushingAndDateCountdownWidgets;
+
   window.addEventListener('keydown', (evt) => {
     if (evt && evt.key === 'Escape') {
       closeAllNavDrawers();
@@ -23969,6 +24843,14 @@ if (typeof window !== 'undefined') {
       const presetModal = document.getElementById('presetBatchPointsModal');
       if (presetModal && !presetModal.classList.contains('hidden')) {
         closePresetBatchPointsModal();
+      }
+      const toothModal = document.getElementById('toothBrushingChangeModal');
+      if (toothModal && !toothModal.classList.contains('hidden')) {
+        closeToothBrushingChangeModal();
+      }
+      const cdModal = document.getElementById('dateCountdownModal');
+      if (cdModal && !cdModal.classList.contains('hidden')) {
+        closeDateCountdownModal();
       }
     }
   });

@@ -783,6 +783,33 @@ function mergeDatasets(base, incoming, opts) {
     lateThreshold: fieldIncomingWins('lateThreshold') ? (incoming.lateThreshold || base.lateThreshold || "07:40") : (base.lateThreshold || incoming.lateThreshold || "07:40"),
     students: mergedStudents, attendance: mergedAttendance,
     attendanceDayNotes: fieldIncomingWins('attendanceDayNotes') ? (incoming.attendanceDayNotes || base.attendanceDayNotes || {}) : (base.attendanceDayNotes || incoming.attendanceDayNotes || {}),
+    toothBrushing: (function() {
+      var bTb = (base.toothBrushing && typeof base.toothBrushing === 'object') ? base.toothBrushing : {};
+      var iTb = (incoming.toothBrushing && typeof incoming.toothBrushing === 'object') ? incoming.toothBrushing : {};
+      var out = {};
+      var dates = {};
+      Object.keys(bTb).forEach(function(d){ dates[d] = true; });
+      Object.keys(iTb).forEach(function(d){ dates[d] = true; });
+      Object.keys(dates).forEach(function(d) {
+        var bd = (bTb[d] && typeof bTb[d] === 'object') ? bTb[d] : {};
+        var id = (iTb[d] && typeof iTb[d] === 'object') ? iTb[d] : {};
+        var dayOut = {};
+        var keys = {};
+        Object.keys(bd).forEach(function(k){ keys[k] = true; });
+        Object.keys(id).forEach(function(k){ keys[k] = true; });
+        Object.keys(keys).forEach(function(k) {
+          var br = bd[k]; var ir = id[k];
+          if (br && !ir) { dayOut[k] = br; return; }
+          if (!br && ir) { dayOut[k] = ir; return; }
+          var bTs = (br && Number(br.updatedAt)) || 0;
+          var iTs = (ir && Number(ir.updatedAt)) || 0;
+          dayOut[k] = (iTs > bTs || (fieldIncomingWins('toothBrushing') && iTs >= bTs)) ? ir : br;
+        });
+        out[d] = dayOut;
+      });
+      return out;
+    })(),
+    dateCountdowns: fieldIncomingWins('dateCountdowns') ? (Array.isArray(incoming.dateCountdowns) ? incoming.dateCountdowns : (base.dateCountdowns || [])) : (Array.isArray(base.dateCountdowns) ? base.dateCountdowns : (incoming.dateCountdowns || [])),
     homework: mergedHomework, deletedHomeworkIds: mergedDelList,
     contactBook: mergedContactBook, contactBookHistory: mergedCbHistory,
     pointLogs: mergedLogs,
